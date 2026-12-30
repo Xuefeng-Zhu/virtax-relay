@@ -128,6 +128,8 @@ def application(
                     "fleet"
                 ]:
                     raise RuntimeError("A fleet ledger requires --fleet")
+        if cloud and operators_file is None:
+            app.state.repository.start(background, stop)
         if not scheduler and preload and provider == "emulator" and operators_file is None:
             seed(database, worker)
         threads = [
@@ -265,6 +267,10 @@ def application(
     if scheduler:
         if cloud:
             install_templates(app, scheduler, Actor, Key, wake)
+            if operators_file is None:
+                from .repository import install_repository
+
+                app.state.repository = install_repository(app, database, Actor, Key)
 
             @app.get("/api/workspace")
             def workspace(actor: Actor):

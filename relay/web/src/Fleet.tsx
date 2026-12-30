@@ -16,6 +16,7 @@ import {
   readyGeneration,
   rememberInterruption,
 } from './nativeGrant'
+import { Repository } from './Repository'
 import { Projects } from './Factory'
 import type { FactoryRequest } from './jobs'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -450,6 +451,8 @@ function Dashboard({
   const workspace = useRef('')
   const [loaded, setLoaded] = useState('')
   function currentScreen() {
+    const repo =
+      profile && !native ? location.hash.match(/^#\/projects\/repo(?:\/(ra_[0-9a-f]{32}))?$/) : null
     const view = !profile ? extension(location.hash) : undefined
     const screen = route(location.hash, !!profile || location.hash === '#/compute', native)
     const template =
@@ -460,9 +463,11 @@ function Dashboard({
         ? 'templates'
         : profile && !native && location.hash === '#/settings'
           ? 'settings'
-          : profile && !native && location.hash === '#/projects'
+          : profile && !native && (repo || location.hash === '#/projects')
             ? 'projects'
             : (view?.page ?? screen.page),
+      repo: Boolean(repo),
+      repoId: repo?.[1],
       templateId: template?.[1],
       view,
     }
@@ -967,11 +972,7 @@ function Dashboard({
           id ? (
             <>
               <div className="ovBack">
-                <a
-                  href={
-                    page === 'runs' && visible?.manifest.brief ? '#/projects' : '#/' + page
-                  }
-                >
+                <a href={page === 'runs' && visible?.manifest.brief ? '#/projects' : '#/' + page}>
                   <ArrowLeft /> Back to{' '}
                   {machines
                     ? 'compute'
@@ -1075,14 +1076,25 @@ function Dashboard({
               }
             />
           ) : page === 'projects' && ws?.simulated && profile && !native ? (
-            <Projects
-              key={profile}
-              queue={queue}
-              profile={profile}
-              busy={busy}
-              link={add}
-              send={send}
-            />
+            screen.repo ? (
+              <Repository
+                key={profile + screen.repoId}
+                pools={ws.pools}
+                busy={busy}
+                link={add}
+                profile={profile}
+                rid={screen.repoId}
+              />
+            ) : (
+              <Projects
+                key={profile}
+                queue={queue}
+                profile={profile}
+                busy={busy}
+                link={add}
+                send={send}
+              />
+            )
           ) : page === 'templates' && ws?.simulated && profile && !native ? (
             <Templates
               key={ws.profile + (screen.templateId || '')}

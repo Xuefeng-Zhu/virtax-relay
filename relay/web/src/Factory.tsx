@@ -287,6 +287,22 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
           <h1>Software projects</h1>
           <p>Try two preset fixes locally. Your examples decide which files qualify.</p>
         </div>
+        <a
+          href="#/projects/repo"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            background: '#1f2937',
+            color: '#ffffff',
+            borderRadius: '8px',
+            fontSize: '13px',
+            padding: '6px 12px',
+            textDecoration: 'none',
+          }}
+        >
+          Public repository<span aria-hidden="true">&rarr;</span>
+        </a>
         <div className="fxProjects" role="group" aria-label="Project">
           {PRESETS.map((p) => (
             <button

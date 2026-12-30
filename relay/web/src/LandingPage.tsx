@@ -180,8 +180,8 @@ export function LandingPage() {
               <span>Verify the result.</span>
             </h1>
             <p>
-              Describe a change, compare two fixes from the same starting file and download the one
-              that passes your examples.
+              Describe a change, set acceptance examples and review the patch against the original
+              code. Export a local PR draft when the checks pass.
             </p>
             <div className="lpActions">
               <a className="lpPrimary" href="/?profile=atlas-owner#/projects">
@@ -190,7 +190,7 @@ export function LandingPage() {
               <a href="#/compute/single">Set up a VM</a>
             </div>
             <div className="lpHint">
-              Projects use local preset fixes. No cloud account needed.{' '}
+              Try preset fixes offline or review a public repo with Vibe Pro.{' '}
               <a href={sample}>Try sample</a>
             </div>
           </div>
