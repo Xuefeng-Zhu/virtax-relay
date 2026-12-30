@@ -1,17 +1,17 @@
-# One requirement, two reviews
+# One task, two reviews
 
 A team wants a parser to accept "fortnight" and its abbreviations without changing the old units. The examples are the agreement with the reviewer. The short form `2ftn` is what separates the candidate patches.
 
-This is an author-created requirement for the MIT-licensed [vercel/ms at 1c6264b](https://github.com/vercel/ms/tree/1c6264b795492e8fdecbc82cb8802fcfbfc08d26). The two [initial](../examples/ms/draft.zip) and [repair](../examples/ms-repair/draft.zip) sessions supplied real Vibe 5 Flash proposals. Workstreams reuses those fixed sources. Editing examples changes the acceptance decision. It never asks a model for fresh code.
+This is an author-created requirement for the MIT-licensed [vercel/ms at 1c6264b](https://github.com/vercel/ms/tree/1c6264b795492e8fdecbc82cb8802fcfbfc08d26). The two [initial](../examples/ms/draft.zip) and [repair](../examples/ms-repair/draft.zip) sessions supplied real Vibe 5 Flash proposals. This task reuses those fixed sources. Editing examples changes the acceptance decision. It never asks a model for fresh code.
 
 ## Two reviews
 
 Use a fresh local workspace on macOS or Linux with [the project prerequisites](../README.md#run-locally), Git, Node.js 24 and POSIX fork. From the `relay` directory run `./demo --cloud --port 8744`. The first install can require package downloads.
 
-1. In [Relay](http://127.0.0.1:8744/), choose **Open projects → Workstreams**. Check the local tools, revision and examples. As Atlas owner choose **Connect compute → Inspect Atlas Linux**, select atlas-linux-1, grant simulated dispatch and **Link compute**. This is a local sample permission. No VM is provisioned.
+1. In [Relay](http://127.0.0.1:8744/), choose **Open projects → New task**. Check the local tools, revision and examples. As Atlas owner choose **Connect compute → Inspect Atlas Linux**, select atlas-linux-1, grant simulated dispatch and **Link compute**. This is a local sample permission. No VM is provisioned.
 2. Disable the single repair. **Save spec**, review the examples and dependencies, then **Approve spec**. Nothing starts until **Run candidates**. Both proposals pass 48/56 with these inputs. Expand the failures. Neither can be selected or exported.
 3. Choose **Revise spec**. Change the first example to `3 fortnights` → `3628800000`, keep `2ftn` → `2419200000` and enable one repair. **Save new version**. Check the new digest. Approve again and run. B2 is allowed only if the failed input, expected value and actual value triples from B1 match the recorded feedback. Try changing a correct expectation to a wrong value to see the repair withheld.
-4. In **Review**, choose **View all 56** to see the extra alias tests. Inspect the full diff under **Changes** and the run events under **Activity**. Choose **Select B → Download PR draft**. The ZIP contains `PR.md`, `change.patch`, `index.js`, `license.md` and `evidence.json`. No GitHub access or publication occurs. Return via **Tasks**, **Compute** or **Reviews**. **Compute → Disconnect → Unlink** retires the grant. The selected file is retained for read-only download.
+4. In **Review**, choose **View all 56** to see the extra alias tests. Inspect the full diff under **Changes** and the run events under **Activity**. Check **Plan**, **Runs** and **Verification**. Choose **Select B for export → Download PR draft**. Selection approves only the exact passing bytes for export. The ZIP contains `PR.md`, `change.patch`, `index.js`, `license.md` and `evidence.json`. No GitHub access or publication occurs. Return via **Tasks**, **Compute** or **Reviews**. **Compute → Disconnect → Unlink** retires the grant. The selected file is retained for read-only download.
 
 Rerun the checks from this release with no service or network. Replace the path with a local download to check that run. The replay checks both archives, spec and approval record, dependencies, reservations, branch observations, three Git patch applications and 20 extra probes of the selected file. These are unsigned consistency checks. They do not authenticate a person, process, model provider or bill.
 
@@ -20,6 +20,23 @@ python3 -BS -m scripts.verify_workstream examples/workstream/draft.zip
 ```
 
 The included [v2 record](../examples/workstream/draft.zip) selects SHA-256 `709f9005948d8e4c337fbe1e1c7bbca125f8a66f08c134bce7cc55365bfb1dda`. A fresh run has different IDs, times and random challenges. Its ZIP digest will differ. The selected file should match. To repeat both reviews automatically on an **empty disposable** local ledger with Chrome, use `node scripts/browser-workstreams.cjs http://127.0.0.1:8744 output/new-review` with a new output folder. The script unlinks its sample pool.
+
+## Following a task
+
+The task keeps one URL, `#/tasks/ws_…`, through all revisions. The old `#/projects/workstreams/ws_…` link still opens it. **Tasks → List** shows the latest run. Filter by an earlier run ID to find the same task and open **Runs** for all versions. The two decisions are separate. An owner reviews a spec before an explicit start, then selects an exact passing artifact for local export. A new grant requires a new spec and approval.
+
+The read-only [task projection](../server/task_view.py) uses the authorized record returned by `/api/workstreams`. There is no second queue or mutable board. The board shows observed states, so a fast evaluation can skip a visible intermediate column.
+
+| Column | Meaning |
+| --- | --- |
+| Backlog | Explicitly started and waiting for admission. |
+| Planning | Review the spec or start an approved plan. |
+| Implementing | The worker has claimed the run before the first evaluation reservation. |
+| Verifying | At least one evaluation has been reserved while the run is active. |
+| Review | Select a passing file, revise a failed spec, or investigate a held or inconsistent outcome. |
+| Done | A selected final attempt matches the approved local artifact. Download is a separate browser action. Nothing has been published. |
+
+Run `RELAY_CHECK_GRANT=1 node scripts/browser-workstreams.cjs http://127.0.0.1:8744 output/task-grants` against a fresh disposable sample to also check that reconnecting cannot reauthorize a stale plan. The extra task is approved for testing but never dispatched. Both tasks remain in that sample ledger after unlinking.
 
 ## Execution record
 

@@ -483,7 +483,7 @@ export default function LiveFactory() {
             signin(false)
           }}
         >
-          <h1>Private workstream</h1>
+          <h1>Private task</h1>
           <label>
             Local operator session
             <Input type="password" autoComplete="off" name="key" required />
@@ -497,7 +497,7 @@ export default function LiveFactory() {
   if (!s)
     return (
       <main className="wrap lf">
-        {error || <Loading>Opening workstream…</Loading>}
+        {error || <Loading>Opening task…</Loading>}
         {error && (
           <Button
             className="outline"
@@ -594,7 +594,7 @@ export default function LiveFactory() {
               ),
             },
             { label: <code>{s.spec.revision.slice(0, 9)}</code> },
-            { label: 'Workstreams' },
+            { label: 'Tasks' },
           ]}
         />
         <div className="lf-row lf-title">

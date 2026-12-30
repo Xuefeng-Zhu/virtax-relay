@@ -59,6 +59,7 @@ type ReviewDeskProps = {
   description: string
   mode: string
   version?: number
+  taskPanels?: { id: string; label: string; content: ReactNode }[]
   progress?: ReactNode
   branches: Branch[]
   examples: Example[]
@@ -223,6 +224,7 @@ export function ReviewDesk({
   description,
   mode,
   version,
+  taskPanels,
   progress,
   branches,
   examples,
@@ -492,6 +494,7 @@ export function ReviewDesk({
                 ariaLabel: 'Project ' + repo,
               },
               { label: <span className="rdFileName">{file}</span> },
+              ...(taskPanels ? [{ label: 'Task ' + current.slice(3, 11) }] : []),
             ]}
           />
           <StatusTag className="rdModeBadge" icon={<PlayCircle size={18} aria-hidden />}>
@@ -521,7 +524,13 @@ export function ReviewDesk({
               </span>
               <div className="rdVerdictCopy">
                 <h2>{verdict}</h2>
-                <p>{verdictSubline}</p>
+                <p>
+                  {verdictSubline}
+                  {taskPanels &&
+                    winner &&
+                    !selectedPassing &&
+                    ' Selection approves this exact file for local export only.'}
+                </p>
                 <div className="rdDigest">
                   {progress}
                   {version && <span>Spec v{version}</span>}
@@ -732,6 +741,7 @@ export function ReviewDesk({
                 </div>
               ),
             },
+            ...(taskPanels ?? []),
             {
               id: 'activity',
               label: 'Activity',

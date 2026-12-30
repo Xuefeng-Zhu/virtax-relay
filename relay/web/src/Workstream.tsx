@@ -28,7 +28,14 @@ import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { ReviewDesk } from './ReviewDesk'
-import { reviewLinks, latestVersion, stageInfo, type useWorkIndex } from './WorkIndex'
+import {
+  reviewLinks,
+  latestVersion,
+  stageInfo,
+  taskHref,
+  type TaskProjection,
+  type useWorkIndex,
+} from './WorkIndex'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import './workstream.css'
 import { PathView } from './PathView'
@@ -85,6 +92,7 @@ type Version = {
   events: { kind: string; at: string; branch?: string; attempt?: number }[]
 }
 type Stream = {
+  task?: TaskProjection
   id: `ws_${string}`
   versions: Version[]
   title: 'Parse fortnight durations'
@@ -129,7 +137,7 @@ function SpecProgress({ step, compact = false }: { step: number; compact?: boole
       </span>
     )
   return (
-    <ol className="wsProgress" aria-label="Workstream progress">
+    <ol className="wsProgress" aria-label="Task progress">
       {steps.map((label, i) => (
         <li
           key={label}
@@ -285,8 +293,7 @@ export function Workstream({
   const keys = useRef(new Map<string, string>())
   const poolTouched = useRef(false)
   const id = rid
-  const latest =
-    stream && stream.versions.length ? stream.versions[stream.versions.length - 1] : undefined
+  const latest = stream?.versions.find((v) => v.number === stream.version)
   const selectedPool = pools.find((pool) => pool.id + ':' + pool.generation === poolChoice)
   const fixedRow = examples.findIndex(
     (item) => item.input === '2ftn' && item.expected === 2419200000,
@@ -448,8 +455,9 @@ export function Workstream({
     if (next && editing) {
       setEditing(false)
       window.scrollTo(0, 0)
-    } else if (next) window.location.hash = `#/projects/workstreams/${next.id}`
+    } else if (next) window.location.hash = taskHref(next)
   }
+  const [requested, setRequested] = useState('')
   const download = async (version = latest) => {
     if (!stream || !version || version.stage !== 'selected') return
     setPending(true)
@@ -468,6 +476,7 @@ export function Workstream({
       anchor.click()
       anchor.remove()
       URL.revokeObjectURL(url)
+      setRequested(stream.id + ':' + version.digest)
       notify('PR draft download started', false, 'workstream')
     } catch (cause) {
       setError(errorText(cause))
@@ -484,6 +493,7 @@ export function Workstream({
   const selection = latest?.selection
   const downloadReady =
     latest?.stage === 'selected' &&
+    (!stream?.task || stream.task.delivery === 'draft_ready') &&
     !!selection &&
     finalCandidates.some(
       (candidate) =>
@@ -493,16 +503,23 @@ export function Workstream({
     setExamples((current) =>
       current.map((example, at) => (at === index ? { ...example, ...patch } : example)),
     )
-  const connect = isOwner && !readyPools.length && (
-    <Button variant="default" onClick={link} disabled={busy || pending}>
-      Connect compute
-    </Button>
-  )
+  const connect =
+    isOwner &&
+    !readyPools.length &&
+    (pools.some((p) => p.status !== 'unlinked') ? (
+      <Button asChild variant="outline">
+        <a href="#/compute">Check compute</a>
+      </Button>
+    ) : (
+      <Button variant="default" onClick={link} disabled={busy || pending}>
+        Connect compute
+      </Button>
+    ))
   const specForm = (
     <form
       className="wsComposer"
       onSubmit={submitSpec}
-      aria-label={editing ? 'Revise specification' : 'Create workstream'}
+      aria-label={editing ? 'Revise specification' : 'Create task'}
     >
       <fieldset className="wsFields" disabled={!canEdit || busy || pending}>
         <div className="wsDraft">
@@ -704,7 +721,7 @@ export function Workstream({
         <details className="wsHistory">
           <summary>Previous versions (read-only)</summary>
           {stream.versions
-            .slice(0, -1)
+            .filter((v) => v.number !== stream.version)
             .reverse()
             .map((version) => (
               <details className="wsVersion" key={version.number}>
@@ -756,6 +773,78 @@ export function Workstream({
       )}
     </>
   )
+  const activeRun = latest && ['queued', 'running', 'held'].includes(latest.stage)
+  const readback = latest && (
+    <div className="wsReadback">
+      <section>
+        <h2>Acceptance criteria</h2>
+        <Table className="wsTable">
+          <TableCaption className="ruiSrOnly">Acceptance examples</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Input</TableHead>
+              <TableHead scope="col">Expected (ms)</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {latest.examples.map((example, i) => (
+              <TableRow key={i}>
+                <TableCell>{example.input}</TableCell>
+                <TableCell>{example.expected}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <details className="wsDesign">
+          <summary>Review design and dependencies</summary>
+          <p>
+            Proposals A and B run from separate copies of the same pinned revision.{' '}
+            {latest.repair
+              ? 'B gets one recorded repair if its failures match the original feedback.'
+              : 'No repair is allowed.'}
+          </p>
+          <p>
+            Local POSIX fork and independent Node checks. No native VM, model calls or GitHub
+            writes.
+          </p>
+          <p>
+            Base <code>vercel/ms@1c6264b795492e8fdecbc82cb8802fcfbfc08d26</code>
+          </p>
+          <p>
+            Spec SHA-256 <code>{latest.digest}</code>
+          </p>
+          {!activeRun && <PathView v={latest} />}
+        </details>
+      </section>
+      <aside className="wsContext" aria-label="Approval scope">
+        <h2>Spec v{latest.number}</h2>
+        <div className="wsFacts">
+          <span>Blueprint</span>
+          <strong>Fortnight v1</strong>
+          <span>Base</span>
+          <code>vercel/ms@1c6264b</code>
+          <span>Spec SHA-256</span>
+          <Hint label={latest.digest}>
+            <code tabIndex={0}>{latest.digest.slice(0, 12)}</code>
+          </Hint>
+          <span>Repair</span>
+          <strong>{latest.repair ? 'Once on B' : 'Disabled'}</strong>
+          <span>Evaluation limit</span>
+          <strong>{latest.budget} attempts</strong>
+          <span>Sample pool</span>
+          <strong>
+            {latest.pool_id} · gen {latest.pool_generation}
+          </strong>
+          <span>Grant</span>
+          <Badge variant={grantOkay ? 'positive' : 'warning'}>
+            {grantOkay ? 'Ready' : 'Out of date'}
+          </Badge>
+          <span>Approved by</span>
+          <strong>{latest.approved_by ?? 'Pending'}</strong>
+        </div>
+      </aside>
+    </div>
+  )
   if (stream && latest?.report && !editing) {
     const links = reviewLinks([stream, ...index.items.filter((item) => item.id !== stream.id)])
     const title = links.find((item) => item.id === stream.id)?.title ?? stream.title
@@ -798,6 +887,67 @@ export function Workstream({
         description="Parse fortnight, fortnights, fn and ftn as 14 days. Keep existing units and formatting."
         mode="Local replay"
         version={latest.number}
+        taskPanels={[
+          { id: 'plan', label: 'Plan', content: <div className="wsPage taskPlan">{readback}</div> },
+          {
+            id: 'runs',
+            label: 'Runs',
+            content: (
+              <div className="wsPage taskRuns">
+                {stream.versions
+                  .slice()
+                  .reverse()
+                  .map((v) => {
+                    if (!v.run_id) return null
+                    const passed = v.report?.branches.filter(
+                      (b) => b.attempts.at(-1)?.passed,
+                    ).length
+                    return (
+                      <section key={v.number} data-version={v.number} data-run-id={v.run_id}>
+                        <header>
+                          <h2>Spec v{v.number}</h2>
+                          <Badge variant={passed ? 'positive' : v.report ? 'warning' : 'neutral'}>
+                            {v.report ? (passed ? 'Passing result' : 'No passing result') : v.stage}
+                          </Badge>
+                          <span>
+                            {v.spent} of {v.budget} attempts
+                          </span>
+                        </header>
+                        <code>{v.run_id}</code>
+                        <p>
+                          {v.pool_id} · grant {v.pool_generation} · {v.approved_by ?? 'No approver'}{' '}
+                          · {v.repair ? 'One repair allowed' : 'Repair disabled'}
+                        </p>
+                        {v.report && (
+                          <div className="taskChecks">
+                            {v.report.branches.flatMap((b) =>
+                              b.attempts.map((a, i) => (
+                                <span key={b.name + i} data-pass={a.passed}>
+                                  {b.name}
+                                  {i + 1} · {a.checks.filter((c) => c.passed).length}/
+                                  {a.checks.length}
+                                </span>
+                              )),
+                            )}
+                          </div>
+                        )}
+                        <ExecutionDetails execution={v.execution} />
+                      </section>
+                    )
+                  })}
+              </div>
+            ),
+          },
+          {
+            id: 'verification',
+            label: 'Verification',
+            content: (
+              <div className="wsPage taskVerification">
+                <ReportView report={latest.report} />
+              </div>
+            ),
+          },
+        ]}
         progress={<SpecProgress step={downloadReady ? 4 : 3} compact />}
         branches={latest.report.branches}
         examples={latest.examples}
@@ -852,7 +1002,14 @@ export function Workstream({
                 key={candidate.branch}
                 size="lg"
                 type="button"
-                disabled={editing || !isOwner || !grantOkay || busy || pending}
+                disabled={
+                  stream.task?.state === 'unknown' ||
+                  editing ||
+                  !isOwner ||
+                  !grantOkay ||
+                  busy ||
+                  pending
+                }
                 onClick={() =>
                   void post(`/api/workstreams/${stream.id}/select`, {
                     version: latest.number,
@@ -863,13 +1020,16 @@ export function Workstream({
                 }
                 aria-label={`Select branch ${candidate.branch} candidate ${candidate.attempt.sha256}`}
               >
-                Select {candidate.branch}
+                Select {candidate.branch} for export
               </Button>
             ))
           ) : selection ? (
             <div className="rxDownload">
               <span className="ruiSrOnly">Selected {selection.branch}</span>
               {downloadButton}
+              {requested === stream.id + ':' + latest.digest && (
+                <small role="status">Download requested · local ZIP</small>
+              )}
             </div>
           ) : (
             revise
@@ -878,6 +1038,7 @@ export function Workstream({
         inboxFooter={
           <div className="rxReviewLinks">
             <a href="#/projects">Back to projects</a>
+            <a href="#/tasks">All tasks</a>
             <a href="#/approvals">All reviews</a>
             {index.error && (
               <Button variant="ghost" onClick={index.reload}>
@@ -899,7 +1060,7 @@ export function Workstream({
             <ExecutionDetails execution={latest.execution} />
             <div className="wsPage">
               <div className="wsNav">
-                <a href="#/projects/workstreams">All workstreams</a>
+                <a href="#/tasks">Task list</a>
                 <Button variant="outline" disabled={pending} onClick={() => void reload()}>
                   Reload
                 </Button>
@@ -931,9 +1092,9 @@ export function Workstream({
       />
     )
   }
-  const activeRun = latest && ['queued', 'running', 'held'].includes(latest.stage)
-  const reviewing = latest?.stage === 'review'
-  const approved = latest?.stage === 'approved'
+
+  const reviewing = stream?.task?.state !== 'unknown' && latest?.stage === 'review'
+  const approved = stream?.task?.state !== 'unknown' && latest?.stage === 'approved'
   const awaitingDecision = reviewing || approved
   const decision = !grantOkay
     ? 'Compute grant changed'
@@ -960,11 +1121,8 @@ export function Workstream({
           items={[
             { label: 'Back to projects', href: '#/projects' },
             ...(id
-              ? [
-                  { label: 'Workstreams', href: '#/projects/workstreams' },
-                  { label: id.slice(3, 11) },
-                ]
-              : [{ label: 'Workstreams' }]),
+              ? [{ label: 'All tasks', href: '#/tasks' }, { label: id.slice(3, 11) }]
+              : [{ label: 'New task' }]),
           ]}
         />
         <Button
@@ -981,6 +1139,7 @@ export function Workstream({
         <div className="wsOrigin">
           <GitBranch size={16} aria-hidden /> vercel/ms <span>/</span> <code>index.js</code>{' '}
           <Badge>Local replay</Badge>
+          <span className="taskBlueprint">Fortnight v1</span>
         </div>
         <h1 ref={heading} tabIndex={-1}>
           Support fortnight units
@@ -996,12 +1155,12 @@ export function Workstream({
       )}
       {id && !stream ? (
         loading ? (
-          <Loading>Loading workstream…</Loading>
+          <Loading>Loading task…</Loading>
         ) : (
-          <p>Workstream unavailable.</p>
+          <p>Task unavailable.</p>
         )
       ) : id && !latest ? (
-        <p>Spec unavailable. Reload this workstream.</p>
+        <p>Spec unavailable. Reload this task.</p>
       ) : (
         <>
           <SpecProgress step={!id || editing ? 0 : reviewing ? 1 : 2} />
@@ -1021,16 +1180,18 @@ export function Workstream({
           )}
           {!id && items.length > 0 && (
             <section className="wsSaved" aria-labelledby="ws-saved">
-              <h2 id="ws-saved">Saved workstreams</h2>
+              <h2 id="ws-saved">Saved tasks</h2>
               {items.map((item) => {
                 const version = latestVersion(item)
                 return (
-                  <a key={item.id} href={'#/projects/workstreams/' + item.id}>
+                  <a key={item.id} href={taskHref(item)}>
                     <strong>Support fortnight units</strong>
                     <code>
                       v{item.version} · {item.id.slice(3, 11)}
                     </code>
-                    <Badge>{version ? stageInfo(version).label : 'Unavailable'}</Badge>
+                    <Badge>
+                      {version ? stageInfo(version, item.task, readyPools).label : 'Unavailable'}
+                    </Badge>
                     <ChevronRight size={16} aria-hidden />
                   </a>
                 )
@@ -1039,6 +1200,11 @@ export function Workstream({
           )}
           {!editing && stream && latest && (
             <>
+              {stream.task?.state === 'unknown' && (
+                <p role="alert" className="wsError">
+                  This task record needs review. Check its history before continuing.
+                </p>
+              )}
               {awaitingDecision && (
                 <section className="wsDecision" aria-label="Lifecycle actions">
                   <div className="wsDecisionText" role="status">
@@ -1105,73 +1271,7 @@ export function Workstream({
                   <PathView v={latest} />
                 </section>
               )}
-              <div className="wsReadback">
-                <section>
-                  <h2>Acceptance criteria</h2>
-                  <Table className="wsTable">
-                    <TableCaption className="ruiSrOnly">Acceptance examples</TableCaption>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead scope="col">Input</TableHead>
-                        <TableHead scope="col">Expected (ms)</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {latest.examples.map((example, i) => (
-                        <TableRow key={i}>
-                          <TableCell>{example.input}</TableCell>
-                          <TableCell>{example.expected}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                  <details className="wsDesign">
-                    <summary>Review design and dependencies</summary>
-                    <p>
-                      Proposals A and B run from separate copies of the same pinned revision.{' '}
-                      {latest.repair
-                        ? 'B gets one recorded repair if its failures match the original feedback.'
-                        : 'No repair is allowed.'}
-                    </p>
-                    <p>
-                      Local POSIX fork and independent Node checks. No native VM, model calls or
-                      GitHub writes.
-                    </p>
-                    <p>
-                      Base <code>vercel/ms@1c6264b795492e8fdecbc82cb8802fcfbfc08d26</code>
-                    </p>
-                    <p>
-                      Spec SHA-256 <code>{latest.digest}</code>
-                    </p>
-                    {!activeRun && <PathView v={latest} />}
-                  </details>
-                </section>
-                <aside className="wsContext" aria-label="Approval scope">
-                  <h2>Spec v{latest.number}</h2>
-                  <div className="wsFacts">
-                    <span>Base</span>
-                    <code>vercel/ms@1c6264b</code>
-                    <span>Spec SHA-256</span>
-                    <Hint label={latest.digest}>
-                      <code tabIndex={0}>{latest.digest.slice(0, 12)}</code>
-                    </Hint>
-                    <span>Repair</span>
-                    <strong>{latest.repair ? 'Once on B' : 'Disabled'}</strong>
-                    <span>Evaluation limit</span>
-                    <strong>{latest.budget} attempts</strong>
-                    <span>Sample pool</span>
-                    <strong>
-                      {latest.pool_id} · gen {latest.pool_generation}
-                    </strong>
-                    <span>Grant</span>
-                    <Badge variant={grantOkay ? 'positive' : 'warning'}>
-                      {grantOkay ? 'Ready' : 'Out of date'}
-                    </Badge>
-                    <span>Approved by</span>
-                    <strong>{latest.approved_by ?? 'Pending'}</strong>
-                  </div>
-                </aside>
-              </div>
+              {readback}
               <p className="wsProvenance">
                 Recorded Vibe 5 Flash proposals · Local processes only · No model calls or GitHub
                 writes

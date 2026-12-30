@@ -12,7 +12,7 @@ after(() => vite.close())
 const { InboxView, Overview } = await vite.ssrLoadModule('/src/Overview.tsx')
 const { sampleView } = await vite.ssrLoadModule('/src/nativeGrant.ts')
 const { route } = await vite.ssrLoadModule('/src/Fleet.tsx')
-const { reviewLinks } = await vite.ssrLoadModule('/src/WorkIndex.tsx')
+const { reviewLinks, WorkIndex, stageInfo } = await vite.ssrLoadModule('/src/WorkIndex.tsx')
 const { WorkspaceSettings, Compute } = await vite.ssrLoadModule('/src/Cloud.tsx')
 
 const pool = { id: 'cluster', name: 'Atlas cluster', generation: 1, status: 'ready' }
@@ -243,4 +243,71 @@ test('sample settings expose the existing operator switch only to the owner', ()
   assert.match(settings('owner'), /Revoke operator access/)
   assert.match(settings('owner', true, true), /disabled=""/)
   assert.equal(settings('owner', false), '')
+})
+
+function task(id, stage, lane) {
+  return {
+    id,
+    title: 'Parse fortnight durations',
+    version: 1,
+    versions: [
+      {
+        number: 1,
+        stage,
+        pool_id: 'cluster',
+        pool_generation: 1,
+        run_id: 'wr_' + id,
+        selection: stage === 'selected' ? { branch: 'B' } : null,
+      },
+    ],
+    task: {
+      id,
+      project: 'vercel/ms',
+      state: stage,
+      lane,
+      run_ids: ['wr_' + id],
+      delivery: stage === 'selected' ? 'draft_ready' : 'none',
+    },
+  }
+}
+function desk(items, view = 'runs', canCreate = false) {
+  return renderToStaticMarkup(
+    createElement(WorkIndex, {
+      index: { items, loading: false, error: false, pending: 0 },
+      view,
+      canCreate,
+    }),
+  )
+}
+test('Only local sample routing resolves the project task board', () => {
+  assert.equal(route('#/tasks', true, false).page, 'runs')
+  assert.equal(route('#/tasks', true, true).page, 'fleet')
+  assert.equal(route('#/tasks', false, false).page, 'fleet')
+  const card = task('ws_current', 'approved', 'planning')
+  const html = desk([card])
+  assert.match(html, /Approved · start run/)
+  assert.match(html, /href="#\/tasks\/ws_current"/)
+  assert.doesNotMatch(html, /New task|draggable/)
+  assert.match(desk([], 'runs', true), /New task/)
+  assert.match(desk([], 'runs', false), /A workspace owner or operator/)
+})
+test('Held outcomes take precedence on Home even behind four completed exports', () => {
+  const items = Array.from({ length: 5 }, (_, i) => task('ws_done' + i, 'selected', 'done'))
+  items.push(task('ws_hold', 'held', 'review'))
+  const html = desk(items, 'fleet')
+  assert.match(html, /Needs investigation/)
+  assert.ok(html.indexOf('ws_hold') < html.indexOf('ws_done0'))
+  assert.equal((html.match(/data-run-id=/g) || []).length, 4)
+})
+test('Projection binds the current version and never counts an uncertain selection as complete', () => {
+  const item = task('ws_held', 'selected', 'review')
+  item.versions.push({ number: 2, stage: 'approved' })
+  Object.assign(item.task, { state: 'unknown', delivery: 'none' })
+  assert.equal(reviewLinks([item])[0].done, false)
+  const html = desk([item])
+  assert.match(html, /Check record/)
+  assert.doesNotMatch(html, /Draft ready|Selected B/)
+  assert.equal(stageInfo({ stage: 'running' }, { lane: 'verifying' }).label, 'Checking fixes')
+  delete item.task
+  assert.doesNotMatch(desk([item]), /Task board/)
 })

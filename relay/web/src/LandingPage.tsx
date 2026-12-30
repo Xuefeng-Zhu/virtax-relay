@@ -56,9 +56,9 @@ function Navigation() {
 
 const steps = [
   {
-    title: 'Write a spec',
+    title: 'Plan a task',
     Icon: Layers,
-    text: 'Define what a fix must do. Approve the test cases and repair limit before you run.',
+    text: 'Define the spec. Approve the test cases and repair limit, then start the run.',
   },
   {
     title: 'Compare branches',
@@ -162,8 +162,8 @@ export function LandingPage() {
               <span>Verify the result.</span>
             </h1>
             <p>
-              Test two fixes against the same spec. Compare the code and export a passing patch as a
-              PR draft.
+              Track one task from spec to PR draft. Compare two fixes, inspect failed tests and
+              approve the exact patch you want.
             </p>
             <div className="lpActions">
               <Button asChild variant="default" size="lg">

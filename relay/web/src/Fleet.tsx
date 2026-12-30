@@ -25,7 +25,7 @@ import {
   rememberInterruption,
 } from './nativeGrant'
 import { Workstream } from './Workstream'
-import { useWorkIndex, WorkIndex, workTitle, isReview } from './WorkIndex'
+import { useWorkIndex, WorkIndex, workTitle, isReview, taskHref } from './WorkIndex'
 import { RelayRail } from './RelayRail'
 import { Catalog } from './Catalog'
 import { Repository } from './Repository'
@@ -408,7 +408,8 @@ export function route(hash: string, cloud = false, native = false) {
   const machine = cloud && /^#\/compute\/(run_[a-f0-9]{32})$/.exec(hash)
   if (machine) return { page: 'compute', id: machine[1], receipt: false }
   if (cloud && hash === '#/compute') return { page: 'compute', id: '', receipt: false }
-  if (hash === '#/runs') return { page: 'runs', id: '', receipt: false }
+  if (hash === '#/runs' || (cloud && !native && hash === '#/tasks'))
+    return { page: 'runs', id: '', receipt: false }
   const match = /^#\/(fleet|runs|approvals)\/(run_[0-9a-f]{32})(\/receipt)?$/.exec(hash)
   if (native) {
     if (match && match[1] !== 'approvals') return { page: match[1], id: match[2], receipt: false }
@@ -475,7 +476,9 @@ function Dashboard({
   function currentScreen() {
     const line =
       profile && !native
-        ? location.hash.match(/^#\/projects\/workstreams(?:\/(ws_[0-9a-f]{32}))?$/)
+        ? (location.hash.match(/^#\/tasks\/(ws_[0-9a-f]{32})$/) ??
+          location.hash.match(/^#\/tasks\/new$/) ??
+          location.hash.match(/^#\/projects\/workstreams(?:\/(ws_[0-9a-f]{32}))?$/))
         : null
     const catalog =
       profile && !native
@@ -604,14 +607,16 @@ function Dashboard({
       (selected?.job.manifest.title ||
         (id
           ? 'Run detail'
-          : screen.lineId
-            ? 'Workstream review'
+          : screen.line
+            ? screen.lineId
+              ? 'Task ' + screen.lineId.slice(3, 11)
+              : 'New task'
             : profile && !native && page === 'approvals'
               ? 'Reviews'
               : profile && !native && page === 'runs'
                 ? 'Tasks'
                 : pageTitles[page])) + ' · Relay'
-  }, [page, id, selected?.job.manifest.title, profile, native, screen.lineId])
+  }, [page, id, selected?.job.manifest.title, profile, native, screen.line, screen.lineId])
 
   const visible = queue?.jobs.find((j) => j.id === id)
   // Independent panels render immediately. Move focus once before paint,
@@ -865,17 +870,32 @@ function Dashboard({
   )
   const pending = (queue?.jobs.filter(needsReview).length ?? 0) + index.pending
   const work = (view: 'fleet' | 'runs' | 'compute' | 'approvals') =>
-    ws?.simulated && !native ? <WorkIndex key={profile + view} index={index} view={view} /> : null
+    ws?.simulated && !native ? (
+      <WorkIndex
+        key={profile + view}
+        index={index}
+        view={view}
+        canCreate={!!queue && !readOnly(queue.role)}
+        computeAction={
+          !hasCompute ? (ws.role === 'owner' ? 'Connect compute' : 'Check compute') : undefined
+        }
+        grants={offline ? [] : ws.pools.filter(readyPool)}
+        profile={profile}
+      />
+    ) : null
   const awaitingHistory = showLibrary && library === undefined && !offline
   const machines = !!id && page === 'compute'
   const activeLine = index.items.find((item) => item.id === screen.lineId)
-  const activePage = activeLine
-    ? isReview(activeLine)
-      ? 'approvals'
-      : 'runs'
-    : screen.templateId || (id && page === 'fleet')
+  const activePage =
+    screen.line && location.hash.startsWith('#/tasks/')
       ? 'runs'
-      : page
+      : activeLine
+        ? isReview(activeLine)
+          ? 'approvals'
+          : 'runs'
+        : screen.templateId || (id && page === 'fleet')
+          ? 'runs'
+          : page
   return (
     <SidebarProvider className={profile ? 'fleet clApp rxWorkspace' : 'fleet lnApp rxWorkspace'}>
       <RelayRail
@@ -893,15 +913,15 @@ function Dashboard({
             label: workTitle(item),
             hint: 'v' + item.version + ' · ' + item.id.slice(3, 11),
             keywords: [item.id, item.title, 'vercel/ms'],
-            group: 'Workstreams' as const,
-            href: '#/projects/workstreams/' + item.id,
+            group: 'Tasks' as const,
+            href: taskHref(item),
           })),
           ...(queue?.jobs ?? []).map((job) => ({
             id: job.id,
             label: job.manifest.title,
             hint: job.status + ' · ' + job.id.slice(4, 12),
             keywords: [job.id, job.status, job.manifest.task],
-            group: 'Tasks' as const,
+            group: 'Other runs' as const,
             href: '#/runs/' + job.id,
           })),
           ...(ws?.simulated && !native ? (library ?? []) : []).map((run) => ({
@@ -909,7 +929,7 @@ function Dashboard({
             label: run.name,
             hint: 'v' + run.version + ' · ' + run.id.slice(3, 11),
             keywords: [run.id, run.status, 'template'],
-            group: 'Tasks' as const,
+            group: 'Other runs' as const,
             href: '#/templates/' + run.id,
           })),
         ]}
@@ -971,17 +991,28 @@ function Dashboard({
           !readOnly(queue.role) &&
           (!native || !queue.jobs.length) &&
           !panel && (
-            <Hint label={hasCompute ? 'New job' : 'Connect an authorized pool first'} side="right">
+            <Hint
+              label={
+                hasCompute
+                  ? ws?.simulated
+                    ? 'Start a built-in sample job'
+                    : 'New job'
+                  : 'Connect an authorized pool first'
+              }
+              side="right"
+            >
               <span className="rxActionHint" tabIndex={hasCompute ? undefined : 0}>
                 <Button
                   aria-label="New job"
-                  variant={hasCompute ? 'default' : 'outline'}
-                  className={hasCompute ? 'dark rxNewJob' : 'outline rxNewJob'}
+                  variant={hasCompute && !ws?.simulated ? 'default' : 'outline'}
+                  className={hasCompute && !ws?.simulated ? 'dark rxNewJob' : 'outline rxNewJob'}
                   disabled={busy || !hasCompute}
                   onClick={() => start()}
                 >
                   <Plus />
-                  <span>New job</span>
+                  <span>
+                    New job{ws?.simulated && <span className="taskSample"> · Sample</span>}
+                  </span>
                 </Button>
               </span>
             </Hint>
@@ -1273,7 +1304,7 @@ function Dashboard({
                 workPending={index.pending}
                 workUnavailable={index.loading || index.error}
                 work={work(page === 'runs' ? 'runs' : 'fleet')}
-                hasWork={index.items.length > 0}
+                hasWork={index.items.length > 0 || (!!ws?.simulated && page === 'runs')}
                 mode={page === 'runs' ? 'runs' : 'overview'}
                 templates={showLibrary ? (library ?? undefined) : undefined}
                 templatesUnavailable={showLibrary && (library === null || !!offline)}

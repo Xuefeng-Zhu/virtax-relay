@@ -485,7 +485,13 @@
   .lpHero h1 { font-size: 5.45vw; margin-left: -.04em; }
   .lpCopy p { font-size: 15px; }
   .lpActions { gap: 9px; }
-  .lpActions a { padding-inline: 12px; gap: 7px; font-size: 13px; }
+  .lp .lpActions a[data-slot='button'][data-size='lg'] {
+    min-height: 44px;
+    padding-inline: 12px;
+    gap: 7px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
   .lpHint { font-size: 11px; }
   .lpStack { width: 125%; margin: 0 -14% 0 -11%; mask-image: linear-gradient(to right, transparent 8%, black 20%); }
   .lpSteps { padding: 12px 0 32px; }
@@ -511,8 +517,21 @@
   .lpBar { gap: 7px; }
   .lpBrand { font-size: 20px; gap: 6px; }
   .lpBrand img { width: 26px; height: 26px; }
-  .lpWorkspaces { padding-inline: 8px; font-size: 11px; }
-  .lpActions a { padding-inline: 12px; gap: 7px; font-size: 13px; }
+  .lp .lpBar a.lpWorkspaces[data-slot='button'] {
+    min-height: 42px;
+    padding-inline: 7px;
+    gap: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .lpWorkspaces svg { display: none; }
+  .lp .lpActions a[data-slot='button'][data-size='lg'] {
+    min-height: 44px;
+    padding-inline: 12px;
+    gap: 7px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
   .lpHint { max-width: 23em; }
   .lpCopy { padding-top: 32px; }
   .lpCopy p { font-size: 15px; }

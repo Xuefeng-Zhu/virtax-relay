@@ -259,7 +259,19 @@ export function WorkspaceStart({
         </div>
       </div>
       <div className="fuNextUp">
-        <h2>First task · Duration parser</h2>
+        {ws.simulated && (
+          <>
+            <h2>Review a software change</h2>
+            <p>
+              Keep the specification, checks, failed attempts and PR draft together in one project
+              task.
+            </p>
+            <a href="#/projects">
+              Open projects <ArrowRight />
+            </a>
+          </>
+        )}
+        <h2>{ws.simulated ? 'Sample job · Duration parser' : 'First task · Duration parser'}</h2>
         <p>
           Compare two changes to <code>duration.py</code> against eight tests. Select and download
           the passing file. No model calls or publication required.

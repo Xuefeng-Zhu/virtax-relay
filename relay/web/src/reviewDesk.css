@@ -1267,3 +1267,110 @@
     font-size: 12px;
   }
 }
+
+.rdWrapper .rdTabs {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.rdWrapper .rdTab {
+  white-space: nowrap;
+  flex: none;
+}
+.rdWrapper .taskPlan,
+.rdWrapper .taskVerification,
+.rdWrapper .taskRuns {
+  padding: 0;
+  margin: 22px 0;
+  max-width: 100%;
+  min-width: 0;
+}
+.rdWrapper .taskRuns > section {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rd-rule);
+}
+.rdWrapper .taskRuns > section:first-child {
+  padding-top: 0;
+}
+.taskRuns header,
+.taskChecks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rdWrapper .taskRuns h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.taskRuns header span:last-child {
+  margin-left: auto;
+}
+.rdWrapper .taskRuns header,
+.rdWrapper .taskRuns p {
+  color: var(--rd-muted);
+  font-size: 14px;
+}
+.rdWrapper .taskRuns section > code {
+  display: block;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+  font:
+    13px Plex,
+    monospace;
+}
+.taskChecks {
+  margin-bottom: 12px;
+}
+.taskChecks span {
+  font:
+    13px Plex,
+    monospace;
+  color: #a32b21;
+  background: #fff4f1;
+  padding: 4px 7px;
+  border-radius: 5px;
+}
+.taskChecks span[data-pass='true'] {
+  color: #126640;
+  background: #e9f8ee;
+}
+.rxDownload small {
+  display: block;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.4;
+  color: var(--rd-muted);
+  margin-top: 5px;
+}
+@media (max-width: 700px) {
+  .rdWrapper .rdTabs {
+    gap: 14px;
+  }
+  .rdWrapper .taskPlan .wsReadback {
+    grid-template-columns: 1fr;
+  }
+  .taskRuns header span:last-child {
+    margin-left: 0;
+  }
+  .wsOrigin .taskBlueprint {
+    display: none;
+  }
+}
+
+@media (max-width: 650px) {
+  .rdWrapper .rdTabs:has(> :nth-child(6)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 5px;
+    height: auto;
+    margin-top: 12px;
+  }
+  .rdWrapper .rdTabs:has(> :nth-child(6)) .rdTab {
+    min-height: 40px;
+    height: 40px;
+    font-size: 14px;
+    padding: 0;
+  }
+}

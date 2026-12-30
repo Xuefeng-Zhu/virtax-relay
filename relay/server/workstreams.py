@@ -26,6 +26,7 @@ from .access import Access
 from .db import policy
 from .execution import snapshot, workstream_plan
 from .jobs import event
+from .task_view import task_view
 
 ADVISORY_LOCK = 204185
 BASE_PIN = "1c6264b795492e8fdecbc82cb8802fcfbfc08d26"
@@ -120,6 +121,7 @@ def _public(db, actor, data):
             selected=v.get("selection"),
             checkpoints=checkpoints,
         )
+    out["task"] = task_view(out, BASE_PIN)
     return out
 
 

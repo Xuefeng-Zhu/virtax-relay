@@ -361,7 +361,7 @@ function Summary({
   const unknown = count('hold')
   const decisions = inbox.length + workPending
   const counts = [
-    workPending && workPending + (workPending === 1 ? ' workstream' : ' workstreams'),
+    workPending && workPending + (workPending === 1 ? ' task' : ' tasks'),
     count('approval') + ' awaiting approval',
     unknown + ' held outcome' + (unknown === 1 ? '' : 's'),
     count('selection') && count('selection') + ' to compare',
@@ -427,7 +427,7 @@ function Summary({
                     (decisions === 1 ? ' needs' : 's need') +
                     ' review'
                   : workUnavailable
-                    ? 'Checking workstream decisions'
+                    ? 'Checking task decisions'
                     : 'No pending decisions'}
               </h2>
               <p>
@@ -687,7 +687,7 @@ export function Overview({
               : ws?.simulated === false
                 ? 'Single worker · Duration parser only'
                 : simulated && !missing
-                  ? 'Workstreams, built-in runs and the latest 50 inventory runs'
+                  ? 'Project tasks, built-in runs and the latest 50 inventory runs'
                   : 'Built-in runs'}
           </p>
         </div>

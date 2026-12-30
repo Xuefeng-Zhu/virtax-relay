@@ -39,7 +39,7 @@ export interface CommandPaletteItem {
   id: string
   label: string
   hint?: string
-  group: 'Go to' | 'Workstreams' | 'Tasks'
+  group: 'Go to' | 'Tasks' | 'Other runs'
   href: string
   keywords?: string[]
 }
@@ -51,7 +51,7 @@ export interface CommandPaletteProps {
   onNavigate?: () => void
 }
 
-const GROUPS = ['Go to', 'Workstreams', 'Tasks'] as const
+const GROUPS = ['Go to', 'Tasks', 'Other runs'] as const
 
 type CommandPaletteGroup = (typeof GROUPS)[number]
 
@@ -68,6 +68,7 @@ const HREF_ICONS: Record<string, LucideIcon> = {
   fleet: House,
   projects: FolderOpen,
   runs: SquareCheck,
+  tasks: SquareCheck,
   approvals: Code,
   compute: Server,
   templates: Files,

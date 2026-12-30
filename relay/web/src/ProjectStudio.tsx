@@ -1,7 +1,7 @@
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
 import { useState, type ReactNode } from 'react'
-import { workTitle, stageInfo, latestVersion, type useWorkIndex } from './WorkIndex'
+import { workTitle, taskHref, stageInfo, latestVersion, type useWorkIndex } from './WorkIndex'
 import { Loading } from './components/ui/skeleton'
 import {
   BookMarked,
@@ -34,6 +34,7 @@ type ProjectStudioProps = {
   profile: string
   owner: boolean
   readOnly: boolean
+  grants: { id: string; generation: number }[]
   pins: Pin[]
   pinsUnavailable: boolean
   presets: Preset[]
@@ -54,6 +55,7 @@ function revisionUrl(pin: Pin): string | null {
 
 export function ProjectStudio({
   pins,
+  grants,
   imports,
   profile,
   owner,
@@ -90,8 +92,8 @@ export function ProjectStudio({
           <h1>Software projects</h1>
           <p className="rxSubtle">
             {readOnly
-              ? 'Inspect saved workstreams and verified outputs. This workspace is read-only.'
-              : 'Start with a pinned repository or pick up a saved workstream.'}
+              ? 'Inspect saved tasks and verified outputs. This workspace is read-only.'
+              : 'Start a task from the pinned project or open a saved result.'}
           </p>
         </div>
       </header>
@@ -104,14 +106,12 @@ export function ProjectStudio({
         <div className="rxStartLine">
           <div>
             <h2 id="rx-start-title">Support fortnight units</h2>
-            <p>
-              Set the acceptance checks, compare two recorded fixes and export a local PR draft.
-            </p>
+            <p>Define acceptance checks, compare two recorded fixes and export a local PR draft.</p>
           </div>
           <Button asChild variant="default" size="lg">
-            <a href="#/projects/workstreams">
+            <a href={readOnly ? '#/tasks' : '#/tasks/new'}>
               {!readOnly && <Plus aria-hidden size={16} />}
-              {readOnly ? 'View workstreams' : 'New workstream'}
+              {readOnly ? 'View tasks' : 'New task'}
             </a>
           </Button>
         </div>
@@ -122,23 +122,24 @@ export function ProjectStudio({
           <span>
             <GitPullRequest aria-hidden size={15} /> PR draft ZIP
           </span>
+          <span>Fortnight v1 · 1c6264b</span>
           <span>No GitHub writes</span>
         </div>
       </section>
       {index.error ? (
         <p role="alert" className="rxAlert">
-          Saved workstreams unavailable.{' '}
+          Saved tasks unavailable.{' '}
           <Button size="sm" onClick={index.reload}>
             Retry
           </Button>
         </p>
       ) : index.loading && !index.items.length ? (
-        <Loading rows={1}>Loading workstreams…</Loading>
+        <Loading rows={1}>Loading tasks…</Loading>
       ) : (
         index.items.length > 0 && (
           <section className="rxSection" aria-labelledby="rx-saved-heading">
             <div className="rxRecentTitle">
-              <h2 id="rx-saved-heading">Recent workstreams</h2>
+              <h2 id="rx-saved-heading">Recent tasks</h2>
               {index.items.length > 4 && (
                 <Button
                   size="sm"
@@ -154,10 +155,14 @@ export function ProjectStudio({
               {(showAll ? index.items : index.items.slice(0, 4)).map((item) => {
                 const version = latestVersion(item)
                 if (!version) return null
-                const stage = stageInfo(version)
+                const stage = stageInfo(version, item.task, grants)
                 return (
                   <li key={item.id}>
-                    <a href={'#/projects/workstreams/' + item.id} className="rxProjectRow">
+                    <a
+                      href={taskHref(item)}
+                      data-run-id={version.run_id ?? undefined}
+                      className="rxProjectRow"
+                    >
                       <span>
                         {workTitle(item)}{' '}
                         <code>

@@ -625,7 +625,7 @@
     ]
   },
   "web/src/Fleet.tsx": {
-    "current_sha256": "458883fa64f499ba1af7940df4510ac2499de97f446adb3901a29223d6a625c1",
+    "current_sha256": "4765c5ddf19169fac8f3baabe437781afe7439eda79f7dda0df3695439e0da16",
     "restore": [
       [
         0,
@@ -779,138 +779,133 @@
       ],
       [
         410,
-        416,
+        417,
         "  const match = /^#\\/(fleet|approvals)\\/(run_[0-9a-f]{32})(\\/receipt)?$/.exec(hash)\n  if (native) return { page: 'fleet', id: match?.[1] === 'fleet' ? match[2] : '', receipt: false }\n"
       ],
       [
-        428,
-        436,
+        429,
+        437,
         "const pages = [\n  { key: 'fleet', label: 'Fleet', Icon: Layers },\n  { key: 'approvals', label: 'Approvals', Icon: Inbox },\n  { key: 'evidence', label: 'Evidence', Icon: Archive },\n"
       ],
       [
-        437,
-        458,
+        438,
+        459,
         "\nconst cloudPages = [...pages, { key: 'compute', label: 'Compute', Icon: Server }]\nconst nativePages = cloudPages.filter(({ key }) => key === 'fleet' || key === 'compute')\n"
       ],
       [
-        470,
-        472,
+        471,
+        473,
         "  const [queue, setQueue] = useState<Queue>()\n"
       ],
       [
-        474,
-        512,
+        475,
+        515,
         "  const [screen, navigate] = useState(() => route(location.hash, !!profile, native))\n"
       ],
       [
-        513,
-        514,
+        516,
+        517,
         ""
       ],
       [
-        520,
-        521,
+        523,
+        524,
         ""
       ],
       [
-        525,
-        536,
+        528,
+        539,
         "  const [heartbeatLost, setLost] = useState(false)\n"
       ],
       [
-        537,
-        538,
+        540,
+        541,
         "    native && (pollError || heartbeatLost)\n"
       ],
       [
-        540,
-        545,
+        543,
+        548,
         ""
-      ],
-      [
-        551,
-        552,
-        "  const busy = sending || settling || !!unknown || !!offline\n"
       ],
       [
         554,
         555,
+        "  const busy = sending || settling || !!unknown || !!offline\n"
+      ],
+      [
+        557,
+        558,
         ""
       ],
       [
-        561,
-        563,
+        564,
+        566,
         "    const from = page === 'approvals' ? 'approvals' : 'fleet'\n"
       ],
       [
-        568,
-        569,
+        571,
+        572,
         "      const next = route(location.hash, !!profile, native)\n"
       ],
       [
-        578,
         581,
+        584,
         "    if (!native) return\n"
       ],
       [
-        585,
-        587,
+        588,
+        590,
         "        await pulse(AbortSignal.any([signal, AbortSignal.timeout(2800)]))\n        if (!signal.aborted) setLost(false)\n"
       ],
       [
-        590,
-        592,
+        593,
+        595,
         "        setLost(true)\n"
       ],
       [
-        600,
-        601,
+        603,
+        604,
         "  }, [native, lock])\n"
       ],
       [
-        603,
-        632,
+        606,
+        637,
         "      (selected?.job.manifest.title ||\n        (id\n          ? 'Run detail'\n          : page === 'approvals'\n            ? 'Approval inbox'\n            : page === 'evidence'\n              ? 'Evidence'\n              : page === 'compute'\n                ? 'Compute'\n                : 'Fleet overview')) + ' · Relay'\n  }, [page, id, selected?.job.manifest.title])\n  const visible = queue?.jobs.some((j) => j.id === id)\n  useEffect(() => {\n    if (page !== 'evidence' && loaded !== (id || page)) return\n    const path = page + id + receipt\n"
       ],
       [
-        641,
-        642,
+        646,
+        647,
         "  }, [loaded, page, id, receipt, selected])\n"
       ],
       [
-        666,
-        673,
+        671,
+        678,
         "          id ? j.id === id : page !== 'evidence' && page !== 'compute' && j.status === 'review',\n"
       ],
       [
-        707,
-        714,
+        712,
+        719,
         ""
       ],
       [
-        715,
-        716,
+        720,
+        721,
         ""
       ],
       [
-        723,
-        724,
+        728,
+        729,
         ""
       ],
       [
-        733,
-        763,
+        738,
+        768,
         "  }, [token, profile, screen, page, id, refresh, sending, lock, native])\n"
       ],
       [
-        781,
-        782,
+        786,
+        787,
         "        location.hash = '/compute'\n"
-      ],
-      [
-        799,
-        800,
-        ""
       ],
       [
         804,
@@ -918,158 +913,163 @@
         ""
       ],
       [
-        816,
-        818,
+        809,
+        810,
+        ""
+      ],
+      [
+        821,
+        823,
         "  function send(body: Command) {\n    if (busy || !queue || readOnly(queue.role)) return\n"
       ],
       [
-        825,
-        833,
+        830,
+        838,
         "    if (!body.action && ws && !ws.pools.some((p) => p.id === body.pool_id && readyPool(p))) return\n"
       ],
       [
-        847,
-        848,
+        852,
+        853,
         ""
       ],
       [
-        858,
-        859,
+        863,
+        864,
         ""
       ],
       [
-        861,
-        878,
+        866,
+        898,
         "  const pending = queue?.jobs.filter(needsReview).length\n"
       ],
       [
-        879,
-        991,
+        899,
+        1022,
         "    <div className={profile ? 'fleet clApp' : 'fleet'}>\n      <header>\n        <nav className=\"flWrap ovNav\" aria-label=\"Workspace\">\n          <a href=\"#/fleet\" className=\"brand\" aria-label=\"Relay home\">\n            <img src=\"/symbol.svg\" alt=\"\" />\n            Relay\n          </a>\n          <div className=\"ovLinks\">\n            {(native ? nativePages : profile ? cloudPages : pages).map(({ key, label, Icon }) => (\n              <a\n                key={key}\n                aria-label={label}\n                aria-current={page === key ? 'page' : undefined}\n                href={'#/' + key}\n              >\n                <Icon />\n                {label}\n                {key === 'approvals' && !!pending && (\n                  <span aria-label={pending + ' for review'}>{pending}</span>\n                )}\n              </a>\n            ))}\n          </div>\n          <span className=\"mode\">\n            <i />\n            {native\n              ? offline\n                ? 'AWS · Offline'\n                : 'AWS Virtax'\n              : page === 'evidence'\n                ? 'Recorded trials'\n                : profile\n                  ? 'Local simulation'\n                  : selected && isInvoice(selected)\n                    ? 'Local Python'\n                    : 'Local emulator'}\n          </span>\n          {ws && !native && <ProfileSwitch ws={ws} disabled={sending || settling || !!unknown} />}\n          {token && (\n            <button className=\"outline\" onClick={lock} aria-label=\"Sign out\">\n              <LogOut />\n              <span>Sign out</span>\n            </button>\n          )}\n          {queue && !readOnly(queue.role) && (!native || !queue.jobs.length) && (\n            <button className=\"dark\" disabled={busy || !hasCompute} onClick={() => start()}>\n              <Plus />\n              New job\n            </button>\n          )}\n        </nav>\n      </header>\n      <main className=\"flWrap\" ref={main} tabIndex={-1}>\n"
       ],
       [
-        994,
-        995,
+        1025,
+        1026,
         "            <button className=\"outline\" onClick={() => reload((x) => x + 1)}>\n"
       ],
       [
-        996,
-        997,
+        1027,
+        1028,
         "            </button>\n"
       ],
       [
-        1002,
-        1003,
+        1033,
+        1034,
         "            <button className=\"outline\" onClick={() => report('')}>\n"
       ],
       [
-        1004,
-        1005,
+        1035,
+        1036,
         "            </button>\n"
       ],
       [
-        1015,
-        1016,
+        1046,
+        1047,
         "            <button\n"
       ],
       [
-        1021,
-        1023,
+        1052,
+        1054,
         "            </button>\n            <button className=\"outline\" onClick={() => retry(undefined)}>\n"
       ],
       [
-        1024,
-        1025,
+        1055,
+        1056,
         "            </button>\n"
       ],
       [
-        1030,
-        1032,
+        1061,
+        1063,
         ""
       ],
       [
-        1038,
-        1056,
+        1069,
+        1087,
         "        {page === 'evidence' ? (\n          <Records />\n"
       ],
       [
-        1059,
-        1089,
+        1090,
+        1120,
         "              <div className=\"ovBack\">\n                <a href={'#/' + page}>\n                  <ArrowLeft /> Back to {page === 'approvals' ? 'inbox' : 'fleet'}\n                </a>\n                <span>/</span>\n                <code>{short(id)}</code>\n              </div>\n              {ws && selected?.job.placement && (\n                <PlacementBanner placement={selected.job.placement} native={native} />\n"
       ],
       [
-        1090,
-        1119,
+        1121,
+        1150,
         "              {selected ? (\n"
       ],
       [
-        1122,
-        1127,
+        1153,
+        1158,
         ""
       ],
       [
-        1128,
-        1129,
+        1159,
+        1160,
         "                  busy={busy || readOnly(queue.role)}\n"
       ],
       [
-        1139,
-        1144,
+        1170,
+        1175,
         "                  <a href=\"#/fleet\" className=\"button outline\">\n                    View all runs\n                  </a>\n"
       ],
       [
-        1146,
-        1147,
+        1177,
+        1178,
         "                <p role=\"status\" className=\"ovLoading\">\n                  <LoaderCircle className=\"spin\" /> Loading run…\n                </p>\n"
       ],
       [
-        1149,
-        1151,
+        1180,
+        1182,
         ""
       ],
       [
-        1152,
-        1232,
+        1183,
+        1263,
         "            <Compute ws={ws} jobs={queue.jobs} busy={busy} add={add} change={change} />\n          ) : page === 'approvals' ? (\n            <InboxView queue={queue} observations={observations} open={open} />\n          ) : (\n            <Overview\n              queue={queue}\n              observations={observations}\n              open={open}\n              busy={busy}\n              start={start}\n              add={add}\n              view={view}\n              filter={filter}\n"
       ],
       [
-        1233,
-        1289,
+        1264,
+        1320,
         ""
       ],
       [
-        1291,
-        1292,
+        1322,
+        1323,
         "          !offline && (\n            <p role=\"status\" className=\"ovLoading\">\n              <LoaderCircle className=\"spin\" /> Loading the queue…\n            </p>\n          )\n"
       ],
       [
-        1300,
-        1308,
+        1331,
+        1339,
         ""
       ],
       [
-        1316,
-        1317,
+        1347,
+        1348,
         ""
       ],
       [
-        1321,
-        1322,
+        1352,
+        1353,
         "    </div>\n"
       ],
       [
-        1370,
-        1371,
+        1401,
+        1402,
         ""
       ],
       [
-        1403,
-        1404,
+        1434,
+        1435,
         "          <input name=\"access\" type=\"password\" autoComplete=\"off\" required autoFocus />\n"
       ],
       [
-        1410,
-        1413,
+        1441,
+        1444,
         "        <button className=\"dark\">Sign in</button>\n"
       ]
     ]
@@ -1720,7 +1720,7 @@
     ]
   },
   "web/src/Overview.tsx": {
-    "current_sha256": "3332b7b622862b186b6eca35884556c52d49f9de3c9faa59ee8e1a786ea5fd62",
+    "current_sha256": "5e2cd4ce6f5ade0c4564a6c02f8db4d9999e501b58c34ccf312465d4ea7a6285",
     "restore": [
       [
         0,

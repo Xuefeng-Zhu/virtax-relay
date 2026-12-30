@@ -146,7 +146,7 @@ export function RelayRail({
           ...[...primary, ...secondary].map((p) => ({
             id: p.key,
             label: p.label,
-            href: '#/' + p.key,
+            href: settings && p.key === 'runs' ? '#/tasks' : '#/' + p.key,
             keywords: [p.key],
             group: 'Go to' as const,
           })),
@@ -173,7 +173,7 @@ export function RelayRail({
               <Hint key={page.key} label={page.label} side="right" disabled={expanded}>
                 <SidebarMenuButton
                   className="rxNavLink"
-                  href={`#/${page.key}`}
+                  href={settings && page.key === 'runs' ? '#/tasks' : '#/' + page.key}
                   aria-label={page.label}
                   aria-current={current ? 'page' : undefined}
                   onClick={closeMenu}
@@ -200,7 +200,7 @@ export function RelayRail({
             {secondary.map((page) => (
               <Hint key={page.key} label={page.label} side="right" disabled={expanded}>
                 <SidebarMenuButton
-                  href={`#/${page.key}`}
+                  href={settings && page.key === 'runs' ? '#/tasks' : '#/' + page.key}
                   aria-label={page.label}
                   aria-current={active === page.key ? 'page' : undefined}
                 >

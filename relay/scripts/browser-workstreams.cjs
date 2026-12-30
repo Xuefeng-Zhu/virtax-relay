@@ -70,8 +70,25 @@ const out = (name) => path.join(dir, name)
   try {
     await p.setViewportSize(size(1440))
     await p.goto(origin)
+    await shot('00-landing')
+    await shot('00-landing', 390)
+    await shot('00-landing', 320)
+    check(
+      await p
+        .locator('.lpBar .lpWorkspaces,.lpActions a')
+        .evaluateAll(
+          (nodes) =>
+            nodes.length === 3 &&
+            nodes.every(
+              (node) =>
+                node.scrollWidth <= node.clientWidth && node.getBoundingClientRect().height <= 50,
+            ),
+        ),
+      'Small-screen entry actions fit on a single line',
+    )
+    await p.setViewportSize(size(1440))
     await click('Open projects', 'link')
-    await role('New workstream', 'link').waitFor()
+    await role('New task', 'link').waitFor()
     await shot('01-projects')
     await shot('01-projects', 390)
     await shot('01-projects', 320)
@@ -80,7 +97,7 @@ const out = (name) => path.join(dir, name)
       !(await p.locator('#fx-form').isVisible()),
       'File exercise is separate from the PR workflow',
     )
-    await role('New workstream', 'link').focus()
+    await role('New task', 'link').focus()
     await p.keyboard.press('Enter')
     await role('Save spec').waitFor()
     await role('Connect compute').waitFor()
@@ -124,6 +141,19 @@ const out = (name) => path.join(dir, name)
     const url = p.url()
     const id = url.split('/').pop()
     check(/^ws_[0-9a-f]{32}$/.test(id), 'Deep link created')
+    check(url.endsWith('#/tasks/' + id), 'Stable canonical task link')
+    await click('Tasks', 'link')
+    const tile = p.locator('.taskTile[href="#/tasks/' + id + '"]')
+    await tile.waitFor()
+    check(
+      (await p.locator('[data-lane="planning"] .taskTile').count()) === 1,
+      'Planning requires explicit approval',
+    )
+    check((await p.locator('.taskBoard section').count()) === 6, 'Six lanes no simulated progress')
+    await shot('04-board')
+    await tile.focus()
+    await p.keyboard.press('Enter')
+    await role('Approve spec').waitFor()
     await p.reload()
     await role('Approve spec').waitFor()
     await shot('04-review')
@@ -141,7 +171,14 @@ const out = (name) => path.join(dir, name)
     )
     await click('Run candidates')
     const ack = await queued
-    const first = (await ack.json()).versions.at(-1)
+    const accepted = await ack.json()
+    const first = accepted.versions.at(-1)
+    check(
+      accepted.task.id === id &&
+        accepted.task.lane === 'backlog' &&
+        accepted.task.run_ids[0] === first.run_id,
+      'Backlog is backed by queued attempt',
+    )
     check(
       ack.status() === 202 &&
         first.stage === 'queued' &&
@@ -153,6 +190,14 @@ const out = (name) => path.join(dir, name)
     check((await role('Download PR draft').count()) === 0, 'All failures block download')
     check((await p.locator('.wsAttempt').count()) === 2, 'No repair when disallowed')
     await shot('05-blocked')
+    check(
+      !(await p.getByRole('button', { name: /^Select branch/ }).count()),
+      'No failed candidate is selectable',
+    )
+    await click('Tasks', 'link')
+    await p.locator('[data-lane="review"] .taskTile').waitFor()
+    check((await tile.innerText()).includes('Revision needed'), 'Failed task needs revision')
+    await tile.click()
     await click('Revise spec')
     await p.locator('.wsCheck input').check()
     await p.locator('#ws-input-0').fill('3 fortnights')
@@ -168,7 +213,14 @@ const out = (name) => path.join(dir, name)
     )
     await click('Run candidates')
     const response = await second
-    const next = (await response.json()).versions.at(-1)
+    const revised = await response.json()
+    const next = revised.versions.at(-1)
+    check(
+      revised.task.id === id &&
+        revised.task.run_ids.join(',') === first.run_id + ',' + next.run_id &&
+        revised.task.delivery === 'none',
+      'Revised task retains both runs without automatic selection',
+    )
     const runId = next.run_id
     check(
       response.status() === 202 &&
@@ -202,6 +254,39 @@ const out = (name) => path.join(dir, name)
     await p.keyboard.press('ArrowRight')
     await p.locator('.rdChangeDiff').first().waitFor()
     check((await p.locator('.rdChangeDiff').count()) === 3, 'Changes includes failed attempts')
+    await p.keyboard.press('ArrowRight')
+    await p.locator('.taskPlan').waitFor()
+    check(
+      (await p.locator('.taskPlan').innerText()).includes('3 fortnights') &&
+        (await p.locator('.taskPlan').innerText()).includes(next.digest.slice(0, 12)),
+      'Plan shows exact reviewed revision',
+    )
+    await shot('07-plan')
+    await role('Plan', 'tab').focus()
+    await p.keyboard.press('ArrowRight')
+    await p.locator('.taskRuns').waitFor()
+    const previous = p.locator('.taskRuns section[data-version="1"]')
+    check(
+      (await previous.getAttribute('data-run-id')) === first.run_id &&
+        (await previous.innerText()).includes('No passing result'),
+      'Failed run retained with original ID',
+    )
+    check(
+      (await p.locator('.taskRuns section[data-version="2"]').innerText()).includes('B2 · 56/56'),
+      'Runs shows exact passing repair',
+    )
+    await shot('07-runs')
+    await shot('07-runs', 390)
+    await shot('07-runs', 320)
+    await role('Verification', 'tab').click()
+    await p.locator('.taskVerification .wsAttempt').first().waitFor()
+    check(
+      (await p.locator('.taskVerification .wsAttempt').count()) === 3,
+      'Verification retains every attempt',
+    )
+    await shot('07-verification', 320)
+    await p.setViewportSize(size(1440))
+    await role('Verification', 'tab').focus()
     await p.keyboard.press('ArrowRight')
     await p.locator('.wsTimeline').waitFor()
     const runView = p.locator('.rxActivity details.exDetails')
@@ -245,16 +330,9 @@ const out = (name) => path.join(dir, name)
       await select.waitFor()
       check(await select.isDisabled(), profile + ' cannot select a workstream result')
     }
-    await p.goto(
-      url
-        .replace('atlas-owner', 'cedar-owner')
-        .replace('#/projects/workstreams/' + id, '#/approvals'),
-    )
+    await p.goto(url.replace('atlas-owner', 'cedar-owner').replace('#/tasks/' + id, '#/approvals'))
     await p.getByText('Nothing waiting for review').waitFor()
-    check(
-      !(await p.locator('a[href="#/projects/workstreams/' + id + '"]').count()),
-      'Cedar inbox excludes Atlas',
-    )
+    check(!(await p.locator('a[href="#/tasks/' + id + '"]').count()), 'Cedar inbox excludes Atlas')
     await p.goto(url)
     await select.waitFor()
     await p.locator('.rdHistory > summary').click()
@@ -289,6 +367,8 @@ const out = (name) => path.join(dir, name)
       await (await d).saveAs(out(name))
     }
     await dl('draft.zip')
+    await p.getByText('Download requested · local ZIP', { exact: true }).waitFor()
+    check(true, 'Download request is local to this visit')
     await p.reload()
     await role('Download PR draft').waitFor()
     await p.locator('.rdHistory > summary').click()
@@ -337,13 +417,13 @@ const out = (name) => path.join(dir, name)
       const listing = p.locator('.wi-section')
       await listing.waitFor()
       const expected = {
-        Tasks: 'Workstreams',
+        Tasks: 'Project tasks',
         Reviews: 'Spec & result reviews',
-        Compute: 'Workstream grants',
+        Compute: 'Task grants',
       }
       check(
         (await listing.getAttribute('aria-label')) === expected[tab],
-        tab + ' index shows workstreams',
+        tab + ' index shows tasks',
       )
       if (tab === 'Reviews') {
         check(
@@ -352,15 +432,41 @@ const out = (name) => path.join(dir, name)
           'Completed results do not show an empty inbox',
         )
       }
+      const jumpReady = listing.locator('a[href="#/tasks/' + id + '"]').first()
+      await jumpReady.waitFor()
       await shot('14-' + tab.toLowerCase())
-      const jump = listing.locator('a[href="#/projects/workstreams/' + id + '"]').first()
+      if (tab === 'Tasks') {
+        check(
+          (await p.locator('[data-lane="done"] .taskTile').count()) === 1 &&
+            (await tile.innerText()).includes('2 runs · Draft ready'),
+          'Done is local draft readiness only',
+        )
+        await shot('14-board', 390)
+        await shot('14-board', 320)
+        await click('List')
+        const row = p.locator('.wi-row[data-run-id="' + runId + '"]')
+        await row.waitFor()
+        check((await row.innerText()).includes('2 runs'), 'List groups runs under one task')
+        await shot('14-list', 320)
+        await p.setViewportSize(size(1440))
+        await p.reload()
+        await row.waitFor()
+        check(
+          (await role('List').getAttribute('aria-pressed')) === 'true',
+          'List choice survives reload',
+        )
+        await shot('14-list')
+        await click('Board')
+        await tile.waitFor()
+      }
+      const jump = listing.locator('a[href="#/tasks/' + id + '"]').first()
       check((await jump.getAttribute('data-run-id')) === runId, tab + ' uses committed run ID')
       await jump.click()
       await role('Download PR draft').waitFor()
       check(p.url() === url, tab + ' returns to correct run')
     }
     await click('Back to projects', 'link')
-    await role('New workstream', 'link').waitFor()
+    await role('New task', 'link').waitFor()
     const recent = p.locator('.rxProjectRow').first()
     await recent.waitFor()
     check(
@@ -374,6 +480,79 @@ const out = (name) => path.join(dir, name)
     await p.goBack()
     await role('Download PR draft').waitFor()
     check(p.url() === url, 'Browser back works')
+    await p.goto(url.replace('#/tasks/', '#/projects/workstreams/'))
+    await role('Download PR draft').waitFor()
+    check(
+      (await p.locator('.rdDigest').innerText()).includes('B2'),
+      'Legacy link retains selected artifact',
+    )
+    await click('Home', 'link')
+    await p.locator('.wi-row[data-run-id="' + runId + '"]').waitFor()
+    await shot('16-home')
+    if (process.env.RELAY_CHECK_GRANT === '1') {
+      await click('Projects', 'link')
+      await click('New task', 'link')
+      await role('Save spec').and(p.locator(':enabled')).waitFor()
+      await click('Save spec')
+      await click('Approve spec')
+      await role('Run candidates').and(p.locator(':enabled')).waitFor()
+      const target = p.url()
+      check(target !== url, 'Second task has a different stable identity')
+      const currentId = target.split('/').at(-1)
+      await click('Compute', 'link')
+      await click('Disconnect')
+      await role('Reconnect').waitFor()
+      await p.goto(target)
+      await role('Run candidates').and(p.locator(':disabled')).waitFor()
+      check(
+        (await p.locator('.wsDecision').innerText()).includes('Compute grant changed'),
+        'Offline blocks start for an approved spec',
+      )
+      await click('Check compute', 'link')
+      await click('Reconnect')
+      await role('Disconnect').waitFor()
+      await click('Tasks', 'link')
+      const nextCard = p.locator('.taskTile[href="#/tasks/' + currentId + '"]')
+      await nextCard.waitFor()
+      check(
+        (await nextCard.innerText()).includes('Check grant'),
+        'Board marks superseded grant despite healthy compute',
+      )
+      await shot('17-grants')
+      await nextCard.click()
+      await role('Run candidates').waitFor()
+      check(
+        await role('Run candidates').isDisabled(),
+        'Reconnecting cannot transfer old permission',
+      )
+      await shot('17-reconnected', 390)
+      await p.setViewportSize(size(1440))
+      await click('Revise spec')
+      await click('Save new version')
+      await role('Approve spec').waitFor()
+      check(
+        !(await role('Run candidates').count()),
+        'Current grant requires approval of a fresh version',
+      )
+      await click('Approve spec')
+      await role('Run candidates').and(p.locator(':enabled')).waitFor()
+      check(p.url() === target, 'Fresh approval restores explicit start only for the same task')
+      await click('Tasks', 'link')
+      await nextCard.waitFor()
+      const filter = p.getByRole('searchbox', { name: 'Filter tasks' })
+      await filter.fill(id.slice(3, 11))
+      check(
+        (await p.locator('.taskTile').count()) === 1 && (await tile.isVisible()),
+        'Task search separates identical requirements',
+      )
+      await filter.fill(first.run_id)
+      check(
+        (await tile.isVisible()) && (await p.locator('.taskTile').count()) === 1,
+        'Earlier run ID finds its current task',
+      )
+      await filter.fill('')
+      await shot('18-two-tasks')
+    }
     await click('Compute', 'link')
     for (const op of ['Disconnect', 'Unlink']) await click(op)
     await p.locator('.clPool .clHealth[data-state=unlinked]').waitFor()
@@ -387,7 +566,10 @@ const out = (name) => path.join(dir, name)
     check(events.filter((e) => e[1].endsWith('/run')).length === 2, 'Exactly two requested runs')
     check(!events.some((e) => e[0] >= 400), 'No unexpected response errors')
     check(!problems.length, 'No external requests or page exceptions')
-    fs.writeFileSync(out('checks.json'), JSON.stringify({ checks, runId, events }, null, 2))
+    fs.writeFileSync(
+      out('checks.json'),
+      JSON.stringify({ checks, taskId: id, originalRunId: first.run_id, runId, events }, null, 2),
+    )
     console.log(
       'PASS',
       checks.length,

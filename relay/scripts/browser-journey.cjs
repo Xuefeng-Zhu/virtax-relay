@@ -94,7 +94,13 @@ async function exercise(page) {
   await wait('Add compute')
   await capture('02-overview')
   await nav('Tasks')
-  await at('No runs yet')
+  await at('No project tasks yet')
+  check(
+    'Project setup is available before compute but no run is submitted',
+    (await link('New task').isVisible()) &&
+      !(await page.locator('.ovRow').count()) &&
+      !writes.length,
+  )
   check(
     'No dispatch before authorization',
     (await button('New job').isDisabled()) && !writes.length,

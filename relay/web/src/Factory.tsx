@@ -321,6 +321,7 @@ export function Projects({ index, queue, profile, busy, link, send }: ProjectsPr
 
   return (
     <ProjectStudio
+      grants={readyPools}
       pins={pins}
       pinsUnavailable={pinsUnavailable}
       imports={imports}

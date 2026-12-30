@@ -55,7 +55,7 @@ fs.mkdirSync(dir, { recursive: true })
   const url = origin + '/?profile=atlas-owner#/projects/workstreams/' + id
   try {
     await p.goto(url, { waitUntil: 'domcontentloaded' })
-    const busy = p.locator('[data-slot=loading]').filter({ hasText: 'Loading workstream' })
+    const busy = p.locator('[data-slot=loading]').filter({ hasText: 'Loading task' })
     await busy.waitFor()
     check(
       'Skeleton conveys loading once',
@@ -137,7 +137,7 @@ fs.mkdirSync(dir, { recursive: true })
     await size(1440)
     await shot('expanded')
     await crumbs.getByRole('link').first().click()
-    await at('link', 'New workstream').waitFor()
+    await at('link', 'New task').waitFor()
     await p.goBack()
     await at('tab', 'Review').waitFor()
     check('Back restores review', p.url() === url)

@@ -6,6 +6,10 @@ import './workIndex.css'
 import { StatusTag } from './ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Columns3,
+  List,
+  Plus,
+  GitBranch,
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
@@ -27,7 +31,23 @@ export interface EntryVersion {
   selection: { branch: string; sha256: string } | null
 }
 
+const lanes = ['backlog', 'planning', 'implementing', 'verifying', 'review', 'done'] as const
+type Lane = (typeof lanes)[number]
+export interface TaskProjection {
+  id: string
+  project: string
+  revision: string
+  environment: 'local-fork'
+  blueprint: string
+  blueprint_version: number
+  state: string
+  lane: Lane
+  run_ids: string[]
+  delivery: 'none' | 'draft_ready'
+}
+
 export interface Entry {
+  task?: TaskProjection
   id: string
   title: string
   version: number
@@ -45,6 +65,7 @@ export interface ReviewLink {
 const PENDING_STAGES = new Set(['review', 'tested', 'held', 'blocked'])
 
 export function latestVersion(entry: Entry): EntryVersion | undefined {
+  if (entry.task) return entry.versions.find((v) => v.number === entry.version)
   let latest: EntryVersion | undefined
   for (const v of entry.versions) {
     if (!latest || v.number > latest.number) latest = v
@@ -60,11 +81,32 @@ export function workTitle(item: Entry) {
   return item.title === 'Parse fortnight durations' ? 'Support fortnight units' : item.title
 }
 
+export function taskHref(item: Entry) {
+  return (item.task?.id === item.id ? '#/tasks/' : '#/projects/workstreams/') + item.id
+}
+
+function priority(item: Entry) {
+  const order = [
+    'unknown',
+    'held',
+    'blocked',
+    'review',
+    'tested',
+    'approved',
+    'queued',
+    'running',
+    'selected',
+  ]
+  return order.indexOf(item.task?.state ?? latestVersion(item)?.stage ?? 'unknown')
+}
+
 export function isReview(item: Entry) {
   const latest = latestVersion(item)
   return (
     !!latest &&
-    (PENDING_STAGES.has(latest.stage) || (latest.stage === 'selected' && latest.selection != null))
+    (item.task?.state === 'unknown' ||
+      PENDING_STAGES.has(latest.stage) ||
+      (latest.stage === 'selected' && latest.selection != null))
   )
 }
 
@@ -78,13 +120,16 @@ export function reviewLinks(items: Entry[]): ReviewLink[] {
     const latest = latestVersion(item)
     if (!latest) continue
     if (!isReview(item)) continue
-    const hasSelection = latest.stage === 'selected' && latest.selection != null
+    const hasSelection =
+      latest.stage === 'selected' &&
+      latest.selection != null &&
+      (!item.task || item.task.delivery === 'draft_ready')
     const dup = (titleCounts.get(item.title) ?? 0) > 1
     links.push({
       id: item.id,
       title: workTitle(item),
       subtitle: dup ? `vercel/ms · v${latest.number} · ${shortId(item.id)}` : 'vercel/ms',
-      href: `#/projects/workstreams/${item.id}`,
+      href: taskHref(item),
       done: hasSelection,
     })
   }
@@ -161,7 +206,7 @@ export function useWorkIndex(profile: string | undefined, routeKey: string) {
     let count = 0
     for (const item of items) {
       const latest = latestVersion(item)
-      if (latest && PENDING_STAGES.has(latest.stage)) count++
+      if (latest && (item.task?.state === 'unknown' || PENDING_STAGES.has(latest.stage))) count++
     }
     return count
   }, [items])
@@ -181,11 +226,27 @@ interface RowData {
   tone: Tone
   icon: IconKind
   runId?: string | null
+  lane?: Lane
+  version?: number
+  runIds?: string[]
   badge?: string
 }
 
-export function stageInfo(latest: EntryVersion): { label: string; tone: Tone; icon: IconKind } {
-  if (latest.selection) {
+export function stageInfo(
+  latest: EntryVersion,
+  task?: TaskProjection,
+  grants?: WorkIndexProps['grants'],
+): { label: string; tone: Tone; icon: IconKind } {
+  if (task?.state === 'unknown') return { label: 'Check record', tone: 'held', icon: 'held' }
+  if (
+    grants &&
+    ['review', 'approved', 'tested'].includes(latest.stage) &&
+    !grants.some((g) => latest.pool_id === g.id && latest.pool_generation === g.generation)
+  )
+    return { label: 'Check grant', tone: 'held', icon: 'held' }
+  if (task?.lane === 'verifying')
+    return { label: 'Checking fixes', tone: 'active', icon: 'running' }
+  if (latest.stage === 'selected' && latest.selection) {
     return { label: `Selected ${latest.selection.branch}`, tone: 'done', icon: 'selected' }
   }
   switch (latest.stage) {
@@ -198,7 +259,7 @@ export function stageInfo(latest: EntryVersion): { label: string; tone: Tone; ic
     case 'blocked':
       return { label: 'Revision needed', tone: 'blocked', icon: 'blocked' }
     case 'approved':
-      return { label: 'Spec approved', tone: 'active', icon: 'ready' }
+      return { label: 'Approved · start run', tone: 'active', icon: 'ready' }
     case 'queued':
       return { label: 'Queued', tone: 'active', icon: 'running' }
     case 'running':
@@ -220,11 +281,83 @@ const ROW_ICONS: Record<IconKind, typeof ClipboardList> = {
 }
 
 export interface WorkIndexProps {
+  grants?: { id: string; generation: number }[]
+  computeAction?: string
+  canCreate?: boolean
+  profile?: string
   index: ReturnType<typeof useWorkIndex>
   view: 'fleet' | 'runs' | 'compute' | 'approvals'
 }
 
-export function WorkIndex({ index, view }: WorkIndexProps) {
+function TaskBoard({ rows }: { rows: RowData[] }) {
+  return (
+    <div className="taskBoard" aria-label="Task board">
+      {lanes.map((lane) => {
+        const cards = rows.filter((r) => r.lane === lane)
+        return (
+          <section key={lane} data-lane={lane} aria-label={lane}>
+            <h3>
+              <i aria-hidden />
+              {lane}
+              <span>{cards.length}</span>
+            </h3>
+            {cards.map((r) => (
+              <a className="taskTile" key={r.id} href={r.href} data-run-id={r.runId ?? undefined}>
+                <span className="taskMeta">
+                  <code>{shortId(r.id)}</code>v{r.version}
+                </span>
+                <strong>{r.title}</strong>
+                <span className="taskRepo">
+                  <GitBranch size={13} aria-hidden />
+                  vercel/ms
+                </span>
+                <span className={'taskHint taskHint--' + r.tone}>{r.stageLabel}</span>
+                {!!r.runIds?.length && (
+                  <span className="taskCount">
+                    {r.runIds.length} {r.runIds.length === 1 ? 'run' : 'runs'} ·{' '}
+                    {r.lane === 'done' ? 'Draft ready' : r.runId?.slice(3, 11)}
+                  </span>
+                )}
+              </a>
+            ))}
+            {!cards.length && (
+              <span className="taskVacant" aria-hidden>
+                —
+              </span>
+            )}
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
+export function WorkIndex({
+  index,
+  view,
+  profile,
+  canCreate,
+  computeAction,
+  grants,
+}: WorkIndexProps) {
+  const displayKey = 'relay.taskView.' + profile
+  const [mode, setMode] = useState<'board' | 'list'>(() => {
+    try {
+      return sessionStorage.getItem(displayKey) === 'list' ? 'list' : 'board'
+    } catch {
+      return 'board'
+    }
+  })
+  const taskView = view === 'runs'
+  const choose = (mode: 'board' | 'list') => {
+    setMode(mode)
+    try {
+      sessionStorage.setItem(displayKey, mode)
+    } catch {
+      /* Optional preference. */
+    }
+  }
+
   const [query, setQuery] = useState('')
   const { items, error, loading, reload, pending } = index
 
@@ -238,7 +371,7 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
         if (!entry) continue
         const latest = latestVersion(entry)
         if (!latest) continue
-        const info = stageInfo(latest)
+        const info = stageInfo(latest, entry.task, grants)
         out.push({
           id: link.id,
           href: link.href,
@@ -259,7 +392,7 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
         if (!latest) continue
         out.push({
           id: item.id,
-          href: `#/projects/workstreams/${item.id}`,
+          href: taskHref(item),
           title: workTitle(item),
           subtitle: `${latest.pool_id} · gen ${latest.pool_generation} · v${latest.number}`,
           stageLabel: '',
@@ -271,7 +404,8 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
       }
       return out
     }
-    const list = view === 'fleet' ? items.slice(0, 4) : items
+    const list =
+      view === 'fleet' ? [...items].sort((a, b) => priority(a) - priority(b)).slice(0, 4) : items
     const titleCounts = new Map<string, number>()
     for (const item of items) {
       titleCounts.set(item.title, (titleCounts.get(item.title) ?? 0) + 1)
@@ -280,13 +414,24 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
     for (const item of list) {
       const latest = latestVersion(item)
       if (!latest) continue
-      const info = stageInfo(latest)
+      const info = stageInfo(latest, item.task, grants)
       const dup = (titleCounts.get(item.title) ?? 0) > 1
+      const task = item.task?.id === item.id ? item.task : undefined
       out.push({
+        lane: task?.lane,
+        runIds: task?.run_ids,
+        version: item.version,
         id: item.id,
-        href: `#/projects/workstreams/${item.id}`,
+        href: taskHref(item),
         title: workTitle(item),
-        subtitle: `${latest.pool_id} · v${latest.number}${dup ? ` · ${shortId(item.id)}` : ''}`,
+        subtitle: task
+          ? [
+              task.project,
+              shortId(item.id),
+              'v' + item.version,
+              task.run_ids.length + ' run' + (task.run_ids.length === 1 ? '' : 's'),
+            ].join(' · ')
+          : `${latest.pool_id} · v${latest.number}${dup ? ` · ${shortId(item.id)}` : ''}`,
         stageLabel: info.label,
         runId: latest.run_id,
         tone: info.tone,
@@ -294,9 +439,11 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
       })
     }
     return out
-  }, [items, view])
+  }, [items, view, grants])
 
-  const showSearch = rows.length >= 4
+  const boardAvailable = rows.every((r) => r.lane && lanes.includes(r.lane))
+  const board = taskView && boardAvailable && mode === 'board'
+  const showSearch = rows.length >= 4 || (taskView && rows.length > 0)
   const trimmed = query.trim().toLowerCase()
   const filtered =
     showSearch && trimmed
@@ -306,34 +453,97 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
             r.subtitle.toLowerCase().includes(trimmed) ||
             r.id.toLowerCase().includes(trimmed) ||
             r.runId?.toLowerCase().includes(trimmed) ||
+            r.runIds?.some((id) => id.toLowerCase().includes(trimmed)) ||
             r.stageLabel.toLowerCase().includes(trimmed),
         )
       : rows
 
-  if (!loading && !error && rows.length === 0) return null
+  if (!taskView && !loading && !error && rows.length === 0) return null
 
   const heading =
     view === 'approvals'
       ? 'Spec & result reviews'
       : view === 'compute'
-        ? 'Workstream grants'
-        : 'Workstreams'
+        ? 'Task grants'
+        : taskView
+          ? 'Project tasks'
+          : rows.every((row) => row.tone === 'done')
+            ? 'Recent results'
+            : 'Continue working'
 
-  const showPending = pending > 0 && view !== 'compute'
+  const showPending = pending > 0 && view !== 'compute' && !taskView
 
   return (
     <section className="wi-section" aria-label={heading}>
-      <h2 className="wi-heading">
-        <span>
-          {view === 'approvals' && !pending && rows.length > 0 ? 'Completed reviews' : heading}
-        </span>
-        {showPending && <span className="wi-count">{pending}</span>}
-      </h2>
+      <div className="taskBar">
+        <h2 className="wi-heading">
+          <span>
+            {view === 'approvals' && !pending && rows.length > 0 ? 'Completed reviews' : heading}
+          </span>
+          {showPending && <span className="wi-count">{pending}</span>}
+        </h2>
+        {taskView && (
+          <div className="taskControls">
+            {boardAvailable && rows.length > 0 && (
+              <div role="group" aria-label="Task view">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-pressed={board}
+                  onClick={() => choose('board')}
+                >
+                  <Columns3 aria-hidden />
+                  Board
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-pressed={!board}
+                  onClick={() => choose('list')}
+                >
+                  <List aria-hidden />
+                  List
+                </Button>
+              </div>
+            )}
+            {canCreate && (
+              <Button asChild variant="default">
+                <a href="#/tasks/new">
+                  <Plus aria-hidden />
+                  New task
+                </a>
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+      {taskView && !loading && !error && !rows.length && (
+        <div className="taskStart">
+          <GitBranch size={18} aria-hidden />
+          <div>
+            <h3>No project tasks yet</h3>
+            <p>
+              {canCreate
+                ? 'Start with vercel/ms. Review the plan before running two recorded fixes locally.'
+                : 'A workspace owner or operator can create a task.'}
+            </p>
+          </div>
+          {computeAction && (
+            <a href="#/compute">
+              {computeAction}
+              <ArrowRight size={14} aria-hidden />
+            </a>
+          )}
+          <a href="#/projects">
+            View projects <ArrowRight size={14} aria-hidden />
+          </a>
+        </div>
+      )}
 
       {error && (
         <div className="wi-error" role="alert">
           <AlertTriangle width={15} height={15} aria-hidden="true" />
-          <span>Could not load workstreams.</span>
+          <span>Could not load project tasks.</span>
           <Button variant="plain" type="button" className="wi-retry" onClick={reload}>
             Retry
           </Button>
@@ -351,12 +561,13 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
             placeholder="Filter by name, status or ID"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Filter workstreams"
+            aria-label="Filter tasks"
           />
         </div>
       )}
 
-      {filtered.length > 0 && (
+      {board && filtered.length > 0 && <TaskBoard rows={filtered} />}
+      {!board && filtered.length > 0 && (
         <div className="wi-list">
           {filtered.map((row) => {
             const Icon = ROW_ICONS[row.icon]
@@ -409,12 +620,12 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
       )}
 
       {showSearch && trimmed && filtered.length === 0 && (
-        <p className="wi-no-results">No matching workstreams.</p>
+        <p className="wi-no-results">No matching tasks.</p>
       )}
 
       {view === 'fleet' && !error && items.length > 0 && (
-        <a className="wi-more" href="#/runs">
-          <span>All workstreams</span>
+        <a className="wi-more" href="#/tasks">
+          <span>All tasks</span>
           <ArrowRight width={13} height={13} aria-hidden="true" />
         </a>
       )}
