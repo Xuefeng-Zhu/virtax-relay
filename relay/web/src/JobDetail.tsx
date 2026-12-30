@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { AcceptanceReview, projectPasses } from './Factory'
 import {
   ArrowLeft,
   ArrowRight,
@@ -853,6 +854,8 @@ function Result({
 }) {
   const { run, job } = data
   const pinned = run.selected
+  const brief = job.manifest.brief
+  const policyOk = !brief || run.policy.allowed
   const source =
     pinned &&
     run.branches.find(
@@ -893,18 +896,22 @@ function Result({
       ) : active && job.actions.includes('select') ? (
         <>
           <p>
-            {passing(run, active) ? (
+            {passing(run, active) && projectPasses(data, active.id) && policyOk ? (
               <>
                 <b>{active.name}</b> passed {active.state.passed}/{active.state.total} tests. Keep{' '}
                 {job.manifest.artifact} from generation {active.generation}.
               </>
+            ) : passing(run, active) && !policyOk ? (
+              'Selection is blocked by the current policy. Ask the owner to review access.'
+            ) : passing(run, active) ? (
+              'This branch misses your examples. Compare the other branch or revise your requirements in Projects.'
             ) : (
               'Inspect a running branch with all tests passing.'
             )}
           </p>
           <button
             className="dark"
-            disabled={busy || !passing(run, active)}
+            disabled={busy || !passing(run, active) || !projectPasses(data, active.id) || !policyOk}
             onClick={() => send({ action: 'select', ...bindingOf(active) })}
           >
             <Check />
@@ -1325,6 +1332,7 @@ function CodingJob({
           </p>
         </div>
       )}
+      {manifest.brief && <AcceptanceReview data={data} />}
       {recovery && (
         <div className="jdRecovery" role="status">
           <RotateCcw />

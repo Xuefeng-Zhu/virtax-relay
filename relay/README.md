@@ -1,6 +1,8 @@
 # Virtax Relay
 
-**Resume the agent. Recheck the decision.** Relay is a durable runtime for teams whose agents stop for review, branch to test competing fixes or move during maintenance. A Virtax Point can bring back a working process. It can also bring back an obsolete idea of what that process is allowed to do.
+**Define the fix. Verify the result.** Relay is a software factory prototype built on a durable execution runtime. Write down what should change, compare two fixes from the same starting file and download a result that meets your examples. Delivery approval is a separate decision.
+
+**Scope of the preview** — Projects runs locally with two synthetic repositories and preset patches. Your examples determine what can pass. The description is for reviewers. The preview never sends it to a model, clones your repository or opens a pull request. The private Virtax workflow and [recorded native trials](#what-survives-an-interruption) remain separate.
 
 ## First run
 
@@ -12,9 +14,14 @@ Install the [local prerequisites](#run-locally). Start the local controller from
 
 Open [Relay](http://127.0.0.1:8744/). Choose one path.
 
+- **Open projects** opens the local Atlas sample. In **Timers**, specify that `2m15s` must return `135000` milliseconds. Choose **Link sample compute → Inspect Atlas Linux**, select the worker and explicitly allow simulated dispatch. Choose **Link compute**, then **Start run**. Inspect candidate B's regression tests and your acceptance examples. **Select result → Download duration.py** saves the verified file. You can stop here. Optional synthetic CI needs a separate approval. Cancel an unpublished job or clean up a published one to release its allocation.
 - **Set up a VM** walks through the [owner instructions](docs/fleet-links.md#connect-one-linux-vm) for an empty Virtax server. The guide can read a local compatibility file. Live access requires a separate private gateway, a verified forward and explicit consent. Choose the shared-storage path before installation for two workers.
 - **Try sample** opens the Atlas workspace with local simulated compute. Choose **Add compute → Atlas cluster**, select one node, grant simulated dispatch and link it. Choose **Run first job → Queue job**, compare branches, select the 8/8 file and download it. **Cancel job** releases the simulated allocation. **Compute → Disconnect → Unlink** retires its grant. [Walkthrough and roles](docs/cloud.md) · [CLI](docs/cli.md#try-workspaces-and-compute-pools)
 - **Explore recorded runs** opens archived AWS results in read-only mode. [Offline verification](docs/evidence.md) requires no account.
+
+**Try a failing requirement.** Set the expected value for `2m15s` to `999`. Even with 8/8 built-in tests, candidate B must be blocked. Cancel that run and return to Projects. Correct the example and start a second run. The spec digest changes while the starting file and candidate bytes stay the same. Parking uses minutes and cents instead. [Design and criteria (中文)](docs/software-factory-design.zh-CN.md) · [Product research (中文)](docs/software-factory-research.zh-CN.md)
+
+For the automated Projects walkthrough use a fresh disposable ledger and run `node scripts/browser-factory.cjs http://127.0.0.1:8744 output/factory-screens` in another terminal. It changes local sample state, exercises a lost synthetic CI reply and releases its test allocations. Use a separate fresh copy for the older workspace walkthrough below.
 
 **Define your own checks** in the sample workspace under [Templates](docs/templates.md). Review an inventory rule, pause a delivery check, tighten the rule and resume the original version. Download and verify the JSON report. This runs locally on synthetic inputs with simulated placement.
 

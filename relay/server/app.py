@@ -91,11 +91,13 @@ def application(
         from .jobs import Action, Manifest
 
         JobSpec = Manifest
+        JobAction = Action
         if cloud:
-            from . import compute
+            from . import compute, factory
             from .templates import TemplateFleet, install_templates
 
-            JobSpec = compute.CloudManifest
+            JobSpec = factory.FactoryManifest
+            JobAction = factory.FactoryAction
         scheduler = (TemplateFleet if cloud else Fleet)(
             worker, fleet_slots, fleet_tenant_slots, cloud=cloud
         )
@@ -295,7 +297,10 @@ def application(
                 events = db.execute(
                     "SELECT kind,detail,at FROM fleet_events WHERE run_id=%s ORDER BY seq", (rid,)
                 ).fetchall()
-            return dict(job=job, run=decorate(state, rid), events=events)
+            response = dict(job=job, run=decorate(state, rid), events=events)
+            if cloud and "brief" in job["manifest"]:
+                response["acceptance"] = factory.acceptance(job["manifest"], state["branches"])
+            return response
 
         @app.post("/api/jobs", status_code=202)
         def queue(body: JobSpec, key: Key, actor: Actor):
@@ -304,7 +309,7 @@ def application(
             return accepted
 
         @app.post("/api/jobs/{rid}/actions", status_code=202)
-        def control(rid: str, body: Action, key: Key, actor: Actor):
+        def control(rid: str, body: JobAction, key: Key, actor: Actor):
             accepted = scheduler.post(actor, key, body, rid)
             wake.set()
             return accepted

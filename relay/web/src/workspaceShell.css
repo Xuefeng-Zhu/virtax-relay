@@ -203,9 +203,37 @@
     padding: 16px;
   }
 }
+@media (max-width: 560px) {
+  .fleet .wkHeader .wkTabs:has(a:nth-child(7)) {
+    height: auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 34px;
+    padding-bottom: 5px;
+  }
+  .fleet .wkHeader .wkTabs:has(a:nth-child(7)) a {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 11px;
+    padding-inline: 1px;
+  }
+  .fleet .wkHeader .wkTabs:has(a:nth-child(7)) a[aria-current] {
+    background: #fff1ec;
+    color: #9a300c;
+    box-shadow: none;
+    border-radius: 7px;
+  }
+}
 @media (max-width: 410px) {
   .fleet .wkHeader .wkTabs {
     width: calc(100% - 24px);
+  }
+  .fleet .wkHeader .wkTabs:has(a:nth-child(7)) {
+    grid-auto-rows: 32px;
+  }
+  .fleet .wkHeader .wkTabs:has(a:nth-child(7)) a {
+    font-size: 10px;
+    gap: 2px;
   }
   .fleet .wkHeader .wkTabs:not(:has(a:nth-child(6))) a {
     font-size: 12px;

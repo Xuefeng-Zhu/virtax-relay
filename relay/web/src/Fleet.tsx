@@ -16,12 +16,15 @@ import {
   readyGeneration,
   rememberInterruption,
 } from './nativeGrant'
+import { Projects } from './Factory'
+import type { FactoryRequest } from './jobs'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Archive,
   ArrowLeft,
   ArrowRight,
   ClipboardList,
+  FolderGit2,
   Inbox,
   LayoutDashboard,
   ListTree,
@@ -410,6 +413,7 @@ export function workspaceKey(queue: Pick<Queue, 'tenant' | 'role'>) {
 
 const overview = { key: 'fleet', label: 'Overview', Icon: LayoutDashboard }
 const runs = { key: 'runs', label: 'Runs', Icon: ListTree }
+const projects = { key: 'projects', label: 'Projects', Icon: FolderGit2 }
 const compute = { key: 'compute', label: 'Compute', Icon: Server }
 const templates = { key: 'templates', label: 'Templates', Icon: ClipboardList }
 const reviews = [
@@ -417,9 +421,10 @@ const reviews = [
   { key: 'evidence', label: 'Evidence', Icon: Archive },
 ]
 const cloudPages = [overview, runs, compute, ...reviews]
-const samplePages = [overview, runs, templates, compute, ...reviews]
+const samplePages = [overview, projects, runs, templates, compute, ...reviews]
 const nativePages = [overview, runs, compute]
 const pageTitles: Record<string, string> = {
+  projects: 'Projects',
   approvals: 'Approval inbox',
   evidence: 'Evidence',
   compute: 'Compute',
@@ -455,7 +460,9 @@ function Dashboard({
         ? 'templates'
         : profile && !native && location.hash === '#/settings'
           ? 'settings'
-          : (view?.page ?? screen.page),
+          : profile && !native && location.hash === '#/projects'
+            ? 'projects'
+            : (view?.page ?? screen.page),
       templateId: template?.[1],
       view,
     }
@@ -513,7 +520,8 @@ function Dashboard({
     showAdd(true)
   }
   function open(next: string, showReceipt = false) {
-    const from = page === 'approvals' || page === 'runs' ? page : 'fleet'
+    const from =
+      page === 'approvals' || page === 'runs' ? page : page === 'projects' ? 'runs' : 'fleet'
     location.hash = '/' + from + '/' + next + (showReceipt ? '/receipt' : '')
   }
   useEffect(() => () => controller.current?.abort(), [])
@@ -714,7 +722,7 @@ function Dashboard({
         if (!matchesProfile(profile, ack, native))
           throw new Error('Unknown workspace acknowledgement')
         showAdd(false)
-        location.hash = '/compute'
+        if (page !== 'projects') location.hash = '/compute'
         return
       }
       const ack = await jobsAPI<{ id: string }>(
@@ -748,7 +756,7 @@ function Dashboard({
     }
   }
 
-  function send(body: Command) {
+  function send(body: Command | FactoryRequest) {
     if (busy || interruptedGrant || !queue || readOnly(queue.role)) return
     if (
       native &&
@@ -854,6 +862,7 @@ function Dashboard({
           )}
           {page !== 'templates' &&
             page !== 'settings' &&
+            page !== 'projects' &&
             queue &&
             !readOnly(queue.role) &&
             (!native || !queue.jobs.length) &&
@@ -958,14 +967,20 @@ function Dashboard({
           id ? (
             <>
               <div className="ovBack">
-                <a href={'#/' + page}>
+                <a
+                  href={
+                    page === 'runs' && visible?.manifest.brief ? '#/projects' : '#/' + page
+                  }
+                >
                   <ArrowLeft /> Back to{' '}
                   {machines
                     ? 'compute'
                     : page === 'approvals'
                       ? 'inbox'
                       : page === 'runs'
-                        ? 'runs'
+                        ? visible?.manifest.brief
+                          ? 'projects'
+                          : 'runs'
                         : 'fleet'}
                 </a>
                 <span>/</span>
@@ -1058,6 +1073,15 @@ function Dashboard({
                   ? () => start('duration')
                   : undefined
               }
+            />
+          ) : page === 'projects' && ws?.simulated && profile && !native ? (
+            <Projects
+              key={profile}
+              queue={queue}
+              profile={profile}
+              busy={busy}
+              link={add}
+              send={send}
             />
           ) : page === 'templates' && ws?.simulated && profile && !native ? (
             <Templates

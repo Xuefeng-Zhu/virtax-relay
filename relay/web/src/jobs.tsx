@@ -5,6 +5,22 @@ import type { InvoiceRun } from './Invoice'
 import type { Change, CloudRole, Placement, Workspace } from './workspace'
 
 export type FleetTask = Task | 'invoice'
+
+export type FactoryRequest = {
+  action?: never
+  title: string
+  task: 'duration' | 'fee'
+  model: 'fixture'
+  budget: number
+  deadline_seconds: number
+  pool_id: 'linux' | 'cluster'
+  pool_generation: number
+  brief: {
+    project: 'synthetic/timers' | 'synthetic/parking'
+    goal: string
+    examples: { input: string; expected: string }[]
+  }
+}
 export type Priority = 'batch' | 'urgent'
 export type Schedule = {
   phase: 'waiting' | 'allocated' | 'suspending' | 'suspended' | 'resuming' | 'released' | 'blocked'
@@ -31,6 +47,9 @@ export type Job = {
     deadline_seconds: number
     priority?: Priority
     pool_id?: string
+    brief?: FactoryRequest['brief']
+    spec_sha256?: string
+    base_sha256?: string
   }
   placement?: Placement
   intermission?: Schedule
@@ -78,13 +97,26 @@ export type Detail<R = Run> = {
   job: Job
   run: R
   events: { kind: string; detail: string; at: string }[]
+  acceptance?: {
+    spec_sha256: string
+    base_sha256: string
+    branches: {
+      branch_id: string
+      passed: number
+      total: number
+      checks: { input: string; expected: string; actual: string; ok: boolean }[]
+    }[]
+  }
 }
 export type JobResponse = Detail | Detail<InvoiceRun>
 export function isInvoice(data: JobResponse): data is Detail<InvoiceRun> {
   return data.job.manifest.task === 'invoice'
 }
 
-export type Intent = { path: string; key: string } & ({ resource?: never; body: Command } | Change)
+export type Intent = { path: string; key: string } & (
+  | { resource?: never; body: Command | FactoryRequest }
+  | Change
+)
 export type Send = (cmd: Command) => void
 export type Controls = { busy: boolean; send: Send }
 export const humanize = (value: string) => value.replaceAll('_', ' ')

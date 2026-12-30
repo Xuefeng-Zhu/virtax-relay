@@ -105,7 +105,7 @@ export function StartPage() {
         ? 'Recorded runs'
         : profiles
           ? 'Sample workspaces'
-          : 'Durable agent runtime'
+          : 'Software factory'
     document.title = title + ' · Relay'
     // The shared evidence viewer links back to #/compute in both launchers.
     const anchor = hash === '#/compute' ? '#compute' : hash

@@ -64,11 +64,12 @@ test('the landing page guides visitors without contacting a worker', { skip }, a
   const link = (name) => page.getByRole('link', { name, exact: true })
   const title = page.getByRole('heading', {
     level: 1,
-    name: /Resume agents\s*where they left off\./,
+    name: /Define the fix\.\s*Verify the result\./,
   })
   await title.waitFor()
   await page.evaluate(() => document.fonts.ready)
   for (const [name, href] of [
+    ['Open projects', '/?profile=atlas-owner#/projects'],
     ['Set up a VM', '#/compute/single'],
     ['Try sample', '/?profile=atlas-owner#/fleet'],
     ['Sample workspaces', '#profiles'],

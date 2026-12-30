@@ -3,12 +3,12 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  Download,
   GitBranch,
   Layers,
   Menu,
   Network,
   Play,
-  RotateCcw,
   Server,
   Timer,
   X,
@@ -73,19 +73,19 @@ function Navigation() {
 
 const steps = [
   {
-    title: 'Checkpoint',
+    title: 'Define',
     Icon: Layers,
-    text: 'Save the running VM as a Virtax Point before maintenance or a review.',
+    text: 'Specify that 2m15s should return 135000 milliseconds.',
   },
   {
-    title: 'Fork',
+    title: 'Compare',
     Icon: GitBranch,
-    text: 'Compare two fixes from the same Point. Keep the file that passes your checks.',
+    text: 'Check each fix against your examples and the original tests.',
   },
   {
-    title: 'Resume',
-    Icon: RotateCcw,
-    text: 'Pick up from saved progress. Relay rechecks permissions and budgets before any approved action.',
+    title: 'Download',
+    Icon: Download,
+    text: 'Keep the verified file. Sending a report to test CI needs separate approval.',
   },
 ]
 
@@ -172,26 +172,27 @@ export function LandingPage() {
         <section className="lpHero" aria-labelledby="landing-title">
           <div className="lpCopy">
             <div className="lpEyebrow">
-              <i /> Durable agent runtime
+              <i /> Software factory
             </div>
             <h1 id="landing-title">
-              Resume agents
+              Define the fix.
               <br />
-              <span>where they left off.</span>
+              <span>Verify the result.</span>
             </h1>
             <p>
-              Run long jobs on your own Virtax machines. Save the agent’s memory and files before a
-              pause, so you can skip the setup when work resumes.
+              Describe a change, compare two fixes from the same starting file and download the one
+              that passes your examples.
             </p>
             <div className="lpActions">
-              <a className="lpPrimary" href="#/compute/single">
-                Set up a VM <ArrowRight />
+              <a className="lpPrimary" href="/?profile=atlas-owner#/projects">
+                Open projects <ArrowRight />
               </a>
-              <a href={sample}>
-                <Play /> Try sample
-              </a>
+              <a href="#/compute/single">Set up a VM</a>
             </div>
-            <div className="lpHint">The sample runs locally. No cloud account needed.</div>
+            <div className="lpHint">
+              Projects use local preset fixes. No cloud account needed.{' '}
+              <a href={sample}>Try sample</a>
+            </div>
           </div>
           <ComputeStack />
         </section>

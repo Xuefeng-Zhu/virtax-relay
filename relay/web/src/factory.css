@@ -1,0 +1,474 @@
+.fxPage {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-top: 28px;
+}
+
+/* Header */
+.fxHeader {
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.fxHeader h1 {
+  font-size: 31px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  margin: 0 0 4px;
+}
+.fxHeader p {
+  margin: 0;
+  color: #5b6472;
+  font-size: 14px;
+}
+.fxProjects {
+  display: inline-flex;
+  background: #eceef2;
+  border: 1px solid #dfe3ea;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+.fxProjects button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 16px;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  font: inherit;
+  color: #5b6472;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fxProjects button[aria-pressed='true'] {
+  background: #181f2c;
+  color: #fff;
+}
+
+/* Layout grid */
+.fxGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+}
+
+/* Editor panel */
+.fxEditor {
+  background: #fff;
+  border: 1px solid #dfe3ea;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(24, 31, 44, 0.05);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fxEditor h2 {
+  font-size: 15px;
+  font-weight: 600;
+  border-top: 1px solid #e3e5ea;
+  padding-top: 18px;
+  margin: 0 0 -9px;
+}
+.fxEditor label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #3d4654;
+  margin-bottom: 6px;
+}
+.fxEditor input,
+.fxEditor textarea {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d3d8e0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: #181f2c;
+  box-sizing: border-box;
+}
+.fxEditor textarea {
+  height: auto;
+  min-height: 40px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+.fxEditor input:focus-visible,
+.fxEditor textarea:focus-visible {
+  outline: 2px solid #2f6fed;
+  outline-offset: 1px;
+  border-color: #2f6fed;
+}
+.fxEditor > p {
+  margin: 0;
+  color: #5b6472;
+  font-size: 13px;
+}
+
+/* Examples */
+.fxExamples {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid #edf0f4;
+  padding-top: 16px;
+}
+.fxRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.fxRow input {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 13px;
+}
+.fxRow > button {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: #8a93a1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fxRow > button:hover:not(:disabled) {
+  color: #181f2c;
+  text-decoration: underline;
+}
+.fxRow > button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fxEditor > button[type='button'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #d3d8e0;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #181f2c;
+  cursor: pointer;
+}
+.fxEditor > button[type='button']:hover:not(:disabled) {
+  background: #f6f7f9;
+  border-color: #b9c0cc;
+}
+.fxEditor > button[type='button']:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.fxError {
+  color: #a33a2a;
+  font-size: 13px;
+}
+.fxError ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* Dark plan panel */
+.fxPlan {
+  display: block;
+  background: #181f2c;
+  color: #e6e9ef;
+  border-radius: 14px;
+  padding: 24px;
+  min-width: 0;
+}
+.fxPlan h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  margin: 0 0 12px;
+}
+.fxPlan ol {
+  margin: 0 0 12px;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.fxPlan li {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c3cad6;
+  overflow-wrap: break-word;
+}
+.fxPlan li::marker {
+  color: #f0a35e;
+  font-weight: 600;
+}
+.fxPlan code {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.fxPlan > p {
+  margin: 0 0 16px;
+  font-size: 12px;
+  color: #8a93a1;
+}
+.fxPlan fieldset {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fxPlan legend {
+  font-size: 12px;
+  color: #8a93a1;
+  padding: 0 6px;
+}
+.fxPlan fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #e6e9ef;
+  cursor: pointer;
+  overflow-wrap: break-word;
+}
+.fxPlan fieldset input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #f0a35e;
+}
+.fxPlan fieldset p {
+  margin: 0;
+  font-size: 13px;
+  color: #8a93a1;
+}
+.fxPlan .fxError {
+  color: #f0b4a8;
+  margin: 0 0 16px;
+}
+
+/* Actions */
+.fxActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.fxActions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.fxActions .fxPrimary {
+  background: #fff;
+  color: #181f2c;
+}
+.fxActions .fxPrimary:hover:not(:disabled) {
+  background: #e6e9ef;
+}
+.fxActions button:not(.fxPrimary) {
+  background: #fff;
+  color: #181f2c;
+  order: -1;
+}
+.fxActions button:not(.fxPrimary):hover:not(:disabled) {
+  background: #e6e9ef;
+}
+.fxActions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.fxActions button:focus-visible,
+.fxProjects button:focus-visible,
+.fxEditor button:focus-visible,
+.fxPlan a:focus-visible {
+  outline: 2px solid #f0a35e;
+  outline-offset: 2px;
+}
+.fxPlan > p:last-of-type {
+  margin-bottom: 0;
+}
+
+/* Recent runs */
+.fxRecent {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 16px;
+}
+.fxRecent h2 {
+  margin-bottom: 10px;
+}
+.fxRecent p {
+  margin: 0;
+  font-size: 13px;
+  color: #8a93a1;
+}
+.fxRecent ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fxRecent li {
+  font-size: 13px;
+  color: #8a93a1;
+  overflow-wrap: break-word;
+}
+.fxRecent a {
+  color: #e6e9ef;
+  text-decoration: none;
+}
+.fxRecent a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* Acceptance review panel */
+.fxReview {
+  background: #fff;
+  border: 1px solid #dfe3ea;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(24, 31, 44, 0.05);
+  padding: 24px;
+  margin: 18px 0;
+}
+.fxReview h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.fxReview > p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: #3d4654;
+}
+.fxReview details {
+  margin-bottom: 14px;
+}
+.fxReview summary {
+  color: #2f6fed;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fxHash {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 12px;
+  color: #5b6472;
+  overflow-wrap: anywhere;
+}
+.fxScroll {
+  overflow-x: auto;
+}
+.fxScroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 13px;
+}
+.fxScroll th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 12px;
+  color: #5b6472;
+  padding: 8px 12px;
+  border-bottom: 1px solid #dfe3ea;
+  white-space: nowrap;
+}
+.fxScroll td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #edf0f4;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 13px;
+  overflow: visible;
+  white-space: nowrap;
+  color: #181f2c;
+}
+.fxScroll td.fxOk {
+  color: #1e7a46;
+  font-weight: 600;
+}
+.fxScroll td.fxMiss {
+  color: #a33a2a;
+  font-weight: 600;
+}
+
+/* Responsive */
+@media (max-width: 850px) {
+  .fxGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .fxHeader h1 {
+    font-size: 26px;
+  }
+  .fxHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .fxProjects {
+    align-self: stretch;
+  }
+  .fxProjects button {
+    flex: 1;
+  }
+}
+@media (max-width: 390px) {
+  .fxEditor,
+  .fxPlan,
+  .fxReview {
+    padding: 16px;
+  }
+  .fxRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .fxRow > button {
+    grid-column: 1 / -1;
+    height: 28px;
+    justify-content: flex-end;
+  }
+}
