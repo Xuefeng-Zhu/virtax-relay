@@ -13,7 +13,6 @@ import io
 import json
 import os
 import shutil
-import subprocess
 import sys
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -142,12 +141,10 @@ def environment() -> dict:
             return {"ready": False, "reason": "python 3.12+ is required"}
         if not hasattr(os, "fork"):
             return {"ready": False, "reason": "a POSIX fork is required"}
-        node = shutil.which("node")
-        if node is None:
-            return {"ready": False, "reason": "node 24+ is required"}
-        proc = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=10)
-        if proc.returncode != 0 or int(proc.stdout.strip().lstrip("vV").split(".")[0]) < 24:
-            return {"ready": False, "reason": "node 24+ is required"}
+        try:
+            repo_patch._node_binary()
+        except RuntimeError:
+            return {"ready": False, "reason": "The fixed harness requires Node 24.x"}
         if shutil.which("git") is None:
             return {"ready": False, "reason": "git is required"}
         if repo_patch.PIN != _EXPECTED_PIN or not repo_patch.base():
@@ -156,7 +153,10 @@ def environment() -> dict:
         _load_sources()
     except Exception as exc:
         return {"ready": False, "reason": "check failed: %s" % type(exc).__name__}
-    return {"ready": True, "reason": "Node 24+ · Git · POSIX fork · Source and proposal hashes verified"}
+    return {
+        "ready": True,
+        "reason": "Node 24.x · Git · POSIX fork · Source and proposal hashes verified",
+    }
 
 
 def execute(version, reserve, driver=None) -> dict:

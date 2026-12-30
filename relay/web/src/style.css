@@ -154,7 +154,6 @@ footer,
 footer span,
 .mode,
 .banner,
-.toast,
 .dialogActions {
   display: flex;
   align-items: center;
@@ -823,8 +822,7 @@ footer .lucide {
 .empty p {
   margin: 15px 0;
 }
-.banner,
-.toast {
+.banner {
   gap: 10px;
   background: white;
   border: 1px solid var(--line);
@@ -832,26 +830,6 @@ footer .lucide {
   padding: 14px 18px;
   margin-bottom: 20px;
   font-size: 13px;
-}
-.toast {
-  position: fixed;
-  z-index: 3;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #171f2b;
-  color: white;
-  max-width: 92vw;
-  width: max-content;
-  margin: 0;
-  border: 0;
-  box-shadow: 0 6px 30px #16233733;
-}
-.toast.error {
-  background: #772c22;
-}
-.toast button {
-  margin-left: 12px;
 }
 .relayDialog .body {
   padding: 22px;
@@ -1236,12 +1214,8 @@ textarea {
   .status {
     font-size: 11px;
   }
-  .banner,
-  .toast {
+  .banner {
     font-size: 12px;
-  }
-  .toast {
-    bottom: 12px;
   }
   .empty {
     padding: 20px;

@@ -10,6 +10,8 @@ python3 -I -B -S scripts/verify_byoc_web.py
 
 The [offline verifier](../scripts/verify_byoc_web.py) compares the browser, tunnel and host records. It checks the operation ledger, recomputes the eight tests, compares the selected and downloaded bytes by digest, checks source hashes and checks both cleanup readings. These files are unsigned observations. They cannot authenticate a cloud account, settle a bill or prove availability.
 
+The recorded UI and worker predate the current release. The verifiers check the SHA-256 of the current files and the pinned [UI](byoc-web-sources.json) and [worker](byoc-worker-sources.json) reverse edits, reconstruct the earlier bytes in memory, and compare those bytes with the original trial manifests. They never overwrite files or execute reconstructed source. The current worker bundle has its own release pin. Passing the archive check does not establish a new native run.
+
 The recorded trial predates the integrated Fleet interface. For the changed browser files the verifier checks the [reverse edits](byoc-web-sources.json) and the current file hashes, then reconstructs the tested files in memory. Each edit replaces a zero-based, half-open range of current lines with its original text. The restored bytes must match the [original manifest](../results/byoc-web/web-sources.txt). The recording establishes what ran with the earlier UI. It does not certify a new live trial of the integrated UI.
 
 ## Observed on December 29, 2026

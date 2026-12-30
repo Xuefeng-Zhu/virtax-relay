@@ -17,6 +17,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .access import Access, authenticate
 from .controller import Command, Conflict, Start, Worker, submit
 from .db import DB, public, snapshot
+from .execution import fleet_snapshot
 from .provider import Emulator
 
 Key = Annotated[
@@ -273,7 +274,8 @@ def application(
                 from .repository import install_repository
 
                 app.state.repository = install_repository(app, database, Actor, Key)
-                app.state.workstreams = workstreams.install(app, database, Actor, Key)
+                app.state.workstreams = workstreams.install(app, database, Actor, Key, wake)
+                scheduler.workstreams = app.state.workstreams
 
             @app.get("/api/workspace")
             def workspace(actor: Actor):
@@ -307,6 +309,7 @@ def application(
                     "SELECT kind,detail,at FROM fleet_events WHERE run_id=%s ORDER BY seq", (rid,)
                 ).fetchall()
             response = dict(job=job, run=decorate(state, rid), events=events)
+            response["execution"] = fleet_snapshot(job, state, events)
             if cloud and "brief" in job["manifest"]:
                 response["acceptance"] = factory.acceptance(job["manifest"], state["branches"])
             return response

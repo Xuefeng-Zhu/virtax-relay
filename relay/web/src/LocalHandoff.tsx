@@ -1,3 +1,4 @@
+import { Loading } from './components/ui/skeleton'
 import { Button } from './components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDownToLine, Check, CircleCheck, ShieldCheck } from 'lucide-react'
@@ -222,7 +223,7 @@ function Review({ binding, branch, busy }: { binding: Binding; branch: string; b
           </Button>
         </>
       ) : approval === undefined ? (
-        <p role="status">Checking approval…</p>
+        <Loading>Checking approval…</Loading>
       ) : approval ? (
         <Button
           variant="default"

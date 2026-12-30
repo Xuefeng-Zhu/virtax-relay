@@ -1,3 +1,5 @@
+import { Trail } from './components/ui/breadcrumb'
+import { Loading } from './components/ui/skeleton'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import {
@@ -685,11 +687,19 @@ function Detail({
   return (
     <>
       <div className="ovBack">
-        <a href="#/templates">
-          <ArrowLeft /> Back to templates
-        </a>
-        <span>/</span>
-        <code>{run.id.slice(0, 11)}</code>
+        <Trail
+          items={[
+            {
+              href: '#/templates',
+              label: (
+                <>
+                  <ArrowLeft /> Back to templates
+                </>
+              ),
+            },
+            { label: <code>{run.id.slice(0, 11)}</code> },
+          ]}
+        />
         <a href="#/runs" className="wkAll">
           All runs <ArrowRight />
         </a>
@@ -1136,7 +1146,7 @@ function WorkspaceTemplates({ ws, offline, runId, token, lock }: Page) {
           <ArrowLeft /> {runId ? 'Back to templates' : 'Check compute'}
         </a>
       ) : (
-        <p role="status">Loading templates…</p>
+        <Loading>Loading templates…</Loading>
       )}
       {dialog && renderDialog(dialog)}
     </div>

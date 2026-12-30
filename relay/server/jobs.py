@@ -13,7 +13,7 @@ from .publish import BINDING
 ARCHIVE = Path(__file__).resolve().parents[1] / "results/agent-point/trial.json"
 ARCHIVE_HASH = "1f5946934f7534f70a222945b82255132314062cda96a36b8f7d604764add67d"
 CANDIDATES = ("candidate-a", "candidate-b")
-FINAL = ("completed", "cancelled", "expired")
+FINAL = ("completed", "cancelled", "expired", "held")
 RUNNABLE = ("queued", "running", "publishing", "pausing", "cleaning")
 
 

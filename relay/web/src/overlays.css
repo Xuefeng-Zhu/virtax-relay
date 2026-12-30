@@ -12,6 +12,7 @@
   backdrop-filter: blur(3px);
 }
 
+[data-slot='tooltip-content'],
 [data-slot='dialog-content'],
 [data-slot='alert-dialog-content'],
 [data-slot='dropdown-menu-content'] {

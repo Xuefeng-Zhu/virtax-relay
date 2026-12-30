@@ -104,7 +104,19 @@ const out = (name) => path.join(dir, name)
     await click('Approve spec')
     await role('Run candidates').waitFor()
     check(!events.some((e) => e[1].endsWith('/run')), 'No automatic execution after approval')
+    const queued = p.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/run'),
+    )
     await click('Run candidates')
+    const ack = await queued
+    const first = (await ack.json()).versions.at(-1)
+    check(
+      ack.status() === 202 &&
+        first.stage === 'queued' &&
+        first.run_id === first.execution.run_id &&
+        !first.report,
+      'Server acknowledges durable intent before evaluation',
+    )
     await p.locator('.wsError').waitFor()
     check((await role('Download PR draft').count()) === 0, 'All failures block download')
     check((await p.locator('.wsAttempt').count()) === 2, 'No repair when disallowed')
@@ -119,7 +131,23 @@ const out = (name) => path.join(dir, name)
     await shot('06-revision', 320)
     await shot('06-revision')
     await click('Approve spec')
+    const second = p.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/run'),
+    )
     await click('Run candidates')
+    const response = await second
+    const next = (await response.json()).versions.at(-1)
+    const runId = next.run_id
+    check(
+      response.status() === 202 &&
+        next.stage === 'queued' &&
+        /^wr_[a-f0-9]{32}$/.test(runId) &&
+        first.run_id !== runId,
+      'Revision is independently queued',
+    )
+    await p.getByText('Run queued', { exact: true }).waitFor()
+    await shot('06-queued', 1440)
+    await p.reload()
     const select = p.getByRole('button', { name: /^Select branch B/ })
     await select.waitFor()
     check(
@@ -140,6 +168,24 @@ const out = (name) => path.join(dir, name)
     check((await p.locator('.rdChangeDiff').count()) === 3, 'Changes includes failed attempts')
     await p.keyboard.press('ArrowRight')
     await p.locator('.wsTimeline').waitFor()
+    const runView = p.locator('.rxActivity details.exDetails')
+    check((await runView.getAttribute('data-run-id')) === runId, 'Exact run after refresh')
+    await runView.locator('summary').click()
+    const details = await runView.innerText()
+    check(
+      details.includes(runId) &&
+        details.includes('B2') &&
+        details.includes('A1') &&
+        details.includes('B1') &&
+        details.includes('48/56 passed') &&
+        details.includes('56/56 passed') &&
+        details.includes('no VM snapshot'),
+      'Execution details retain exact failures and distinguish process forks',
+    )
+    await shot('07-execution', 1440, '.exDetails')
+    await shot('07-execution', 320, '.exDetails')
+    await p.setViewportSize(size(1440))
+    await role('Activity', 'tab').focus()
     await p.keyboard.press('Home')
     await table.waitFor()
     await click('Search reviews')
@@ -208,7 +254,27 @@ const out = (name) => path.join(dir, name)
         graph.includes('56/56 checks'),
       'DAG shows actual checks and budget',
     )
-    await shot('13-path')
+    const path = p.locator('.wsPath')
+    check((await path.locator('.wsPath-failed').count()) === 2, 'Failed attempts stay visible')
+    check(
+      (await path.getByRole('group', { name: 'Draft', exact: true }).innerText())
+        .toLowerCase()
+        .includes('ready'),
+      'Draft is ready for download',
+    )
+    const repair = path.getByRole('group', { name: 'B2', exact: true })
+    // Navigate as a keyboard user. Let scrolling settle before entering B2.
+    await path.getByRole('group', { name: 'B1', exact: true }).focus()
+    await repair.scrollIntoViewIfNeeded()
+    await p.keyboard.press('Tab')
+    await p.getByRole('tooltip', { name: 'Requires B1', exact: true }).waitFor()
+    check(
+      await repair.evaluate((el) => document.activeElement === el),
+      'Keyboard can inspect repair dependencies',
+    )
+    await p.screenshot({ path: out('13-dependency-390.png') })
+    await p.keyboard.press('Escape')
+    await shot('13-path', 1440, '.wsPath')
     await shot('13-path', 390, '.wsPath')
     await dl('reload.zip')
     check(
@@ -236,6 +302,7 @@ const out = (name) => path.join(dir, name)
       )
       await shot('14-' + tab.toLowerCase())
       const jump = listing.locator('a[href="#/projects/workstreams/' + id + '"]').first()
+      check((await jump.getAttribute('data-run-id')) === runId, tab + ' uses committed run ID')
       await jump.click()
       await role('Download PR draft').waitFor()
       check(p.url() === url, tab + ' returns to correct run')
@@ -258,6 +325,7 @@ const out = (name) => path.join(dir, name)
     check(events.filter((e) => e[1].endsWith('/run')).length === 2, 'Exactly two requested runs')
     check(!events.some((e) => e[0] >= 400), 'No unexpected response errors')
     check(!problems.length, 'No external requests or page exceptions')
+    fs.writeFileSync(out('checks.json'), JSON.stringify({ checks, runId, events }, null, 2))
     console.log(
       'PASS',
       checks.length,

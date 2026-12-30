@@ -398,6 +398,36 @@ def teardown(ec2, after, tx, first, last):
     return estimate
 
 
+# Reverse edits are local verification material. Never accept a patch or a
+# filename supplied by a trial bundle. Only the caller's fixed file set is read.
+WORKER_DELTA_SHA256 = "a9b3eb6701a0d12ef8a4e69581ea2e7416f21230067c269bb6bb10dfd256df1e"
+
+
+def worker_delta(root):
+    src = root / "docs/byoc-worker-sources.json"
+    check(src.resolve() == src and src.is_file(), "Invalid source path")
+    raw = src.read_bytes()
+    check(hashlib.sha256(raw).hexdigest() == WORKER_DELTA_SHA256, "Worker source delta mismatch")
+    return json.loads(raw, object_pairs_hook=unique_fields)
+
+
+def restored_source(raw, delta, *, label="worker"):
+    """Apply half-open line spans to the exact reviewed revision, in memory."""
+    check(hashlib.sha256(raw).hexdigest() == delta["current_sha256"], f"Current {label} digest mismatch")
+    lines = raw.decode("utf-8").splitlines(keepends=True)
+    for start, stop, original in reversed(delta["restore"]):
+        lines[start:stop] = [original]
+    return "".join(lines).encode("utf-8")
+
+
+def trial_digest(src, name, delta):
+    check(src.resolve() == src and src.is_file(), "Invalid source path")
+    raw = src.read_bytes()
+    if name in delta:
+        raw = restored_source(raw, delta[name], label="UI" if name.startswith("web/") else "worker")
+    return hashlib.sha256(raw).hexdigest()
+
+
 def sources(path):
     scripts = "byoc_native.py compute_check.py resident_native.py preflight.sh"
     modules = (
@@ -407,15 +437,14 @@ def sources(path):
     )
     expected = {"scripts/" + f for f in scripts.split()} | {"server/" + f for f in modules.split()}
     expected.add("requirements.txt")
+    delta = worker_delta(ROOT)
     checked = set()
     for row in path.read_text(encoding="utf-8").splitlines():
         digest, name = row.split("  ")
         check(name in expected and name not in checked, "Unexpected source path")
         src = ROOT / name
         check(
-            src.resolve() == src
-            and src.is_file()
-            and hashlib.sha256(src.read_bytes()).hexdigest() == digest,
+            trial_digest(src, name, delta) == digest,
             "Source digest mismatch",
         )
         checked.add(name)

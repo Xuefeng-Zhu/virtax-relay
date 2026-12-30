@@ -1,3 +1,4 @@
+import { Loading } from './components/ui/skeleton'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
 import { SectionTabs } from './SectionTabs'
@@ -161,7 +162,7 @@ export function NativeRecords({ target }: { target: Target }) {
           The recorded observations could not be loaded. Check the evidence bundle.
         </div>
       ) : !data ? (
-        <p role="status">Loading record…</p>
+        <Loading>Loading record…</Loading>
       ) : data.kind === 'single' ? (
         <SingleRecord state={data.state} outage={data.outage} />
       ) : data.kind === 'priority' ? (

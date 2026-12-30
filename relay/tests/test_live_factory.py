@@ -31,7 +31,11 @@ def samples():
 def lane(tmp_path, samples):
     # The dependency is explicit. Missing or extra attempts are test failures.
     agent = Mock(side_effect=[deepcopy(samples[k]) for k in "AB"])
-    return factory.Lane(tmp_path / "one-shot", generate=agent)
+    lane = factory.Lane(tmp_path / "one-shot", generate=agent)
+    try:
+        yield lane
+    finally:
+        lane.journal.close()
 
 
 @pytest.fixture
@@ -125,6 +129,14 @@ def test_one_run_from_review_through_download(client, lane, monkeypatch, lab):
     factory.atomic(lane.root / "report.json", report)
     tested = status(client)
     assert tested["stage"] == "tested" and tested["report"] == report
+    execution = tested["execution"]
+    assert execution["run_id"] == initial["run_id"] == job["run_id"]
+    assert execution["revision"] == proof.SPEC["revision"] and execution["spec_digest"] == proof.DIGEST
+    assert execution["runtime"] == "private-handoff"
+    assert [b["attempts"][0]["passed"] for b in execution["branches"]] == [False, True]
+    assert execution["checkpoints"][0]["id"] == report["point"]
+    assert execution["checkpoints"][0]["readiness"] == "released"
+    assert [o["status"] for o in tested["operations"]] == ["succeeded"] * 3
     assert client.get(DRAFT).status_code == 409
     sha = {n: c["sha256"] for n, c in job["candidates"].items()}
     post(client, lane, "select", 409, branch="A", sha256=sha["A"])
@@ -132,6 +144,7 @@ def test_one_run_from_review_through_download(client, lane, monkeypatch, lab):
     post(client, lane, "select", 409, digest="wrong", branch="B", sha256=sha["B"])
     accepted = post(client, lane, "select", branch="B", sha256=sha["B"])
     assert accepted["selected"] == {"branch": "B", "sha256": sha["B"]}
+    assert accepted["execution"]["selected"] == accepted["selected"]
     post(client, lane, "select", 409, branch="B", sha256=sha["B"])
     factory.atomic(lane.root / "clean.json", dict(terminated=True))
     assert status(client)["terminated"] is True

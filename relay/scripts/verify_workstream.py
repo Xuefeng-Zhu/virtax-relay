@@ -72,6 +72,7 @@ def review_digest(v):
 
 def check_ledger(row):
     v = row["version"]
+    scheduled = v.get("engine") == "fleet"
     require(
         set(v)
         == {
@@ -91,7 +92,8 @@ def check_ledger(row):
             "budget",
             "spent",
             "reservations",
-        },
+        }
+        | ({"engine"} if scheduled else set()),
         "Unexpected version fields",
     )
     require(
@@ -114,6 +116,7 @@ def check_ledger(row):
     expected = [
         {"kind": "created" if v["number"] == 1 else "revised"},
         {"kind": "approved"},
+        *([{"kind": "queued", "run_id": v["run_id"]}] if scheduled else []),
         {"kind": "run_claimed", "run_id": v["run_id"]},
         *[{"kind": "reserved", "branch": b, "attempt": i} for b, i in RESERVATIONS],
         {"kind": "tested"},

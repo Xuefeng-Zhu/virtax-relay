@@ -1,3 +1,8 @@
+import { Hint } from './components/ui/tooltip'
+import { ExecutionDetails, type Execution } from './ExecutionDetails'
+import { Trail } from './components/ui/breadcrumb'
+import { notify } from './components/ui/sonner'
+import { Loading } from './components/ui/skeleton'
 import {
   Table,
   TableCell,
@@ -51,8 +56,17 @@ type Version = {
   pool_id: 'linux' | 'cluster'
   pool_generation: number
   stage:
-    'review' | 'approved' | 'running' | 'tested' | 'blocked' | 'selected' | 'held' | 'superseded'
+    | 'review'
+    | 'approved'
+    | 'queued'
+    | 'running'
+    | 'tested'
+    | 'blocked'
+    | 'selected'
+    | 'held'
+    | 'superseded'
   approved_by: string | null
+  execution?: Execution
   run_id: string | null
   report: Report | null
   selection: { branch: 'A' | 'B'; sha256: string } | null
@@ -134,7 +148,9 @@ function ReportView({ report }: { report: Report }) {
                 <summary>
                   Attempt {index + 1} · {attempt.checks.filter((c) => c.passed).length}/
                   {attempt.checks.length} checks ·{' '}
-                  <code title={attempt.sha256}>{attempt.sha256.slice(0, 12)}</code>
+                  <Hint label={attempt.sha256}>
+                    <code tabIndex={0}>{attempt.sha256.slice(0, 12)}</code>
+                  </Hint>
                 </summary>
                 <details className="wsDiff">
                   <summary>View patch</summary>
@@ -254,24 +270,34 @@ export function Workstream({
     [profile, tenant, role],
   )
 
+  // A slow queued response must never replace a later result or selection.
+  const readVersion = useRef(0)
   const reload = useCallback(async () => {
+    const version = ++readVersion.current
     try {
-      if (id) setStream(await request<Stream>(`/api/workstreams/${id}`))
-      else {
+      if (id) {
+        const result = await request<Stream>(`/api/workstreams/${id}`)
+        if (version !== readVersion.current) return
+        setStream(result)
+      } else {
         const result = await request<ListResponse>('/api/workstreams')
+        if (version !== readVersion.current) return
         setItems(result.items)
         setEnvironment(result.environment)
         setStream(null)
       }
       setError('')
     } catch (cause) {
-      setError(errorText(cause))
+      if (version === readVersion.current) setError(errorText(cause))
     }
   }, [id, request])
 
   useEffect(() => {
     setLoading(true)
     void reload().finally(() => setLoading(false))
+    return () => {
+      readVersion.current++
+    }
   }, [reload])
   useEffect(() => {
     const available = pools.filter((pool) => ready(pool))
@@ -279,17 +305,31 @@ export function Workstream({
       setPoolId(available[0].id + ':' + available[0].generation)
   }, [pools, poolChoice])
   useEffect(() => {
-    if (latest?.stage !== 'running') return
-    const timer = window.setInterval(() => void reload(), 1500)
-    return () => window.clearInterval(timer)
+    if (latest?.stage !== 'running' && latest?.stage !== 'queued') return
+    let stopped = false
+    async function poll() {
+      await reload()
+      if (!stopped) timer = window.setTimeout(poll, 1500)
+    }
+    let timer = window.setTimeout(poll, 1500)
+    return () => {
+      stopped = true
+      window.clearTimeout(timer)
+    }
   }, [latest?.stage, latest?.number, reload])
 
   const post = async (path: string, body: unknown) => {
+    readVersion.current++
     setPending(true)
     setError('')
     try {
       const next = await request<Stream>(path, 'POST', body)
+      readVersion.current++
       setStream(next)
+      if (path.endsWith('/run') && next.versions.at(-1)?.stage === 'queued')
+        notify('Run queued', false, 'workstream')
+      if (path.endsWith('/select') && next.versions.at(-1)?.selection)
+        notify('Result selected · PR draft ready', false, 'workstream')
       index.reload()
       if (next.versions.at(-1)?.report) window.scrollTo(0, 0)
       return next
@@ -366,6 +406,7 @@ export function Workstream({
       anchor.click()
       anchor.remove()
       URL.revokeObjectURL(url)
+      notify('PR draft download started', false, 'workstream')
     } catch (cause) {
       setError(errorText(cause))
     } finally {
@@ -595,7 +636,12 @@ export function Workstream({
         className="wsSecondary"
         onClick={startRevision}
         disabled={
-          !canEdit || busy || pending || latest.stage === 'running' || latest.stage === 'held'
+          !canEdit ||
+          busy ||
+          pending ||
+          latest.stage === 'queued' ||
+          latest.stage === 'running' ||
+          latest.stage === 'held'
         }
       >
         Revise spec
@@ -690,6 +736,7 @@ export function Workstream({
         }
         activity={
           <div className="wsPage rxActivity">
+            <ExecutionDetails execution={latest.execution} />
             <PathView v={latest} />
             {timeline}
             {history}
@@ -697,6 +744,7 @@ export function Workstream({
         }
         history={
           <div className="rxHistory">
+            <ExecutionDetails execution={latest.execution} />
             <div className="wsPage">
               <div className="wsNav">
                 <a href="#/projects/workstreams">All workstreams</a>
@@ -732,7 +780,9 @@ export function Workstream({
   return (
     <div className="wsPage" data-request-id={rid} aria-busy={busy || pending}>
       <header className="wsHeader">
-        <a href="#/projects">Back to projects</a>
+        <Trail
+          items={[{ label: 'Back to projects', href: '#/projects' }, { label: 'Workstreams' }]}
+        />
         <div>
           <h1>Support fortnight units</h1>
           <p>
@@ -761,7 +811,11 @@ export function Workstream({
         <>
           <section className="wsEnvironment" aria-label="Compute environment">
             <strong>Local tools · {environment?.ready ? 'Ready' : 'Checking requirements'}</strong>
-            <p>{environment?.reason ?? 'Checking environment…'}</p>
+            {environment ? (
+              <p>{environment.reason}</p>
+            ) : (
+              <Loading rows={1}>Checking environment…</Loading>
+            )}
             <Button type="button" className="wsSecondary" onClick={() => void reload()}>
               Reload
             </Button>
@@ -770,7 +824,7 @@ export function Workstream({
             <section className="wsList">
               <h2>Saved requests</h2>
               {loading ? (
-                <p>Loading workstreams…</p>
+                <Loading>Loading workstreams…</Loading>
               ) : items.length === 0 ? (
                 <p>No saved requests yet.</p>
               ) : (
@@ -799,14 +853,17 @@ export function Workstream({
             </Button>
           </nav>
           {loading && !stream ? (
-            <p>Loading workstream…</p>
+            <Loading>Loading workstream…</Loading>
           ) : !stream || !latest ? (
             <p>Workstream unavailable or response is incomplete.</p>
           ) : (
             <>
+              <ExecutionDetails execution={latest.execution} />
               <div className="wsSpecId">
                 <strong>Spec v{latest.number}</strong> · {stream.id.slice(0, 11)} ·{' '}
-                <code title={latest.digest}>SHA-256 {latest.digest.slice(0, 12)}</code>
+                <Hint label={latest.digest}>
+                  <code tabIndex={0}>SHA-256 {latest.digest.slice(0, 12)}</code>
+                </Hint>
               </div>
               <PathView v={latest} />
               {!editing && (
@@ -818,6 +875,7 @@ export function Workstream({
                     !canEdit ||
                     busy ||
                     pending ||
+                    latest.stage === 'queued' ||
                     latest.stage === 'running' ||
                     latest.stage === 'held'
                   }
@@ -825,8 +883,8 @@ export function Workstream({
                   Revise spec
                 </Button>
               )}
-              {['running', 'held'].includes(latest.stage) && (
-                <p className="wsHint">Running and held versions cannot be revised.</p>
+              {['queued', 'running', 'held'].includes(latest.stage) && (
+                <p className="wsHint">Queued, running and held versions cannot be revised.</p>
               )}
               {editing && specForm}
               <section className="wsReview">
@@ -928,13 +986,16 @@ export function Workstream({
               {!latest.report &&
                 latest.stage !== 'review' &&
                 latest.stage !== 'approved' &&
-                !editing && (
-                  <p role="status">
-                    {latest.stage === 'held'
-                      ? 'Outcome unknown. Review the ledger before continuing.'
+                !editing &&
+                (latest.stage === 'held' ? (
+                  <p role="status">Outcome unknown. Review the ledger before continuing.</p>
+                ) : (
+                  <Loading rows={1}>
+                    {latest.stage === 'queued'
+                      ? 'Queued for a Fleet slot…'
                       : 'Waiting for the isolated candidate checks.'}
-                  </p>
-                )}
+                  </Loading>
+                ))}
               {timeline}
               {history}
             </>

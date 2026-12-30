@@ -4,7 +4,6 @@ These checks cannot authenticate an unsigned run or settle a bill.
 """
 
 import argparse
-import hashlib
 import json
 import re
 import sys
@@ -14,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if not __package__:
     sys.path.insert(0, str(ROOT))
 
-from scripts.verify_byoc_native import EMPTY, SDK, expect  # noqa: E402
+from scripts.verify_byoc_native import EMPTY, SDK, expect, trial_digest, worker_delta  # noqa: E402
+from scripts.verify_byoc_web import web_delta  # noqa: E402
 from scripts.verify_fleet import check, equal, instant, ms  # noqa: E402
 from scripts.verify_intermission_native import counter, finite, unique_fields  # noqa: E402
 from server import workload  # noqa: E402
@@ -391,6 +391,7 @@ def sources(path, *, web=False):
             "scripts/" + name for name in scripts.split()
         }
         required.add("requirements.txt")
+    delta = web_delta() if web else worker_delta(ROOT)
     count = len(required)
     for line in path.read_text().splitlines():
         digest, name = line.split("  ")
@@ -398,9 +399,7 @@ def sources(path, *, web=False):
         required.remove(name)
         src = ROOT / name
         check(
-            src.resolve() == src
-            and src.is_file()
-            and hashlib.sha256(src.read_bytes()).hexdigest() == digest,
+            trial_digest(src, name, delta) == digest,
             "Source mismatch",
         )
     check(not required, "Incomplete manifest")

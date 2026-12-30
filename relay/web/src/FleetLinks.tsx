@@ -1,3 +1,5 @@
+import { Trail } from './components/ui/breadcrumb'
+import { Loading } from './components/ui/skeleton'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import { Input } from './components/ui/input'
@@ -388,7 +390,7 @@ function Setup({ target }: { target: Target }) {
           ) : failed ? (
             <p role="alert">Archived checks unavailable.</p>
           ) : !sample ? (
-            <p role="status">Reading host checks…</p>
+            <Loading>Reading host checks…</Loading>
           ) : (
             <>
               <p>
@@ -427,17 +429,20 @@ function Setup({ target }: { target: Target }) {
 }
 export function Back({ href, title, id }: { href: string; title: string; id?: string }) {
   return (
-    <div className="ovBack">
-      <a href={href}>
-        <ArrowLeft /> {title}
-      </a>
-      {id && (
-        <>
-          <span>/</span>
-          <code>{short(id)}</code>
-        </>
-      )}
-    </div>
+    <Trail
+      className="ovBack"
+      items={[
+        {
+          href,
+          label: (
+            <>
+              <ArrowLeft /> {title}
+            </>
+          ),
+        },
+        { label: id ? <code>{short(id)}</code> : 'Private link' },
+      ]}
+    />
   )
 }
 function Consent({ target, peer }: { target: Dedicated; peer: Peer }) {
@@ -595,11 +600,7 @@ export function Connection({ target, links, run }: { target: Target; links: Link
             </p>
           )}
           {!s ? (
-            !peer.offline && (
-              <p role="status" className="ovLoading">
-                Checking private link…
-              </p>
-            )
+            !peer.offline && <Loading>Checking private link…</Loading>
           ) : run && run !== rid ? (
             <p className="banner fail">This run does not belong to the current link.</p>
           ) : s.stage === 'blocked' && !rid ? (

@@ -23,12 +23,14 @@ The regular sample and archived Workstreams remain offline. The native workstrea
 5. The host validates the job, passes the original parser and allowlisted patch hashes to a resident Python worker, captures a local Point, hibernates A, restores B on an independent disk and wakes A. A third VM cold-boots a copy of the frozen disk. All three answer fresh challenges. The agent process and Vibe session remain outside the snapshot. This tests single-worker continuation and isolation, not failover.
 6. A Node process on the AWS host assesses the bytes read back from both workspaces. The controller repeats acceptance before selection and export. Only a passing hash may be selected. The downloaded ZIP contains a proposed PR, patch, full selected file, license and evidence. The local download never publishes, opens a PR or writes to real CI.
 
-The one-shot adapter uses a local append-only claim per action alongside the run record. It does not use the simulated workspace roles as a live grant. A restarted controller refuses an existing directory to avoid replay. It does not automatically recover a live run after controller loss. Retain records for manual review. Treat any uncertain result as held.
+The one-shot adapter stores its state and operation intents in `ledger.sqlite3` under an exclusive owner lock. It publishes a one-use handoff only after recording the exact dispatch intent. `record.json` is an inspection copy. Editing it cannot approve or resume a run. Sample profiles have no authority here. The shared execution view includes ID, phase, checked attempts and observed Point history. This private process does not join the sample PostgreSQL queue.
+
+After the original controller has stopped, inspect an existing journal offline with `.venv/bin/python -m server.live_factory output/my-new-run --reconcile-only`. This takes the exclusive lock and **persists a hold** on unresolved generation or dispatch. It never sends another job, reuses the session, refunds a reservation or grants new access. Retain the directory and investigate uncertain outcomes manually. A legacy folder with only JSON cannot be adopted.
 
 ## Local tests
 
 ```sh
-.venv/bin/python -m pytest -q tests/test_live_factory.py tests/test_live_proof.py
+.venv/bin/python -m pytest -q tests/test_live_factory.py tests/test_live_factory_journal.py tests/test_live_proof.py
 ```
 
 These tests use local processes, archived test inputs and SDK doubles. No model request or AWS instance is needed.

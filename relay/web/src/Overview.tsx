@@ -1,3 +1,4 @@
+import { Hint } from './components/ui/tooltip'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import { Input } from './components/ui/input'
@@ -317,9 +318,11 @@ function RunLabel({ job, pool, showDate }: { job: Entry; pool?: string; showDate
 function Deadline({ job }: { job: Entry }) {
   if (finished(job)) return <span className="ovDone">Closed</span>
   return (
-    <time title={new Date(job.deadline_at).toLocaleString()} dateTime={job.deadline_at}>
-      {time(job.deadline_at)}
-    </time>
+    <Hint label={new Date(job.deadline_at).toLocaleString()}>
+      <time aria-label={new Date(job.deadline_at).toLocaleString()} dateTime={job.deadline_at}>
+        {time(job.deadline_at)}
+      </time>
+    </Hint>
   )
 }
 

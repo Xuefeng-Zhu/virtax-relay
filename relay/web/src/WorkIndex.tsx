@@ -1,3 +1,4 @@
+import { Loading } from './components/ui/skeleton'
 import { Badge } from './components/ui/badge'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
@@ -140,6 +141,15 @@ export function useWorkIndex(profile: string | undefined, routeKey: string) {
   const error = match ? result.error : false
   const loading = match ? result.loading : !!profile
 
+  useEffect(() => {
+    if (
+      loading ||
+      !items.some((item) => ['queued', 'running'].includes(latestVersion(item)?.stage ?? ''))
+    )
+      return
+    const timer = window.setTimeout(reload, 1500)
+    return () => window.clearTimeout(timer)
+  }, [loading, items, reload])
   const pending = useMemo(() => {
     let count = 0
     for (const item of items) {
@@ -163,6 +173,7 @@ interface RowData {
   stageLabel: string
   tone: Tone
   icon: IconKind
+  runId?: string | null
   badge?: string
 }
 
@@ -181,6 +192,8 @@ function stageInfo(latest: EntryVersion): { label: string; tone: Tone; icon: Ico
       return { label: 'Revision needed', tone: 'blocked', icon: 'blocked' }
     case 'approved':
       return { label: 'Spec approved', tone: 'active', icon: 'ready' }
+    case 'queued':
+      return { label: 'Queued', tone: 'active', icon: 'running' }
     case 'running':
       return { label: 'Running', tone: 'active', icon: 'running' }
     default:
@@ -225,6 +238,7 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
           title: link.title,
           subtitle: link.subtitle,
           stageLabel: info.label,
+          runId: latest.run_id,
           tone: info.tone,
           icon: info.icon,
         })
@@ -245,6 +259,7 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
           tone: 'default',
           icon: 'pool',
           badge: 'historical',
+          runId: latest.run_id,
         })
       }
       return out
@@ -266,6 +281,7 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
         title: workTitle(item),
         subtitle: `${latest.pool_id} · v${latest.number}${dup ? ` · ${shortId(item.id)}` : ''}`,
         stageLabel: info.label,
+        runId: latest.run_id,
         tone: info.tone,
         icon: info.icon,
       })
@@ -313,12 +329,7 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
         </div>
       )}
 
-      {loading && !items.length && (
-        <div className="wi-loading" role="status">
-          <Loader2 className="wi-spin" width={13} height={13} aria-hidden="true" />
-          <span>Loading…</span>
-        </div>
-      )}
+      {loading && !items.length && <Loading rows={2}>Loading…</Loading>}
 
       {showSearch && !error && (
         <div className="wi-search">
@@ -339,7 +350,12 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
           {filtered.map((row) => {
             const Icon = ROW_ICONS[row.icon]
             return (
-              <a key={row.id} href={row.href} className={`wi-row wi-row--${row.tone}`}>
+              <a
+                key={row.id}
+                data-run-id={row.runId ?? undefined}
+                href={row.href}
+                className={`wi-row wi-row--${row.tone}`}
+              >
                 {(row.tone === 'blocked' || row.tone === 'held') && (
                   <span className="wi-accent" aria-hidden="true" />
                 )}
@@ -353,7 +369,10 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
                 </span>
                 <span className="wi-row-main">
                   <span className="wi-row-title">{row.title}</span>
-                  <span className="wi-row-subtitle">{row.subtitle}</span>
+                  <span className="wi-row-subtitle">
+                    {row.subtitle}
+                    {row.runId && ' · ' + row.runId.slice(0, 11)}
+                  </span>
                 </span>
                 {row.badge && <Badge className="wi-badge">{row.badge}</Badge>}
                 {row.stageLabel && (

@@ -1,3 +1,4 @@
+import { Hint } from './components/ui/tooltip'
 import { Badge } from './components/ui/badge'
 import {
   Table,
@@ -428,8 +429,10 @@ export function Inspector({ run, active: b, open, send, busy, focus, role }: Pro
                       key={t.name}
                       className={fee && t.input === '0..1440' ? 'rangeTest' : undefined}
                     >
-                      <TableCell title={t.name}>
-                        <code>{t.input}</code>
+                      <TableCell>
+                        <Hint label={t.name}>
+                          <code aria-label={t.name}>{t.input}</code>
+                        </Hint>
                       </TableCell>
                       <TableCell>
                         {fee && t.input === '0..1440'

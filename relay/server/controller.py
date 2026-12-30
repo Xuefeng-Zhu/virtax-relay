@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from . import actions, recovery, workload
 from .actions import Denied, lock_run
 from .db import policy, uid
+from .execution import operation_intent
 from .provider import Pending, ReviewRequired
 
 
@@ -151,10 +152,12 @@ def submit(db, provider, key, command, rid=None, *, tenant=None):
             )
             db.execute("INSERT INTO policies(run_id,version,allowed) VALUES (%s,1,true)", (rid,))
         oid = uid("op")
+        intent = operation_intent(rid, kind, key, params)
         op = db.execute(
             """INSERT INTO operations(id,run_id,request_key,kind,params,status)
-                           VALUES (%s,%s,%s,%s,%s,'queued') RETURNING *""",
-            (oid, rid, key, kind, Jsonb(params)),
+               VALUES (%(id)s,%(run_id)s,%(request_key)s,%(kind)s,%(params)s,%(status)s)
+               RETURNING *""",
+            dict(intent, id=oid, params=Jsonb(intent["params"])),
         ).fetchone()
         if kind == "policy":
             version = policy(db, rid)["version"] + 1

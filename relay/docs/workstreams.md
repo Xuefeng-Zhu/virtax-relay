@@ -21,6 +21,15 @@ python3 -BS -m scripts.verify_workstream examples/workstream/draft.zip
 
 The included [v2 record](../examples/workstream/draft.zip) selects SHA-256 `709f9005948d8e4c337fbe1e1c7bbca125f8a66f08c134bce7cc55365bfb1dda`. A fresh run has different IDs, times and random challenges. Its ZIP digest will differ. The selected file should match. To repeat both reviews automatically on an **empty disposable** local ledger with Chrome, use `node scripts/browser-workstreams.cjs http://127.0.0.1:8744 output/new-review` with a new output folder. The script unlinks its sample pool.
 
+## Execution record
+
+After approval, **Run candidates** sends one idempotent request. HTTP 202 returns the queued version and a stable `run_id`. The [Fleet scheduler](../server/fleet.py) admits it against the granted sample pool and available slot. You can leave the page while it runs. Return through Tasks, Reviews or Compute to see that same ID.
+
+- The [versioned plan](../server/execution.py) fixes review, preparation, A1 and B1, optional B2, selection and draft. The owner reviews the revision, examples and repair budget before dispatch. The worker cannot supply a different plan.
+- PostgreSQL commits the version binding, run, intent and queue entry together. Evaluation reservations precede work. A queued run survives restart. A claim with an unknown result goes to manual review and keeps its reservations. The controller verifies the current grant again before accepting results.
+- **Activity → Run** separates the execution status from the workflow phase. For example, completed and tested means that execution released its slot. Check the individual attempts before selecting. A completed local fork records its parent and generation. It has no machine ID, reusable Point or restore action.
+- Existing workstreams stay readable at their original URLs. No historic result is enqueued by migration. Workstream commands remain under `/api/workstreams`. A VM action sent to a workstream ID is rejected. [Private Live](live-factory.md) shares the view and intent format but has an isolated one-use ledger and separate consent.
+
 ## What survives
 
 ```text

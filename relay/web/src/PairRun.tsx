@@ -1,3 +1,4 @@
+import { Hint } from './components/ui/tooltip'
 import { Badge } from './components/ui/badge'
 import {
   Table,
@@ -184,9 +185,11 @@ function EventList({ events }: { events: Observation[] }) {
     <ol className="jdEvents">
       {events.map((e) => (
         <li key={e.ms}>
-          <time dateTime={e.at} title={e.at}>
-            {time(e.at)}
-          </time>
+          <Hint label={e.at}>
+            <time dateTime={e.at} aria-label={e.at}>
+              {time(e.at)}
+            </time>
+          </Hint>
           <div>{e.detail}</div>
         </li>
       ))}
@@ -299,32 +302,34 @@ function PairGraph({ state }: { state: PairState }) {
             {state.final && <path d={`M${x(4)} 90 H${x(5)}`} />}
           </svg>
           {nodes.map(({ title, icon: Icon, column, target, sample }, index) => (
-            <Button
-              variant="plain"
-              className={'node' + (Icon === Diamond ? ' checkpoint' : '')}
-              style={{ left: x(column) + '%', top: target ? '75%' : '25%' }}
-              aria-label={title}
-              title={title}
-              aria-haspopup="dialog"
-              onKeyDown={(e) => {
-                const next = {
-                  ArrowLeft: index - 1,
-                  ArrowRight: index + 1,
-                  Home: 0,
-                  End: nodes.length - 1,
-                }[e.key]
-                if (next == null) return
-                e.preventDefault()
-                e.currentTarget.parentElement
-                  ?.querySelectorAll<HTMLButtonElement>('button')
-                  [next]?.focus()
-              }}
-              key={title}
-              onClick={() => select(title)}
-            >
-              <Icon />
-              {sample && 'id' in sample && <small>P{column}</small>}
-            </Button>
+            <Hint key={title} label={title}>
+              <Button
+                variant="plain"
+                className={'node' + (Icon === Diamond ? ' checkpoint' : '')}
+                style={{ left: x(column) + '%', top: target ? '75%' : '25%' }}
+                aria-label={title}
+
+                aria-haspopup="dialog"
+                onKeyDown={(e) => {
+                  const next = {
+                    ArrowLeft: index - 1,
+                    ArrowRight: index + 1,
+                    Home: 0,
+                    End: nodes.length - 1,
+                  }[e.key]
+                  if (next == null) return
+                  e.preventDefault()
+                  e.currentTarget.parentElement
+                    ?.querySelectorAll<HTMLButtonElement>('button')
+                    [next]?.focus()
+                }}
+
+                onClick={() => select(title)}
+              >
+                <Icon />
+                {sample && 'id' in sample && <small>P{column}</small>}
+              </Button>
+            </Hint>
           ))}
         </div>
         {['worker-1', 'worker-0'].map((id) => {

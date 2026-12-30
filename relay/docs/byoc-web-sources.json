@@ -1,1272 +1,2387 @@
 {
   "web/src/Cloud.tsx": {
-    "current_sha256": "fad47d70df2378160d704dce336298cf0ba76fcf83c7a0679196dfb7342a8c1d",
-    "restore": [
-      [
-        12,
-        13,
-        ""
-      ],
-      [
-        31,
-        32,
-        ""
-      ],
-      [
-        34,
-        35,
-        ""
-      ],
-      [
-        42,
-        51,
-        "export function Directory({ current, denied }: { current?: Profile; denied?: boolean }) {\n"
-      ],
-      [
-        53,
-        54,
-        "      {!current && (\n"
-      ],
-      [
-        59,
-        61,
-        "        {!current && <h1>Choose a workspace</h1>}\n        <p>Local simulation · Choose a test profile. No sign-in or cloud credentials.</p>\n"
-      ],
-      [
-        97,
-        106,
-        "                  {current === profile ? <CheckCircle2 /> : <ArrowRight />}\n"
-      ],
-      [
-        113,
-        114,
-        "        Start as an owner to add compute. Each workspace has its own pools, queue and receipts.\n"
-      ],
-      [
-        115,
-        121,
-        ""
-      ],
-      [
-        148,
-        151,
-        ""
-      ],
-      [
-        159,
-        160,
-        "    <span className=\"clHealth\" data-state={state}>\n"
-      ],
-      [
-        161,
-        162,
-        "      {state}\n"
-      ],
-      [
-        169,
-        170,
-        ""
-      ],
-      [
-        173,
-        174,
-        ""
-      ],
-      [
-        175,
-        181,
-        "  const source = native ? 'AWS Virtax placement' : 'Simulated placement'\n"
-      ],
-      [
-        198,
-        199,
-        ""
-      ],
-      [
-        200,
-        201,
-        "      {native && placement.status !== 'ready' && <a href=\"#/compute\">Check connection</a>}\n"
-      ],
-      [
-        206,
-        211,
-        "function AddButton({ busy, add }: Omit<ComputeProps, 'ws'>) {\n"
-      ],
-      [
-        212,
-        213,
-        "    <button className=\"dark\" disabled={busy} onClick={add}>\n"
-      ],
-      [
-        232,
-        233,
-        "                : 'Connect the dedicated AWS Virtax worker to run one synthetic task.'}\n"
-      ],
-      [
-        304,
-        305,
-        "            ? 'Single AWS worker. Dispatch waits if the link goes stale.'\n"
-      ],
-      [
-        312,
-        316,
-        ""
-      ],
-      [
-        317,
-        318,
-        "  const memory = node.memory_mib % 1024 ? node.memory_mib + ' MiB' : node.memory_mib / 1024 + ' GiB'\n  return node.arch + ' · ' + node.cpu + ' vCPU · ' + memory\n"
-      ],
-      [
-        328,
-        336,
-        "}: Controls & { pool: Pool; manage: boolean; jobs: Job[]; native: boolean }) {\n"
-      ],
-      [
-        337,
-        339,
-        ""
-      ],
-      [
-        356,
-        361,
-        ""
-      ],
-      [
-        379,
-        384,
-        "        const dispatched = jobs.filter((j) => j.placement?.node_id === n.id)\n"
-      ],
-      [
-        394,
-        395,
-        "                {n.active_run_id ? 'Busy' : status === 'ready' ? 'Idle' : 'Offline'}{' '}\n"
-      ],
-      [
-        411,
-        424,
-        "              <p>Last dispatch here, across pool generations</p>\n              {dispatched.length ? (\n"
-      ],
-      [
-        425,
-        443,
-        "                  <a key={j.id} href={'#/fleet/' + j.id}>\n                    <span>{j.manifest.title}</span>\n                    <small>\n                      {short(j.id)} · g{j.placement?.generation} · {j.status}\n                    </small>\n                    <ArrowRight />\n                  </a>\n"
-      ],
-      [
-        445,
-        446,
-        "                <small>No runs dispatched here yet.</small>\n"
-      ],
-      [
-        447,
-        458,
-        ""
-      ],
-      [
-        462,
-        465,
-        "      {status !== 'ready' && (\n"
-      ],
-      [
-        466,
-        468,
-        "          {status === 'stale' && 'Missed heartbeat. '}\n          {status === 'unlinked'\n            ? 'Unlinked. Kept for run history.'\n            : 'Work waits at the next operation. Reconnecting resumes eligible jobs here. Paused jobs stay paused.'}\n          {status === 'disconnected' &&\n            !!pool.active_jobs &&\n            ' Finish or cancel bound jobs before unlinking.'}\n"
-      ],
-      [
-        469,
-        489,
-        ""
-      ],
-      [
-        500,
-        501,
-        "          {status !== 'ready' && action('reconnect', 'Reconnect')}\n"
-      ],
-      [
-        510,
-        640,
-        ""
-      ],
-      [
-        646,
-        658,
-        "}: ComputeProps & Controls & { jobs?: Job[] }) {\n"
-      ],
-      [
-        660,
-        665,
-        ""
-      ],
-      [
-        674,
-        675,
-        "              : 'AWS Virtax · Single server via private link'}\n"
-      ],
-      [
-        677,
-        678,
-        "        {owner && (ws.simulated || !ws.pools.some((p) => p.status !== 'unlinked')) && (\n          <AddButton busy={busy} add={add} />\n        )}\n"
-      ],
-      [
-        681,
-        709,
-        "          <div className=\"clMeter\">\n            <Server />\n            <div>\n              <b>{ready.length}</b> Ready pools\n            </div>\n            <div>\n              <b>{ready.reduce((sum, p) => sum + p.nodes.length, 0)}</b> Ready nodes\n            </div>\n            <div>\n              <b>{ready.reduce((sum, p) => sum + p.capacity - p.used, 0)}</b> Idle node slots\n            </div>\n          </div>\n          {!ws.pools.length && (\n            <section className=\"box ovNone\">\n              <Link2 />\n              <h2>No linked compute</h2>\n              <p>\n                {owner\n                  ? 'Add compute to inspect a target and choose its nodes.'\n                  : 'An owner can link the first pool.'}\n              </p>\n"
-      ],
-      [
-        710,
-        751,
-        ""
-      ],
-      [
-        758,
-        759,
-        ""
-      ],
-      [
-        764,
-        770,
-        "          <p className=\"clHint\">\n            Each turn needs an idle node and a Fleet scheduler slot. A job waiting for review keeps\n            its pool binding and releases its slot.\n          </p>\n"
-      ],
-      [
-        804,
-        805,
-        "              Unlinking removes dispatch access. It does not terminate the AWS instance.\n"
-      ],
-      [
-        808,
-        809,
-        "          <aside className=\"box clAccess\">\n            <h2>\n              <Users /> Workspace access\n            </h2>\n            {roles.map((role) => {\n              const Icon = role === 'owner' ? ShieldCheck : role === 'operator' ? UserRound : Eye\n              return (\n                <div key={role}>\n                  <Icon />\n                  <span>\n                    <b>\n                      {role}\n                      {role === ws.role && ' · You'}\n                    </b>\n                    <small>\n                      {role === 'operator' && !ws.operator_enabled\n                        ? 'Access revoked'\n                        : roleDescriptions[role]}\n                    </small>\n                  </span>\n                </div>\n              )\n            })}\n            {owner ? (\n              <>\n                {ws.operator_enabled && (\n                  <p className=\"clHint\">\n                    Revoking access invalidates existing approvals on unfinished jobs in this\n                    workspace.\n                  </p>\n                )}\n                <button\n                  className=\"outline\"\n                  disabled={busy}\n                  onClick={() =>\n                    change({\n                      resource: 'members',\n                      body: { operator_enabled: !ws.operator_enabled },\n                    })\n                  }\n                >\n                  {ws.operator_enabled ? 'Revoke operator access' : 'Restore operator access'}\n                </button>\n              </>\n            ) : (\n              <p className=\"clHint\">Only owners manage compute and access.</p>\n            )}\n          </aside>\n"
-      ],
-      [
-        813,
-        830,
-        ""
-      ],
-      [
-        838,
-        846,
-        "}: Controls & {\n  ws: Workspace\n  close: () => void\n  error: string\n}) {\n"
-      ],
-      [
-        861,
-        862,
-        "            key={candidate.id + '-' + (pool?.generation ?? 0)}\n"
-      ],
-      [
-        867,
-        869,
-        ""
-      ],
-      [
-        872,
-        873,
-        ""
-      ],
-      [
-        876,
-        879,
-        "                ? 'Inspect a simulated system in ' +\n                  tenantName[ws.tenant] +\n                  '. These read-only checks use local fixtures.'\n                : 'Review the dedicated AWS host over the private link. Only the selected worker can receive this task.'}\n"
-      ],
-      [
-        894,
-        897,
-        ""
-      ],
-      [
-        899,
-        904,
-        "                  {linked && <small>Linked</small>}\n"
-      ],
-      [
-        922,
-        931,
-        "}: Controls & {\n  candidate: Candidate\n  native?: boolean\n  pool?: Pool\n  back: () => void\n}) {\n"
-      ],
-      [
-        933,
-        935,
-        ""
-      ],
-      [
-        937,
-        939,
-        "    candidate.compatible &&\n"
-      ],
-      [
-        940,
-        941,
-        "    candidate.checks.every((check) => check.ok)\n"
-      ],
-      [
-        942,
-        951,
-        "  const valid = eligible && !linked && nodes.length > 0 && consent && !busy\n"
-      ],
-      [
-        953,
-        954,
-        ""
-      ],
-      [
-        960,
-        987,
-        "      <p>\n        {candidate.version} · {native ? 'Read-only Virtax checks' : 'Read-only simulation'}\n      </p>\n"
-      ],
-      [
-        989,
-        995,
-        "          <li key={check.label} data-ok={check.ok}>\n            {check.ok ? <CheckCircle2 aria-label=\"Passed\" /> : <CircleX aria-label=\"Failed\" />}\n"
-      ],
-      [
-        1001,
-        1006,
-        "        <p className=\"clNote\" role=\"status\">\n          Incompatible host. Resolve the failed checks before linking.\n"
-      ],
-      [
-        1011,
-        1016,
-        "          <p>{candidate.capabilities.join(' · ')}</p>\n"
-      ],
-      [
-        1023,
-        1024,
-        "                  disabled={busy}\n"
-      ],
-      [
-        1025,
-        1027,
-        "                  onChange={(e) =>\n"
-      ],
-      [
-        1028,
-        1029,
-        "                  }\n"
-      ],
-      [
-        1032,
-        1038,
-        "                  <small>{specs(n)}</small>\n"
-      ],
-      [
-        1042,
-        1057,
-        ""
-      ],
-      [
-        1062,
-        1063,
-        "              disabled={busy}\n"
-      ],
-      [
-        1066,
-        1068,
-        "              ? 'Allow Relay to create test VMs on this AWS worker for one synthetic job. AWS usage applies.'\n              : 'Allow this workspace to dispatch synthetic jobs to the selected nodes. No host changes or charges.'}\n"
-      ]
-    ]
-  },
-  "web/src/Fleet.tsx": {
-    "current_sha256": "51c6b30a4aeb4df2a92bfde5bd4d3e21108a5f393cff7dc5492a5d0109e89d6e",
+    "current_sha256": "6f41f87f6c1c03bacec2642d23fff8104d056b4704bbc6f92aefcf0c4d4b2741",
     "restore": [
       [
         0,
-        40,
-        "import { useEffect, useRef, useState } from 'react'\nimport { Archive, ArrowLeft, Inbox, Layers, LoaderCircle, LogOut, Plus, Server } from 'lucide-react'\n"
-      ],
-      [
-        43,
-        46,
-        "import { JobView } from './JobDetail'\n"
-      ],
-      [
-        47,
-        55,
-        "import { Overview, InboxView, needsReview, type Observations, type SearchView } from './Overview'\n"
-      ],
-      [
-        56,
-        65,
-        "import { AddCompute, Compute, Directory, PlacementBanner, PoolSelect, ProfileSwitch } from './Cloud'\n"
-      ],
-      [
-        104,
-        105,
-        "  const response = await fetch(url, {\n"
-      ],
-      [
-        133,
-        134,
-        "  const response = await fetch('/api/link/pulse', {\n"
-      ],
-      [
-        145,
-        151,
+        7,
         ""
       ],
       [
-        152,
-        153,
-        ""
-      ],
-      [
-        161,
-        162,
-        ""
-      ],
-      [
-        168,
-        169,
-        ""
-      ],
-      [
-        172,
-        205,
-        "  const [selection, setSelection] = useState<Pick<Pool, 'id' | 'generation'>>()\n  const placed =\n    !pools ||\n    pools.some(\n      (p) => p.id === selection?.id && p.generation === selection.generation && readyPool(p),\n    )\n"
-      ],
-      [
-        207,
-        210,
-        "  const [choice, choose] = useState<Priority | undefined>(eligible && urgent ? 'urgent' : undefined)\n"
-      ],
-      [
-        218,
-        227,
-        "  if (native)\n"
-      ],
-      [
-        231,
-        232,
-        "          if (!busy && role === 'owner' && placed && selection?.id === 'linux')\n"
-      ],
-      [
-        238,
-        240,
-        "              pool_id: selection.id,\n              pool_generation: selection.generation,\n"
-      ],
-      [
-        244,
-        245,
-        "          Title\n"
-      ],
-      [
-        247,
-        248,
-        "        <PoolSelect\n          native\n          pools={pools ?? []}\n          value={placed && selection ? selection.id : ''}\n          change={(id) => setSelection(pools?.find((p) => p.id === id))}\n        />\n"
-      ],
-      [
-        249,
-        251,
-        "          One synthetic task on AWS Virtax · 10 minute deadline. The first VM runs for 12 seconds\n          before branching. Compare the tested files and select one result. No model calls or\n          external writes.\n"
-      ],
-      [
-        252,
-        272,
-        "        <button\n          className=\"dark\"\n          disabled={busy || role !== 'owner' || !placed || selection?.id !== 'linux'}\n        >\n"
-      ],
-      [
-        276,
-        285,
-        "  return (\n    <form\n      onSubmit={(e) => {\n        e.preventDefault()\n        const data = new FormData(e.currentTarget)\n        if (!busy && title.trim() && placed && !readOnly(role))\n          send({\n            ...(pools &&\n              selection && { pool_id: selection.id, pool_generation: selection.generation }),\n            title: title.trim(),\n            task,\n            model: String(data.get('model')),\n            budget: priority ? 1 : Number(data.get('budget')),\n            deadline_seconds: Number(data.get('deadline')),\n            ...(priority && { priority }),\n          })\n      }}\n    >\n      <label>\n        Title\n        <input maxLength={64} required value={title} onChange={(e) => setTitle(e.target.value)} />\n      </label>\n      {pools && (\n        <PoolSelect\n          pools={pools}\n          value={placed && selection ? selection.id : ''}\n          change={(id) => setSelection(pools.find((p) => p.id === id))}\n        />\n      )}\n      <label>\n        Task\n        <select value={task} onChange={(e) => configure(e.target.value as FleetTask)}>\n          {role !== 'agent' && <option value=\"duration\">Duration parser · duration.py</option>}\n          <option value=\"fee\">Parking fee · fee.py</option>\n          {role !== 'agent' && <option value=\"invoice\">Invoice reconciliation</option>}\n        </select>\n      </label>\n"
-      ],
-      [
-        305,
-        314,
-        "          <input type=\"number\" min={60} max={3600} name=\"deadline\" required defaultValue={900} />\n"
-      ],
-      [
-        316,
-        362,
-        ""
-      ],
-      [
-        363,
-        370,
-        ""
-      ],
-      [
-        378,
-        388,
-        "      <button className=\"dark\" disabled={busy || !title.trim() || !placed || readOnly(role)}>\n"
-      ],
-      [
-        396,
-        398,
-        ""
-      ],
-      [
-        399,
-        405,
-        "  const match = /^#\\/(fleet|approvals)\\/(run_[0-9a-f]{32})(\\/receipt)?$/.exec(hash)\n  if (native) return { page: 'fleet', id: match?.[1] === 'fleet' ? match[2] : '', receipt: false }\n"
-      ],
-      [
-        417,
-        423,
-        "const pages = [\n  { key: 'fleet', label: 'Fleet', Icon: Layers },\n"
-      ],
-      [
-        426,
-        439,
-        "\nconst cloudPages = [...pages, { key: 'compute', label: 'Compute', Icon: Server }]\nconst nativePages = cloudPages.filter(({ key }) => key === 'fleet' || key === 'compute')\n"
-      ],
-      [
-        451,
-        453,
-        "  const [queue, setQueue] = useState<Queue>()\n"
-      ],
-      [
-        455,
-        493,
-        "  const [screen, navigate] = useState(() => route(location.hash, !!profile, native))\n"
-      ],
-      [
-        494,
-        495,
-        ""
-      ],
-      [
-        501,
-        502,
-        ""
-      ],
-      [
-        506,
-        517,
-        "  const [heartbeatLost, setLost] = useState(false)\n"
-      ],
-      [
-        518,
-        519,
-        "    native && (pollError || heartbeatLost)\n"
-      ],
-      [
-        521,
-        526,
-        ""
-      ],
-      [
-        532,
-        533,
-        "  const busy = sending || settling || !!unknown || !!offline\n"
-      ],
-      [
-        535,
-        536,
-        ""
-      ],
-      [
-        542,
-        544,
-        "    const from = page === 'approvals' ? 'approvals' : 'fleet'\n"
-      ],
-      [
-        549,
-        550,
-        "      const next = route(location.hash, !!profile, native)\n"
-      ],
-      [
-        559,
-        562,
-        "    if (!native) return\n"
-      ],
-      [
-        566,
-        568,
-        "        await pulse(AbortSignal.any([signal, AbortSignal.timeout(2800)]))\n        if (!signal.aborted) setLost(false)\n"
-      ],
-      [
-        571,
-        573,
-        "        setLost(true)\n"
-      ],
-      [
-        581,
-        582,
-        "  }, [native, lock])\n"
-      ],
-      [
-        584,
-        585,
-        "      (selected?.job.manifest.title ||\n        (id\n          ? 'Run detail'\n          : page === 'approvals'\n            ? 'Approval inbox'\n            : page === 'evidence'\n              ? 'Evidence'\n              : page === 'compute'\n                ? 'Compute'\n                : 'Fleet overview')) + ' · Relay'\n"
-      ],
-      [
-        586,
-        595,
-        "  const visible = queue?.jobs.some((j) => j.id === id)\n  useEffect(() => {\n    if (page !== 'evidence' && loaded !== (id || page)) return\n    const path = page + id + receipt\n"
-      ],
-      [
-        604,
-        605,
-        "  }, [loaded, page, id, receipt, selected])\n"
-      ],
-      [
-        629,
-        636,
-        "          id ? j.id === id : page !== 'evidence' && page !== 'compute' && j.status === 'review',\n"
-      ],
-      [
-        670,
-        677,
-        ""
-      ],
-      [
-        678,
-        679,
-        ""
-      ],
-      [
-        686,
-        687,
-        ""
-      ],
-      [
-        696,
-        726,
-        "  }, [token, profile, screen, page, id, refresh, sending, lock, native])\n"
-      ],
-      [
-        744,
-        745,
-        "        location.hash = '/compute'\n"
-      ],
-      [
-        766,
-        767,
-        ""
-      ],
-      [
-        778,
-        780,
-        "  function send(body: Command) {\n    if (busy || !queue || readOnly(queue.role)) return\n"
-      ],
-      [
-        787,
-        795,
-        "    if (!body.action && ws && !ws.pools.some((p) => p.id === body.pool_id && readyPool(p))) return\n"
-      ],
-      [
-        819,
-        820,
-        ""
-      ],
-      [
-        823,
-        826,
-        ""
-      ],
-      [
-        827,
-        831,
-        "    <div className={profile ? 'fleet clApp' : 'fleet'}>\n      <header>\n        <nav className=\"flWrap ovNav\" aria-label=\"Workspace\">\n          <a href=\"#/fleet\" className=\"brand\" aria-label=\"Relay home\">\n"
-      ],
-      [
-        832,
-        834,
-        "            Relay\n"
-      ],
-      [
-        835,
-        903,
-        "          <div className=\"ovLinks\">\n            {(native ? nativePages : profile ? cloudPages : pages).map(({ key, label, Icon }) => (\n"
-      ],
-      [
-        906,
-        907,
-        "                aria-current={page === key ? 'page' : undefined}\n"
-      ],
-      [
-        915,
-        916,
-        "            ))}\n          </div>\n          <span className=\"mode\">\n            <i />\n            {native\n              ? offline\n                ? 'AWS · Offline'\n                : 'AWS Virtax'\n              : page === 'evidence'\n                ? 'Recorded trials'\n                : profile\n                  ? 'Local simulation'\n                  : selected && isInvoice(selected)\n                    ? 'Local Python'\n                    : 'Local emulator'}\n          </span>\n          {ws && !native && <ProfileSwitch ws={ws} disabled={sending || settling || !!unknown} />}\n          {token && (\n            <button className=\"outline\" onClick={lock} aria-label=\"Sign out\">\n              <LogOut />\n              <span>Sign out</span>\n            </button>\n          )}\n          {queue && !readOnly(queue.role) && (!native || !queue.jobs.length) && (\n            <button className=\"dark\" disabled={busy || !hasCompute} onClick={() => start()}>\n              <Plus />\n              New job\n            </button>\n"
-      ],
-      [
-        959,
-        961,
-        ""
-      ],
-      [
-        967,
-        993,
-        "        {page === 'evidence' ? (\n          <Records />\n"
-      ],
-      [
-        997,
-        1008,
-        "                <a href={'#/' + page}>\n                  <ArrowLeft /> Back to {page === 'approvals' ? 'inbox' : 'fleet'}\n"
-      ],
-      [
-        1012,
-        1018,
-        "              {ws && selected?.job.placement && (\n                <PlacementBanner placement={selected.job.placement} native={native} />\n"
-      ],
-      [
-        1019,
-        1048,
-        "              {selected ? (\n"
-      ],
-      [
-        1051,
-        1056,
-        ""
-      ],
-      [
-        1057,
-        1058,
-        "                  busy={busy || readOnly(queue.role)}\n"
-      ],
-      [
-        1068,
-        1069,
-        "                  <a href=\"#/fleet\" className=\"button outline\">\n"
-      ],
-      [
-        1078,
-        1080,
-        ""
-      ],
-      [
-        1081,
-        1147,
-        "            <Compute ws={ws} jobs={queue.jobs} busy={busy} add={add} change={change} />\n"
-      ],
-      [
-        1149,
-        1159,
-        "          ) : (\n            <Overview\n              queue={queue}\n              observations={observations}\n              open={open}\n              busy={busy}\n              start={start}\n"
-      ],
-      [
-        1160,
-        1163,
-        "              view={view}\n              filter={filter}\n"
-      ],
-      [
-        1164,
-        1196,
-        ""
-      ],
-      [
-        1211,
-        1219,
-        ""
-      ],
-      [
-        1227,
-        1228,
-        ""
-      ],
-      [
-        1281,
-        1282,
-        ""
-      ]
-    ]
-  },
-  "web/src/JobDetail.tsx": {
-    "current_sha256": "f87fa8a7e43152e8d800e2b7f892c2fba1c59685c454813462c1d090ed4c4929",
-    "restore": [
-      [
-        1,
-        2,
-        ""
-      ],
-      [
+        12,
         13,
-        16,
+        "  ChevronsUpDown,\n"
+      ],
+      [
+        19,
+        20,
         ""
       ],
       [
-        27,
-        28,
+        38,
+        39,
         ""
       ],
       [
+        41,
         42,
-        43,
-        "import Invoice from './Invoice'\n"
-      ],
-      [
-        44,
-        45,
         ""
       ],
       [
-        56,
-        57,
-        "export function Status({ job }: { job: Job }) {\n"
-      ],
-      [
+        49,
         58,
-        59,
-        "    <span className={'flStatus ' + job.status}>\n"
+        "export function Directory({ current, denied }: { current?: Profile; denied?: boolean }) {\n"
       ],
       [
         60,
         61,
-        "      {job.status}\n"
+        "      {!current && (\n"
       ],
       [
-        335,
-        344,
-        "function Tests({ run, active, focus }: { run: Run; active: Branch; focus: (b: Branch) => void }) {\n"
+        66,
+        68,
+        "        {!current && <h1>Choose a workspace</h1>}\n        <p>Local simulation · Choose a test profile. No sign-in or cloud credentials.</p>\n"
       ],
       [
-        400,
-        465,
+        104,
+        113,
+        "                  {current === profile ? <CheckCircle2 /> : <ArrowRight />}\n"
+      ],
+      [
+        120,
+        121,
+        "        Start as an owner to add compute. Each workspace has its own pools, queue and receipts.\n"
+      ],
+      [
+        122,
+        128,
         ""
       ],
       [
-        481,
-        482,
+        132,
+        140,
         ""
       ],
       [
-        494,
-        498,
-        "              : active.worker_id || active.phase}\n"
+        141,
+        141,
+        "  const [show, toggle] = useState(false)\n"
       ],
       [
+        142,
+        145,
+        "    <>\n      <button\n"
+      ],
+      [
+        147,
+        147,
+        "        aria-haspopup=\"dialog\"\n        onClick={() => toggle(true)}\n"
+      ],
+      [
+        149,
+        151,
+        "        <span className=\"clMonogram\" data-tenant={ws.tenant}>\n          {tenantName[ws.tenant][0]}\n"
+      ],
+      [
+        156,
+        159,
+        "        <ChevronsUpDown />\n      </button>\n      {show && !disabled && (\n        <Modal title=\"Switch workspace\" close={() => toggle(false)}>\n          <Directory current={ws.profile} />\n        </Modal>\n      )}\n    </>\n"
+      ],
+      [
+        164,
+        165,
+        "    <span className=\"clHealth\" data-state={state}>\n"
+      ],
+      [
+        166,
+        168,
+        "      {state}\n    </span>\n"
+      ],
+      [
+        174,
+        175,
+        ""
+      ],
+      [
+        178,
+        179,
+        ""
+      ],
+      [
+        180,
+        186,
+        "  const source = native ? 'AWS Virtax placement' : 'Simulated placement'\n"
+      ],
+      [
+        203,
+        204,
+        ""
+      ],
+      [
+        205,
+        206,
+        "      {native && placement.status !== 'ready' && <a href=\"#/compute\">Check connection</a>}\n"
+      ],
+      [
+        211,
+        216,
+        "function AddButton({ busy, add }: Omit<ComputeProps, 'ws'>) {\n"
+      ],
+      [
+        217,
+        223,
+        "    <button className=\"dark\" disabled={busy} onClick={add}>\n"
+      ],
+      [
+        224,
+        225,
+        "    </button>\n"
+      ],
+      [
+        242,
+        243,
+        "                : 'Connect the dedicated AWS Virtax worker to run one synthetic task.'}\n"
+      ],
+      [
+        296,
+        297,
+        "      <select\n"
+      ],
+      [
+        302,
+        303,
+        "        <option value=\"\" disabled>\n"
+      ],
+      [
+        304,
+        305,
+        "        </option>\n"
+      ],
+      [
+        306,
+        307,
+        "          <option key={p.id} value={p.id} disabled={!readyPool(p)}>\n"
+      ],
+      [
+        308,
+        309,
+        "          </option>\n"
+      ],
+      [
+        310,
+        311,
+        "      </select>\n"
+      ],
+      [
+        314,
+        315,
+        "            ? 'Single AWS worker. Dispatch waits if the link goes stale.'\n"
+      ],
+      [
+        322,
+        326,
+        ""
+      ],
+      [
+        327,
+        328,
+        "  const memory = node.memory_mib % 1024 ? node.memory_mib + ' MiB' : node.memory_mib / 1024 + ' GiB'\n  return node.arch + ' · ' + node.cpu + ' vCPU · ' + memory\n"
+      ],
+      [
+        338,
+        346,
+        "}: Controls & { pool: Pool; manage: boolean; jobs: Job[]; native: boolean }) {\n"
+      ],
+      [
+        347,
+        349,
+        ""
+      ],
+      [
+        350,
+        352,
+        "    <button\n"
+      ],
+      [
+        357,
+        358,
+        "    </button>\n"
+      ],
+      [
+        367,
+        372,
+        ""
+      ],
+      [
+        390,
+        395,
+        "        const dispatched = jobs.filter((j) => j.placement?.node_id === n.id)\n"
+      ],
+      [
+        405,
+        406,
+        "                {n.active_run_id ? 'Busy' : status === 'ready' ? 'Idle' : 'Offline'}{' '}\n"
+      ],
+      [
+        422,
+        435,
+        "              <p>Last dispatch here, across pool generations</p>\n              {dispatched.length ? (\n"
+      ],
+      [
+        436,
+        454,
+        "                  <a key={j.id} href={'#/fleet/' + j.id}>\n                    <span>{j.manifest.title}</span>\n                    <small>\n                      {short(j.id)} · g{j.placement?.generation} · {j.status}\n                    </small>\n                    <ArrowRight />\n                  </a>\n"
+      ],
+      [
+        456,
+        457,
+        "                <small>No runs dispatched here yet.</small>\n"
+      ],
+      [
+        458,
+        469,
+        ""
+      ],
+      [
+        473,
+        476,
+        "      {status !== 'ready' && (\n"
+      ],
+      [
+        477,
+        479,
+        "          {status === 'stale' && 'Missed heartbeat. '}\n          {status === 'unlinked'\n            ? 'Unlinked. Kept for run history.'\n            : 'Work waits at the next operation. Reconnecting resumes eligible jobs here. Paused jobs stay paused.'}\n          {status === 'disconnected' &&\n            !!pool.active_jobs &&\n            ' Finish or cancel bound jobs before unlinking.'}\n"
+      ],
+      [
+        480,
         500,
-        510,
         ""
       ],
       [
-        714,
-        843,
+        511,
+        512,
+        "          {status !== 'ready' && action('reconnect', 'Reconnect')}\n"
+      ],
+      [
+        521,
+        651,
         ""
       ],
       [
-        845,
-        845,
-        "  native = false,\n"
+        657,
+        669,
+        "}: ComputeProps & Controls & { jobs?: Job[] }) {\n"
       ],
       [
-        851,
-        851,
-        "  native?: boolean\n"
-      ],
-      [
-        855,
-        855,
-        "  const can = (action: string) => job.actions.includes(action)\n  const [simulate, setSimulation] = useState('lost_ack')\n  const { binding, stop, approval, stale, receipt, review } = publicationPlan(run)\n"
-      ],
-      [
-        856,
-        866,
+        671,
+        676,
         ""
       ],
       [
-        869,
-        871,
-        "        {native ? (\n          <>\n            <ClipboardCheck />\n            {pinned ? 'Selected result' : 'Review result'}\n          </>\n        ) : receipt ? (\n          <>\n            <ReceiptText />\n            Synthetic CI\n          </>\n        ) : review ? (\n          <>\n            <AlertTriangle />\n            Check delivery\n          </>\n        ) : pinned ? (\n          <>\n            <GitPullRequest />\n            Synthetic CI\n          </>\n        ) : (\n          <>\n            <ClipboardCheck />\n            Review result\n          </>\n        )}\n"
+        678,
+        683,
+        "      <div className=\"ovTitle clTitle\">\n        <div>\n          <h1>Compute</h1>\n          <p>\n"
       ],
       [
-        872,
-        872,
-        "      {!native && (pinned || receipt || review) && (\n        <>\n          {receipt ? (\n            <Receipt run={run} item={receipt} />\n          ) : review ? (\n            <>\n              <p>Outcome unknown. Check the original request before any further action.</p>\n              {can('reconcile') && (\n                <button\n                  className=\"outline\"\n                  disabled={busy}\n                  onClick={() => send({ action: 'reconcile' })}\n                >\n                  Look up receipt\n                </button>\n              )}\n            </>\n          ) : stop ? (\n            <p>{stop}</p>\n          ) : (\n            binding && (\n              <>\n                {stale && <p className=\"fail\">CI base changed. Review the new revision.</p>}\n                <details>\n                  <summary>\n                    Base {binding.base_revision.slice(0, 10)} · Policy v{binding.policy_version}\n                  </summary>\n                  <code>Base {binding.base_revision}</code>\n                  <code>File {binding.artifact_sha256}</code>\n                </details>\n                {approval && can('publish') ? (\n                  <>\n                    <label>\n                      CI response\n                      <select value={simulate} onChange={(e) => setSimulation(e.target.value)}>\n                        <option value=\"normal\">Normal response</option>\n                        <option value=\"lost_ack\">Drop response · lookup</option>\n                        <option value=\"unknown\">Drop response · no lookup</option>\n                      </select>\n                    </label>\n                    <button\n                      className=\"dark\"\n                      disabled={busy}\n                      onClick={() =>\n                        send({ action: 'publish', ...binding, approval_id: approval, simulate })\n                      }\n                    >\n                      Publish to test CI\n                    </button>\n                  </>\n                ) : can('approve') && !approval ? (\n                  <button\n                    className=\"dark\"\n                    disabled={busy}\n                    onClick={() => send({ action: 'approve', ...binding })}\n                  >\n                    {stale ? 'Approve new revision' : 'Approve exact revision'}\n                  </button>\n                ) : (\n                  <p>{approval ? 'Revision approved.' : 'No current approval.'}</p>\n                )}\n              </>\n            )\n          )}\n        </>\n      )}{' '}\n"
+        686,
+        691,
+        "              : 'AWS Virtax · Single server via private link'}\n          </p>\n        </div>\n        {owner && (ws.simulated || !ws.pools.some((p) => p.status !== 'unlinked')) && (\n          <AddButton busy={busy} add={add} />\n        )}\n      </div>\n"
       ],
       [
+        693,
+        721,
+        "          <div className=\"clMeter\">\n            <Server />\n            <div>\n              <b>{ready.length}</b> Ready pools\n            </div>\n            <div>\n              <b>{ready.reduce((sum, p) => sum + p.nodes.length, 0)}</b> Ready nodes\n            </div>\n            <div>\n              <b>{ready.reduce((sum, p) => sum + p.capacity - p.used, 0)}</b> Idle node slots\n            </div>\n          </div>\n          {!ws.pools.length && (\n            <section className=\"box ovNone\">\n              <Link2 />\n              <h2>No linked compute</h2>\n              <p>\n                {owner\n                  ? 'Add compute to inspect a target and choose its nodes.'\n                  : 'An owner can link the first pool.'}\n              </p>\n"
+      ],
+      [
+        722,
+        763,
+        ""
+      ],
+      [
+        770,
+        771,
+        ""
+      ],
+      [
+        776,
+        782,
+        "          <p className=\"clHint\">\n            Each turn needs an idle node and a Fleet scheduler slot. A job waiting for review keeps\n            its pool binding and releases its slot.\n          </p>\n"
+      ],
+      [
+        816,
+        817,
+        "              Unlinking removes dispatch access. It does not terminate the AWS instance.\n"
+      ],
+      [
+        820,
+        821,
+        "          <aside className=\"box clAccess\">\n            <h2>\n              <Users /> Workspace access\n            </h2>\n            {roles.map((role) => {\n              const Icon = role === 'owner' ? ShieldCheck : role === 'operator' ? UserRound : Eye\n              return (\n                <div key={role}>\n                  <Icon />\n                  <span>\n                    <b>\n                      {role}\n                      {role === ws.role && ' · You'}\n                    </b>\n                    <small>\n                      {role === 'operator' && !ws.operator_enabled\n                        ? 'Access revoked'\n                        : roleDescriptions[role]}\n                    </small>\n                  </span>\n                </div>\n              )\n            })}\n            {owner ? (\n              <>\n                {ws.operator_enabled && (\n                  <p className=\"clHint\">\n                    Revoking access invalidates existing approvals on unfinished jobs in this\n                    workspace.\n                  </p>\n                )}\n                <button\n                  className=\"outline\"\n                  disabled={busy}\n                  onClick={() =>\n                    change({\n                      resource: 'members',\n                      body: { operator_enabled: !ws.operator_enabled },\n                    })\n                  }\n                >\n                  {ws.operator_enabled ? 'Revoke operator access' : 'Restore operator access'}\n                </button>\n              </>\n            ) : (\n              <p className=\"clHint\">Only owners manage compute and access.</p>\n            )}\n          </aside>\n"
+      ],
+      [
+        825,
+        842,
+        ""
+      ],
+      [
+        850,
+        858,
+        "}: Controls & {\n  ws: Workspace\n  close: () => void\n  error: string\n}) {\n"
+      ],
+      [
+        873,
         874,
-        875,
-        "          <p className=\"jdSelection\">\n"
+        "            key={candidate.id + '-' + (pool?.generation ?? 0)}\n"
       ],
       [
-        877,
-        884,
-        "            </b>{' '}\n            selected\n"
-      ],
-      [
-        885,
-        886,
-        "          <button className=\"outline\" onClick={download}>\n"
-      ],
-      [
-        893,
-        894,
+        879,
+        881,
         ""
+      ],
+      [
+        884,
+        885,
+        ""
+      ],
+      [
+        888,
+        891,
+        "                ? 'Inspect a simulated system in ' +\n                  tenantName[ws.tenant] +\n                  '. These read-only checks use local fixtures.'\n                : 'Review the dedicated AWS host over the private link. Only the selected worker can receive this task.'}\n"
       ],
       [
         895,
-        896,
-        "      ) : active && can('select') ? (\n"
+        897,
+        "                <button\n"
       ],
       [
-        898,
-        899,
-        "            {passing(run, active) ? (\n"
-      ],
-      [
-        903,
         907,
+        910,
         ""
       ],
       [
-        913,
-        914,
-        "            disabled={busy || !passing(run, active)}\n"
+        912,
+        917,
+        "                  {linked && <small>Linked</small>}\n"
       ],
       [
-        921,
-        928,
-        "        <p>{job.status === 'review' ? 'Waiting for operator selection.' : 'No file selected.'}</p>\n"
+        918,
+        919,
+        "                </button>\n"
       ],
       [
-        961,
-        1044,
+        935,
+        944,
+        "}: Controls & {\n  candidate: Candidate\n  native?: boolean\n  pool?: Pool\n  back: () => void\n}) {\n"
+      ],
+      [
+        946,
+        948,
         ""
       ],
       [
-        1047,
-        1048,
+        950,
+        952,
+        "    candidate.compatible &&\n"
+      ],
+      [
+        953,
+        954,
+        "    candidate.checks.every((check) => check.ok)\n"
+      ],
+      [
+        955,
+        964,
+        "  const valid = eligible && !linked && nodes.length > 0 && consent && !busy\n"
+      ],
+      [
+        966,
+        967,
         ""
       ],
       [
-        1055,
+        969,
+        970,
+        "        <button className=\"outline\" onClick={back} disabled={busy}>\n"
+      ],
+      [
+        971,
+        972,
+        "        </button>\n"
+      ],
+      [
+        973,
+        1001,
+        "      <p>\n        {candidate.version} · {native ? 'Read-only Virtax checks' : 'Read-only simulation'}\n      </p>\n"
+      ],
+      [
+        1003,
+        1009,
+        "          <li key={check.label} data-ok={check.ok}>\n            {check.ok ? <CheckCircle2 aria-label=\"Passed\" /> : <CircleX aria-label=\"Failed\" />}\n"
+      ],
+      [
+        1015,
+        1020,
+        "        <p className=\"clNote\" role=\"status\">\n          Incompatible host. Resolve the failed checks before linking.\n"
+      ],
+      [
+        1025,
+        1030,
+        "          <p>{candidate.capabilities.join(' · ')}</p>\n"
+      ],
+      [
+        1034,
+        1035,
+        "                <input\n"
+      ],
+      [
+        1037,
+        1038,
+        "                  disabled={busy}\n"
+      ],
+      [
+        1039,
+        1041,
+        "                  onChange={(e) =>\n"
+      ],
+      [
+        1042,
+        1043,
+        "                  }\n"
+      ],
+      [
+        1046,
+        1052,
+        "                  <small>{specs(n)}</small>\n"
+      ],
+      [
         1056,
+        1071,
         ""
       ],
       [
-        1061,
-        1074,
+        1072,
+        1073,
+        "            <input\n"
+      ],
+      [
+        1076,
+        1077,
+        "              disabled={busy}\n"
+      ],
+      [
+        1080,
+        1082,
+        "              ? 'Allow Relay to create test VMs on this AWS worker for one synthetic job. AWS usage applies.'\n              : 'Allow this workspace to dispatch synthetic jobs to the selected nodes. No host changes or charges.'}\n"
+      ],
+      [
+        1085,
+        1087,
+        "      <button\n"
+      ],
+      [
+        1103,
+        1104,
+        "      </button>\n"
+      ]
+    ]
+  },
+  "web/src/Dialogs.tsx": {
+    "current_sha256": "4d5896f6d3aecb21efff80a82ae79638a34121ed10753126912ac32713755c8c",
+    "restore": [
+      [
+        0,
+        7,
+        "import { useEffect, useRef, useState, type ReactNode } from 'react'\nimport { ArrowRight, Check, ChevronRight, X } from 'lucide-react'\n"
+      ],
+      [
+        42,
+        42,
+        "}\n\nfunction Sheet({\n  title,\n  close,\n  children,\n}: {\n  title: string\n  close: () => void\n  children: ReactNode\n}) {\n  const ref = useRef<HTMLDialogElement>(null)\n  useEffect(() => {\n    ref.current?.showModal()\n  }, [])\n  return (\n    <dialog\n      ref={ref}\n      aria-label={title}\n      onCancel={close}\n      onClick={(e) => {\n        if (e.target === ref.current) close()\n      }}\n    >\n      <div>\n        <div className=\"panelHead\">\n          <h2>{title}</h2>\n          <button className=\"icon\" onClick={close} aria-label=\"Close\">\n            <X />\n          </button>\n        </div>\n        <div className=\"body\">{children}</div>\n      </div>\n    </dialog>\n  )\n"
+      ],
+      [
+        106,
+        107,
+        "              <button key={a.id} className=\"item\" onClick={() => choose(a.id)}>\n"
+      ],
+      [
+        118,
+        119,
+        "              </button>\n"
+      ],
+      [
+        216,
+        222,
+        "                <button key={o.id} className=\"item warn\" onClick={() => open('operation', o)}>\n"
+      ],
+      [
+        224,
+        225,
+        "                </button>\n"
+      ],
+      [
+        234,
+        240,
+        "                <select value={task} onChange={(e) => setTask(e.target.value as Task)}>\n                  <option value=\"duration\">Duration parser · duration.py</option>\n                  <option value=\"fee\">Parking fee · fee.py</option>\n                </select>\n"
+      ],
+      [
+        284,
+        285,
+        "              <select\n"
+      ],
+      [
+        289,
+        290,
+        "                  <option key={c.id} value={c.id}>\n"
+      ],
+      [
+        292,
+        293,
+        "                  </option>\n"
+      ],
+      [
+        294,
+        295,
+        "              </select>\n"
+      ],
+      [
+        299,
+        300,
+        "                <input\n"
+      ],
+      [
+        327,
+        328,
+        "                <textarea\n"
+      ],
+      [
+        358,
+        367,
+        "              <select value={strategy} onChange={(e) => setStrategy(e.target.value)}>\n                <option value=\"quick\">Quick fix · handle milliseconds</option>\n                <option value=\"robust\">Full fix · parse compound durations</option>\n                <option value=\"baseline\">Original parser</option>\n              </select>\n"
+      ],
+      [
+        379,
+        380,
+        "              <input\n"
+      ],
+      [
+        390,
+        391,
+        "              <select\n"
+      ],
+      [
+        401,
+        409,
+        "                <option value=\"normal\">Normal delivery</option>\n                <option value=\"lost_ack\">Lost acknowledgement · reconcile</option>\n                <option value=\"unknown\">Unknown outcome · hold for review</option>\n              </select>\n"
+      ],
+      [
+        453,
+        454,
+        "              <input\n"
+      ],
+      [
+        471,
+        472,
+        "              <select\n"
+      ],
+      [
+        476,
+        477,
+        "                  <option key={a.id} value={a.id}>\n"
+      ],
+      [
+        478,
+        479,
+        "                  </option>\n"
+      ],
+      [
+        480,
+        481,
+        "              </select>\n"
+      ],
+      [
+        505,
+        506,
+        "    <Sheet title={labels[kind]} close={close}>\n"
+      ],
+      [
+        515,
+        516,
+        "            <button type=\"button\" className=\"outline\" onClick={close}>\n"
+      ],
+      [
+        517,
+        524,
+        "            </button>\n            <button className=\"dark\" disabled={invalid || (kind === 'select' && !candidate)}>\n"
+      ],
+      [
+        526,
+        527,
+        "            </button>\n"
+      ],
+      [
+        530,
+        531,
+        "    </Sheet>\n"
+      ]
+    ]
+  },
+  "web/src/Fleet.tsx": {
+    "current_sha256": "ac66110166ebf610a33e403097b831ae312be09be1d60f05239acdae0d1ab2b4",
+    "restore": [
+      [
+        0,
+        35,
+        "import { useEffect, useRef, useState } from 'react'\nimport { Archive, ArrowLeft, Inbox, Layers, LoaderCircle, LogOut, Plus, Server } from 'lucide-react'\n"
+      ],
+      [
+        38,
+        41,
+        "import { JobView } from './JobDetail'\n"
+      ],
+      [
+        42,
+        50,
+        "import { Overview, InboxView, needsReview, type Observations, type SearchView } from './Overview'\n"
+      ],
+      [
+        51,
+        60,
+        "import { AddCompute, Compute, Directory, PlacementBanner, PoolSelect, ProfileSwitch } from './Cloud'\n"
+      ],
+      [
+        66,
+        67,
         ""
       ],
       [
-        1088,
-        1105,
+        100,
+        101,
+        "  const response = await fetch(url, {\n"
+      ],
+      [
+        129,
+        130,
+        "  const response = await fetch('/api/link/pulse', {\n"
+      ],
+      [
+        141,
+        147,
         ""
       ],
       [
-        1108,
-        1110,
+        148,
+        149,
         ""
       ],
       [
-        1111,
+        157,
+        158,
+        ""
+      ],
+      [
+        164,
+        165,
+        ""
+      ],
+      [
+        168,
+        201,
+        "  const [selection, setSelection] = useState<Pick<Pool, 'id' | 'generation'>>()\n  const placed =\n    !pools ||\n    pools.some(\n      (p) => p.id === selection?.id && p.generation === selection.generation && readyPool(p),\n    )\n"
+      ],
+      [
+        203,
+        206,
+        "  const [choice, choose] = useState<Priority | undefined>(eligible && urgent ? 'urgent' : undefined)\n"
+      ],
+      [
+        214,
+        223,
+        "  if (native)\n"
+      ],
+      [
+        227,
+        228,
+        "          if (!busy && role === 'owner' && placed && selection?.id === 'linux')\n"
+      ],
+      [
+        234,
+        236,
+        "              pool_id: selection.id,\n              pool_generation: selection.generation,\n"
+      ],
+      [
+        240,
+        242,
+        "          Title\n          <input readOnly value=\"Duration parser\" />\n"
+      ],
+      [
+        243,
+        244,
+        "        <PoolSelect\n          native\n          pools={pools ?? []}\n          value={placed && selection ? selection.id : ''}\n          change={(id) => setSelection(pools?.find((p) => p.id === id))}\n        />\n"
+      ],
+      [
+        245,
+        247,
+        "          One synthetic task on AWS Virtax · 10 minute deadline. The first VM runs for 12 seconds\n          before branching. Compare the tested files and select one result. No model calls or\n          external writes.\n"
+      ],
+      [
+        248,
+        273,
+        "        <button\n          className=\"dark\"\n          disabled={busy || role !== 'owner' || !placed || selection?.id !== 'linux'}\n        >\n"
+      ],
+      [
+        274,
+        275,
+        "        </button>\n"
+      ],
+      [
+        277,
+        286,
+        "  return (\n    <form\n      onSubmit={(e) => {\n        e.preventDefault()\n        const data = new FormData(e.currentTarget)\n        if (!busy && title.trim() && placed && !readOnly(role))\n          send({\n            ...(pools &&\n              selection && { pool_id: selection.id, pool_generation: selection.generation }),\n            title: title.trim(),\n            task,\n            model: String(data.get('model')),\n            budget: priority ? 1 : Number(data.get('budget')),\n            deadline_seconds: Number(data.get('deadline')),\n            ...(priority && { priority }),\n          })\n      }}\n    >\n      <label>\n        Title\n        <input maxLength={64} required value={title} onChange={(e) => setTitle(e.target.value)} />\n      </label>\n      {pools && (\n        <PoolSelect\n          pools={pools}\n          value={placed && selection ? selection.id : ''}\n          change={(id) => setSelection(pools.find((p) => p.id === id))}\n        />\n      )}\n      <label>\n        Task\n        <select value={task} onChange={(e) => configure(e.target.value as FleetTask)}>\n          {role !== 'agent' && <option value=\"duration\">Duration parser · duration.py</option>}\n          <option value=\"fee\">Parking fee · fee.py</option>\n          {role !== 'agent' && <option value=\"invoice\">Invoice reconciliation</option>}\n        </select>\n      </label>\n"
+      ],
+      [
+        288,
+        298,
+        "        <select name=\"model\" key={task} defaultValue={task === 'fee' ? 'recorded' : 'fixture'}>\n          <option value=\"fixture\">Local fixture</option>\n          {task === 'fee' && <option value=\"recorded\">Recorded model replay</option>}\n        </select>\n"
+      ],
+      [
+        304,
+        308,
+        "            <select name=\"budget\" defaultValue={2}>\n              <option value={1}>1 unit</option>\n              <option value={2}>2 units</option>\n            </select>\n"
+      ],
+      [
+        312,
+        321,
+        "          <input type=\"number\" min={60} max={3600} name=\"deadline\" required defaultValue={900} />\n"
+      ],
+      [
+        323,
+        373,
+        ""
+      ],
+      [
+        374,
+        381,
+        ""
+      ],
+      [
+        389,
+        399,
+        "      <button className=\"dark\" disabled={busy || !title.trim() || !placed || readOnly(role)}>\n"
+      ],
+      [
+        401,
+        402,
+        "      </button>\n"
+      ],
+      [
+        407,
+        409,
+        ""
+      ],
+      [
+        410,
+        416,
+        "  const match = /^#\\/(fleet|approvals)\\/(run_[0-9a-f]{32})(\\/receipt)?$/.exec(hash)\n  if (native) return { page: 'fleet', id: match?.[1] === 'fleet' ? match[2] : '', receipt: false }\n"
+      ],
+      [
+        428,
+        436,
+        "const pages = [\n  { key: 'fleet', label: 'Fleet', Icon: Layers },\n  { key: 'approvals', label: 'Approvals', Icon: Inbox },\n  { key: 'evidence', label: 'Evidence', Icon: Archive },\n"
+      ],
+      [
+        437,
+        458,
+        "\nconst cloudPages = [...pages, { key: 'compute', label: 'Compute', Icon: Server }]\nconst nativePages = cloudPages.filter(({ key }) => key === 'fleet' || key === 'compute')\n"
+      ],
+      [
+        470,
+        472,
+        "  const [queue, setQueue] = useState<Queue>()\n"
+      ],
+      [
+        474,
+        512,
+        "  const [screen, navigate] = useState(() => route(location.hash, !!profile, native))\n"
+      ],
+      [
+        513,
+        514,
+        ""
+      ],
+      [
+        520,
+        521,
+        ""
+      ],
+      [
+        525,
+        536,
+        "  const [heartbeatLost, setLost] = useState(false)\n"
+      ],
+      [
+        537,
+        538,
+        "    native && (pollError || heartbeatLost)\n"
+      ],
+      [
+        540,
+        545,
+        ""
+      ],
+      [
+        551,
+        552,
+        "  const busy = sending || settling || !!unknown || !!offline\n"
+      ],
+      [
+        554,
+        555,
+        ""
+      ],
+      [
+        561,
+        563,
+        "    const from = page === 'approvals' ? 'approvals' : 'fleet'\n"
+      ],
+      [
+        568,
+        569,
+        "      const next = route(location.hash, !!profile, native)\n"
+      ],
+      [
+        578,
+        581,
+        "    if (!native) return\n"
+      ],
+      [
+        585,
+        587,
+        "        await pulse(AbortSignal.any([signal, AbortSignal.timeout(2800)]))\n        if (!signal.aborted) setLost(false)\n"
+      ],
+      [
+        590,
+        592,
+        "        setLost(true)\n"
+      ],
+      [
+        600,
+        601,
+        "  }, [native, lock])\n"
+      ],
+      [
+        603,
+        632,
+        "      (selected?.job.manifest.title ||\n        (id\n          ? 'Run detail'\n          : page === 'approvals'\n            ? 'Approval inbox'\n            : page === 'evidence'\n              ? 'Evidence'\n              : page === 'compute'\n                ? 'Compute'\n                : 'Fleet overview')) + ' · Relay'\n  }, [page, id, selected?.job.manifest.title])\n  const visible = queue?.jobs.some((j) => j.id === id)\n  useEffect(() => {\n    if (page !== 'evidence' && loaded !== (id || page)) return\n    const path = page + id + receipt\n"
+      ],
+      [
+        641,
+        642,
+        "  }, [loaded, page, id, receipt, selected])\n"
+      ],
+      [
+        666,
+        673,
+        "          id ? j.id === id : page !== 'evidence' && page !== 'compute' && j.status === 'review',\n"
+      ],
+      [
+        707,
+        714,
+        ""
+      ],
+      [
+        715,
+        716,
+        ""
+      ],
+      [
+        723,
+        724,
+        ""
+      ],
+      [
+        733,
+        763,
+        "  }, [token, profile, screen, page, id, refresh, sending, lock, native])\n"
+      ],
+      [
+        781,
+        782,
+        "        location.hash = '/compute'\n"
+      ],
+      [
+        799,
+        800,
+        ""
+      ],
+      [
+        804,
+        805,
+        ""
+      ],
+      [
+        816,
+        818,
+        "  function send(body: Command) {\n    if (busy || !queue || readOnly(queue.role)) return\n"
+      ],
+      [
+        825,
+        833,
+        "    if (!body.action && ws && !ws.pools.some((p) => p.id === body.pool_id && readyPool(p))) return\n"
+      ],
+      [
+        847,
+        848,
+        ""
+      ],
+      [
+        858,
+        859,
+        ""
+      ],
+      [
+        861,
+        871,
+        "  const pending = queue?.jobs.filter(needsReview).length\n"
+      ],
+      [
+        872,
+        984,
+        "    <div className={profile ? 'fleet clApp' : 'fleet'}>\n      <header>\n        <nav className=\"flWrap ovNav\" aria-label=\"Workspace\">\n          <a href=\"#/fleet\" className=\"brand\" aria-label=\"Relay home\">\n            <img src=\"/symbol.svg\" alt=\"\" />\n            Relay\n          </a>\n          <div className=\"ovLinks\">\n            {(native ? nativePages : profile ? cloudPages : pages).map(({ key, label, Icon }) => (\n              <a\n                key={key}\n                aria-label={label}\n                aria-current={page === key ? 'page' : undefined}\n                href={'#/' + key}\n              >\n                <Icon />\n                {label}\n                {key === 'approvals' && !!pending && (\n                  <span aria-label={pending + ' for review'}>{pending}</span>\n                )}\n              </a>\n            ))}\n          </div>\n          <span className=\"mode\">\n            <i />\n            {native\n              ? offline\n                ? 'AWS · Offline'\n                : 'AWS Virtax'\n              : page === 'evidence'\n                ? 'Recorded trials'\n                : profile\n                  ? 'Local simulation'\n                  : selected && isInvoice(selected)\n                    ? 'Local Python'\n                    : 'Local emulator'}\n          </span>\n          {ws && !native && <ProfileSwitch ws={ws} disabled={sending || settling || !!unknown} />}\n          {token && (\n            <button className=\"outline\" onClick={lock} aria-label=\"Sign out\">\n              <LogOut />\n              <span>Sign out</span>\n            </button>\n          )}\n          {queue && !readOnly(queue.role) && (!native || !queue.jobs.length) && (\n            <button className=\"dark\" disabled={busy || !hasCompute} onClick={() => start()}>\n              <Plus />\n              New job\n            </button>\n          )}\n        </nav>\n      </header>\n      <main className=\"flWrap\" ref={main} tabIndex={-1}>\n"
+      ],
+      [
+        987,
+        988,
+        "            <button className=\"outline\" onClick={() => reload((x) => x + 1)}>\n"
+      ],
+      [
+        989,
+        990,
+        "            </button>\n"
+      ],
+      [
+        995,
+        996,
+        "            <button className=\"outline\" onClick={() => report('')}>\n"
+      ],
+      [
+        997,
+        998,
+        "            </button>\n"
+      ],
+      [
+        1008,
+        1009,
+        "            <button\n"
+      ],
+      [
+        1014,
+        1016,
+        "            </button>\n            <button className=\"outline\" onClick={() => retry(undefined)}>\n"
+      ],
+      [
+        1017,
+        1018,
+        "            </button>\n"
+      ],
+      [
+        1023,
+        1025,
+        ""
+      ],
+      [
+        1031,
+        1049,
+        "        {page === 'evidence' ? (\n          <Records />\n"
+      ],
+      [
+        1052,
+        1082,
+        "              <div className=\"ovBack\">\n                <a href={'#/' + page}>\n                  <ArrowLeft /> Back to {page === 'approvals' ? 'inbox' : 'fleet'}\n                </a>\n                <span>/</span>\n                <code>{short(id)}</code>\n              </div>\n              {ws && selected?.job.placement && (\n                <PlacementBanner placement={selected.job.placement} native={native} />\n"
+      ],
+      [
+        1083,
         1112,
-        "    <section className=\"flWork\" aria-label=\"Selected job\">\n"
+        "              {selected ? (\n"
       ],
       [
-        1117,
-        1118,
-        "            <Status job={job} />\n"
+        1115,
+        1120,
+        ""
       ],
       [
-        1126,
-        1127,
-        "                  ? 'AWS Virtax · Synthetic task'\n"
+        1121,
+        1122,
+        "                  busy={busy || readOnly(queue.role)}\n"
       ],
       [
         1132,
-        1133,
-        "            · {humanize(job.stage)}\n"
+        1137,
+        "                  <a href=\"#/fleet\" className=\"button outline\">\n                    View all runs\n                  </a>\n"
       ],
       [
-        1174,
-        1175,
-        "            ) : job.status === 'published' || job.status === 'completed' ? (\n"
+        1139,
+        1140,
+        "                <p role=\"status\" className=\"ovLoading\">\n                  <LoaderCircle className=\"spin\" /> Loading run…\n                </p>\n"
       ],
       [
-        1179,
-        1184,
-        "            {job.reason}\n"
-      ],
-      [
-        1186,
-        1214,
+        1142,
+        1144,
         ""
       ],
       [
-        1226,
-        1228,
+        1145,
+        1224,
+        "            <Compute ws={ws} jobs={queue.jobs} busy={busy} add={add} change={change} />\n          ) : page === 'approvals' ? (\n            <InboxView queue={queue} observations={observations} open={open} />\n          ) : (\n            <Overview\n              queue={queue}\n              observations={observations}\n              open={open}\n              busy={busy}\n              start={start}\n              add={add}\n              view={view}\n              filter={filter}\n"
+      ],
+      [
+        1225,
+        1281,
         ""
       ],
       [
-        1230,
-        1231,
-        ""
-      ],
-      [
-        1247,
-        1251,
-        "                ? 'Stop further work on the dedicated Virtax worker.'\n                : warnings[confirm.action][1]}\n"
-      ],
-      [
-        1280,
-        1282,
-        ""
-      ],
-      [
+        1283,
         1284,
-        1285,
-        ""
+        "          !offline && (\n            <p role=\"status\" className=\"ovLoading\">\n              <LoaderCircle className=\"spin\" /> Loading the queue…\n            </p>\n          )\n"
       ],
       [
         1292,
-        1293,
+        1300,
         ""
       ],
       [
-        1294,
-        1296,
+        1308,
+        1309,
         ""
       ],
       [
-        1302,
-        1302,
-        "  const [tab, setTab] = useState('Tests')\n"
+        1313,
+        1314,
+        "    </div>\n"
       ],
       [
-        1334,
-        1335,
+        1362,
+        1363,
         ""
       ],
       [
         1395,
         1396,
+        "          <input name=\"access\" type=\"password\" autoComplete=\"off\" required autoFocus />\n"
+      ],
+      [
+        1402,
+        1405,
+        "        <button className=\"dark\">Sign in</button>\n"
+      ]
+    ]
+  },
+  "web/src/Graph.tsx": {
+    "current_sha256": "cf9924a63b47bacc356fed892a9c76afad278e2defa15e4541896daf6b9f2472",
+    "restore": [
+      [
+        0,
+        2,
+        ""
+      ],
+      [
+        100,
+        101,
+        "        <button onClick={history}>\n"
+      ],
+      [
+        106,
+        107,
+        "        </button>\n"
+      ],
+      [
+        153,
+        183,
+        "                <button\n                  key={op.id}\n                  className={'node ' + op.kind}\n                  title={title + ' · ' + run.branches[track].name}\n                  aria-label={title + ' on ' + run.branches[track].name}\n                  aria-haspopup=\"dialog\"\n                  onKeyDown={(event) => {\n                    const next = {\n                      ArrowLeft: index - 1,\n                      ArrowRight: index + 1,\n                      Home: 0,\n                      End: nodes.length - 1,\n                    }[event.key]\n                    if (next == null) return\n                    event.preventDefault()\n                    jump(next)\n                  }}\n                  style={{ left: x(column), top: y(track), color: color(run, run.branches[track]) }}\n                  onClick={() => inspect(op)}\n                >\n                  <Icon />\n                  {cp && <small>{title}</small>}\n                </button>\n"
+      ],
+      [
+        188,
+        201,
+        "          <button\n            className=\"lane\"\n            key={b.id}\n            aria-pressed={b.id === active.id}\n            onClick={() => focus(b)}\n            title={'Inspect ' + b.name}\n            style={{ height: row }}\n          >\n            <span className=\"laneName\">\n              <GitBranch style={{ color: color(run, b) }} />\n              <span>{b.name}</span>\n            </span>\n            <span className=\"score\" data-phase={b.phase}>\n              <span className=\"ticks\">\n                {b.state.tests.map((t) => (\n                  <i key={t.name} style={{ background: t.passed ? color(run, b) : undefined }} />\n                ))}\n"
+      ],
+      [
+        202,
+        220,
+        "              <strong>\n                {removed(run, b.machine_id)\n                  ? 'off'\n                  : b.phase === 'hibernated'\n                    ? 'asleep'\n                    : b.phase === 'uncertain'\n                      ? 'check'\n                      : b.state.passed + '/' + b.state.total}\n              </strong>\n            </span>\n          </button>\n"
+      ],
+      [
+        267,
+        268,
+        "            <button aria-label=\"Earlier steps\" onClick={() => scroll(-1)}>\n"
+      ],
+      [
+        269,
+        271,
+        "            </button>\n            <button aria-label=\"Later steps\" onClick={() => scroll(1)}>\n"
+      ],
+      [
+        272,
+        273,
+        "            </button>\n"
+      ]
+    ]
+  },
+  "web/src/Intermission.tsx": {
+    "current_sha256": "ffb60fde049faac56c6326e108f21845ebc4baf5488b564c2a15e64c25917440",
+    "restore": [
+      [
+        0,
+        3,
+        ""
+      ],
+      [
+        23,
+        24,
+        "            <input\n"
+      ],
+      [
+        55,
+        56,
+        "    <span className={'imTag ' + priority}>\n"
+      ],
+      [
+        67,
+        68,
+        "    </span>\n"
+      ],
+      [
+        156,
+        157,
+        "        <button disabled={busy} className=\"dark\" onClick={queueUrgent}>\n"
+      ],
+      [
+        159,
+        160,
+        "        </button>\n"
+      ],
+      [
+        296,
+        302,
+        "          <button className=\"link\" onClick={() => inspect(observation.wake)} aria-haspopup=\"dialog\">\n"
+      ],
+      [
+        304,
+        305,
+        "          </button>\n"
+      ]
+    ]
+  },
+  "web/src/Invoice.tsx": {
+    "current_sha256": "5c447e271a212cd225c2a39eab02873fb7dede56417a67a5c6fea1aba6bc8cd4",
+    "restore": [
+      [
+        0,
+        2,
+        ""
+      ],
+      [
+        270,
+        271,
+        "            <button\n"
+      ],
+      [
+        276,
+        277,
+        "            </button>\n"
+      ],
+      [
+        291,
+        297,
+        "            <button className=\"dark\" disabled={busy} onClick={() => send(advance)}>\n"
+      ],
+      [
+        298,
+        299,
+        "            </button>\n"
+      ],
+      [
+        307,
+        313,
+        "            <button className=\"dark\" disabled={busy} onClick={() => send(approve)}>\n"
+      ],
+      [
+        314,
+        315,
+        "            </button>\n"
+      ],
+      [
+        325,
+        330,
+        "                <select value={simulate} onChange={(e) => setSimulation(e.target.value)}>\n                  <option value=\"lost_ack\">Drop response · lookup</option>\n                  <option value=\"normal\">Normal response</option>\n                  <option value=\"unknown\">Drop response · no lookup</option>\n                </select>\n"
+      ],
+      [
+        331,
+        333,
+        "              <button\n"
+      ],
+      [
+        339,
+        340,
+        "              </button>\n"
+      ]
+    ]
+  },
+  "web/src/JobDetail.tsx": {
+    "current_sha256": "7c65515cda53db82836ddc5a918ffcf5c9252b65e36d42d35e42cdb29f63ff8c",
+    "restore": [
+      [
+        0,
+        15,
+        ""
+      ],
+      [
+        16,
+        17,
+        ""
+      ],
+      [
+        28,
+        31,
+        ""
+      ],
+      [
+        42,
+        43,
+        ""
+      ],
+      [
+        57,
+        58,
+        "import Invoice from './Invoice'\n"
+      ],
+      [
+        59,
+        60,
+        ""
+      ],
+      [
+        71,
+        78,
+        "export function Status({ job }: { job: Job }) {\n  return (\n    <span className={'flStatus ' + job.status}>\n"
+      ],
+      [
+        79,
+        81,
+        "      {job.status}\n    </span>\n"
+      ],
+      [
+        82,
+        83,
+        ""
+      ],
+      [
+        183,
+        185,
+        "          <button\n"
+      ],
+      [
+        201,
+        202,
+        "          </button>\n"
+      ],
+      [
+        276,
+        277,
+        "                  <button className=\"link\" onClick={() => inspect(trail.capture)}>\n"
+      ],
+      [
+        278,
+        279,
+        "                  </button>\n"
+      ],
+      [
+        297,
+        298,
+        "                    <button className=\"link\" onClick={() => inspect(use)}>\n"
+      ],
+      [
+        299,
+        300,
+        "                    </button>\n"
+      ],
+      [
+        330,
+        331,
+        "        <button\n"
+      ],
+      [
+        338,
+        339,
+        "        </button>\n"
+      ],
+      [
+        342,
+        343,
+        "        <button\n"
+      ],
+      [
+        350,
+        351,
+        "        </button>\n"
+      ],
+      [
+        356,
+        365,
+        "function Tests({ run, active, focus }: { run: Run; active: Branch; focus: (b: Branch) => void }) {\n"
+      ],
+      [
+        375,
+        380,
+        "        <table>\n          <thead>\n            <tr>\n              <th>{run.task === 'fee' ? 'Minutes' : 'Input'}</th>\n              <th>Expected</th>\n"
+      ],
+      [
+        381,
+        384,
+        "                <th key={b.id} className={active === b ? 'current' : ''}>\n                  <button\n"
+      ],
+      [
+        389,
+        391,
+        "                  </button>\n                </th>\n"
+      ],
+      [
+        392,
+        395,
+        "            </tr>\n          </thead>\n          <tbody>\n"
+      ],
+      [
+        396,
+        403,
+        "              <tr key={t.name}>\n                <td title={t.name}>\n                  <code>{t.input}</code>\n                </td>\n                <td>{t.expected}</td>\n"
+      ],
+      [
+        406,
+        407,
+        "                    <td key={b.id} className={active === b ? 'current' : ''}>\n"
+      ],
+      [
+        412,
+        413,
+        "                    </td>\n"
+      ],
+      [
+        415,
+        416,
+        "              </tr>\n"
+      ],
+      [
+        417,
+        419,
+        "          </tbody>\n        </table>\n"
+      ],
+      [
+        424,
+        489,
+        ""
+      ],
+      [
+        505,
+        506,
+        ""
+      ],
+      [
+        514,
+        515,
+        "          <span className=\"chip\">Gen {active.generation}</span>\n"
+      ],
+      [
+        518,
+        522,
+        "              : active.worker_id || active.phase}\n"
+      ],
+      [
+        524,
+        535,
+        ""
+      ],
+      [
+        538,
+        550,
+        "      <div className=\"tabs\">\n        {['Tests', 'Diff', 'Source', 'History'].map((name) => (\n          <button\n            key={name}\n            disabled={!active && name !== 'History'}\n            aria-pressed={tab === name}\n            onClick={() => setTab(name)}\n          >\n            {name}\n          </button>\n        ))}\n      </div>\n      {tab === 'History' ? (\n        <History data={data} inspect={inspect} />\n      ) : (\n        active &&\n        (tab === 'Tests' ? (\n          <Tests run={run} active={active} focus={focus} />\n"
+      ],
+      [
+        551,
+        578,
+        "          <div className=\"flCode\">\n            <pre>\n              {(tab === 'Diff'\n                ? active.state.diff || 'No changes from the starting file.'\n                : active.state.source\n              )\n                .trimEnd()\n                .split('\\n')\n                .map((line, i) => (\n                  <span\n                    key={i}\n                    className={line.startsWith('+') ? 'pass' : line.startsWith('-') ? 'fail' : ''}\n                  >\n                    {line + '\\n'}\n                  </span>\n                ))}\n            </pre>\n            <code>SHA-256 {active.state.sha256}</code>\n          </div>\n        ))\n      )}\n      {tab === 'Tests' && <p className=\"flHint\">{job.manifest.oracle}</p>}\n"
+      ],
+      [
+        682,
+        688,
+        "        <button className=\"outline\" disabled={busy} onClick={() => send({ action: 'revoke' })}>\n"
+      ],
+      [
+        689,
+        690,
+        "        </button>\n"
+      ],
+      [
+        692,
+        693,
+        "        <button className=\"outline\" disabled={busy} onClick={() => send({ action: 'grant' })}>\n"
+      ],
+      [
+        694,
+        695,
+        "        </button>\n"
+      ],
+      [
+        743,
+        874,
+        ""
+      ],
+      [
+        876,
+        876,
+        "  native = false,\n"
+      ],
+      [
+        882,
+        882,
+        "  native?: boolean\n"
+      ],
+      [
+        886,
+        886,
+        "  const can = (action: string) => job.actions.includes(action)\n  const [simulate, setSimulation] = useState('lost_ack')\n  const { binding, stop, approval, stale, receipt, review } = publicationPlan(run)\n"
+      ],
+      [
+        887,
+        897,
+        ""
+      ],
+      [
+        900,
+        902,
+        "        {native ? (\n          <>\n            <ClipboardCheck />\n            {pinned ? 'Selected result' : 'Review result'}\n          </>\n        ) : receipt ? (\n          <>\n            <ReceiptText />\n            Synthetic CI\n          </>\n        ) : review ? (\n          <>\n            <AlertTriangle />\n            Check delivery\n          </>\n        ) : pinned ? (\n          <>\n            <GitPullRequest />\n            Synthetic CI\n          </>\n        ) : (\n          <>\n            <ClipboardCheck />\n            Review result\n          </>\n        )}\n"
+      ],
+      [
+        903,
+        903,
+        "      {!native && (pinned || receipt || review) && (\n        <>\n          {receipt ? (\n            <Receipt run={run} item={receipt} />\n          ) : review ? (\n            <>\n              <p>Outcome unknown. Check the original request before any further action.</p>\n              {can('reconcile') && (\n                <button\n                  className=\"outline\"\n                  disabled={busy}\n                  onClick={() => send({ action: 'reconcile' })}\n                >\n                  Look up receipt\n                </button>\n              )}\n            </>\n          ) : stop ? (\n            <p>{stop}</p>\n          ) : (\n            binding && (\n              <>\n                {stale && <p className=\"fail\">CI base changed. Review the new revision.</p>}\n                <details>\n                  <summary>\n                    Base {binding.base_revision.slice(0, 10)} · Policy v{binding.policy_version}\n                  </summary>\n                  <code>Base {binding.base_revision}</code>\n                  <code>File {binding.artifact_sha256}</code>\n                </details>\n                {approval && can('publish') ? (\n                  <>\n                    <label>\n                      CI response\n                      <select value={simulate} onChange={(e) => setSimulation(e.target.value)}>\n                        <option value=\"normal\">Normal response</option>\n                        <option value=\"lost_ack\">Drop response · lookup</option>\n                        <option value=\"unknown\">Drop response · no lookup</option>\n                      </select>\n                    </label>\n                    <button\n                      className=\"dark\"\n                      disabled={busy}\n                      onClick={() =>\n                        send({ action: 'publish', ...binding, approval_id: approval, simulate })\n                      }\n                    >\n                      Publish to test CI\n                    </button>\n                  </>\n                ) : can('approve') && !approval ? (\n                  <button\n                    className=\"dark\"\n                    disabled={busy}\n                    onClick={() => send({ action: 'approve', ...binding })}\n                  >\n                    {stale ? 'Approve new revision' : 'Approve exact revision'}\n                  </button>\n                ) : (\n                  <p>{approval ? 'Revision approved.' : 'No current approval.'}</p>\n                )}\n              </>\n            )\n          )}\n        </>\n      )}{' '}\n"
+      ],
+      [
+        905,
+        906,
+        "          <p className=\"jdSelection\">\n"
+      ],
+      [
+        908,
+        915,
+        "            </b>{' '}\n            selected\n"
+      ],
+      [
+        916,
+        917,
+        "          <button className=\"outline\" onClick={download}>\n"
+      ],
+      [
+        919,
+        920,
+        "          </button>\n"
+      ],
+      [
+        924,
+        925,
+        ""
+      ],
+      [
+        926,
+        927,
+        "      ) : active && can('select') ? (\n"
+      ],
+      [
+        929,
+        930,
+        "            {passing(run, active) ? (\n"
+      ],
+      [
+        934,
+        938,
+        ""
+      ],
+      [
+        942,
+        944,
+        "          <button\n"
+      ],
+      [
+        945,
+        946,
+        "            disabled={busy || !passing(run, active)}\n"
+      ],
+      [
+        950,
+        951,
+        "          </button>\n"
+      ],
+      [
+        953,
+        960,
+        "        <p>{job.status === 'review' ? 'Waiting for operator selection.' : 'No file selected.'}</p>\n"
+      ],
+      [
+        993,
+        1076,
+        ""
+      ],
+      [
+        1079,
+        1080,
+        ""
+      ],
+      [
+        1087,
+        1088,
+        ""
+      ],
+      [
+        1093,
+        1106,
+        ""
+      ],
+      [
+        1120,
+        1137,
+        ""
+      ],
+      [
+        1140,
+        1142,
+        ""
+      ],
+      [
+        1143,
+        1144,
+        "    <section className=\"flWork\" aria-label=\"Selected job\">\n"
+      ],
+      [
+        1149,
+        1150,
+        "            <Status job={job} />\n"
+      ],
+      [
+        1158,
+        1159,
+        "                  ? 'AWS Virtax · Synthetic task'\n"
+      ],
+      [
+        1164,
+        1165,
+        "            · {humanize(job.stage)}\n"
+      ],
+      [
+        1173,
+        1174,
+        "            <button className=\"outline\" disabled={busy} onClick={() => send({ action: 'pause' })}>\n"
+      ],
+      [
+        1176,
+        1177,
+        "            </button>\n"
+      ],
+      [
+        1179,
+        1181,
+        "            <button\n"
+      ],
+      [
+        1187,
+        1188,
+        "            </button>\n"
+      ],
+      [
+        1190,
+        1196,
+        "            <button className=\"outline\" disabled={busy} onClick={() => ask({ action: 'cancel' })}>\n"
+      ],
+      [
+        1197,
+        1198,
+        "            </button>\n"
+      ],
+      [
+        1200,
+        1201,
+        "            <button className=\"outline\" disabled={busy} onClick={() => ask({ action: 'cleanup' })}>\n"
+      ],
+      [
+        1202,
+        1203,
+        "            </button>\n"
+      ],
+      [
+        1212,
+        1213,
+        "            ) : job.status === 'published' || job.status === 'completed' ? (\n"
+      ],
+      [
+        1217,
+        1222,
+        "            {job.reason}\n"
+      ],
+      [
+        1224,
+        1259,
+        ""
+      ],
+      [
+        1271,
+        1273,
+        ""
+      ],
+      [
+        1275,
+        1276,
+        ""
+      ],
+      [
+        1292,
+        1296,
+        "                ? 'Stop further work on the dedicated Virtax worker.'\n                : warnings[confirm.action][1]}\n"
+      ],
+      [
+        1299,
+        1300,
+        "            <button className=\"outline\" onClick={() => ask(undefined)}>\n"
+      ],
+      [
+        1301,
+        1304,
+        "            </button>\n            <button\n"
+      ],
+      [
+        1317,
+        1318,
+        "            </button>\n"
+      ],
+      [
+        1326,
+        1328,
+        ""
+      ],
+      [
+        1330,
+        1331,
+        ""
+      ],
+      [
+        1338,
+        1339,
+        ""
+      ],
+      [
+        1340,
+        1342,
+        ""
+      ],
+      [
+        1348,
+        1348,
+        "  const [tab, setTab] = useState('Tests')\n"
+      ],
+      [
+        1380,
+        1381,
+        ""
+      ],
+      [
+        1401,
+        1402,
+        "          <button className=\"link\" onClick={() => inspect(recovery)}>\n"
+      ],
+      [
+        1403,
+        1404,
+        "          </button>\n"
+      ],
+      [
+        1427,
+        1428,
+        "              <button\n"
+      ],
+      [
+        1433,
+        1434,
+        "              </button>\n"
+      ],
+      [
+        1441,
+        1442,
         "            <Result\n              data={data}\n              native={native}\n              active={active}\n              send={send}\n              busy={busy}\n              download={download}\n            />\n"
       ],
       [
-        1397,
-        1401,
+        1443,
+        1447,
         ""
       ]
     ]
   },
   "web/src/Overview.tsx": {
-    "current_sha256": "8546183c72469fd732a56ab801948d3409529e7e2f90a08e9664a0187568a397",
+    "current_sha256": "0b17321b0dc631cecac9cb9dbd3cd6f977b42f59e4e3ce730f4505e80bfdab96",
     "restore": [
       [
-        3,
-        4,
+        0,
+        8,
         ""
       ],
       [
-        24,
-        26,
+        11,
+        12,
+        ""
+      ],
+      [
+        32,
+        34,
         "import { operates, readOnly, readyPool, tenantName } from './workspace'\n"
       ],
       [
-        28,
-        29,
+        36,
+        37,
         ""
       ],
       [
-        30,
-        36,
+        38,
+        44,
         "export const finished = (job: Job) => ['completed', 'cancelled', 'expired'].includes(job.status)\n"
       ],
       [
-        44,
-        56,
+        52,
+        64,
         "export function priority(a: Job, b: Job) {\n  const rank = (j: Job) =>\n    held(j) ? 0 : j.status === 'blocked' ? 1 : j.status === 'review' ? 2 : finished(j) ? 4 : 3\n"
       ],
       [
-        59,
-        60,
+        67,
+        68,
         "      ? Date.parse(b.created_at) - Date.parse(a.created_at)\n"
       ],
       [
-        220,
-        221,
+        228,
+        229,
         "const filters: Record<FilterKey, (j: Job) => boolean> = {\n"
       ],
       [
-        222,
-        223,
+        230,
+        231,
         "  review: needsReview,\n"
       ],
       [
-        226,
-        227,
+        234,
+        235,
         "  receipts: (j) => !!j.receipt_id,\n"
       ],
       [
-        228,
-        257,
+        236,
+        265,
         "export function match(job: Job, key: FilterKey, query: string) {\n  return (\n    filters[key](job) &&\n    [\n      job.manifest.title,\n      job.id,\n      job.manifest.artifact,\n      job.manifest.task,\n      job.manifest.priority,\n      job.placement?.pool_name,\n      job.placement?.node_id,\n      job.intermission && 'Intermission',\n      sweepState(job),\n      job.status,\n      job.receipt_id,\n    ]\n      .join(' ')\n      .toLowerCase()\n      .includes(query.trim().toLowerCase())\n  )\n"
       ],
       [
-        264,
-        268,
+        272,
+        276,
         "function RunLabel({ job }: { job: Job }) {\n"
       ],
       [
-        271,
-        278,
+        279,
+        286,
         "        {job.manifest.task === 'invoice' ? <FileText /> : <FileCode2 />}\n"
-      ],
-      [
-        280,
-        281,
-        "        <b>{job.manifest.title}</b>\n"
-      ],
-      [
-        282,
-        287,
-        "          {job.manifest.priority && <PriorityMark priority={job.manifest.priority} />}\n          <code>{short(job.id)}</code> · {job.manifest.artifact}\n"
       ],
       [
         288,
         289,
-        "        {job.placement && (\n"
+        "        <b>{job.manifest.title}</b>\n"
       ],
       [
         290,
-        303,
+        295,
+        "          {job.manifest.priority && <PriorityMark priority={job.manifest.priority} />}\n          <code>{short(job.id)}</code> · {job.manifest.artifact}\n"
+      ],
+      [
+        296,
+        297,
+        "        {job.placement && (\n"
+      ],
+      [
+        298,
+        311,
         "            {job.placement.pool_name} · {job.placement.node_id ?? 'Awaiting dispatch'}\n"
       ],
       [
-        309,
-        310,
+        317,
+        318,
         "function Deadline({ job }: { job: Job }) {\n"
       ],
       [
-        323,
-        328,
+        320,
+        325,
+        "    <time title={new Date(job.deadline_at).toLocaleString()} dateTime={job.deadline_at}>\n      {time(job.deadline_at)}\n    </time>\n"
+      ],
+      [
+        333,
+        344,
         "function Summary({ queue, observations }: Omit<SummaryProps, 'open'>) {\n"
       ],
       [
-        331,
-        341,
+        347,
+        357,
         ""
+      ],
+      [
+        361,
+        362,
+        ""
+      ],
+      [
+        363,
+        364,
+        ""
+      ],
+      [
+        385,
+        386,
+        "                  : 'AWS Virtax · Fixed task · No model or publish requests'}\n"
+      ],
+      [
+        390,
+        416,
+        ""
+      ],
+      [
+        422,
+        431,
+        "                {inbox.length\n                  ? inbox.length + ' run' + (inbox.length === 1 ? ' needs' : 's need') + ' review'\n                  : 'No pending decisions'}\n"
+      ],
+      [
+        459,
+        464,
+        "            : c.active + '/' + c.queue_limit + ' active in tenant'}{' '}\n"
+      ],
+      [
+        465,
+        471,
+        ""
+      ],
+      [
+        482,
+        483,
+        "function FirstRun({\n"
+      ],
+      [
+        499,
+        500,
+        "            ? 'One synthetic task on AWS Virtax. No model requests or external writes.'\n"
+      ],
+      [
+        506,
+        507,
+        "            <button key={k} disabled={busy} onClick={() => start(k)}>\n"
+      ],
+      [
+        525,
+        526,
+        "            </button>\n"
+      ],
+      [
+        531,
+        620,
+        ""
+      ],
+      [
+        621,
+        627,
+        ""
+      ],
+      [
+        628,
+        632,
+        ""
+      ],
+      [
+        640,
+        674,
+        "}: SummaryProps & {\n  busy: boolean\n  start: (task: FleetTask) => void\n  add: () => void\n  view: SearchView\n  filter: (v: SearchView) => void\n}) {\n  const jobs = queue.jobs.filter((j) => match(j, view.key, view.query)).sort(priority)\n"
+      ],
+      [
+        676,
+        698,
+        "      <div className=\"ovTitle\">\n        <h1>Fleet overview</h1>\n        <p>\n          {queue.workspace ? tenantName[queue.workspace.tenant] : queue.tenant} workspace{' '}\n          <span>·</span> {queue.role} <span>·</span> Synthetic jobs only\n        </p>\n"
+      ],
+      [
+        699,
+        741,
+        "      <Summary queue={queue} observations={observations} />\n      {queue.workspace && <PoolSummary ws={queue.workspace} busy={busy} add={add} />}\n      {!queue.jobs.length ? (\n        (!queue.workspace || queue.workspace.pools.some(readyPool)) && (\n          <FirstRun queue={queue} start={start} busy={busy} />\n"
+      ],
+      [
+        747,
+        749,
+        "                <button\n"
+      ],
+      [
+        753,
+        755,
+        "                  {filterLabels[key]} <span>{queue.jobs.filter(filters[key]).length}</span>\n                </button>\n"
+      ],
+      [
+        759,
+        760,
+        "              <input\n"
+      ],
+      [
+        767,
+        772,
+        "                <button aria-label=\"Clear search\" onClick={() => filter({ ...view, query: '' })}>\n"
+      ],
+      [
+        773,
+        774,
+        "                </button>\n"
+      ],
+      [
+        778,
+        779,
+        "              <select\n"
+      ],
+      [
+        784,
+        787,
+        "                  <option key={k} value={k}>\n                    {filterLabels[k]} ({queue.jobs.filter(filters[k]).length})\n                  </option>\n"
+      ],
+      [
+        788,
+        789,
+        "              </select>\n"
+      ],
+      [
+        794,
+        795,
+        "                <span>Job / Run ID</span>\n"
+      ],
+      [
+        801,
+        811,
+        "              {jobs.map((j) => {\n                const note = nextStep(j, observations[j.id])\n                return (\n                  <div className=\"ovCols ovRow\" key={j.id}>\n                    <button\n                      className=\"ovOpen\"\n                      aria-label={'Open ' + j.manifest.title}\n                      onClick={() => open(j.id)}\n                    >\n                      <RunLabel job={j} />\n                    </button>\n                    <span className=\"ovSource\">\n                      {queue.workspace?.simulated === false ? 'AWS Virtax' : sources(j)}\n                    </span>\n                    <Status job={j} />\n                    <span className=\"ovStep\" data-kind={note.kind}>\n                      {note.title}\n                    </span>\n                    <span className=\"ovTime\">\n                      <Clock3 />\n                      <Deadline job={j} />\n                    </span>\n                    {j.receipt_id ? (\n                      <button\n                        className=\"ovReceipt\"\n                        onClick={() => open(j.id, true)}\n                        aria-label={'Receipt for ' + j.manifest.title}\n                      >\n                        <ReceiptText />\n                        {short(j.receipt_id)}\n                      </button>\n                    ) : (\n                      <span className=\"ovEffect\" data-held={j.unresolved}>\n                        {j.unresolved ? '1 held' : '—'}\n                      </span>\n                    )}\n                    <ChevronRight className=\"ovArrow\" />\n                  </div>\n                )\n              })}\n"
+      ],
+      [
+        815,
+        816,
+        "              <button className=\"outline\" onClick={() => filter({ key: 'all', query: '' })}>\n"
+      ],
+      [
+        817,
+        818,
+        "              </button>\n"
+      ],
+      [
+        822,
+        823,
+        "              {jobs.length} of {queue.jobs.length} runs\n"
+      ],
+      [
+        824,
+        825,
+        "            <span>Held outcomes first · Times are local</span>\n"
+      ],
+      [
+        838,
+        839,
+        "              ' slot per job'}\n"
+      ],
+      [
+        867,
+        871,
+        "export function InboxView({ queue, observations, open }: SummaryProps) {\n"
+      ],
+      [
+        877,
+        907,
+        "      <div className=\"ovTitle\">\n        <h1>Approval inbox</h1>\n        <p>\n          Open a run to check the exact revision and policy.{' '}\n          {operates(queue.role)\n            ? 'Approval and submission are separate steps.'\n            : queue.workspace\n              ? 'Owners and operators can act.'\n              : 'Only operators can act.'}\n        </p>\n      </div>\n      {pending.length === 0 && (\n        <div className=\"box ovNone\">\n          <Inbox />\n          <h2>Nothing waiting for review</h2>\n          <a href=\"#/fleet\" className=\"outline button\">\n            Back to fleet\n          </a>\n        </div>\n"
+      ],
+      [
+        919,
+        921,
+        "              <button\n"
+      ],
+      [
+        939,
+        940,
+        "              </button>\n"
+      ],
+      [
+        944,
+        976,
+        ""
+      ]
+    ]
+  },
+  "web/src/Panels.tsx": {
+    "current_sha256": "715ed55f4297946bf1d26e622beab3dc327b5e22e6f4fad471b30f6de0988e38",
+    "restore": [
+      [
+        0,
+        12,
+        ""
+      ],
+      [
+        167,
+        169,
+        "            <button\n"
+      ],
+      [
+        184,
+        185,
+        "            </button>\n"
+      ],
+      [
+        209,
+        211,
+        "            <button\n"
+      ],
+      [
+        219,
+        220,
+        "            </button>\n"
+      ],
+      [
+        242,
+        244,
+        "          <button\n"
+      ],
+      [
+        256,
+        257,
+        "          </button>\n"
+      ],
+      [
+        258,
+        259,
+        "            <button\n"
+      ],
+      [
+        265,
+        266,
+        "            </button>\n"
+      ],
+      [
+        275,
+        276,
+        "          <button className=\"link\" onClick={() => open('activity')}>\n"
+      ],
+      [
+        277,
+        278,
+        "          </button>\n"
+      ],
+      [
+        320,
+        321,
+        "          <span className=\"chip\">Gen {b.generation}</span>\n"
+      ],
+      [
+        324,
+        325,
+        "            <button\n"
+      ],
+      [
+        331,
+        333,
+        "            </button>\n            <button className=\"outline\" disabled={busy || !cps} onClick={() => open('fork')}>\n"
+      ],
+      [
+        335,
+        337,
+        "            </button>\n            <button className=\"outline\" disabled={busy || !cps} onClick={() => open('restore')}>\n"
+      ],
+      [
+        339,
+        346,
+        "            </button>\n            <button className=\"dark\" disabled={busy || !available} onClick={() => open('mutate')}>\n"
+      ],
+      [
+        348,
+        349,
+        "            </button>\n"
       ],
       [
         367,
         368,
-        "                  : 'AWS Virtax · Fixed task · No model or publish requests'}\n"
+        "            <button className=\"dark\" disabled={busy} onClick={() => open('wake')}>\n"
       ],
       [
-        372,
-        398,
+        369,
+        370,
+        "            </button>\n"
+      ],
+      [
+        373,
+        386,
+        "      <div className=\"tabs\">\n        {tabs.map(([name, Icon]) => (\n          <button key={name} onClick={() => setTab(name)} aria-pressed={name === tab}>\n            <Icon />\n            {name}\n            {name === 'Tests' && (\n              <span className={'testCount ' + (s.passed === s.total ? 'pass' : '')}>\n                {s.passed}/{s.total}\n              </span>\n            )}\n          </button>\n        ))}\n        {tab === 'Tests' && (\n          <button className=\"filter\" onClick={() => filter(!failedOnly)} aria-pressed={failedOnly}>\n            <ToggleLeft />\n            {failedOnly ? 'Show all' : 'Failures only'}\n          </button>\n        )}\n      </div>\n      {tab === 'Tests' ? (\n        <div className=\"scroll\">\n          <table className={fee ? 'feeTests' : undefined}>\n            <thead>\n              <tr>\n                <th>{fee ? 'Minutes' : 'Test input'}</th>\n                <th>Expected</th>\n                {visible.map((a) => (\n                  <th key={a.id} className={a === b ? 'current' : ''}>\n                    <button onClick={() => focus(a)}>{a.name}</button>\n                  </th>\n                ))}\n              </tr>\n            </thead>\n            <tbody>\n              {s.tests.map((t, i) =>\n                failedOnly &&\n                (compact\n                  ? b.state.tests[i].passed\n                  : run.branches.every((a) => a.state.tests[i].passed)) ? null : (\n                  <tr\n                    key={t.name}\n                    className={fee && t.input === '0..1440' ? 'rangeTest' : undefined}\n                  >\n                    <td title={t.name}>\n                      <code>{t.input}</code>\n                    </td>\n                    <td>\n                      {fee && t.input === '0..1440'\n                        ? t.expected.toLocaleString('en') + ' cases'\n                        : t.expected}\n                    </td>\n                    {visible.map((a) => {\n                      const { passed, actual } = a.state.tests[i]\n                      return (\n                        <td key={a.id} className={a === b ? 'current' : ''}>\n                          <span className={passed ? 'pass' : 'fail'}>\n                            <span className=\"sr\">{passed ? 'Passed' : 'Failed'}</span>\n                            {passed ? <CircleCheck /> : <CircleX />}\n                            {fee && t.input === '0..1440' && passed\n                              ? actual.toLocaleString('en') + ' passed'\n                              : actual}\n                          </span>\n                        </td>\n                      )\n                    })}\n                  </tr>\n                ),\n              )}\n            </tbody>\n          </table>\n          {failedOnly &&\n            (compact\n              ? s.passed === s.total\n              : run.branches.every((a) => a.state.passed === a.state.total)) && (\n              <p className=\"empty\">All tests pass.</p>\n            )}\n        </div>\n      ) : tab === 'Patch' ? (\n        <div className=\"code\">\n          <div className=\"between\">\n            <span>\n              {filename(run.task)} · {s.diff ? 'Changes from baseline' : 'Original source'}\n            </span>\n            <code>{s.sha256.slice(0, 10)}</code>\n          </div>\n          <pre>\n            {(s.diff || s.source)\n              .trimEnd()\n              .split('\\n')\n              .map((line, i) => (\n                <span\n                  key={i}\n                  className={line.startsWith('+') ? 'pass' : line.startsWith('-') ? 'fail' : ''}\n                >\n                  {line + '\\n'}\n"
+      ],
+      [
+        387,
+        387,
+        "              ))}\n          </pre>\n        </div>\n      ) : (\n        <div className=\"machine\">\n          <dl>\n            {Object.entries({\n              'Machine ID': b.machine_id,\n              Worker: off\n                ? 'Removed'\n                : (b.worker_id ?? (asleep ? 'No worker assigned' : 'Unconfirmed')),\n              State: off\n                ? 'Removed · last observation'\n                : run.provider === 'emulator'\n                  ? 'Simulated'\n                  : 'Native observation',\n              Phase: off ? 'Removed' : b.phase,\n              'Memory marker': s.marker,\n              Progress: s.progress,\n              'File SHA-256': s.sha256,\n              'Restored or forked from': b.checkpoint_id\n                ? pointName(run, b.checkpoint_id)\n                : 'Cold start',\n            }).map(([k, v]) => (\n              <div key={k}>\n                <dt>{k}</dt>\n                <dd>{v}</dd>\n              </div>\n            ))}\n          </dl>\n          {wake && available && (\n            <div className=\"sleepInfo\">\n              <div>\n                <b>Last wake · Same machine verified</b>\n                <small>{policyObservation(wake.result)}</small>\n              </div>\n              <button className=\"link\" onClick={() => open('operation', wake)}>\n                Wake evidence\n              </button>\n            </div>\n          )}\n          {!readOnly && (\n            <div className=\"toolbar\">\n              {available && (\n                <button className=\"outline\" disabled={busy} onClick={() => open('hibernate')}>\n                  <Moon /> Hibernate\n                </button>\n"
+      ],
+      [
+        388,
+        535,
+        "              <button\n                className=\"outline\"\n                disabled={busy || !available}\n                onClick={() => send({ kind: 'inspect' })}\n              >\n                <Scan />\n                Verify state\n              </button>\n              {!run.single_server && role !== 'agent' && (\n                <button\n"
+      ],
+      [
+        537,
+        538,
+        "                  onClick={() => open('move')}\n"
+      ],
+      [
+        539,
+        557,
+        "                  <Server />\n                  Move worker\n                </button>\n              )}\n            </div>\n          )}\n        </div>\n      )}\n"
+      ],
+      [
+        570,
+        571,
+        "      <button className=\"dark\" onClick={() => download(true)}>\n"
+      ],
+      [
+        573,
+        574,
+        "      </button>\n"
+      ],
+      [
+        576,
+        582,
+        "    <a className=\"dark button\" href={'/api/runs/' + run.id + '/artifact'} download>\n      <Download />\n      Download result\n    </a>\n"
+      ],
+      [
+        583,
+        584,
+        "    <button className=\"dark\" onClick={() => open('select')} disabled={busy}>\n"
+      ],
+      [
+        586,
+        587,
+        "    </button>\n"
+      ]
+    ]
+  },
+  "web/src/ProofLab.tsx": {
+    "current_sha256": "7910b1be9be881fa69e5ab0d985b8b631fb7ab68afb3ffcbb7db4159f55edb8a",
+    "restore": [
+      [
+        0,
+        2,
         ""
       ],
       [
-        435,
-        440,
-        "            : c.active + '/' + c.queue_limit + ' active in tenant'}{' '}\n"
+        57,
+        58,
+        "            <button className=\"link\" onClick={() => open('operation', proof)}>\n"
       ],
       [
-        441,
-        447,
-        ""
+        59,
+        60,
+        "            </button>\n"
       ],
       [
-        458,
-        459,
-        "function FirstRun({\n"
+        62,
+        63,
+        "            <button className=\"link\" onClick={() => open('operation', original)}>\n"
       ],
       [
-        475,
-        476,
-        "            ? 'One synthetic task on AWS Virtax. No model requests or external writes.'\n"
+        64,
+        65,
+        "            </button>\n"
       ],
       [
-        507,
-        594,
-        ""
+        76,
+        77,
+        "          <button className=\"link\" onClick={() => open('operation', review)}>\n"
       ],
       [
-        604,
-        607,
-        ""
+        78,
+        79,
+        "          </button>\n"
       ],
       [
-        608,
-        611,
-        ""
+        83,
+        84,
+        "            <button className=\"outline\" disabled={busy} onClick={() => send(reconcile)}>\n"
       ],
       [
-        617,
-        637,
-        "  const jobs = queue.jobs.filter((j) => match(j, view.key, view.query)).sort(priority)\n"
+        85,
+        86,
+        "            </button>\n"
       ],
       [
-        639,
-        659,
-        "      <div className=\"ovTitle\">\n        <h1>Fleet overview</h1>\n        <p>\n          {queue.workspace ? tenantName[queue.workspace.tenant] : queue.tenant} workspace{' '}\n          <span>·</span> {queue.role} <span>·</span> Synthetic jobs only\n        </p>\n"
+        153,
+        154,
+        "                <select\n"
       ],
       [
-        660,
-        691,
-        "      <Summary queue={queue} observations={observations} />\n      {queue.workspace && <PoolSummary ws={queue.workspace} busy={busy} add={add} />}\n      {!queue.jobs.length ? (\n        (!queue.workspace || queue.workspace.pools.some(readyPool)) && (\n          <FirstRun queue={queue} start={start} busy={busy} />\n"
+        158,
+        164,
+        "                  <option value=\"normal\">Normal response</option>\n                  <option value=\"lost_ack\">Drop response · lookup</option>\n                  <option value=\"unknown\">Drop response · no lookup</option>\n                </select>\n                <button\n"
       ],
       [
-        702,
-        703,
-        "                  {filterLabels[key]} <span>{queue.jobs.filter(filters[key]).length}</span>\n"
+        176,
+        177,
+        "                </button>\n"
       ],
       [
-        730,
-        731,
-        "                    {filterLabels[k]} ({queue.jobs.filter(filters[k]).length})\n"
+        179,
+        180,
+        "              <button\n"
       ],
       [
-        739,
-        740,
-        "                <span>Job / Run ID</span>\n"
+        185,
+        186,
+        "              </button>\n"
       ],
       [
-        746,
-        756,
-        "              {jobs.map((j) => {\n                const note = nextStep(j, observations[j.id])\n                return (\n                  <div className=\"ovCols ovRow\" key={j.id}>\n                    <button\n                      className=\"ovOpen\"\n                      aria-label={'Open ' + j.manifest.title}\n                      onClick={() => open(j.id)}\n                    >\n                      <RunLabel job={j} />\n                    </button>\n                    <span className=\"ovSource\">\n                      {queue.workspace?.simulated === false ? 'AWS Virtax' : sources(j)}\n                    </span>\n                    <Status job={j} />\n                    <span className=\"ovStep\" data-kind={note.kind}>\n                      {note.title}\n                    </span>\n                    <span className=\"ovTime\">\n                      <Clock3 />\n                      <Deadline job={j} />\n                    </span>\n                    {j.receipt_id ? (\n                      <button\n                        className=\"ovReceipt\"\n                        onClick={() => open(j.id, true)}\n                        aria-label={'Receipt for ' + j.manifest.title}\n                      >\n                        <ReceiptText />\n                        {short(j.receipt_id)}\n                      </button>\n                    ) : (\n                      <span className=\"ovEffect\" data-held={j.unresolved}>\n                        {j.unresolved ? '1 held' : '—'}\n                      </span>\n                    )}\n                    <ChevronRight className=\"ovArrow\" />\n                  </div>\n                )\n              })}\n"
+        257,
+        258,
+        "            <button className=\"link\" onClick={() => open('operation', recovery)}>\n"
       ],
       [
-        767,
-        768,
-        "              {jobs.length} of {queue.jobs.length} runs\n"
+        259,
+        260,
+        "            </button>\n"
       ],
       [
-        769,
-        770,
-        "            <span>Held outcomes first · Times are local</span>\n"
+        273,
+        274,
+        "                <button className=\"outline\" onClick={() => setArmed(false)}>\n"
       ],
       [
-        783,
-        784,
-        "              ' slot per job'}\n"
+        275,
+        278,
+        "                </button>\n                <button\n"
       ],
       [
-        813,
-        816,
-        ""
+        286,
+        287,
+        "                </button>\n"
       ],
       [
-        877,
-        908,
-        ""
+        290,
+        291,
+        "            <button className=\"outline\" disabled={busy} onClick={() => setArmed(true)}>\n"
+      ],
+      [
+        293,
+        294,
+        "            </button>\n"
       ]
     ]
   },
   "web/src/Records.tsx": {
-    "current_sha256": "983c93e4422dbb452737e506db0b8179081fee16887bd224632b7b2ffb4ed608",
+    "current_sha256": "adcca16a1925639e60972d49fce2ee9c6e9814ce0b60625948e6e3f09b4fb30a",
     "restore": [
       [
-        58,
+        0,
+        1,
+        ""
+      ],
+      [
         59,
+        60,
         "      'In the abrupt stop trial, detection took about 24.20 s. A supervisor verified the restored guest 643.55 ms after detection. Control and storage stayed online. Automatic failover remains unproven.',\n"
       ],
       [
-        211,
-        212,
+        156,
+        158,
+        "        <button\n"
+      ],
+      [
+        174,
+        175,
+        "        </button>\n"
+      ],
+      [
+        213,
+        214,
         "export default function Records() {\n"
       ],
       [
-        218,
-        219,
+        220,
+        221,
         ""
+      ],
+      [
+        229,
+        231,
+        "              <button\n"
+      ],
+      [
+        237,
+        238,
+        "              </button>\n"
+      ]
+    ]
+  },
+  "web/src/RestoreEvidence.tsx": {
+    "current_sha256": "89030fb6c4bb92fcc8a57d1b684e8a7ffa16bf4ebe3017f4797a662fd55fe842",
+    "restore": [
+      [
+        0,
+        1,
+        ""
+      ],
+      [
+        34,
+        35,
+        "        <button type=\"button\" onClick={() => inspect(restore)}>\n"
+      ],
+      [
+        36,
+        37,
+        "        </button>\n"
       ]
     ]
   },
   "web/src/cloud.css": {
-    "current_sha256": "383df6d2092aeba2e0f4bf801bc8d0cb9303685041fa1395b44446c6ca773c7d",
+    "current_sha256": "9a6b76de64eca393aadc5d92afd145504bc3c6bf6d88561f82cca1d3fb6546d1",
     "restore": [
       [
-        245,
-        250,
-        ""
+        142,
+        142,
+        "dialog:has(.clDirectory) {\n  width: min(780px, 94vw);\n}\n"
+      ],
+      [
+        228,
+        228,
+        "}\n.clHealth {\n  color: #586371;\n  border-radius: 5px;\n  background: #eef1f5;\n  font-weight: 580;\n  padding: 4px 8px;\n  font-size: 12px;\n  gap: 6px;\n}\n.clHealth[data-state='ready'] {\n  color: #076449;\n  background: #e2f6ee;\n}\n.clHealth[data-state='stale'] {\n  color: #8f500a;\n  background: #fff0d8;\n"
+      ],
+      [
+        329,
+        330,
+        "dialog:has(.clWizard) {\n"
+      ],
+      [
+        423,
+        424,
+        ".clApp dialog select {\n"
+      ],
+      [
+        606,
+        607,
+        "  .clApp dialog .body {\n"
       ]
     ]
   },
   "web/src/detail.css": {
-    "current_sha256": "c364aa76f12c9e121c2d2cd37570f3456e7bd7f5c67f67faa57a9cf57fcc6cf2",
+    "current_sha256": "94f77afe6d1abd21759e723cbfb79674bd89922650db7999a350f4aa3e47721e",
     "restore": [
+      [
+        242,
+        243,
+        "dialog:has(.jdInspector) {\n"
+      ],
+      [
+        246,
+        247,
+        "dialog:has(.jdInspector) .body {\n"
+      ],
       [
         391,
         413,
@@ -1274,17 +2389,47 @@
       ]
     ]
   },
-  "web/src/jobs.tsx": {
-    "current_sha256": "dcddb2336663a418a782fb22c4db357b403e7daab9cceaae8f369db69b010803",
+  "web/src/fleet.css": {
+    "current_sha256": "a980e78a65b20b9427fa3ee9b658b10b485ac7d23ee51ded3d9ce10ec3629f21",
     "restore": [
       [
-        7,
-        23,
+        71,
+        71,
+        "}\n.flStatus.review,\n.flStatus.paused,\n.flStatus.pausing {\n  color: #97510b;\n}\n.flStatus.running,\n.flStatus.publishing,\n.flStatus.cleaning {\n  color: #384bc0;\n}\n.flStatus.blocked,\n.flStatus.expired {\n  color: #b13b27;\n}\n.flStatus.published,\n.flStatus.completed {\n  color: var(--green);\n"
+      ],
+      [
+        169,
+        172,
         ""
       ],
       [
-        49,
-        52,
+        204,
+        209,
+        ""
+      ]
+    ]
+  },
+  "web/src/jobs.tsx": {
+    "current_sha256": "b5e5c139e790ced061453990254c1f05a9f43a37ccb390a38ecd0ee7192c78f3",
+    "restore": [
+      [
+        0,
+        1,
+        "import { useEffect, useRef, type ReactNode } from 'react'\nimport { X } from 'lucide-react'\n"
+      ],
+      [
+        6,
+        22,
+        ""
+      ],
+      [
+        48,
+        51,
+        ""
+      ],
+      [
+        95,
+        96,
         ""
       ],
       [
@@ -1294,8 +2439,203 @@
       ],
       [
         115,
-        119,
+        118,
         "export type Intent = { path: string; key: string } & ({ resource?: never; body: Command } | Change)\n"
+      ],
+      [
+        127,
+        128,
+        "export function Modal({\n  title,\n  close,\n  children,\n}: {\n  title: string\n  close: () => void\n  children: ReactNode\n}) {\n  const ref = useRef<HTMLDialogElement>(null)\n  useEffect(() => {\n    const dialog = ref.current!\n    const trigger = document.activeElement\n    dialog.showModal()\n    return () => {\n      dialog.close()\n      if (trigger instanceof HTMLElement && trigger.isConnected)\n        trigger.focus({ preventScroll: true })\n    }\n  }, [])\n  return (\n    <dialog ref={ref} aria-label={title} onCancel={close}>\n      <div className=\"panelHead\">\n        <h2>{title}</h2>\n        <button className=\"icon\" aria-label=\"Close\" onClick={close}>\n          <X />\n        </button>\n      </div>\n      <div className=\"body\">{children}</div>\n    </dialog>\n  )\n}\n"
+      ]
+    ]
+  },
+  "web/src/main.tsx": {
+    "current_sha256": "8c4e2046a52bcdb163b43fd9aada8feaea562bb19b0a7ebc670266022749c9a8",
+    "restore": [
+      [
+        0,
+        8,
+        ""
+      ],
+      [
+        14,
+        14,
+        "  CircleAlert,\n"
+      ],
+      [
+        17,
+        17,
+        "  LoaderCircle,\n"
+      ],
+      [
+        19,
+        19,
+        "  X,\n"
+      ],
+      [
+        44,
+        48,
+        ""
+      ],
+      [
+        82,
+        83,
+        "          <input\n"
+      ],
+      [
+        100,
+        102,
+        "        <button className=\"dark\" disabled={busy}>\n          {busy ? <LoaderCircle className=\"spin\" /> : <KeyRound />}\n"
+      ],
+      [
+        103,
+        104,
+        "        </button>\n"
+      ],
+      [
+        116,
+        123,
+        "  const [notice, setNotice] = useState<{ message: string; error?: boolean }>()\n"
+      ],
+      [
+        225,
+        225,
+        "  useEffect(() => {\n    if (!notice || notice.error) return\n    const timer = setTimeout(() => setNotice(undefined), 3600)\n    return () => clearTimeout(timer)\n  }, [notice])\n"
+      ],
+      [
+        339,
+        341,
+        "          <button\n"
+      ],
+      [
+        352,
+        353,
+        "          </button>\n"
+      ],
+      [
+        354,
+        355,
+        "            <span className=\"mode\">\n"
+      ],
+      [
+        357,
+        358,
+        "            </span>\n"
+      ],
+      [
+        360,
+        361,
+        "            <button\n"
+      ],
+      [
+        367,
+        368,
+        "            </button>\n"
+      ],
+      [
+        383,
+        384,
+        "            <button className=\"link\" onClick={() => lock()}>\n"
+      ],
+      [
+        386,
+        387,
+        "            </button>\n"
+      ],
+      [
+        399,
+        400,
+        "                <button className=\"outline\" onClick={() => dispatch(item)}>\n"
+      ],
+      [
+        401,
+        403,
+        "                </button>\n                <button\n"
+      ],
+      [
+        407,
+        408,
+        "                </button>\n"
+      ],
+      [
+        413,
+        414,
+        "            <button className=\"outline\" disabled={submitting} onClick={load}>\n"
+      ],
+      [
+        415,
+        416,
+        "            </button>\n"
+      ],
+      [
+        424,
+        426,
+        "                  <span\n"
+      ],
+      [
+        431,
+        432,
+        "                    {run.selected ? <Check /> : busy ? <LoaderCircle className=\"spin\" /> : <i />}\n"
+      ],
+      [
+        433,
+        434,
+        "                  </span>\n"
+      ],
+      [
+        450,
+        451,
+        "                  <button className=\"outline\" onClick={() => download(false)}>\n"
+      ],
+      [
+        453,
+        454,
+        "                  </button>\n"
+      ],
+      [
+        455,
+        465,
+        "                  <a\n                    href={'/api/runs/' + run.id}\n                    download={'relay-' + short(run.id) + '.json'}\n                    className=\"outline button\"\n                  >\n                    <ArrowDownToLine />\n                    Export JSON\n                  </a>\n"
+      ],
+      [
+        471,
+        472,
+        "                <LoaderCircle className=\"spin\" />\n"
+      ],
+      [
+        521,
+        522,
+        "            <button className=\"outline\" disabled={submitting} onClick={load}>\n"
+      ],
+      [
+        523,
+        524,
+        "            </button>\n"
+      ],
+      [
+        529,
+        535,
+        "            <button className=\"dark\" disabled={submitting} onClick={() => open('start')}>\n"
+      ],
+      [
+        536,
+        537,
+        "            </button>\n"
+      ],
+      [
+        539,
+        540,
+        "          !failure && <p>Loading runs…</p>\n"
+      ],
+      [
+        556,
+        556,
+        "      {notice && (\n        <div className={'toast ' + (notice.error ? 'error' : '')} role=\"status\">\n          {notice.error ? <CircleAlert /> : <Check />}\n          {notice.message}\n          <button aria-label=\"Dismiss\" onClick={() => setNotice(undefined)}>\n            <X />\n          </button>\n        </div>\n      )}\n"
+      ],
+      [
+        560,
+        573,
+        "  document.documentElement.dataset.fleet === 'true' ? (\n    <Fleet\n      cloud={document.documentElement.dataset.cloud === 'true'}\n      native={document.documentElement.dataset.nativePool === 'true'}\n    />\n  ) : (\n    <App />\n  ),\n"
       ]
     ]
   },
@@ -1314,6 +2654,116 @@
       ]
     ]
   },
+  "web/src/style.css": {
+    "current_sha256": "2222ee69c6eac9419d1cd689c9ff698a2a0340d5f7e0aadb7988ec9077543719",
+    "restore": [
+      [
+        125,
+        125,
+        ".dark,\n.outline {\n  border-radius: 8px;\n  padding: 0 14px;\n  height: 37px;\n  border: 1px solid transparent;\n  box-shadow: 0 1px 2px #15233809;\n}\n.dark {\n  background: #191c23;\n  color: white;\n}\n.dark:hover:not(:disabled) {\n  background: #303846;\n}\n.outline {\n  background: #fff;\n  border-color: #d9dce2;\n}\n.outline:hover:not(:disabled),\n"
+      ],
+      [
+        156,
+        156,
+        ".toast,\n"
+      ],
+      [
+        662,
+        663,
+        ".tabs button[aria-pressed='true'] {\n"
+      ],
+      [
+        665,
+        666,
+        ".tabs button[aria-pressed='true']:not(.filter) {\n"
+      ],
+      [
+        677,
+        678,
+        ".tabs .filter {\n"
+      ],
+      [
+        824,
+        825,
+        ".banner,\n.toast {\n"
+      ],
+      [
+        833,
+        834,
+        ".toast {\n  position: fixed;\n  z-index: 3;\n  bottom: 24px;\n  left: 50%;\n  transform: translateX(-50%);\n  background: #171f2b;\n  color: white;\n  max-width: 92vw;\n  width: max-content;\n  margin: 0;\n  border: 0;\n  box-shadow: 0 6px 30px #16233733;\n}\n.toast.error {\n  background: #772c22;\n}\n.toast button {\n  margin-left: 12px;\n}\ndialog {\n  border: 0;\n  border-radius: 15px;\n  padding: 0;\n  box-shadow: 0 25px 90px #12182840;\n  color: inherit;\n  width: min(460px, 94vw);\n  max-height: 85dvh;\n}\ndialog::backdrop {\n  background: #131b2e61;\n  backdrop-filter: blur(2px);\n}\ndialog .body {\n"
+      ],
+      [
+        836,
+        837,
+        "dialog form {\n"
+      ],
+      [
+        841,
+        842,
+        "dialog p {\n"
+      ],
+      [
+        845,
+        846,
+        "dialog .events {\n"
+      ],
+      [
+        848,
+        849,
+        "dialog .event {\n"
+      ],
+      [
+        851,
+        853,
+        "dialog .mono,\ndialog small {\n"
+      ],
+      [
+        1159,
+        1160,
+        "  .tabs .filter {\n"
+      ],
+      [
+        1216,
+        1217,
+        "  .banner,\n  .toast {\n"
+      ],
+      [
+        1218,
+        1218,
+        "  }\n  .toast {\n    bottom: 12px;\n"
+      ],
+      [
+        1274,
+        1275,
+        "  .tabs .filter {\n"
+      ],
+      [
+        1325,
+        1326,
+        "  table {\n"
+      ],
+      [
+        1328,
+        1330,
+        "  th,\n  td {\n"
+      ],
+      [
+        1333,
+        1334,
+        "  th button {\n"
+      ],
+      [
+        1336,
+        1338,
+        "  th:first-child,\n  td:first-child {\n"
+      ],
+      [
+        1340,
+        1342,
+        "  th:nth-child(2),\n  td:nth-child(2) {\n"
+      ]
+    ]
+  },
   "web/src/workspace.ts": {
     "current_sha256": "44fd9ddb2ddfdce4673822b0c052325e993c349a0f374db2e7dd10e80d9a472c",
     "restore": [
@@ -1326,6 +2776,71 @@
         43,
         45,
         "  status: 'ready' | 'stale' | 'disconnected' | 'unlinked'\n"
+      ]
+    ]
+  },
+  "web/package-lock.json": {
+    "current_sha256": "68447a0cb0d0a37157f6f42b8fefdf118c81ca7116ff12fffec904fbd5110afd",
+    "restore": [
+      [
+        10,
+        17,
+        ""
+      ],
+      [
+        19,
+        21,
+        "        \"react-dom\": \"19.3.1\"\n"
+      ],
+      [
+        177,
+        215,
+        ""
+      ],
+      [
+        369,
+        1063,
+        ""
+      ],
+      [
+        1385,
+        1386,
+        "      \"dev\": true,\n"
+      ],
+      [
+        1789,
+        1805,
+        ""
+      ],
+      [
+        1841,
+        1847,
+        ""
+      ],
+      [
+        1943,
+        1952,
+        ""
+      ],
+      [
+        2566,
+        2635,
+        ""
+      ],
+      [
+        2685,
+        2701,
+        ""
+      ],
+      [
+        2767,
+        2773,
+        ""
+      ],
+      [
+        2815,
+        2858,
+        ""
       ]
     ]
   },

@@ -1,3 +1,4 @@
+import { Hint } from './components/ui/tooltip'
 import { useEffect, useState, type ReactElement } from 'react'
 import { ArrowLeft, Check, Eye, ShieldCheck, UserRound } from 'lucide-react'
 import {
@@ -33,9 +34,11 @@ export function WorkspaceMenu({ current, disabled, groups, children }: Workspace
       open={disabled ? false : open}
       onOpenChange={(nextOpen) => setOpen(nextOpen && !disabled)}
     >
-      <DropdownMenuTrigger asChild disabled={disabled}>
-        {children}
-      </DropdownMenuTrigger>
+      <Hint label={current + ' · Switch workspace'} side="right" disabled={open}>
+        <DropdownMenuTrigger asChild disabled={disabled}>
+          {children}
+        </DropdownMenuTrigger>
+      </Hint>
       <DropdownMenuContent
         className="relayAccounts"
         align="start"

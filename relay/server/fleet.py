@@ -217,6 +217,7 @@ def admission(db, actor, manifest, *, cloud=False, provider="emulator"):
 
 class Fleet:
     def __init__(self, worker, slots, tenant_slots, *, cloud=False, native_pool=None):
+        self.workstreams = None  # installed only on an isolated local demo ledger
         self.native_pool = native_pool
         if native_pool is not None:
             if (
@@ -419,10 +420,13 @@ class Fleet:
           LEFT JOIN operations o ON o.id=j.operation_id
           LEFT JOIN intermission i ON i.run_id=j.run_id
           {compute.PLACEMENT}
-          WHERE ((%s AND cp.pool_id IS NOT NULL AND ({compute.CONTROL} OR lane.node IS NOT NULL))
+          WHERE ((%s AND cp.pool_id IS NOT NULL AND ({compute.CONTROL} OR lane.node IS NOT NULL
+             OR (r.task='workstream' AND (j.pool_generation<>cp.generation OR cp.status<>'ready'
+                 OR cp.last_seen<statement_timestamp()-interval '45 seconds' OR o.status='running'))))
              OR (NOT %s AND j.pool_id IS NULL))
             AND j.slot IS NULL AND NOT EXISTS(SELECT 1 FROM fleet_jobs WHERE slot=%s)
-            AND (j.status=ANY(%s::text[]) OR (r.deadline_at<=clock_timestamp() AND j.target IS NULL))
+            AND (j.status=ANY(%s::text[]) OR (r.task<>'workstream' AND r.deadline_at<=clock_timestamp()
+                 AND j.target IS NULL))
             AND (i.run_id IS NULL OR j.status='cleaning' OR r.deadline_at<=clock_timestamp()
                  OR (i.phase IN ('allocated','suspending','resuming') AND NOT {im.UNSAFE}
                      AND (i.due<=clock_timestamp() OR j.status='pausing' OR j.operation_id IS NOT NULL)))
@@ -437,6 +441,13 @@ class Fleet:
             return None
         rid = row["run_id"]
         job = current(db, rid)
+        if job["provider"] == "local-fork":
+            # Never rebind a reviewed spec to whatever grant happens to be current.
+            # Interrupted, expired or revoked intents settle without invoking a worker.
+            if not self.workstreams:
+                raise RuntimeError("Local workstream adapter unavailable")
+            if not self.workstreams.claim(db, job):
+                return False
         if job["expired"] and not job["target"]:
             cleanup(db, job, "completed" if job["status"] == "published" else "expired")
             job = current(db, rid)
@@ -651,10 +662,19 @@ class Fleet:
                         f"Reclaimed slot {slot} · reconcile persisted intent",
                     )
                 rid = self.claim(db, slot)
+                local_fork = (
+                    rid
+                    and self.workstreams
+                    and db.execute(
+                        "SELECT 1 FROM runs WHERE id=%s AND provider='local-fork'", (rid,)
+                    ).fetchone()
+                )
             if not rid:
                 return rid is False
             try:
-                if self.native_pool is not None:
+                if local_fork:
+                    self.workstreams.advance(rid)
+                elif self.native_pool is not None:
                     # A native Worker always takes its provider-wide lock. This
                     # private ledger admits one run and one dispatch at a time.
                     self.native_pool.check_ledger(db, rid)
@@ -670,6 +690,6 @@ class Fleet:
                     db.execute("UPDATE fleet_jobs SET slot=NULL WHERE run_id=%s", (rid,))
                     event(db, rid, "release", f"Slot {slot}")
                     # An operator can withdraw an unsent wake after claim.
-                    if op is not None:
+                    if op is not None and job["provider"] != "local-fork":
                         self.settle(db, job, op)
             return True

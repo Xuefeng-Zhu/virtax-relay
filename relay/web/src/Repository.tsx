@@ -1,3 +1,5 @@
+import { Trail } from './components/ui/breadcrumb'
+import { Loading } from './components/ui/skeleton'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import {
@@ -374,7 +376,7 @@ export function Repository(props: {
         )}
       </div>
       {listError && <p className="prx-error">{listError}</p>}
-      {!list && !listError && <p className="prx-hint">Loading…</p>}
+      {!list && !listError && <Loading>Loading…</Loading>}
       {list && list.runs.length === 0 && <p className="prx-hint">No runs yet.</p>}
       {list && list.runs.length > 0 && (
         <ul className="prx-runs">
@@ -430,15 +432,18 @@ export function Repository(props: {
     return (
       <div className="prx-root">
         <header className="prx-header">
-          <a className="prx-back" href="#/projects">
-            Projects
-          </a>
+          <Trail
+            items={[
+              { label: 'Projects', href: '#/projects', ariaLabel: 'Back to projects' },
+              { label: 'Run' },
+            ]}
+          />
           <h1 className="prx-title">Repository change</h1>
           <span className="prx-profile prx-mono">{profile}</span>
         </header>
 
         {detailError && <p className="prx-error">{detailError}</p>}
-        {!r && !detailError && <p className="prx-hint">Loading run…</p>}
+        {!r && !detailError && <Loading>Loading run…</Loading>}
 
         {r && (
           <div className="prx-columns">
@@ -715,9 +720,12 @@ export function Repository(props: {
   return (
     <div className="prx-root">
       <header className="prx-header">
-        <a className="prx-back" href="#/projects">
-          Projects
-        </a>
+        <Trail
+          items={[
+            { label: 'Projects', href: '#/projects', ariaLabel: 'Back to projects' },
+            { label: 'Configure' },
+          ]}
+        />
         <h1 className="prx-title">Repository change</h1>
         <span className="prx-profile prx-mono">{profile}</span>
       </header>

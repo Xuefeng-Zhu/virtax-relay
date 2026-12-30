@@ -1,3 +1,7 @@
+import { ExecutionDetails, type Execution } from './ExecutionDetails'
+import { Trail } from './components/ui/breadcrumb'
+import { Spinner } from './components/ui/spinner'
+import { Loading } from './components/ui/skeleton'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import {
@@ -23,7 +27,6 @@ import {
   ArrowDownToLine,
   ArrowRight,
   Layers3,
-  LoaderCircle,
   Server,
   Sparkles,
   ShieldCheck,
@@ -41,6 +44,7 @@ type Candidate = {
   agent: { version: string; elapsed_ms: number; usage: { total_tokens: number } }
 }
 type State = {
+  execution?: Execution
   spec: {
     repo: string
     revision: string
@@ -180,7 +184,7 @@ function Patches({ s }: { s: State }) {
                 <code>{c.sha256.slice(0, 12)}</code>
               ) : sent && s.stage === 'generating' ? (
                 <span className="lf-active">
-                  <LoaderCircle className="spin" />
+                  <Spinner />
                   Vibe is writing index.js
                 </span>
               ) : (
@@ -493,7 +497,7 @@ export default function LiveFactory() {
   if (!s)
     return (
       <main className="wrap lf">
-        {error || 'Opening workstream…'}
+        {error || <Loading>Opening workstream…</Loading>}
         {error && (
           <Button
             className="outline"
@@ -578,18 +582,29 @@ export default function LiveFactory() {
         </div>
       </header>
       <main className="wrap">
-        <div className="lf-path">
-          <GitBranch />
-          {s.spec.repo} <span>/</span> <code>{s.spec.revision.slice(0, 9)}</code>
-          <span>/</span>Workstreams
-        </div>
+        <Trail
+          className="lf-path"
+          items={[
+            {
+              label: (
+                <>
+                  <GitBranch />
+                  {s.spec.repo}
+                </>
+              ),
+            },
+            { label: <code>{s.spec.revision.slice(0, 9)}</code> },
+            { label: 'Workstreams' },
+          ]}
+        />
         <div className="lf-row lf-title">
           <h1>Parse fortnight durations</h1>
           <Badge variant={waiting ? 'info' : statusTone(stage)} role="status" className="lf-status">
-            {waiting ? <LoaderCircle className="spin" /> : <Clock3 />}
+            {waiting ? <Spinner /> : <Clock3 />}
             {msg[stage]}
           </Badge>
         </div>
+        <ExecutionDetails execution={s.execution} />
         <div className="lf-tabs">
           {stages.map((title, i) => (
             <Button
@@ -709,7 +724,7 @@ export default function LiveFactory() {
                       onClick={() => act(cta[stage][0])}
                     >
                       {busy ? (
-                        <LoaderCircle className="spin" />
+                        <Spinner />
                       ) : stage === 'selected' ? (
                         <ArrowDownToLine />
                       ) : (

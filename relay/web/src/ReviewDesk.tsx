@@ -1,3 +1,5 @@
+import { Trail } from './components/ui/breadcrumb'
+import { Hint } from './components/ui/tooltip'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -399,31 +401,35 @@ export function ReviewDesk({
         <div className="rdInboxHeader">
           <h2>Reviews</h2>
           <div className="rdInboxTools">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              ref={searchButtonRef}
-              type="button"
-              className={searchOpen ? 'rdIconButton rdSearchActive' : 'rdIconButton'}
-              aria-label={searchOpen ? 'Close review search' : 'Search reviews'}
-              aria-expanded={searchOpen}
-              aria-controls={searchId}
-              onClick={handleSearchToggle}
-            >
-              <Search size={20} aria-hidden="true" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              type="button"
-              className="rdIconButton rdInboxToggle"
-              aria-label={inboxOpen ? 'Collapse reviews' : 'Expand reviews'}
-              aria-expanded={inboxOpen}
-              aria-controls={inboxContentId}
-              onClick={() => setInboxOpen((open) => !open)}
-            >
-              <ChevronDown size={20} aria-hidden="true" />
-            </Button>
+            <Hint label={searchOpen ? 'Close review search' : 'Search reviews'}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                ref={searchButtonRef}
+                type="button"
+                className={searchOpen ? 'rdIconButton rdSearchActive' : 'rdIconButton'}
+                aria-label={searchOpen ? 'Close review search' : 'Search reviews'}
+                aria-expanded={searchOpen}
+                aria-controls={searchId}
+                onClick={handleSearchToggle}
+              >
+                <Search size={20} aria-hidden="true" />
+              </Button>
+            </Hint>
+            <Hint label={inboxOpen ? 'Collapse reviews' : 'Expand reviews'}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                type="button"
+                className="rdIconButton rdInboxToggle"
+                aria-label={inboxOpen ? 'Collapse reviews' : 'Expand reviews'}
+                aria-expanded={inboxOpen}
+                aria-controls={inboxContentId}
+                onClick={() => setInboxOpen((open) => !open)}
+              >
+                <ChevronDown size={20} aria-hidden="true" />
+              </Button>
+            </Hint>
           </div>
         </div>
 
@@ -464,12 +470,22 @@ export function ReviewDesk({
 
       <section className="rdDetail" aria-label={title}>
         <div className="rdBreadcrumbRow">
-          <div className="rdBreadcrumb">
-            <GitBranch size={18} aria-hidden="true" />
-            <span>{repo}</span>
-            <span aria-hidden="true">/</span>
-            <span className="rdFileName">{file}</span>
-          </div>
+          <Trail
+            className="rdBreadcrumb"
+            items={[
+              {
+                label: (
+                  <>
+                    <GitBranch size={18} aria-hidden="true" />
+                    {repo}
+                  </>
+                ),
+                href: '#/projects',
+                ariaLabel: 'Project ' + repo,
+              },
+              { label: <span className="rdFileName">{file}</span> },
+            ]}
+          />
           <StatusTag className="rdModeBadge" icon={<PlayCircle size={18} aria-hidden />}>
             {mode}
           </StatusTag>
@@ -545,7 +561,11 @@ export function ReviewDesk({
                       rows={visibleRows.map((row) => ({
                         key: row.key,
                         cells: [
-                          <span title={row.group}>{row.input}</span>,
+                          <Hint label={row.group ?? 'Requested'}>
+                            <span aria-label={(row.group ?? 'Requested') + ' · ' + row.input}>
+                              {row.input}
+                            </span>
+                          </Hint>,
                           formatValue(row.expected),
                           ...finals.map(({ attempt }) => {
                             const check = findCheck(attempt, row.input, row.expected, row.group)

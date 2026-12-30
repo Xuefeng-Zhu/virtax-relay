@@ -1,3 +1,4 @@
+import { Hint } from './components/ui/tooltip'
 import { Button } from './components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -150,65 +151,73 @@ export function Graph({ run, active, focus, history, inspect, schedule }: Props)
                     ? pointName(run, cp)
                     : op.kind
               return (
-                <Button
-                  variant="plain"
-                  key={op.id}
-                  className={'node ' + op.kind}
-                  title={title + ' · ' + run.branches[track].name}
-                  aria-label={title + ' on ' + run.branches[track].name}
-                  aria-haspopup="dialog"
-                  onKeyDown={(event) => {
-                    const next = {
-                      ArrowLeft: index - 1,
-                      ArrowRight: index + 1,
-                      Home: 0,
-                      End: nodes.length - 1,
-                    }[event.key]
-                    if (next == null) return
-                    event.preventDefault()
-                    jump(next)
-                  }}
-                  style={{ left: x(column), top: y(track), color: color(run, run.branches[track]) }}
-                  onClick={() => inspect(op)}
-                >
-                  <Icon />
-                  {cp && <small>{title}</small>}
-                </Button>
+                <Hint key={op.id} label={title + ' · ' + run.branches[track].name}>
+                  <Button
+                    variant="plain"
+
+                    className={'node ' + op.kind}
+
+                    aria-label={title + ' on ' + run.branches[track].name}
+                    aria-haspopup="dialog"
+                    onKeyDown={(event) => {
+                      const next = {
+                        ArrowLeft: index - 1,
+                        ArrowRight: index + 1,
+                        Home: 0,
+                        End: nodes.length - 1,
+                      }[event.key]
+                      if (next == null) return
+                      event.preventDefault()
+                      jump(next)
+                    }}
+                    style={{
+                      left: x(column),
+                      top: y(track),
+                      color: color(run, run.branches[track]),
+                    }}
+                    onClick={() => inspect(op)}
+                  >
+                    <Icon />
+                    {cp && <small>{title}</small>}
+                  </Button>
+                </Hint>
               )
             })}
           </div>
         </div>
         {run.branches.map((b) => (
-          <Button
-            variant="plain"
-            className="lane"
-            key={b.id}
-            aria-pressed={b.id === active.id}
-            onClick={() => focus(b)}
-            title={'Inspect ' + b.name}
-            style={{ height: row }}
-          >
-            <span className="laneName">
-              <GitBranch style={{ color: color(run, b) }} />
-              <span>{b.name}</span>
-            </span>
-            <span className="score" data-phase={b.phase}>
-              <span className="ticks">
-                {b.state.tests.map((t) => (
-                  <i key={t.name} style={{ background: t.passed ? color(run, b) : undefined }} />
-                ))}
+          <Hint key={b.id} label={'Inspect ' + b.name}>
+            <Button
+              variant="plain"
+              className="lane"
+
+              aria-pressed={b.id === active.id}
+              onClick={() => focus(b)}
+
+              style={{ height: row }}
+            >
+              <span className="laneName">
+                <GitBranch style={{ color: color(run, b) }} />
+                <span>{b.name}</span>
               </span>
-              <strong>
-                {removed(run, b.machine_id)
-                  ? 'off'
-                  : b.phase === 'hibernated'
-                    ? 'asleep'
-                    : b.phase === 'uncertain'
-                      ? 'check'
-                      : b.state.passed + '/' + b.state.total}
-              </strong>
-            </span>
-          </Button>
+              <span className="score" data-phase={b.phase}>
+                <span className="ticks">
+                  {b.state.tests.map((t) => (
+                    <i key={t.name} style={{ background: t.passed ? color(run, b) : undefined }} />
+                  ))}
+                </span>
+                <strong>
+                  {removed(run, b.machine_id)
+                    ? 'off'
+                    : b.phase === 'hibernated'
+                      ? 'asleep'
+                      : b.phase === 'uncertain'
+                        ? 'check'
+                        : b.state.passed + '/' + b.state.total}
+                </strong>
+              </span>
+            </Button>
+          </Hint>
         ))}
       </div>
       <div className="legend">

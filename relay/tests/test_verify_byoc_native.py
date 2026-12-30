@@ -96,3 +96,31 @@ def test_reject_altered_observation(tmp_path, path, value):
     file.write_text(json.dumps(data))
     with pytest.raises(ValueError):
         proof.verify_bundle(folder)
+
+
+def test_worker_reverse_edits_verify_both_current_and_trial_bytes(tmp_path):
+    root = tmp_path.resolve()
+    (root / "docs").mkdir()
+    name = "docs/byoc-worker-sources.json"
+    delta_file = root / name
+    shutil.copyfile(proof.ROOT / name, delta_file)
+    changes = proof.worker_delta(root)
+    original = dict(
+        row.split("  ")[::-1] for row in (proof.DEFAULT / "sources.txt").read_text().splitlines()
+    )
+    assert set(changes) == {
+        "server/controller.py",
+        "server/fleet.py",
+        "server/fleet.sql",
+        "server/jobs.py",
+    }
+    for filename in changes:
+        src = proof.ROOT / filename
+        assert proof.trial_digest(src, filename, changes) == original[filename]
+        altered = root / "changed"
+        altered.write_bytes(src.read_bytes() + b" ")
+        with pytest.raises(ValueError, match="Current worker digest mismatch"):
+            proof.trial_digest(altered, filename, changes)
+    delta_file.write_bytes(delta_file.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="Worker source delta mismatch"):
+        proof.worker_delta(root)

@@ -1,3 +1,4 @@
+import { Hint } from './components/ui/tooltip'
 import { Button } from './components/ui/button'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -202,23 +203,25 @@ export function CommandPalette({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button
-          variant="plain"
-          ref={triggerRef}
-          type="button"
-          className="relayQuick"
-          aria-label="Open command palette"
-          aria-keyshortcuts={ariaKeyshortcuts}
-          disabled={disabled}
-        >
-          <Search size={15} aria-hidden="true" className="relayQuickIcon" />
-          <span className="relayQuickLabel">Search</span>
-          <kbd className="relayQuickKbd" aria-hidden="true">
-            {shortcutLabel}
-          </kbd>
-        </Button>
-      </DialogTrigger>
+      <Hint disabled={open} label={'Search · ' + shortcutLabel} side="right">
+        <DialogTrigger asChild>
+          <Button
+            variant="plain"
+            ref={triggerRef}
+            type="button"
+            className="relayQuick"
+            aria-label="Open command palette"
+            aria-keyshortcuts={ariaKeyshortcuts}
+            disabled={disabled}
+          >
+            <Search size={15} aria-hidden="true" className="relayQuickIcon" />
+            <span className="relayQuickLabel">Search</span>
+            <kbd className="relayQuickKbd" aria-hidden="true">
+              {shortcutLabel}
+            </kbd>
+          </Button>
+        </DialogTrigger>
+      </Hint>
       <DialogContent
         className="relayPalette"
         showCloseButton={false}

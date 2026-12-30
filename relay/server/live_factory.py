@@ -14,6 +14,7 @@ import secrets
 import threading
 import time
 import uuid
+from contextlib import suppress
 from pathlib import Path
 from typing import Literal
 
@@ -26,6 +27,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import live_proof as proof
 from . import repo_agent
+from .execution import next_live_stage, snapshot
+from .live_ledger import Journal
 
 
 def atomic(path, obj):
@@ -34,7 +37,31 @@ def atomic(path, obj):
         json.dump(obj, f, sort_keys=True, allow_nan=False)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(temp, path)
+    if path.name == "job.json":
+        # The worker may already have seen the previous file, even on an I/O error.
+        # Publish without overwriting an already-issued handoff.
+        os.link(temp, path)
+        temp.unlink()
+    else:
+        os.replace(temp, path)
+
+
+def reconcile_only(folder):
+    """Offline inspection never adopts a previous operator's access or releases work."""
+    journal = Journal(folder, existing=True)
+    try:
+        d = journal.load()
+        if d["stage"] in {"generating", "running"}:
+            d["stage"] = "held"
+            journal.append(
+                d,
+                dict(kind="held", at_ms=time.time_ns() // 1000000, reason="Operator session ended"),
+            )
+            with suppress(OSError):
+                atomic(folder / "record.json", journal.load())
+        return dict(run_id=d["run_id"], stage=d["stage"], operations=journal.operations())
+    finally:
+        journal.close()
 
 
 def read(path, limit=262144):
@@ -56,6 +83,7 @@ class Lane:
     def __init__(self, folder, generate=repo_agent.generate):
         folder.mkdir(mode=0o700, exist_ok=False)
         self.root, self.generate = folder, generate
+        self.journal = Journal(folder)
         self.lock = threading.RLock()
         self.expires = time.monotonic() + 1800
         self.data = dict(
@@ -69,36 +97,63 @@ class Lane:
         )
         self.save("created")
 
-    def save(self, kind, **fields):
-        self.data["events"].append(dict(kind=kind, at_ms=time.time_ns() // 1000000, **fields))
-        atomic(self.root / "record.json", self.data)
+    def save(self, kind, *, intent=None, finish=None, **fields):
+        event = dict(kind=kind, at_ms=time.time_ns() // 1000000, **fields)
+        try:
+            self.journal.append(self.data, event, intent=intent, finish=finish)
+        except Exception:
+            # A failed commit cannot leave a grant or candidate usable in memory.
+            self.expires = 0
+            self.data = self.journal.load()
+            raise
+        self.data["events"].append(event)
+        # Legacy inspection file only. Its contents never authorize execution.
+        with suppress(OSError):
+            atomic(self.root / "record.json", self.data)
 
     def current(self):
         if time.monotonic() >= self.expires or (self.root / "revoked").exists():
             raise HTTPException(409, "Operator grant expired or revoked. No automatic retry.")
-        if self.data["digest"] != proof.DIGEST:
+        if self.data["digest"] != proof.DIGEST or proof._digest(self.data["spec"]) != proof.DIGEST:
             raise HTTPException(409, "The approved specification changed.")
 
     def job(self):
         return {k: self.data[k] for k in ("run_id", "digest", "candidates")}
 
     def propose(self):
-        try:
-            for branch in "AB":
+        for name in "AB":
+            try:
                 with self.lock:
                     self.current()
                     if self.data["stage"] != "generating":
                         return
-                    (self.root / ("reserved-" + branch)).touch(exist_ok=False)
-                    self.save("reserved", branch=branch)
-                candidate = self.generate(proof.body(branch))
-                proof.proposal(branch, candidate)
+                    (self.root / ("reserved-" + name)).touch(exist_ok=False)
+                    params = {"branch": name, "digest": self.data["digest"], "attempt": 1}
+                    self.save("reserved", branch=name, intent=("model", "model:" + name, params))
+                    self.current()  # recheck grant before model call
+                candidate = self.generate(proof.body(name))
+                proof.proposal(name, candidate)
                 with self.lock:
-                    self.data["candidates"][branch] = candidate
-                    self.save("generated", branch=branch, sha256=candidate["sha256"])
+                    self.current()
+                    if self.data["stage"] != "generating":
+                        raise HTTPException(409, "stage left generating")
+                    self.data["candidates"][name] = candidate
+                    self.save(
+                        "generated", branch=name, sha256=candidate["sha256"],
+                        finish=("model:" + name, "succeeded"),
+                    )
+            except Exception as exc:
+                with self.lock:
+                    self.hold(type(exc).__name__)
+                return
+
+        try:
             with self.lock:
                 self.current()
+                if self.data["stage"] != "generating":
+                    return
                 proof.check_job(self.job())
+                self.current()
                 self.data["stage"] = "prepared"
                 self.save("pinned")
         except Exception as exc:
@@ -106,10 +161,18 @@ class Lane:
                 self.hold(type(exc).__name__)
 
     def hold(self, reason):
+        if self.data["stage"] == "held":
+            return
         self.data["stage"] = "held"
         self.save("held", reason=reason)
 
     def reconcile(self):
+        if self.data["stage"] == "generating":
+            try:
+                self.current()
+            except HTTPException:
+                self.hold("Model outcome unresolved")
+            return
         if self.data["stage"] != "running":
             return
         path = self.root / "report.json"
@@ -126,11 +189,12 @@ class Lane:
             self.current()
             report = read(path)
             proof.validate(self.job(), report)
+            self.current()
             self.data["report"] = report
             self.data["stage"] = (
                 "tested" if any(b["attempts"][-1]["passed"] for b in report["branches"]) else "blocked"
             )
-            self.save("verified", point=report["point"])
+            self.save("verified", point=report["point"], finish=("dispatch", "succeeded"))
         except Exception as exc:
             self.hold(type(exc).__name__)
 
@@ -139,59 +203,88 @@ class Lane:
             self.reconcile()
             progress = []
             feed = self.root / "progress.jsonl"
-            if feed.is_file() and feed.stat().st_size < 131072:
-                for line in feed.read_bytes().split(b"\n")[:-1]:
-                    try:
-                        row = json.loads(line)
-                    except (ValueError, UnicodeError):
-                        continue
-                    if not isinstance(row, dict) or not isinstance(row.get("label", ""), str):
-                        continue
-                    progress.append(
-                        {k: row[k] for k in ("kind", "label", "elapsed_ms", "point") if k in row}
-                    )
+            # Auxiliary files may be incomplete during a write. They cannot
+            # block command responses (which schedule the generation task).
+            with suppress(OSError):
+                if not feed.is_symlink() and feed.is_file() and feed.stat().st_size < 131072:
+                    for line in feed.read_bytes().split(b"\n")[:-1]:
+                        with suppress(ValueError, RecursionError):
+                            row = json.loads(line)
+                            if not isinstance(row, dict) or not isinstance(row.get("label", ""), str):
+                                continue
+                            item = {k: row[k] for k in ("kind", "label", "elapsed_ms", "point") if k in row}
+                            json.dumps(item, allow_nan=False, ensure_ascii=False).encode()
+                            progress.append(item)
             clean = self.root / "clean.json"
-            # Return a snapshot. Never serialize a dict concurrent with generation.
+            terminated = False
+            with suppress(OSError, ValueError, RecursionError):
+                marker = read(clean)
+                terminated = isinstance(marker, dict) and marker.get("terminated") is True
+            d = self.journal.load()
             return dict(
-                read(self.root / "record.json", 524288),
+                d,
+                execution=snapshot(
+                    d["run_id"],
+                    "live",
+                    d["stage"],
+                    spec={"number": 1, "digest": d["digest"]},
+                    report=d.get("report"),
+                    events=d["events"],
+                    selected=d.get("selected"),
+                    revision=d["spec"]["revision"],
+                ),
+                operations=self.journal.operations(),
                 progress=progress,
-                terminated=clean.exists() and read(clean).get("terminated") is True,
+                terminated=terminated,
             )
 
     def act(self, cmd, tasks):
         with self.lock:
             self.current()
-            d = self.data
-            if cmd.run_id != d["run_id"] or cmd.digest != d["digest"]:
+            if cmd.run_id != self.data["run_id"] or cmd.digest != self.data["digest"]:
                 raise HTTPException(409, "The reviewed job changed. Refresh.")
-            transition = {
-                "approve": ("review", "approved"),
-                "generate": ("approved", "generating"),
-                "dispatch": ("prepared", "running"),
-                "select": ("tested", "selected"),
-            }
-            before, after = transition[cmd.action]
-            if d["stage"] != before:
-                raise HTTPException(409, "Already claimed or out of order. Check current status.")
+            try:
+                after = next_live_stage(self.data["stage"], cmd.action)
+            except ValueError:
+                raise HTTPException(409, "Already claimed or out of order. Check current status.") from None
+            if cmd.action != "select" and (cmd.branch is not None or cmd.sha256 is not None):
+                raise HTTPException(422, "branch/sha256 only valid for select")
+
+            intent = None
             if cmd.action == "select":
-                branch = cmd.branch
-                item = d["candidates"].get(branch)
-                if not item or item["sha256"] != cmd.sha256 or not item["passed"]:
+                cand = self.data["candidates"].get(cmd.branch)
+                if not cand or not cand.get("passed") or cand.get("sha256") != cmd.sha256:
                     raise HTTPException(409, "Select a passing branch at its exact revision.")
-                proof.bundle(self.job(), d["report"], branch)
-                d["selected"] = dict(branch=branch, sha256=cmd.sha256)
-            elif cmd.branch is not None or cmd.sha256 is not None:
-                raise HTTPException(422, "Unexpected selection.")
-            if cmd.action == "generate":
-                (self.root / "generation.claim").touch(exist_ok=False)
-                tasks.add_task(self.propose)
-            if cmd.action == "dispatch":
+                proof.bundle(self.job(), self.data["report"], cmd.branch)
+                self.current()  # recheck grant before recording selection
+                self.data["selected"] = {"branch": cmd.branch, "sha256": cmd.sha256}
+            elif cmd.action == "dispatch":
                 proof.check_job(self.job())
-                (self.root / "dispatch.claim").touch(exist_ok=False)
-            d["stage"] = after
-            self.save(cmd.action, digest=d["digest"], selection=d["selected"])
-            if cmd.action == "dispatch":
-                atomic(self.root / "job.json", self.job())
+                self.current()  # recheck grant before reserving dispatch
+                hashes = {n: it["sha256"] for n, it in self.data["candidates"].items()}
+                intent = ("dispatch", "dispatch", {"digest": self.data["digest"], "hashes": hashes})
+
+            if cmd.action in ("generate", "dispatch"):
+                stem = "generation" if cmd.action == "generate" else "dispatch"
+                try:
+                    (self.root / (stem + ".claim")).touch(exist_ok=False)
+                except FileExistsError:
+                    raise HTTPException(409, "operation already claimed") from None
+
+            self.data["stage"] = after
+            self.save(
+                cmd.action, digest=self.data["digest"], selection=self.data["selected"], intent=intent
+            )
+
+            if cmd.action == "generate":
+                tasks.add_task(self.propose)
+            elif cmd.action == "dispatch":
+                try:
+                    self.current()
+                    atomic(self.root / "job.json", self.job())
+                except Exception as exc:
+                    self.hold(type(exc).__name__)
+                    raise HTTPException(409, "Worker handoff unresolved. Check run history.") from None
 
     def export(self):
         with self.lock:
@@ -200,6 +293,7 @@ class Lane:
             if d["stage"] != "selected":
                 raise HTTPException(409, "Select a verified branch first.")
             data = proof.bundle(self.job(), d["report"], d["selected"]["branch"])
+            self.current()
             self.save("draft_export", sha256=hashlib.sha256(data).hexdigest())
             return data
 
@@ -263,11 +357,16 @@ def create(lane, token):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder", type=Path, help="New private handoff directory (never reused)")
+    parser.add_argument("folder", type=Path, help="Private directory (new for each operator session)")
     parser.add_argument("--port", type=int, default=8748)
-    parser.add_argument("--confirm-vibe-pro-and-private-worker", action="store_true", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--confirm-vibe-pro-and-private-worker", action="store_true")
+    mode.add_argument("--reconcile-only", action="store_true", help="Inspect a stopped session offline")
     args = parser.parse_args()
     os.umask(0o077)
+    if args.reconcile_only:
+        print(json.dumps(reconcile_only(args.folder), sort_keys=True))
+        raise SystemExit
     lane = Lane(args.folder)
     session = args.folder / "session"
     token = secrets.token_urlsafe(32)
@@ -278,3 +377,4 @@ if __name__ == "__main__":
         )
     finally:
         session.unlink(missing_ok=True)
+        lane.journal.close()

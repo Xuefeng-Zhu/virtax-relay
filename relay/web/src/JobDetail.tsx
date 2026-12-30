@@ -1,3 +1,5 @@
+import { Hint } from './components/ui/tooltip'
+import { ExecutionDetails } from './ExecutionDetails'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import {
@@ -68,16 +70,17 @@ import {
 } from './jobs'
 
 export function Status({ job, label }: { job: Job; label?: string }) {
-  return (
+  const badge = (
     <Badge
       variant={statusTone(job.status)}
       className={'flStatus ' + job.status}
-      title={label && 'Job state · ' + job.status}
+      aria-label={label && label + ' · ' + job.status}
     >
       <i />
       {label ?? job.status}
     </Badge>
   )
+  return label ? <Hint label={'Job state · ' + job.status}>{badge}</Hint> : badge
 }
 
 type Inspect = (op: Operation) => void
@@ -392,8 +395,10 @@ export function Tests({
           <TableBody>
             {active.state.tests.map((t, i) => (
               <TableRow key={t.name}>
-                <TableCell title={t.name}>
-                  <code>{t.input}</code>
+                <TableCell>
+                  <Hint label={t.name}>
+                    <code aria-label={t.name}>{t.input}</code>
+                  </Hint>
                 </TableCell>
                 <TableCell>{t.expected}</TableCell>
                 {branches.map((b) => {
@@ -1248,6 +1253,7 @@ export function JobView({
       </div>
       {audit && (
         <Modal title="Run audit" close={() => setAudit(false)}>
+          <ExecutionDetails execution={data.execution} />
           <RunAudit data={data} native={native} />
         </Modal>
       )}

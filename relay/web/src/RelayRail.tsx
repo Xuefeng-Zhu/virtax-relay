@@ -1,8 +1,20 @@
+import { Hint } from './components/ui/tooltip'
+import {
+  Sidebar,
+  SidebarHeader,
+  SidebarFooter,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarTrigger,
+  useSidebar,
+} from './components/ui/sidebar'
 import { Button } from './components/ui/button'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   Code,
+  BookOpen,
+  Files,
   FolderOpen,
   House,
   Menu,
@@ -54,6 +66,7 @@ export function RelayRail({
   settings = false,
   back,
 }: RelayRailProps) {
+  const { open: expanded } = useSidebar()
   const [open, setOpen] = useState(false)
   const navId = useId()
   const menuRef = useRef<HTMLButtonElement>(null)
@@ -96,8 +109,8 @@ export function RelayRail({
   }, [open])
 
   return (
-    <header className="wkHeader rxRail" data-open={open}>
-      <div className="rxRailHead">
+    <Sidebar className="wkHeader rxRail" data-open={open}>
+      <SidebarHeader className="rxRailHead">
         <a className="brand" href="#/fleet" aria-label="Fleet" onClick={closeMenu}>
           <img src="/symbol.svg" alt="" width="33" height="33" />
           <span className="rxBrandWord">Relay</span>
@@ -107,6 +120,9 @@ export function RelayRail({
             {back}
           </div>
         ) : null}
+        <Hint side="right" label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}>
+          <SidebarTrigger className="rxRailToggle" />
+        </Hint>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -120,7 +136,7 @@ export function RelayRail({
         >
           {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
         </Button>
-      </div>
+      </SidebarHeader>
 
       {workspace ? <div className="rxWorkspaceSlot">{workspace}</div> : null}
       <CommandPalette
@@ -149,60 +165,73 @@ export function RelayRail({
       </div>
 
       <nav id={navId} className="wkTabs rxNav" aria-label="Workspace">
-        <div className="rxPrimary">
+        <SidebarMenu className="rxPrimary">
           {primary.map((page) => {
             const Icon = page.icon
             const current = active === page.key
             return (
-              <a
-                key={page.key}
-                className="rxNavLink"
-                href={`#/${page.key}`}
-                aria-label={page.label}
-                aria-current={current ? 'page' : undefined}
-                onClick={closeMenu}
-              >
-                <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-                <span className="rxNavLabel">{page.label}</span>
-                {page.key === 'approvals' && pending ? (
-                  <span className="rxCount" aria-label={`${pending} pending`}>
-                    {pending}
-                  </span>
-                ) : null}
-              </a>
+              <Hint key={page.key} label={page.label} side="right" disabled={expanded}>
+                <SidebarMenuButton
+                  className="rxNavLink"
+                  href={`#/${page.key}`}
+                  aria-label={page.label}
+                  aria-current={current ? 'page' : undefined}
+                  onClick={closeMenu}
+                >
+                  <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+                  <span className="rxNavLabel">{page.label}</span>
+                  {page.key === 'approvals' && pending ? (
+                    <span className="rxCount" aria-label={`${pending} pending`}>
+                      {pending}
+                    </span>
+                  ) : null}
+                </SidebarMenuButton>
+              </Hint>
             )
           })}
-        </div>
+        </SidebarMenu>
       </nav>
 
       {action ? <div className="rxRailAction">{action}</div> : null}
 
-      <div className="rxRailFooter" onClick={closeMenu}>
+      <SidebarFooter className="rxRailFooter" onClick={closeMenu}>
         {secondary.length ? (
           <div className="rxSecondary">
             {secondary.map((page) => (
-              <a
-                key={page.key}
-                href={`#/${page.key}`}
-                aria-label={page.label}
-                aria-current={active === page.key ? 'page' : undefined}
-              >
-                {page.label}
-              </a>
+              <Hint key={page.key} label={page.label} side="right" disabled={expanded}>
+                <SidebarMenuButton
+                  href={`#/${page.key}`}
+                  aria-label={page.label}
+                  aria-current={active === page.key ? 'page' : undefined}
+                >
+                  {page.key === 'templates' ? <Files aria-hidden /> : <BookOpen aria-hidden />}
+                  <span>{page.label}</span>
+                </SidebarMenuButton>
+              </Hint>
             ))}
           </div>
         ) : null}
         <div className="rxAccount">
-          <span className="rxAvatar" aria-hidden="true">
-            {avatarLabel}
-          </span>
+          <Hint
+            label={[accountLabel, role && modeLabel].filter(Boolean).join(' · ')}
+            side="right"
+            disabled={expanded}
+          >
+            <span
+              className="rxAvatar"
+              tabIndex={expanded ? undefined : 0}
+              aria-label={expanded ? undefined : accountLabel}
+            >
+              {avatarLabel}
+            </span>
+          </Hint>
           <span className="rxAccountCopy">
             <span className="rxAccountRole">{accountLabel}</span>
             {role ? <span className="rxAccountMode">{modeLabel}</span> : null}
           </span>
           {footer ? <div className="rxAccountFooter">{footer}</div> : null}
         </div>
-      </div>
-    </header>
+      </SidebarFooter>
+    </Sidebar>
   )
 }

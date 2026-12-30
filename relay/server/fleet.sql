@@ -1,7 +1,28 @@
 -- Dedicated local fleet ledger. Deadlines are visible at receiver commit,
 -- independent of the scheduler and of whether its process is even alive.
 ALTER TABLE runs DROP CONSTRAINT IF EXISTS runs_task_check;
-ALTER TABLE runs ADD CONSTRAINT runs_task_check CHECK (task IN ('duration','fee','invoice'));
+ALTER TABLE runs DROP CONSTRAINT IF EXISTS runs_provider_check;
+ALTER TABLE runs ADD CONSTRAINT runs_provider_check CHECK (provider IN ('emulator','virtax','local-fork'));
+ALTER TABLE runs ADD CONSTRAINT runs_task_check CHECK (
+    (task IN ('duration','fee','invoice') AND provider <> 'local-fork')
+    OR (task='workstream' AND provider='local-fork')
+);
+-- A local process fork is a lineage observation, not a resumable VM snapshot.
+-- Existing rows and provider insertions retain the original resource constraints.
+ALTER TABLE branches ADD COLUMN IF NOT EXISTS binding text NOT NULL DEFAULT 'machine';
+ALTER TABLE branches ALTER COLUMN machine_id DROP NOT NULL;
+ALTER TABLE branches DROP CONSTRAINT IF EXISTS branches_phase_check;
+ALTER TABLE branches ADD CONSTRAINT branches_phase_check CHECK (
+    (binding='machine' AND machine_id IS NOT NULL AND phase IN ('running','hibernated','uncertain'))
+    OR (binding='posix' AND machine_id IS NULL AND worker_id IS NULL AND phase='finished')
+);
+ALTER TABLE checkpoints ADD COLUMN IF NOT EXISTS binding text NOT NULL DEFAULT 'point';
+ALTER TABLE checkpoints ALTER COLUMN point_id DROP NOT NULL;
+ALTER TABLE checkpoints DROP CONSTRAINT IF EXISTS checkpoints_binding_check;
+ALTER TABLE checkpoints ADD CONSTRAINT checkpoints_binding_check CHECK (
+    (binding='point' AND point_id IS NOT NULL)
+    OR (binding='posix' AND point_id IS NULL AND shared_ready IS FALSE AND simulated IS FALSE)
+);
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS deadline_at timestamptz;
 CREATE TABLE IF NOT EXISTS fleet_mode (
     singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), scoped boolean NOT NULL
@@ -17,6 +38,12 @@ CREATE TABLE IF NOT EXISTS fleet_jobs (
     operation_id text REFERENCES operations, slot int UNIQUE, turn bigint NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS fleet_order ON fleet_jobs(tenant,turn DESC);
+ALTER TABLE fleet_jobs DROP CONSTRAINT IF EXISTS fleet_jobs_status_check;
+ALTER TABLE fleet_jobs ADD CONSTRAINT fleet_jobs_status_check CHECK (
+    status IN ('queued','running','pausing','paused','review','publishing','published','cleaning',
+               'cancelled','expired','completed','blocked')
+    OR (status='held' AND manifest->>'task' IS NOT DISTINCT FROM 'workstream')
+);
 CREATE TABLE IF NOT EXISTS fleet_events (
     seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     run_id text NOT NULL REFERENCES fleet_jobs, kind text NOT NULL, detail text NOT NULL,

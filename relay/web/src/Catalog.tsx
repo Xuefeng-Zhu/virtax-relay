@@ -1,3 +1,5 @@
+import { Trail } from './components/ui/breadcrumb'
+import { Loading } from './components/ui/skeleton'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import { Textarea } from './components/ui/textarea'
@@ -488,11 +490,14 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
   if (rid)
     return (
       <section className="catx">
-        <nav className="catx-breadcrumb" aria-label="Breadcrumb">
-          <a href="#/projects">Projects</a>
-          <span>/</span>
-          <a href="#/projects/catalog">UI text</a>
-        </nav>
+        <Trail
+          className="catx-breadcrumb"
+          items={[
+            { label: 'Projects', href: '#/projects', ariaLabel: 'Back to projects' },
+            { label: 'UI text', href: '#/projects/catalog' },
+            { label: 'Run' },
+          ]}
+        />
         <div className="catx-heading">
           <div>
             <p className="catx-eyebrow">Software Factory · public text</p>
@@ -518,7 +523,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
             {error}
           </p>
         )}
-        {loading && !row && <p className="catx-panel">Loading run…</p>}
+        {loading && !row && <Loading>Loading run…</Loading>}
         {row && (
           <>
             <section className="catx-panel catx-status" aria-live="polite">
@@ -724,11 +729,13 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
 
   return (
     <section className="catx">
-      <nav className="catx-breadcrumb" aria-label="Breadcrumb">
-        <a href="#/projects">Projects</a>
-        <span>/</span>
-        <span aria-current="page">GitHub</span>
-      </nav>
+      <Trail
+        className="catx-breadcrumb"
+        items={[
+          { label: 'Projects', href: '#/projects', ariaLabel: 'Back to projects' },
+          { label: 'GitHub' },
+        ]}
+      />
       <div className="catx-heading">
         <div>
           <h1 tabIndex={-1} ref={titleRef}>
@@ -756,9 +763,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
       <div className="catx-layout">
         <div className="catx-main">
           {loading && !sources.length ? (
-            <p className="catx-panel" role="status">
-              Checking workspace access…
-            </p>
+            <Loading>Checking workspace access…</Loading>
           ) : importVisible && enabled && !owner ? (
             <section className="catx-panel">
               <h2>Owner access required</h2>
@@ -1238,7 +1243,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
           </Button>
         </div>
         {loading && runs.length === 0 ? (
-          <p>Loading runs…</p>
+          <Loading>Loading runs…</Loading>
         ) : runs.length === 0 ? (
           <p>No runs yet. Your first review will appear here.</p>
         ) : (

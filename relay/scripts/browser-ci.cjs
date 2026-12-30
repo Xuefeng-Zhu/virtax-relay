@@ -203,6 +203,16 @@ async function check() {
     assert.equal(await button('Test recovery').count(), 0)
     checks.push('No valid Point keeps the branch fenced')
     await wait(/Blocked · manual review/, 'Recovery explicitly blocked')
+    await button('Dismiss').waitFor()
+    const popup = page.locator('.toast[data-removed="false"]')
+    await popup.waitFor()
+    await page.waitForFunction(() => {
+      const el = document.querySelector('.toast[data-removed="false"]')
+      if (!el) return false
+      const r = el.getBoundingClientRect()
+      return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight
+    })
+    checks.push('Replacement notification is actionable at 320px')
     await click('Dismiss')
     await page.locator('.toast').waitFor({ state: 'hidden' })
     await layout(390, 844, 'blocked')
@@ -224,10 +234,14 @@ async function check() {
     await click('Dismiss')
     await click('Look up receipt')
     await page
-      .locator('.toast')
+      .locator('.toast[data-removed="false"]')
       .filter({ hasText: /CI outcome unknown/ })
       .waitFor()
-    checks.push('Receiver without lookup leaves review open')
+    await page.waitForTimeout(3900) // A review warning outlives the regular success timeout.
+    assert(await button('Dismiss').isVisible())
+    assert(await page.locator('.toast[data-type="error"]').isVisible())
+    await layout(390, 844, 'held')
+    checks.push('Receiver without lookup leaves review open with a persistent warning')
     const checked = await snapshot(hold)
     const lookup = checked.operations.find((op) => op.kind === 'reconcile_ci')
     assert.equal(lookup.status, 'review')

@@ -1,3 +1,4 @@
+import { notify } from './components/ui/sonner'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import { useEffect, useRef, useState } from 'react'
@@ -82,6 +83,7 @@ function Command({ title, cmd }: { title: string; cmd: string }) {
     try {
       await navigator.clipboard.writeText(cmd)
       set('Copied')
+      notify('Command copied', false, 'copy')
     } catch {
       if (code.current) {
         const selection = window.getSelection()

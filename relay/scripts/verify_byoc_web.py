@@ -16,7 +16,16 @@ ROOT = Path(__file__).resolve().parents[1]
 if not __package__:
     sys.path.insert(0, str(ROOT))
 
-from scripts.verify_byoc_native import BUDGET, EMPTY, WORKER, catalog, expect, teardown  # noqa: E402
+from scripts.verify_byoc_native import (  # noqa: E402
+    BUDGET,
+    EMPTY,
+    WORKER,
+    catalog,
+    expect,
+    restored_source,
+    teardown,
+    worker_delta,
+)
 from scripts.verify_fleet import NAMES, STRATEGIES, check, equal, instant  # noqa: E402
 from scripts.verify_fleet import ms as nonnegative  # noqa: E402
 from scripts.verify_intermission_native import counter, finite, unique_fields  # noqa: E402
@@ -25,7 +34,7 @@ from server import workload  # noqa: E402
 DEFAULT = ROOT / "results/byoc-web"
 # The single-worker trial predates the integrated Fleet UI. Pin the reverse
 # edits independently of the bundle and check the current files before use.
-WEB_DELTA_SHA256 = "73d4d2da8e828301767a7a15359e0429a0140f448e9ff181f6d27de80a131778"
+WEB_DELTA_SHA256 = "c0fab973c1c9275aaa70787933cdd3e63f42a2611a83c61cec22b4f397fa54dc"
 READY = "Virtax single server · ready · generation 2"
 BROWSER_CHECKS = {
     "Dedicated owner workspace",
@@ -369,12 +378,7 @@ def web_delta():
 
 
 def restored_web_source(raw, delta):
-    """Reconstruct the trial file in memory using zero-based, half-open line spans."""
-    check(hashlib.sha256(raw).hexdigest() == delta["current_sha256"], "Current UI digest mismatch")
-    lines = raw.decode("utf-8").splitlines(keepends=True)
-    for start, stop, original in reversed(delta["restore"]):
-        lines[start:stop] = [original]
-    return "".join(lines).encode("utf-8")
+    return restored_source(raw, delta, label="UI")
 
 
 def sources(path, *, web=False):
@@ -401,7 +405,7 @@ def sources(path, *, web=False):
         )
         expected = {"scripts/" + f for f in scripts.split()} | {"server/" + f for f in modules.split()}
         expected.add("requirements.txt")
-    delta = web_delta() if web else {}
+    delta = web_delta() if web else worker_delta(ROOT)
     total = len(expected)
     for row in path.read_text(encoding="utf-8").splitlines():
         digest, name = row.split("  ")
@@ -409,7 +413,7 @@ def sources(path, *, web=False):
         expected.remove(name)
         raw = read_source(ROOT / name)
         if name in delta:
-            raw = restored_web_source(raw, delta[name])
+            raw = restored_source(raw, delta[name], label="UI" if web else "worker")
         check(hashlib.sha256(raw).hexdigest() == digest, "Source digest mismatch")
     check(not expected, "Missing source")
     return total

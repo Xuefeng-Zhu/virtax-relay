@@ -1,3 +1,8 @@
+import { Loading } from './components/ui/skeleton'
+import { Hint } from './components/ui/tooltip'
+import { Trail } from './components/ui/breadcrumb'
+import { notify } from './components/ui/sonner'
+import { SidebarProvider } from './components/ui/sidebar'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
@@ -27,7 +32,7 @@ import { Repository } from './Repository'
 import { Projects } from './Factory'
 import type { FactoryRequest } from './jobs'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, LoaderCircle, LogOut, Plus, Server } from 'lucide-react'
+import { ArrowLeft, ArrowRight, LogOut, Plus, Server } from 'lucide-react'
 import { Rejected, Unauthorized, accessHeaders, downloadFile, short, type Command } from './model'
 import './style.css'
 import './fleet.css'
@@ -792,6 +797,7 @@ function Dashboard({
         throw new Error('Missing acknowledgement')
       if (!intent.path || ack.id !== id) open(ack.id)
       create(false)
+      if (!intent.path) notify('Job accepted', false, 'job-accepted')
     } catch (e) {
       if (e instanceof Unauthorized) return lock()
       if (e instanceof Rejected) report(e.message)
@@ -839,6 +845,7 @@ function Dashboard({
     if (!selected || isInvoice(selected)) return
     try {
       await downloadFile(selected.run, true, token, profile)
+      notify('Artifact download started')
     } catch (e) {
       if (e instanceof Unauthorized) return lock()
       report('Could not retrieve the selected artifact.')
@@ -863,7 +870,7 @@ function Dashboard({
   const machines = !!id && page === 'compute'
   const activePage = screen.templateId || (id && page === 'fleet') ? 'runs' : page
   return (
-    <div className={profile ? 'fleet clApp rxWorkspace' : 'fleet lnApp rxWorkspace'}>
+    <SidebarProvider className={profile ? 'fleet clApp rxWorkspace' : 'fleet lnApp rxWorkspace'}>
       <RelayRail
         key={native ? 'native' : (profile ?? 'fleet')}
         scope={
@@ -931,8 +938,9 @@ function Dashboard({
         back={
           native &&
           singleBase() && (
-            <a className="lnReturn" href="/#/compute">
-              <ArrowLeft /> All compute
+            <a aria-label="All compute" className="lnReturn" href="/#/compute">
+              <ArrowLeft />
+              <span>All compute</span>
             </a>
           )
         }
@@ -940,10 +948,12 @@ function Dashboard({
         pending={pending}
         footer={
           !!token && (
-            <Button className="outline" onClick={lock} aria-label="Sign out">
-              <LogOut />
-              <span>Sign out</span>
-            </Button>
+            <Hint label="Sign out" side="right">
+              <Button className="outline" onClick={lock} aria-label="Sign out">
+                <LogOut />
+                <span>Sign out</span>
+              </Button>
+            </Hint>
           )
         }
         action={
@@ -954,16 +964,20 @@ function Dashboard({
           !readOnly(queue.role) &&
           (!native || !queue.jobs.length) &&
           !panel && (
-            <Button
-              variant={hasCompute ? 'default' : 'outline'}
-              className={hasCompute ? 'dark' : 'outline'}
-              title={hasCompute ? undefined : 'Connect an authorized pool first'}
-              disabled={busy || !hasCompute}
-              onClick={() => start()}
-            >
-              <Plus />
-              New job
-            </Button>
+            <Hint label={hasCompute ? 'New job' : 'Connect an authorized pool first'} side="right">
+              <span className="rxActionHint" tabIndex={hasCompute ? undefined : 0}>
+                <Button
+                  aria-label="New job"
+                  variant={hasCompute ? 'default' : 'outline'}
+                  className={hasCompute ? 'dark rxNewJob' : 'outline rxNewJob'}
+                  disabled={busy || !hasCompute}
+                  onClick={() => start()}
+                >
+                  <Plus />
+                  <span>New job</span>
+                </Button>
+              </span>
+            </Hint>
           )
         }
       />
@@ -1036,22 +1050,30 @@ function Dashboard({
         ) : queue && loaded === (id || page) ? (
           id ? (
             <>
-              <div className="ovBack">
-                <a href={page === 'runs' && visible?.manifest.brief ? '#/projects' : '#/' + page}>
-                  <ArrowLeft /> Back to{' '}
-                  {machines
-                    ? 'compute'
-                    : page === 'approvals'
-                      ? 'inbox'
-                      : page === 'runs'
-                        ? visible?.manifest.brief
-                          ? 'projects'
-                          : 'runs'
-                        : 'fleet'}
-                </a>
-                <span>/</span>
-                <code>{short(id)}</code>
-              </div>
+              <Trail
+                className="ovBack"
+                items={[
+                  {
+                    href: page === 'runs' && visible?.manifest.brief ? '#/projects' : '#/' + page,
+                    label: (
+                      <>
+                        {' '}
+                        <ArrowLeft /> Back to{' '}
+                        {machines
+                          ? 'compute'
+                          : page === 'approvals'
+                            ? 'inbox'
+                            : page === 'runs'
+                              ? visible?.manifest.brief
+                                ? 'projects'
+                                : 'runs'
+                              : 'fleet'}
+                      </>
+                    ),
+                  },
+                  { label: <code>{short(id)}</code> },
+                ]}
+              />
               {ws && visible?.placement && (
                 <PlacementBanner
                   placement={visible.placement}
@@ -1115,9 +1137,7 @@ function Dashboard({
                   </Button>
                 </div>
               ) : (
-                <p role="status" className="ovLoading">
-                  <LoaderCircle className="spin" /> Loading run…
-                </p>
+                <Loading>Loading run…</Loading>
               )}
             </>
           ) : page === 'settings' && ws?.simulated && !native ? (
@@ -1212,9 +1232,7 @@ function Dashboard({
               open={open}
             />
           ) : awaitingHistory && !queue.jobs.length ? (
-            <p role="status" className="ovLoading">
-              <LoaderCircle className="spin" /> Loading run history…
-            </p>
+            <Loading>Loading run history…</Loading>
           ) : page === 'fleet' &&
             !queue.jobs.length &&
             !index.items.length &&
@@ -1242,11 +1260,7 @@ function Dashboard({
           ) : (
             <>
               <LinkedRuns links={links} />
-              {awaitingHistory && (
-                <p role="status" className="clHint">
-                  Loading inventory runs…
-                </p>
-              )}
+              {awaitingHistory && <Loading>Loading inventory runs…</Loading>}
               <Overview
                 workPending={index.pending}
                 workUnavailable={index.loading || index.error}
@@ -1267,11 +1281,7 @@ function Dashboard({
             </>
           )
         ) : (
-          !offline && (
-            <p role="status" className="ovLoading">
-              <LoaderCircle className="spin" /> Loading the queue…
-            </p>
-          )
+          !offline && <Loading>Loading the queue…</Loading>
         )}
         {creating && queue && (
           <Modal title="New job" close={() => create(false)}>
@@ -1301,7 +1311,7 @@ function Dashboard({
           </Modal>
         )}
       </main>
-    </div>
+    </SidebarProvider>
   )
 }
 

@@ -1,3 +1,4 @@
+import { Spinner } from './components/ui/spinner'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
@@ -11,7 +12,6 @@ import {
   ArrowRight,
   Bookmark,
   BookMarked,
-  Loader2,
   Search,
 } from 'lucide-react'
 import './githubPicker.css'
@@ -566,7 +566,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
         </p>
       )}
       <p className="ghp-status" role="status">
-        {pending && <Loader2 size={13} className="ghp-spin" aria-hidden="true" />}
+        {pending && <Spinner />}
         {status}
       </p>
     </section>

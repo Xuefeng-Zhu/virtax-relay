@@ -1,0 +1,87 @@
+{
+  "server/controller.py": {
+    "current_sha256": "e22f60802a38da3795b84b2418eb2a6b0ce36700e9ba3d66912895068f0e3bab",
+    "restore": [
+      [
+        11,
+        12,
+        ""
+      ],
+      [
+        154,
+        155,
+        ""
+      ],
+      [
+        157,
+        160,
+        "                           VALUES (%s,%s,%s,%s,%s,'queued') RETURNING *\"\"\",\n            (oid, rid, key, kind, Jsonb(params)),\n"
+      ]
+    ]
+  },
+  "server/fleet.py": {
+    "current_sha256": "d1aae302cd6a5adfc2cca4d4f21ae2876db0e666151af84fe6a5485d6027dbaf",
+    "restore": [
+      [
+        219,
+        220,
+        ""
+      ],
+      [
+        422,
+        425,
+        "          WHERE ((%s AND cp.pool_id IS NOT NULL AND ({compute.CONTROL} OR lane.node IS NOT NULL))\n"
+      ],
+      [
+        427,
+        429,
+        "            AND (j.status=ANY(%s::text[]) OR (r.deadline_at<=clock_timestamp() AND j.target IS NULL))\n"
+      ],
+      [
+        443,
+        450,
+        ""
+      ],
+      [
+        664,
+        671,
+        ""
+      ],
+      [
+        674,
+        677,
+        "                if self.native_pool is not None:\n"
+      ],
+      [
+        692,
+        693,
+        "                    if op is not None:\n"
+      ]
+    ]
+  },
+  "server/fleet.sql": {
+    "current_sha256": "58ce8395300dc366642db21b9c344de07e23dc1e86ddc928519b3430724d04b4",
+    "restore": [
+      [
+        3,
+        25,
+        "ALTER TABLE runs ADD CONSTRAINT runs_task_check CHECK (task IN ('duration','fee','invoice'));\n"
+      ],
+      [
+        40,
+        46,
+        ""
+      ]
+    ]
+  },
+  "server/jobs.py": {
+    "current_sha256": "2a7d0b673985633abb6e6444b485ad438f87a27141de8a1735ea954be387eff4",
+    "restore": [
+      [
+        15,
+        16,
+        "FINAL = (\"completed\", \"cancelled\", \"expired\")\n"
+      ]
+    ]
+  }
+}

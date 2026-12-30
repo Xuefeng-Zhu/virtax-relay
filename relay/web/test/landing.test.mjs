@@ -161,7 +161,8 @@ test('the landing page guides visitors without contacting a worker', { skip }, a
     for (const id of ['how-it-works', 'evidence', 'compute']) await anchor(id).waitFor()
     assert(await fits(), 'menu overflows at ' + width)
     await page.keyboard.press('Escape')
-    await menu.waitFor()
+    // Radix returns focus on unmount, after the trigger becomes visible.
+    await menu.and(page.locator(':focus')).waitFor({ timeout: 1500 })
     assert(await menu.evaluate((el) => document.activeElement === el))
     assert(!(await anchor('how-it-works').isVisible()))
   }

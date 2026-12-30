@@ -169,14 +169,19 @@ def test_explicit_environment_takes_precedence(copy):
     assert run(copy, "serve", VIRTUAL_ENV=str(active)) == (0, ["host", "configured", "serve"])
 
 
+TRIAL = LAUNCHER.parent / "results/byoc-web/sources.txt"
+EXTRA = ["server/execution.py", "owner-link", "web/package.json", "web/package-lock.json"]
+
+
 @pytest.fixture
 def checkout(tmp_path):
     root = tmp_path / "clean relay"
-    # Independent allowlist from the archived single-worker trial, plus the three bootstrap files.
-    archive = LAUNCHER.parent / "results/byoc-web/sources.txt"
-    entries = [row.split("  ", 1)[1] for row in archive.read_text().splitlines()]
-    bootstrap = ["owner-link", "web/package.json", "web/package-lock.json", "scripts/worker_bundle.py"]
-    for name in entries + bootstrap:
+    # Independent historical baseline and explicit additions, never imported from the packager.
+    assert hashlib.sha256(TRIAL.read_bytes()).hexdigest() == (
+        "23ba9e0d84e678260f41d2ae102d43bea534f2520f1af0a25bd955cc863408f6"
+    )
+    entries = [row.split("  ", 1)[1] for row in TRIAL.read_text().splitlines()]
+    for name in entries + EXTRA + ["scripts/worker_bundle.py"]:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(LAUNCHER.parent / name, root / name)
     python = root / ".venv/bin/python"
@@ -197,11 +202,12 @@ def test_bundle_matches_worker_trial_and_excludes_local_files(checkout, tmp_path
     assert p.stdout.splitlines()[0] == f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}"
     assert "private test marker" not in p.stdout + p.stderr
     assert stat.S_IMODE(archive.stat().st_mode) == 0o600
-    original = (LAUNCHER.parent / "results/byoc-web/sources.txt").read_text()
-    expected = original + "".join(
-        f"{hashlib.sha256((checkout / n).read_bytes()).hexdigest()}  {n}\n"
-        for n in ["owner-link", "web/package.json", "web/package-lock.json"]
-    )
+    original = {n: h for h, n in (row.split("  ", 1) for row in TRIAL.read_text().splitlines())}
+    current = {n: hashlib.sha256((checkout / n).read_bytes()).hexdigest() for n in [*original, *EXTRA]}
+    assert {n for n in original if original[n] != current[n]} == {
+        "server/controller.py", "server/fleet.py", "server/fleet.sql", "server/jobs.py",
+    }
+    expected = "".join(f"{digest}  {name}\n" for name, digest in current.items())
     names = [row.split("  ", 1)[1] for row in expected.splitlines()] + ["SHA256SUMS"]
     dest = tmp_path / "vm"
     with tarfile.open(archive, "r:gz") as tar:
@@ -217,6 +223,14 @@ def test_bundle_matches_worker_trial_and_excludes_local_files(checkout, tmp_path
         digest, name = line.split("  ", 1)
         data = (worker / name).read_bytes()
         assert hashlib.sha256(data).hexdigest() == digest and b"private test marker" not in data
+    # Load the real service's dependency graph from the extracted release without
+    # contacting a host, creating a ledger, or inheriting the checkout's PYTHONPATH.
+    help_page = subprocess.run(
+        [sys.executable, "-B", "-s", "-m", "scripts.byoc_service", "--help"],
+        cwd=worker, env={"PATH": "/usr/bin:/bin"}, check=True, capture_output=True, text=True, timeout=15,
+    )
+    assert "--confirm-installation" in help_page.stdout and "--worker" in help_page.stdout
+    assert not (worker / ".local").exists()
 
 
 @pytest.mark.parametrize("kind", ["missing", "changed", "symlink", "directory-link", "fifo", "hardlink"])

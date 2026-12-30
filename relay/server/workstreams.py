@@ -7,10 +7,9 @@ patches for MIT vercel/ms pinned at 1c6264b795492e8fdecbc82cb8802fcfbfc08d26.
 Local POSIX fork in an isolated helper plus explicit filesystem copies, with
 independent Node checks on the controller. No network, no billable operations,
 no new inference, no GitHub writes, no VM or native Point in local mode.
-All DDL lives in this module (Service.start). No raw SQL interpolation.
+Workstream definitions are durable here. Fleet dispatches through the shared run ledger.
 """
 
-import copy
 import hashlib
 import json
 import re
@@ -22,7 +21,11 @@ import fastapi
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict
 
-from . import compute, controller, line_runtime
+from . import compute, controller, line_ledger, line_records, line_runtime
+from .access import Access
+from .db import policy
+from .execution import snapshot, workstream_plan
+from .jobs import event
 
 ADVISORY_LOCK = 204185
 BASE_PIN = "1c6264b795492e8fdecbc82cb8802fcfbfc08d26"
@@ -37,12 +40,7 @@ INTERNAL_VERSION_KEYS = ("reservations",)
 
 
 def plan(repair):
-    graph = {"review": [], "prepare": ["review"], "A1": ["prepare"], "B1": ["prepare"]}
-    if repair:
-        graph["B2"] = ["B1"]
-    graph["select"] = ["A1", "B2" if repair else "B1"]
-    graph["draft"] = ["select"]
-    return graph
+    return workstream_plan(repair)
 
 
 def _now():
@@ -74,12 +72,54 @@ def _fingerprint(action, path, body):
     return hashlib.sha256(blob).hexdigest()
 
 
-def _public(data):
+def _public(db, actor, data):
     """Strip internal run-accounting keys so responses match the Stream contract."""
     out = dict(data)
     out["versions"] = [
         {k: v for k, v in ver.items() if k not in INTERNAL_VERSION_KEYS} for ver in data["versions"]
     ]
+    active = [v["run_id"] for v in out["versions"] if v.get("engine") == "fleet" and v.get("run_id")]
+    observed = line_ledger.observations(db, actor.tenant, active)
+    for v in out["versions"]:
+        rid = v.get("run_id")
+        if not rid:
+            continue
+        report = v.get("report")
+        checkpoints = []
+        if report and v.get("engine") == "fleet":
+            versions = db.execute(
+                """SELECT b.id,b.name,b.generation,c.id AS checkpoint_id,c.branch_id,c.generation AS origin
+                   FROM branches b JOIN runs r ON r.id=b.run_id
+                   JOIN checkpoints c ON c.id=b.checkpoint_id AND c.run_id=r.id
+                   WHERE r.id=%s AND r.tenant=%s AND b.binding='posix' AND c.binding='posix'""",
+                (rid, actor.tenant),
+            ).fetchall()
+            if versions:
+                source = versions[0]
+                checkpoints.append(
+                    dict(
+                        id=source["checkpoint_id"],
+                        kind="local-fork",
+                        readiness="exhausted",
+                        restored_verified=False,
+                        branch_id=source["branch_id"],
+                        generation=source["origin"],
+                    )
+                )
+                ids = {row["name"]: dict(id=row["id"], generation=row["generation"]) for row in versions}
+                report = report | {"branches": [b | ids[b["name"]] for b in report["branches"]]}
+        v["execution"] = snapshot(
+            rid,
+            "workstream",
+            v["stage"],
+            spec=v,
+            report=report,
+            revision=BASE_PIN,
+            events=observed[rid]["events"] if rid in observed else v["events"],
+            status=observed[rid]["status"] if rid in observed else None,
+            selected=v.get("selection"),
+            checkpoints=checkpoints,
+        )
     return out
 
 
@@ -143,6 +183,8 @@ class Service:
                 changed = False
                 for v in data.get("versions", []):
                     if v.get("stage") == "running":
+                        if v.get("engine") == "fleet":
+                            self._close(db, v["run_id"], "held", "Interrupted after dispatch")
                         v["stage"] = "held"
                         v["events"].append(
                             {
@@ -191,7 +233,7 @@ class Service:
     def _read(self, actor, stream_id):
         with self.database.connect() as db:
             compute.validate_actor(db, actor)
-            return _public(self._load(db, actor, stream_id, for_update=False))
+            return _public(db, actor, self._load(db, actor, stream_id, for_update=False))
 
     def _dedupe(self, db, actor, key, profile, action, path, body):
         """Return the existing stream id on exact replay, else None. Raises on misuse."""
@@ -285,7 +327,7 @@ class Service:
             compute.validate_actor(db, actor, lock=True)
             replay = self._dedupe(db, actor, key, profile, action, path, payload)
             if replay is not None:
-                return _public(self._load(db, actor, replay))
+                return _public(db, actor, self._load(db, actor, replay))
             self._role(actor, {"owner", "operator"})
             gen = compute.require_pool(db, actor, body.pool_id)
             if gen != body.pool_generation:
@@ -298,7 +340,7 @@ class Service:
                 (actor.tenant, stream_id, Jsonb(data)),
             )
             self._record(db, actor, key, action, path, payload, stream_id)
-            return _public(data)
+            return _public(db, actor, data)
 
     def revise(self, actor, key, profile, stream_id, body):
         action, path = "revise", "/api/workstreams/%s/revise" % stream_id
@@ -308,12 +350,12 @@ class Service:
             compute.validate_actor(db, actor, lock=True)
             replay = self._dedupe(db, actor, key, profile, action, path, payload)
             if replay is not None:
-                return _public(self._load(db, actor, replay))
+                return _public(db, actor, self._load(db, actor, replay))
             self._role(actor, {"owner", "operator"})
             data = self._load(db, actor, stream_id)
             latest = self._latest(data, body)
-            if latest["stage"] in ("running", "held"):
-                raise controller.Conflict("running or held versions cannot be revised")
+            if latest["stage"] in ("queued", "running", "held"):
+                raise controller.Conflict("queued, running or held versions cannot be revised")
             gen = compute.require_pool(db, actor, body.pool_id)
             if gen != body.pool_generation:
                 raise controller.Conflict("pool_generation is stale")
@@ -325,7 +367,7 @@ class Service:
             data["version"] = new_v["number"]
             self._save(db, actor, stream_id, data)
             self._record(db, actor, key, action, path, payload, stream_id)
-            return _public(data)
+            return _public(db, actor, data)
 
     def approve(self, actor, key, profile, stream_id, body):
         action, path = "approve", "/api/workstreams/%s/approve" % stream_id
@@ -335,7 +377,7 @@ class Service:
             compute.validate_actor(db, actor, lock=True)
             replay = self._dedupe(db, actor, key, profile, action, path, payload)
             if replay is not None:
-                return _public(self._load(db, actor, replay))
+                return _public(db, actor, self._load(db, actor, replay))
             self._role(actor, {"owner"})
             data = self._load(db, actor, stream_id)
             v = self._latest(data, body)
@@ -347,49 +389,135 @@ class Service:
             v["events"].append({"kind": "approved", "at": _now()})
             self._save(db, actor, stream_id, data)
             self._record(db, actor, key, action, path, payload, stream_id)
-            return _public(data)
+            return _public(db, actor, data)
 
     def run(self, actor, key, profile, stream_id, body):
         action, path = "run", "/api/workstreams/%s/run" % stream_id
         payload = body.model_dump(mode="json")
+        # Node/Git preflight does not hold a placement lock or start an evaluation.
+        # A previously accepted key still replays even if the host changed.
+        ready = line_runtime.environment()["ready"]
         with self.database.connect() as db, db.transaction():
             db.execute("SELECT pg_advisory_xact_lock(%s)", (ADVISORY_LOCK,))
             compute.validate_actor(db, actor, lock=True)
             replay = self._dedupe(db, actor, key, profile, action, path, payload)
             if replay is not None:
-                return _public(self._load(db, actor, replay))
+                return _public(db, actor, self._load(db, actor, replay))
             self._role(actor, {"owner", "operator"})
             data = self._load(db, actor, stream_id)
             v = self._latest(data, body)
-            if not line_runtime.environment()["ready"]:
-                raise controller.Conflict("local environment not ready")
             if v["stage"] != "approved" or not v.get("approved_by"):
                 raise controller.Conflict("human approval is required before run")
+            if not ready:
+                raise controller.Conflict("local environment not ready")
             self._pool_check(db, actor, v)
             run_id = "wr_" + uuid.uuid4().hex
-            v["stage"] = "running"
+            v["engine"] = "fleet"
+            v["stage"] = "queued"
             v["run_id"] = run_id
             v["budget"] = 2 + int(bool(v["repair"]))
             v["spent"] = 0
             v["reservations"] = []
-            v["events"].append({"kind": "run_claimed", "at": _now(), "run_id": run_id})
+            line_ledger.admit(db, actor, key, stream_id, v, PUBLIC_REVISION)
+            v["events"].append({"kind": "queued", "at": _now(), "run_id": run_id})
             self._save(db, actor, stream_id, data)
             self._record(db, actor, key, action, path, payload, stream_id)
-            snapshot = copy.deepcopy(v)
-        # All locks released; evaluation happens outside any database transaction.
-        number, run_digest = snapshot["number"], snapshot["digest"]
+            return _public(db, actor, data)
+
+    @staticmethod
+    def _close(db, rid, stage, reason):
+        # Completion releases local capacity. A held intent stays in manual review,
+        # with any unknown evaluation's reservation still held, never refunded.
+        ops = db.execute(
+            """UPDATE fleet_jobs SET status=%s, stage=%s, reason=%s
+               WHERE run_id=%s AND status IN ('queued','running') RETURNING operation_id""",
+            ("held" if stage == "held" else "completed", stage, reason, rid),
+        ).fetchone()
+        if not ops:
+            raise controller.Conflict("Run already settled")
+        if stage == "held":
+            db.execute(
+                """UPDATE operations SET status='review',finished_at=clock_timestamp(),error=%s
+                   WHERE run_id=%s AND status IN ('running','queued')""",
+                (reason, rid),
+            )
+        else:
+            controller.finish(db, ops["operation_id"], "succeeded", {"stage": stage})
+        event(db, rid, stage, reason)
+
+    def claim(self, db, job):
+        """Called under Fleet placement lock; claim once before any process starts."""
+        rid = job["run_id"]
+        op = db.execute(
+            "SELECT * FROM operations WHERE id=%s FOR UPDATE", (job["operation_id"],)
+        ).fetchone()
+        stream_id = job["manifest"]["stream_id"]
+        actor = Access(job["tenant"], op["params"]["role"], fleet=True)
+        data = self._load(db, actor, stream_id)
+        v = data["versions"][-1]
+        if v.get("run_id") != rid:
+            self._close(db, rid, "held", "Spec no longer current")
+            return False
+        try:
+            compute.validate_actor(db, actor, lock=True)
+            self._role(actor, {"owner", "operator"})
+            self._pool_check(db, actor, v)
+            if (
+                job["expired"]
+                or op["kind"] != "evaluate_line"
+                or op["attempts"]
+                or op["status"] != "queued"
+                or v["stage"] != "queued"
+                or not v["approved_by"]
+                or digest(v) != v["digest"]
+                or v["tasks"] != plan(v["repair"])
+                or not job["allowed"]
+                or policy(db, rid)["version"] != 1
+            ):
+                raise controller.Conflict("Invalid or interrupted claim")
+        except (controller.Conflict, fastapi.HTTPException):
+            self._close(db, rid, "held", "Check current authorization or interrupted claim")
+            v["stage"] = "held"
+            v["events"].append(
+                {"kind": "held", "at": _now(), "reason": "Grant or claim no longer current"}
+            )
+            self._save(db, actor, stream_id, data)
+            return False
+        db.execute("UPDATE operations SET status='running',attempts=1 WHERE id=%s", (op["id"],))
+        v["stage"] = "running"
+        v["events"].append({"kind": "run_claimed", "at": _now(), "run_id": rid})
+        self._save(db, actor, stream_id, data)
+        return True
+
+    def advance(self, run_id):
+        """One slot, one bounded process group. Never replay an unresolved claim."""
+        with self.database.connect() as db, db.transaction():
+            ctx = db.execute(
+                """SELECT j.tenant,j.manifest,o.params FROM fleet_jobs j
+                   JOIN operations o ON o.id=j.operation_id WHERE j.run_id=%s""",
+                (run_id,),
+            ).fetchone()
+            actor = Access(ctx["tenant"], ctx["params"]["role"], fleet=True)
+            stream_id = ctx["manifest"]["stream_id"]
+            version = self._load(db, actor, stream_id, for_update=False)["versions"][-1]
+        number, run_digest = version["number"], version["digest"]
         report, error = None, None
         try:
+            if not line_runtime.environment()["ready"]:
+                raise controller.Conflict("local environment not ready")
+            with self.database.connect() as db, db.transaction():
+                compute.validate_actor(db, actor, lock=True)
+                self._pool_check(db, actor, version)
+                line_ledger.current(db, actor, stream_id, version, PUBLIC_REVISION)
 
             def reserve(name, attempt):
                 self._reserve(actor, stream_id, number, run_id, run_digest, name, attempt)
 
-            report = line_runtime.execute(snapshot, reserve)
-            line_runtime.validate_report(snapshot, report)
+            report = line_runtime.execute(version, reserve)
+            line_runtime.validate_report(version, report)
         except Exception as exc:  # any failure records held, never success
             error = type(exc).__name__
         self._finalize(actor, stream_id, number, run_id, run_digest, report, error)
-        return self._read(actor, stream_id)
 
     def _reserve(self, actor, stream_id, number, run_id, run_digest, name, attempt):
         """Synchronous durable reservation; rechecks role, grant and claim."""
@@ -414,6 +542,8 @@ class Service:
                 raise controller.Conflict("reservation budget exhausted")
             if expected[v["spent"]] != [name, attempt]:
                 raise controller.Conflict("reservations must be claimed in order")
+            line_ledger.current(db, actor, stream_id, v, PUBLIC_REVISION)
+            line_ledger.reserve(db, run_id, name, attempt, run_digest)
             v["reservations"].append([name, attempt])
             v["spent"] += 1
             v["events"].append({"kind": "reserved", "at": _now(), "branch": name, "attempt": attempt})
@@ -446,8 +576,12 @@ class Service:
                     br.get("attempts") and br["attempts"][-1].get("passed") is True
                     for br in report.get("branches", [])
                 )
+                line_ledger.current(db, actor, stream_id, v, PUBLIC_REVISION)
+                line_ledger.resolve(db, run_id, report, run_digest)
+                line_records.record(db, run_id, report)
                 v["report"] = report
                 v["stage"] = "tested" if passed else "blocked"
+                self._close(db, run_id, v["stage"], "Independent checks complete")
                 v["events"].append({"kind": v["stage"], "at": _now()})
                 self._save(db, actor, stream_id, data)
         except Exception as exc:  # record held; never assume success
@@ -463,6 +597,7 @@ class Service:
                 if v is None or v["stage"] != "running" or v.get("run_id") != run_id:
                     return
                 v["stage"] = "held"
+                self._close(db, run_id, "held", reason)
                 v["report"] = None
                 v["events"].append({"kind": "held", "at": _now(), "reason": reason})
                 self._save(db, actor, stream_id, data)
@@ -479,16 +614,12 @@ class Service:
             compute.validate_actor(db, actor, lock=True)
             replay = self._dedupe(db, actor, key, profile, action, path, payload)
             if replay is not None:
-                return _public(self._load(db, actor, replay))
+                return _public(db, actor, self._load(db, actor, replay))
             self._role(actor, {"owner"})
             data = self._load(db, actor, stream_id)
             v = self._latest(data, body)
             if v["stage"] != "tested" or not v.get("approved_by") or v.get("report") is None:
                 raise controller.Conflict("only an approved, tested version can be selected")
-            try:
-                line_runtime.validate_report(v, v["report"])
-            except (KeyError, RuntimeError, ValueError, TypeError) as exc:
-                raise controller.Conflict("The recorded report cannot be reproduced") from exc
             branch = next(
                 (b for b in v["report"].get("branches", []) if b.get("name") == body.branch),
                 None,
@@ -499,12 +630,37 @@ class Service:
             if attempts[-1].get("sha256") != body.sha256:
                 raise controller.Conflict("sha256 does not match the recorded final attempt")
             self._pool_check(db, actor, v)
+        # Recompute against the pinned code without blocking another workspace's
+        # scheduler or grant revocation. Reacquire authority at the commit boundary.
+        reviewed = v
+        try:
+            line_runtime.validate_report(reviewed, reviewed["report"])
+            source = line_runtime._load_sources()[body.branch + str(len(attempts))]
+        except (KeyError, RuntimeError, ValueError, TypeError) as exc:
+            raise controller.Conflict("The recorded report cannot be reproduced") from exc
+        with self.database.connect() as db, db.transaction():
+            db.execute("SELECT pg_advisory_xact_lock(%s)", (ADVISORY_LOCK,))
+            compute.validate_actor(db, actor, lock=True)
+            replay = self._dedupe(db, actor, key, profile, action, path, payload)
+            if replay is not None:
+                return _public(db, actor, self._load(db, actor, replay))
+            self._role(actor, {"owner"})
+            data = self._load(db, actor, stream_id)
+            v = self._latest(data, body)
+            if v != reviewed:
+                raise controller.Conflict("Review changed during verification")
+            self._pool_check(db, actor, v)
             v["selection"] = {"branch": body.branch, "sha256": body.sha256}
+            if v.get("engine") == "fleet":
+                live = policy(db, v["run_id"])
+                if not live["allowed"] or live["version"] != 1:
+                    raise controller.Conflict("Evaluation authorization changed")
+                line_records.select(db, v["run_id"], v["selection"], source)
             v["stage"] = "selected"
             v["events"].append({"kind": "selected", "at": _now(), "branch": body.branch})
             self._save(db, actor, stream_id, data)
             self._record(db, actor, key, action, path, payload, stream_id)
-            return _public(data)
+            return _public(db, actor, data)
 
     # ---- reads ------------------------------------------------------------
     def list(self, actor):
@@ -514,10 +670,8 @@ class Service:
                 "SELECT data FROM ws_lines WHERE tenant=%s ORDER BY created_at DESC",
                 (actor.tenant,),
             ).fetchall()
-        return {
-            "items": [_public(r["data"]) for r in rows],
-            "environment": line_runtime.environment(),
-        }
+            items = [_public(db, actor, r["data"]) for r in rows]
+        return {"items": items, "environment": line_runtime.environment()}
 
     def get(self, actor, stream_id):
         return self._read(actor, stream_id)
@@ -540,7 +694,7 @@ class Service:
         return fastapi.Response(content=content, media_type="application/zip")
 
 
-def install(app, database, Actor, Key):
+def install(app, database, Actor, Key, wake):
     service = Service(database)
 
     @app.get("/api/workstreams")
@@ -580,7 +734,7 @@ def install(app, database, Actor, Key):
     ):
         return service.approve(actor, key, profile, stream_id, body)
 
-    @app.post("/api/workstreams/{stream_id}/run")
+    @app.post("/api/workstreams/{stream_id}/run", status_code=202)
     def run_workstream(
         stream_id: str,
         body: VersionBody,
@@ -588,7 +742,9 @@ def install(app, database, Actor, Key):
         key: Key,
         profile: str = fastapi.Header(..., alias="X-Relay-Profile"),
     ):
-        return service.run(actor, key, profile, stream_id, body)
+        result = service.run(actor, key, profile, stream_id, body)
+        wake.set()
+        return result
 
     @app.post("/api/workstreams/{stream_id}/select")
     def select_workstream(

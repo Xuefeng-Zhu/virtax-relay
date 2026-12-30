@@ -11,9 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).absolute().parents[1]
 OUTPUT = ROOT / "relay-worker.tar.gz"
-# The first 30 paths and digests match results/byoc-web/sources.txt. The pin
-# covers that manifest followed by owner-link and the two npm manifests, all
-# formatted as sha256sum lines. Review all changes before updating this pin.
+# The first 30 paths retain the archived BYOC trial order. The current worker
+# also needs the shared execution contract. Review the full sha256sum manifest
+# including the launcher and both npm files before changing this release pin.
 FILES = """
 server/web_pool.py scripts/byoc_service.py scripts/byoc_native.py scripts/compute_check.py
 scripts/resident_native.py scripts/preflight.sh requirements.txt server/__init__.py
@@ -21,9 +21,9 @@ server/access.py server/actions.py server/compatibility.py server/compute.py ser
 server/db.py server/fleet.py server/fleet.sql server/intermission.py server/intermission_policy.py
 server/invoice.py server/jobs.py server/local.py server/native.py server/native_pool.py server/po.py
 server/provider.py server/publish.py server/receiver.py server/recovery.py server/schema.sql
-server/workload.py owner-link web/package.json web/package-lock.json
+server/workload.py server/execution.py owner-link web/package.json web/package-lock.json
 """.split()
-PIN = "d7f54efcecb3ad19833ce0e53985b2f868b8b21dc09914467cd7bc7d71335c4a"
+PIN = "5db22f11c139d20ab5c94c29a75c72b34a676562c6e29ad5e3d7e6fad4b656b6"
 
 
 def read_source(name):

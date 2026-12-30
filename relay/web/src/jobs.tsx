@@ -1,3 +1,4 @@
+import type { Execution } from './ExecutionDetails'
 import type { Command, Run, Role, Task } from './model'
 import type { InvoiceRun } from './Invoice'
 import type { Change, CloudRole, Placement, Workspace } from './workspace'
@@ -92,6 +93,7 @@ export type Queue = {
   jobs: Job[]
 }
 export type Detail<R = Run> = {
+  execution?: Execution
   job: Job
   run: R
   events: { kind: string; detail: string; at: string }[]

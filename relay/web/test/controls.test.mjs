@@ -19,6 +19,10 @@ const { statusTone } = await server.ssrLoadModule('/src/status.ts')
 const { CheckTable } = await server.ssrLoadModule('/src/ui.tsx')
 const { SectionTabs } = await server.ssrLoadModule('/src/SectionTabs.tsx')
 
+const { Trail } = await ui('breadcrumb')
+const { Loading } = await ui('skeleton')
+const { ExecutionDetails } = await server.ssrLoadModule('/src/ExecutionDetails.tsx')
+
 test('secondary controls cannot submit a form implicitly and button-like links stay links', () => {
   const auxiliary = render(h(Button, { disabled: true }, 'Remove example'))
   assert.match(auxiliary, /type="button"/)
@@ -126,4 +130,87 @@ test('branch tabs mount the selected evidence once and keep the filter outside t
     html.indexOf('Filter') > html.indexOf('History</button></div>') &&
       html.includes('History</button></div>'),
   )
+})
+
+test('trails link to ancestors only, with one inert current page', () => {
+  const html = render(
+    h(Trail, {
+      items: [
+        { label: 'Projects', href: '#/projects' },
+        { label: 'A&B' },
+        { label: 'Audit', href: '#/unsupported' },
+      ],
+    }),
+  )
+  assert.match(html, /aria-label="Breadcrumb"/)
+  assert.equal(html.match(/aria-current="page"/g)?.length, 1)
+  assert.equal(html.match(/href=/g)?.length, 1)
+  assert.match(html, /href="#\/projects"/)
+  assert.match(html, /A&amp;B/)
+})
+test('one loading announcement, decorative bounded skeletons, no spurious actions', () => {
+  const html = render(h(Loading, { rows: 99 }, 'Loading reviews'))
+  assert.equal(html.match(/role="status"/g)?.length, 1)
+  assert.equal(html.match(/data-slot="skeleton" aria-hidden="true"/g)?.length, 4)
+  assert.ok(!html.includes('button'))
+  assert.doesNotMatch(render(h(Loading, { rows: 0 }, 'Saving')), /skeleton/)
+})
+
+test('a local run cannot claim a VM snapshot or imply selection from success alone', () => {
+  const sha256 = 'a'.repeat(64)
+  const final = { number: 2, sha256, passed: true, checks_passed: 56, checks_total: 56 }
+  const execution = {
+    run_id: 'wr_example',
+    runtime: 'local-fork',
+    source: 'workstream',
+    workflow_version: 1,
+    stage: 'tested',
+    status: 'completed',
+    capabilities: [],
+    events: [],
+    checkpoints: [{ id: 'cp_process', kind: 'local-fork', generation: 1, readiness: 'released' }],
+    branches: [
+      {
+        name: 'B',
+        generation: 1,
+        attempts: [{ ...final, number: 1, passed: false, checks_passed: 48 }, final],
+      },
+    ],
+  }
+  const detail = (selected) =>
+    render(h(ExecutionDetails, { execution: { ...execution, selected } }))
+  assert.equal(render(h(ExecutionDetails)), '')
+  const html = detail({ branch: 'B', sha256 })
+  assert.equal(html.match(/>Selected</g)?.length, 1)
+  assert.match(html, /no VM snapshot/)
+  assert.match(html, /48\/56 passed/)
+  assert.match(html, /56\/56 passed/)
+  assert.doesNotMatch(html, /Restore verified|<button/)
+  for (const candidate of [null, { branch: 'A', sha256 }, { branch: 'B', sha256: 'other' }])
+    assert.doesNotMatch(detail(candidate), />Selected</)
+})
+
+test('checkpoint readiness and current resource state do not infer a verified restore', () => {
+  const execution = {
+    run_id: 'example',
+    source: 'fleet',
+    workflow_version: 1,
+    runtime: 'emulator',
+    stage: 'review',
+    status: 'paused',
+    events: [],
+    branches: [],
+    capabilities: [],
+    checkpoints: ['requested', 'shared-ready', 'released'].map((readiness, i) => ({
+      id: 'c' + i,
+      kind: 'emulator-point',
+      readiness,
+      generation: 1,
+      restored_verified: i === 2,
+    })),
+  }
+  const html = render(h(ExecutionDetails, { execution }))
+  for (const state of ['requested', 'shared-ready', 'released']) assert.ok(html.includes(state))
+  assert.equal(html.match(/Restore verified/g)?.length, 1)
+  assert.doesNotMatch(html, /Virtax|Available actions|<button/)
 })

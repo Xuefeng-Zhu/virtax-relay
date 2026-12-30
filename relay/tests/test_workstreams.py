@@ -13,6 +13,7 @@ import test_cloud
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 
+from scripts import verify_workstream
 from server import line_runtime
 from server.app import application
 
@@ -77,6 +78,16 @@ def approved(q, **changes):
     current = stream["versions"][-1]
     assert current["stage"] == "approved" and current["run_id"] is None
     return path, ref
+
+
+def evaluate(q, path, ref, role="owner"):
+    queued = post(q, path + "/run", ref, role=role, expect=(202,))["versions"][-1]
+    assert queued["stage"] == "queued" and queued["spent"] == 0
+    assert q.tick()
+    result = get(q, path).json()
+    assert queued["run_id"] == result["versions"][-1]["run_id"]
+    assert not q.tick()
+    return result
 
 
 def test_authority_is_not_supplied_by_the_request(line):
@@ -169,7 +180,7 @@ def test_reconnect_requires_new_version_and_review(line):
 def test_bounded_attempts_and_verified_selection_survive_a_new_spec(line):
     q = line
     path, ref = approved(q)
-    run = post(q, path + "/run", ref, role="red")["versions"][-1]
+    run = evaluate(q, path, ref, role="red")["versions"][-1]
     assert run["stage"] == "tested" and run["selection"] is None
     account = ledger(q, path)
     assert account["spent"] == account["budget"] == 3
@@ -220,7 +231,7 @@ def test_bounded_attempts_and_verified_selection_survive_a_new_spec(line):
 def test_declining_repairs_preserves_two_failures_without_an_export(line):
     q = line
     path, ref = approved(q, repair=False)
-    run = post(q, path + "/run", ref)["versions"][-1]
+    run = evaluate(q, path, ref)["versions"][-1]
     assert run["stage"] == "blocked"
     account = ledger(q, path)
     assert account["spent"] == account["budget"] == 2
@@ -236,7 +247,7 @@ def test_declining_repairs_preserves_two_failures_without_an_export(line):
 def test_correct_candidate_still_requires_original_ready_grant(line):
     q = line
     path, ref = approved(q)
-    tested = post(q, path + "/run", ref)
+    tested = evaluate(q, path, ref)
     report = tested["versions"][-1]["report"]
     (winner,) = [row for row in report["branches"] if row["attempts"][-1]["passed"]]
     choice = ref | {"branch": winner["name"], "sha256": winner["attempts"][-1]["sha256"]}
@@ -264,18 +275,22 @@ def test_lost_reply_while_running_never_dispatches_twice(line, monkeypatch):
         return execute(version, reserve)
 
     monkeypatch.setattr(line_runtime, "execute", delayed)
+    queued = post(q, path + "/run", ref, key=key)
     with ThreadPoolExecutor(max_workers=1) as pool:
-        pending = pool.submit(post, q, path + "/run", ref, key=key)
+        pending = pool.submit(q.tick)
         try:
             assert entered.wait(5)
             duplicate = post(q, path + "/run", ref, key=key)
             running = duplicate["versions"][-1]
+            assert running["run_id"] == queued["versions"][-1]["run_id"]
+            assert not q.tick(2)
             assert running["stage"] == "running" and not ledger(q, path)["spent"]
             post(q, path + "/run", ref, expect=(409,))
             post(q, path + "/revise", SPEC | ref, expect=(409,))
         finally:
             release.set()
-        result = pending.result()
+        assert pending.result()
+        result = get(q, path).json()
     assert calls == [running["run_id"]]
     assert result["versions"][-1]["stage"] == "tested"
     assert post(q, path + "/run", ref, key=key) == result
@@ -303,11 +318,16 @@ def test_invalid_reservation_or_uncertainty_holds_without_refund(line, monkeypat
 
     monkeypatch.setattr(line_runtime, "execute", interrupt)
     post(q, path + "/run", ref, role="red", expect=(200, 202, 401, 409))
+    assert q.tick()
     held = get(q, path).json()["versions"][-1]
     assert calls == ["A"]
     account = ledger(q, path)
     assert held["stage"] == "held" and account["spent"] == 1
     assert account["reservations"] == [["A", 1]]
+    [held_budget] = q.query("SELECT * FROM reservations WHERE run_id=%s", held["run_id"])
+    assert held_budget["status"] == "held"
+    [attempt] = q.query("SELECT * FROM operations WHERE id=%s", held_budget["operation_id"])
+    assert attempt["status"] == "review" and attempt["attempts"] == 1
     post(q, path + "/run", ref, expect=(409,))
     post(q, path + "/revise", SPEC | ref, expect=(409,))
     get(q, path + "/draft?version=1", expect=409)
@@ -341,9 +361,208 @@ def test_restart_holds_a_persisted_claim_before_any_new_dispatch(line, monkeypat
 def test_extra_failure_never_unlocks_a_recorded_repair(line):
     q = line
     path, ref = approved(q, examples=[*EXAMPLES, {"input": "3fn", "expected": 999}])
-    v = post(q, path + "/run", ref)["versions"][0]
+    v = evaluate(q, path, ref)["versions"][0]
     assert v["stage"] == "blocked"
     assert [len(b["attempts"]) for b in v["report"]["branches"]] == [1, 1]
     assert v["spent"] == 2 and v["budget"] == 3
     assert ledger(q, path)["reservations"] == [["A", 1], ["B", 1]]
     get(q, path + "/draft?version=1", expect=409)
+
+
+def test_shared_admission_and_ledger(line):
+    q = line
+    path, ref = approved(q)
+    key = token(q)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = pool.map(lambda _: post(q, path + "/run", ref, key=key), range(2))
+    assert first == second
+    v = first["versions"][0]
+    rid = v["run_id"]
+    assert v["stage"] == "queued" and v["report"] is None
+    assert v["execution"]["run_id"] == rid
+    assert "execution" not in ledger(q, path)
+    assert q.get()["capacity"]["active"] == 1
+    assert len(q.query("SELECT id FROM runs WHERE task='workstream' AND provider='local-fork'")) == 1
+    [op] = q.query("SELECT * FROM operations WHERE run_id=%s", rid)
+    assert op["kind"] == "evaluate_line" and op["status"] == "queued" and not op["attempts"]
+    assert op["params"]["digest"] == v["digest"]
+    post(q, path + "/revise", SPEC | ref, expect=(409,))
+    post(q, path + "/run", ref, expect=(409,))
+    q.get(rid, expected=404)
+    q.action(rid, "resume", expected=404)
+    q.action(rid, "worker_loss", expected=404, branch_id="br_" + uuid4().hex, generation=1)
+    assert q.tick() and not q.tick()
+    assert q.get()["capacity"]["active"] == 0
+    report = ledger(q, path)["report"]
+    assert not q.query("SELECT * FROM resources WHERE run_id=%s", rid)
+    [cp] = q.query("SELECT * FROM checkpoints WHERE run_id=%s", rid)
+    assert cp["binding"] == "posix" and cp["point_id"] is None and not cp["shared_ready"]
+    assert not cp["state"]["recoverable"]
+    assert cp["state"]["marker"] == report["proof"]["marker"]
+    view = get(q, path).json()["versions"][-1]["execution"]
+    assert view["status"] == "completed" and view["stage"] == "tested"
+    assert [e["kind"] for e in view["events"]].count("dispatch") == 1
+    assert view["events"][-1]["kind"] == "release"
+    assert view["checkpoints"] == [
+        dict(
+            id=cp["id"],
+            branch_id=cp["branch_id"],
+            generation=1,
+            kind="local-fork",
+            readiness="exhausted",
+            restored_verified=False,
+        )
+    ]
+    branches = q.query("SELECT * FROM branches WHERE run_id=%s", rid)
+    assert {b["name"] for b in branches} == {"A", "B", "prepared"}
+    assert {b["id"] for b in view["branches"]} == {b["id"] for b in branches if b["name"] != "prepared"}
+    for b in branches:
+        assert b["machine_id"] is None and b["phase"] == "finished"
+        if b["name"] != "prepared":
+            assert b["checkpoint_id"] == cp["id"]
+    budget = q.query("SELECT * FROM reservations WHERE run_id=%s AND status='spent'", rid)
+    assert len(budget) == 3
+    evaluations = q.query(
+        "SELECT result FROM operations WHERE run_id=%s AND kind='evaluation' ORDER BY seq",
+        rid,
+    )
+    assert [e["result"]["passed"] for e in evaluations] == [False, False, True]
+    final = evaluations[-1]["result"]
+    post(q, path + "/select", ref | {"branch": "B", "sha256": final["sha256"]})
+    [artifact] = q.query("SELECT * FROM artifacts WHERE run_id=%s", rid)
+    assert hashlib.sha256(artifact["source"].encode()).hexdigest() == final["sha256"]
+    download = get(q, path + "/draft?version=1").content
+    files, record = verify_workstream.decode_record(download)
+    verify_workstream.verify_record(files, record)
+    record["version"]["events"][2]["run_id"] = "wr_" + uuid4().hex
+    with pytest.raises(ValueError):
+        verify_workstream.check_ledger(record)
+
+
+@pytest.mark.parametrize("fault", ["stale", "revoked", "expired", "restart", "reclaim"])
+def test_fenced_intent_never_launches(line, monkeypatch, fault):
+    q = line
+    path, ref = approved(q)
+    rid = post(q, path + "/run", ref, role="red")["versions"][-1]["run_id"]
+    monkeypatch.setattr(line_runtime, "execute", lambda *_: pytest.fail("Unexpected dispatch"))
+    if fault == "stale":
+        q.configure(action="disconnect", pool_id="cluster", generation=1)
+        q.configure(action="reconnect", pool_id="cluster", generation=2)
+    if fault == "revoked":
+        q.configure(operator_enabled=False)
+        q.configure(operator_enabled=True)
+    if fault == "expired":
+        q.query("UPDATE runs SET deadline_at=now() WHERE id=%s", rid)
+    if fault in {"restart", "reclaim"}:
+        assert q.claim(1) == rid
+        assert ledger(q, path)["stage"] == "running"
+    if fault == "restart":
+        app = application(q.database.url, fleet=True, cloud=True, background=False, ci_folder=q.folder)
+        with TestClient(app):
+            assert not app.state.fleet.tick()
+    else:
+        assert q.tick()
+    assert not q.tick()
+    assert ledger(q, path)["stage"] == "held"
+    [op] = q.query("SELECT * FROM operations WHERE run_id=%s AND kind='evaluate_line'", rid)
+    assert op["status"] == "review" and op["attempts"] <= 1
+    assert not q.query("SELECT * FROM artifacts WHERE run_id=%s", rid)
+
+
+def test_workstream_obeys_existing_tenant_backpressure(line):
+    q = line
+    path, ref = approved(q)
+    for _ in range(q.get()["capacity"]["queue_limit"]):
+        q.new()
+    post(q, path + "/run", ref, expect=(429,))
+    assert not q.query("SELECT id FROM runs WHERE task='workstream'")
+    assert ledger(q, path)["stage"] == "approved"
+
+
+def test_legacy_history_survives_migration_without_importing_control(line):
+    q = line
+    _, row = verify_workstream.read_record(
+        verify_workstream.FIXTURE.parents[1] / "examples/workstream/draft.zip"
+    )
+    v = row["version"]
+    stream = {"id": row["id"], "title": "Historical", "version": v["number"], "versions": [v]}
+    q.query("INSERT INTO ws_lines(tenant,id,data) VALUES ('atlas',%s,%s)", row["id"], Jsonb(stream))
+    app = application(q.database.url, fleet=True, cloud=True, background=False, ci_folder=q.folder)
+    with TestClient(app):
+        assert not app.state.fleet.tick()
+        assert not q.query("SELECT * FROM operations")
+        assert not q.query("SELECT * FROM runs")
+        assert ledger(q, "/" + row["id"]) == v
+        assert get(q, "/" + row["id"]).json()["versions"][0]["stage"] == "selected"
+        get(q, "/" + row["id"], role="other", expect=404)
+
+
+def test_queued_job_survives_restart_and_cannot_borrow_a_busy_node(line):
+    q = line
+    first = q.new()
+    assert q.claim(1) == first
+    path, ref = approved(q)
+    queued = post(q, path + "/run", ref)["versions"][0]
+    assert not q.tick(2)
+    assert ledger(q, path)["stage"] == "queued"
+    app = application(q.database.url, fleet=True, cloud=True, background=False, ci_folder=q.folder)
+    with TestClient(app):
+        assert app.state.fleet.tick()
+        v = ledger(q, path)
+        assert v["run_id"] == queued["run_id"] and v["stage"] == "tested"
+        [claim] = q.query(
+            "SELECT * FROM operations WHERE run_id=%s AND kind='evaluate_line'", v["run_id"]
+        )
+        assert claim["attempts"] == 1 and claim["status"] == "succeeded"
+
+
+def test_preflight_failure_blocks_new_dispatch_without_consuming_budget(line, monkeypatch):
+    q = line
+    path, ref = approved(q)
+    ready = {"ready": False}
+    monkeypatch.setattr(line_runtime, "environment", lambda: ready)
+    monkeypatch.setattr(line_runtime, "execute", lambda *_: pytest.fail("environment not ready"))
+    key = token(q)
+    post(q, path + "/run", ref, key=key, expect=(409,))
+    assert not q.query("SELECT * FROM runs")
+    ready["ready"] = True
+    first = post(q, path + "/run", ref, key=key)
+    ready["ready"] = False
+    assert post(q, path + "/run", ref, key=key) == first
+    assert q.tick()
+    assert ledger(q, path)["stage"] == "held"
+    assert not q.query("SELECT * FROM reservations")
+
+
+def test_preflight_uses_same_node_major_as_evaluation(monkeypatch):
+    from subprocess import CompletedProcess
+
+    # Simulate a new controller process before any cached harness check.
+    line_runtime.repo_patch._node_binary.cache_clear()
+    monkeypatch.setattr(
+        line_runtime.repo_patch.subprocess,
+        "run",
+        lambda *a, **k: CompletedProcess(a, 0, stdout="v25.0.0\n"),
+    )
+    assert line_runtime.environment() == {
+        "ready": False,
+        "reason": "The fixed harness requires Node 24.x",
+    }
+
+
+def test_validation_does_not_block_revocation_or_commit_after_disconnect(line, monkeypatch):
+    q = line
+    path, ref = approved(q)
+    tested = evaluate(q, path, ref)["versions"][-1]
+    candidate = tested["report"]["branches"][-1]["attempts"][-1]
+    choice = ref | {"branch": "B", "sha256": candidate["sha256"]}
+    verify = line_runtime.validate_report
+
+    def revoke_during_verification(*args):
+        verify(*args)
+        q.configure(action="disconnect", pool_id="cluster", generation=1)
+
+    monkeypatch.setattr(line_runtime, "validate_report", revoke_during_verification)
+    post(q, path + "/select", choice, expect=(409,))
+    assert ledger(q, path)["stage"] == "tested"
+    assert not q.query("SELECT * FROM artifacts")

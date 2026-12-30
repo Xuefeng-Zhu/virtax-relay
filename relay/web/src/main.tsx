@@ -1,3 +1,7 @@
+import { Spinner } from './components/ui/spinner'
+import { Loading } from './components/ui/skeleton'
+import { TooltipProvider } from './components/ui/tooltip'
+import { notify, toast, Toaster } from './components/ui/sonner'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import { Input } from './components/ui/input'
@@ -8,14 +12,11 @@ import {
   ArrowDownToLine,
   Check,
   ChevronDown,
-  CircleAlert,
   Clock3,
   History,
   KeyRound,
-  LoaderCircle,
   LogOut,
   Plus,
-  X,
 } from 'lucide-react'
 import {
   api,
@@ -44,6 +45,7 @@ import Fleet from './Fleet'
 import LiveFactory from './LiveFactory'
 import './relaySystem.css'
 import './controls.css'
+import './navigation.css'
 
 function SignIn({
   error,
@@ -97,7 +99,7 @@ function SignIn({
           </span>
         )}
         <Button type="submit" variant="default" className="dark" disabled={busy}>
-          {busy ? <LoaderCircle className="spin" /> : <KeyRound />}
+          {busy ? <Spinner /> : <KeyRound />}
           {busy ? 'Checking access…' : 'Sign in'}
         </Button>
       </form>
@@ -112,7 +114,13 @@ function App() {
   const [run, setRun] = useState<Run>()
   const [id, focus] = useState('')
   const [dialog, setDialog] = useState<{ kind: DialogKind; op?: Operation }>()
-  const [notice, setNotice] = useState<{ message: string; error?: boolean }>()
+  // A new operation can finish while the previous toast is still leaving.
+  // Never reuse that toast's ID or its pending dismissal will hide this reply.
+  const lastNotice = useRef<string | number | undefined>(undefined)
+  function setNotice(value?: { message: string; error?: boolean }) {
+    if (lastNotice.current !== undefined) toast.dismiss(lastNotice.current)
+    lastNotice.current = value ? notify(value.message, value.error) : undefined
+  }
   const [submitting, submittingNow] = useState(false)
   const [tracking, track] = useState<string[]>([])
   const [unanswered, setUnanswered] = useState<Intent[]>([])
@@ -215,11 +223,6 @@ function App() {
     setNotice({ message, error: op.status !== 'succeeded' })
     track((ids) => ids.filter((id) => id !== op.id))
   }, [run, tracking])
-  useEffect(() => {
-    if (!notice || notice.error) return
-    const timer = setTimeout(() => setNotice(undefined), 3600)
-    return () => clearTimeout(timer)
-  }, [notice])
 
   function choose(rid: string) {
     close()
@@ -426,7 +429,7 @@ function App() {
                       (run.selected ? 'selected' : busy ? 'working' : stateLabel.toLowerCase())
                     }
                   >
-                    {run.selected ? <Check /> : busy ? <LoaderCircle className="spin" /> : <i />}
+                    {run.selected ? <Check /> : busy ? <Spinner /> : <i />}
                     {run.selected ? 'Selected' : busy ? 'Working' : stateLabel}
                   </Badge>
                 </div>
@@ -466,7 +469,7 @@ function App() {
             </div>
             {activeOp && (
               <div className="banner" role="status">
-                <LoaderCircle className="spin" />
+                <Spinner />
                 {activeOp.kind} · {activeOp.error || activeOp.status}
               </div>
             )}
@@ -534,7 +537,7 @@ function App() {
             </Button>
           </div>
         ) : (
-          !failure && <p>Loading runs…</p>
+          !failure && <Loading>Loading runs…</Loading>
         )}
       </main>
       {dialog && listing && (
@@ -551,27 +554,21 @@ function App() {
           close={close}
         />
       )}
-      {notice && (
-        <div className={'toast ' + (notice.error ? 'error' : '')} role="status">
-          {notice.error ? <CircleAlert /> : <Check />}
-          {notice.message}
-          <Button variant="plain" aria-label="Dismiss" onClick={() => setNotice(undefined)}>
-            <X />
-          </Button>
-        </div>
-      )}
     </>
   )
 }
 createRoot(document.getElementById('root')!).render(
-  document.documentElement.dataset.liveLine === 'true' ? (
-    <LiveFactory />
-  ) : document.documentElement.dataset.fleet === 'true' ? (
-    <Fleet
-      cloud={document.documentElement.dataset.cloud === 'true'}
-      native={document.documentElement.dataset.nativePool === 'true'}
-    />
-  ) : (
-    <App />
-  ),
+  <TooltipProvider>
+    <Toaster />
+    {document.documentElement.dataset.liveLine === 'true' ? (
+      <LiveFactory />
+    ) : document.documentElement.dataset.fleet === 'true' ? (
+      <Fleet
+        cloud={document.documentElement.dataset.cloud === 'true'}
+        native={document.documentElement.dataset.nativePool === 'true'}
+      />
+    ) : (
+      <App />
+    )}
+  </TooltipProvider>,
 )
