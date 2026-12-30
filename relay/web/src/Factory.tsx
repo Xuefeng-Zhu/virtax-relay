@@ -285,24 +285,45 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
       <header className="fxHeader">
         <div>
           <h1>Software projects</h1>
-          <p>Try two preset fixes locally. Your examples decide which files qualify.</p>
+          <p>Connect public UI copy, edit the ms parser, or test a local preset below.</p>
         </div>
-        <a
-          href="#/projects/repo"
+        <nav
           style={{
-            display: 'inline-flex',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '12px',
             alignItems: 'center',
-            gap: '6px',
-            background: '#1f2937',
-            color: '#ffffff',
-            borderRadius: '8px',
+            fontFamily: 'inherit',
             fontSize: '13px',
-            padding: '6px 12px',
-            textDecoration: 'none',
           }}
         >
-          Public repository<span aria-hidden="true">&rarr;</span>
-        </a>
+          <a
+            href="#/projects/catalog"
+            style={{
+              background: '#1c2333',
+              color: '#fff',
+              padding: '6px 12px',
+              borderRadius: '6px',
+              textDecoration: 'none',
+            }}
+          >
+            Connect repository
+          </a>
+          <a
+            href="#/projects/repo"
+            aria-label="Public repository · vercel/ms exercise"
+            style={{
+              background: 'transparent',
+              color: '#1c2333',
+              border: '1px solid #1c2333',
+              padding: '6px 12px',
+              borderRadius: '6px',
+              textDecoration: 'none',
+            }}
+          >
+            vercel/ms exercise
+          </a>
+        </nav>
         <div className="fxProjects" role="group" aria-label="Project">
           {PRESETS.map((p) => (
             <button

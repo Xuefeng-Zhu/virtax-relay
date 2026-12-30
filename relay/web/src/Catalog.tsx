@@ -1,0 +1,1008 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import './catalog.css'
+
+type Pool = { id: string; name: string; status: string; generation: number }
+type CatalogProps = {
+  profile: string
+  pools: readonly Pool[]
+  busy: boolean
+  link: () => void
+  rid?: string
+}
+type ImportedSource = {
+  repo: string
+  revision: string
+  path: string
+  sha256: string
+  fields: Record<string, string>
+  license_path: string
+}
+type CatalogSource = {
+  repo: string
+  revision: string
+  path: string
+  text: string
+  license: string
+  license_path: string
+  sha256: string
+}
+type Rules = { required: string; forbidden: string; limit: number }
+type CatalogBody = {
+  kind: string
+  repo: string
+  revision: string
+  path: string
+  sha256: string
+  field: string
+  request: string
+  rules: Rules
+  max_attempts: number
+  pool_id: string
+  pool_generation: number
+  consent: boolean
+  source?: CatalogSource
+}
+type Check = { name: string; passed: boolean; detail: string }
+type Agent = {
+  model: string
+  version: string
+  elapsed_ms: number
+  cost_usd: number
+  steps: number
+  usage: Record<string, number>
+}
+type Attempt = {
+  source: string
+  sha256: string
+  base_sha256: string
+  diff: string
+  proposal: string
+  checks: Check[]
+  passed: boolean
+  agent: Agent
+  number: number
+}
+type Status = 'awaiting_agent' | 'running' | 'held' | 'verified' | 'rejected'
+type RunRow = {
+  id: string
+  status: Status
+  body: CatalogBody
+  result: { attempts: Attempt[]; passed: boolean } | null
+  note: string
+  created_at: string
+}
+type Grant = { id: string; generation: number }
+
+const TEXT = /^[A-Za-z0-9 .,!?:;()\/'-]+$/
+const REQUEST = /^[A-Za-z0-9 ,.-]{20,200}$/
+const RULE = /^[A-Za-z0-9 .-]{1,36}$/
+const ACTIVE = new Set<Status>(['awaiting_agent', 'running'])
+const has = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key)
+const message = (error: unknown) =>
+  error instanceof Error ? error.message : 'The request could not be completed.'
+
+function sourceKey(source: { repo: string; revision: string; path: string }): string {
+  return `${source.repo}@${source.revision}:${source.path}`
+}
+
+function originalValue(body: CatalogBody): string {
+  if (!body.source) return ''
+  try {
+    const parsed: unknown = JSON.parse(body.source.text)
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      const value = (parsed as Record<string, unknown>)[body.field]
+      return typeof value === 'string' ? value : ''
+    }
+  } catch {
+    return ''
+  }
+  return ''
+}
+
+export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
+  const owner = profile.endsWith('-owner')
+  const tenant = profile.replace(/-[a-z]+$/, '') || 'local'
+  const [sources, setSources] = useState<ImportedSource[]>([])
+  const [runs, setRuns] = useState<RunRow[]>([])
+  const [enabled, setEnabled] = useState(false)
+  const [canRun, setCanRun] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const [repo, setRepo] = useState('')
+  const [revision, setRevision] = useState('')
+  const [path, setPath] = useState('')
+  const [importConsent, setImportConsent] = useState(false)
+  const [importOpen, setImportOpen] = useState<boolean | null>(null)
+  const [selectedSha, setSelectedSha] = useState('')
+  const [field, setField] = useState('description')
+  const [request, setRequest] = useState(
+    'Explain how the extension helps users edit configuration files. Use plain English.',
+  )
+  const [required, setRequired] = useState('settings.json')
+  const [forbidden, setForbidden] = useState('capabilities')
+  const [limit, setLimit] = useState(88)
+  const [repair, setRepair] = useState(false)
+  const [publicConsent, setPublicConsent] = useState(false)
+  const [grant, setGrant] = useState<Grant | null>(null)
+  const [row, setRow] = useState<RunRow | null>(null)
+  const [detailNonce, setDetailNonce] = useState(0)
+  const [selectedAttempt, setSelectedAttempt] = useState<number | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportMessage, setExportMessage] = useState('')
+  const importKey = useRef('')
+  const runKey = useRef('')
+  const autoPool = useRef(false)
+  const locked = busy || pending
+
+  const api = useCallback(
+    async <T,>(url: string, method = 'GET', body?: unknown, key?: string): Promise<T> => {
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'X-Relay-Profile': profile,
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(key ? { 'Idempotency-Key': key } : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+      if (!response.ok) {
+        let detail = ''
+        try {
+          const data: unknown = await response.json()
+          if (
+            typeof data === 'object' &&
+            data !== null &&
+            'detail' in data &&
+            typeof (data as { detail: unknown }).detail === 'string'
+          ) {
+            detail = (data as { detail: string }).detail
+          }
+        } catch {}
+        throw new Error(detail || `Request failed with HTTP ${response.status}.`)
+      }
+      return (await response.json()) as T
+    },
+    [profile],
+  )
+
+  const reload = useCallback(async () => {
+    setError('')
+    const [imported, listed] = await Promise.allSettled([
+      api<{ enabled: boolean; sources: ImportedSource[] }>('/api/repository/imports'),
+      api<{ enabled: boolean; runs: RunRow[] }>('/api/repository'),
+    ])
+    if (imported.status === 'fulfilled') {
+      setEnabled(imported.value.enabled)
+      setSources(imported.value.sources)
+    } else {
+      setError(message(imported.reason))
+      setEnabled(false)
+      setCanRun(false)
+    }
+    if (listed.status === 'fulfilled') {
+      setRuns(listed.value.runs.filter((run) => run.body.kind === 'catalog').slice(0, 20))
+      setCanRun(listed.value.enabled)
+    } else {
+      setError(message(listed.reason))
+      setEnabled(false)
+      setCanRun(false)
+    }
+  }, [api])
+
+  useEffect(() => {
+    if (rid) return
+    setLoading(true)
+    void reload().finally(() => setLoading(false))
+  }, [rid, reload])
+
+  useEffect(() => {
+    if (!rid) return
+    let active = true
+    let timer: number | undefined
+    const load = async () => {
+      try {
+        const next = await api<RunRow>(`/api/repository/${encodeURIComponent(rid)}`)
+        if (!active) return
+        if (next.body.kind !== 'catalog') {
+          window.location.replace('#/projects/repo/' + next.id)
+          return
+        }
+        setRow(next)
+        setError('')
+        if (ACTIVE.has(next.status)) timer = window.setTimeout(load, 1500)
+      } catch (cause) {
+        if (!active) return
+        setError(message(cause))
+        timer = window.setTimeout(load, 3000)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    setRow(null)
+    setError('')
+    setLoading(true)
+    void load()
+    return () => {
+      active = false
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
+  }, [rid, api, detailNonce])
+
+  useEffect(() => {
+    setGrant((current) => {
+      if (current) {
+        const match = pools.find((pool) => pool.id === current.id)
+        return match && match.generation === current.generation ? current : null
+      }
+      if (!autoPool.current && pools.length > 0) {
+        autoPool.current = true
+        const ready = pools.filter((pool) => pool.status === 'ready')
+        const only = ready[0]
+        if (ready.length === 1 && only) return { id: only.id, generation: only.generation }
+      }
+      return null
+    })
+  }, [pools])
+
+  const selected = sources.find((source) => sourceKey(source) === selectedSha) ?? sources[0]
+  const selectedKey = selected ? sourceKey(selected) : ''
+  useEffect(() => {
+    if (selected)
+      setField(
+        has(selected.fields, 'description')
+          ? 'description'
+          : (Object.keys(selected.fields)[0] ?? ''),
+      )
+  }, [selectedKey])
+  useEffect(() => {
+    setPublicConsent(false)
+    runKey.current = ''
+  }, [
+    field,
+    request,
+    required,
+    forbidden,
+    limit,
+    repair,
+    selectedKey,
+    grant?.id,
+    grant?.generation,
+  ])
+  useEffect(() => {
+    setImportConsent(false)
+    importKey.current = ''
+  }, [repo, revision, path])
+
+  const currentValue = selected && has(selected.fields, field) ? (selected.fields[field] ?? '') : ''
+  const requiredNorm = required.trim().replace(/\s+/g, ' ')
+  const forbiddenNorm = forbidden.trim().replace(/\s+/g, ' ')
+  const rulesValid =
+    RULE.test(requiredNorm) &&
+    RULE.test(forbiddenNorm) &&
+    /[A-Za-z]/.test(requiredNorm) &&
+    /[A-Za-z]/.test(forbiddenNorm) &&
+    !requiredNorm.toLowerCase().includes(forbiddenNorm.toLowerCase()) &&
+    Number.isInteger(limit) &&
+    limit >= 10 &&
+    limit <= 180 &&
+    limit >= requiredNorm.length
+  const originalValid =
+    currentValue.length >= 1 && currentValue.length <= 320 && TEXT.test(currentValue)
+  const grantedPool = grant
+    ? pools.find(
+        (pool) =>
+          pool.id === grant.id && pool.generation === grant.generation && pool.status === 'ready',
+      )
+    : undefined
+
+  let prepareReason = ''
+  if (!canRun)
+    prepareReason =
+      'Start a fresh controller with RELAY_PUBLIC_AGENT=confirm in a terminal. Each session allows one run.'
+  else if (!owner) prepareReason = 'Only the owner role can prepare a run.'
+  else if (!selected) prepareReason = 'Connect and select a repository source first.'
+  else if (!currentValue || !originalValid)
+    prepareReason = 'The selected field must contain 1–320 characters of safe plain ASCII text.'
+  else if (!REQUEST.test(request))
+    prepareReason = 'Request must be 20–200 allowed ASCII characters.'
+  else if (!rulesValid) prepareReason = 'Check the requirement rules and character limit.'
+  else if (!grantedPool || !grant)
+    prepareReason = 'Select a ready compute pool at its exact generation.'
+  else if (!publicConsent) prepareReason = 'Confirm the public-only Mistral Vibe Pro scope.'
+  else if (locked) prepareReason = 'Wait for the current operator action to finish.'
+  let importReason = ''
+  if (!enabled) importReason = 'Public import is not enabled.'
+  else if (!owner) importReason = 'Only the owner role can import a repository.'
+  else if (!repo || !revision || !path) importReason = 'Repository, commit, and file are required.'
+  else if (!importConsent) importReason = 'Confirm reading this public file and its MIT notice.'
+  else if (locked) importReason = 'Wait for the current operator action to finish.'
+
+  async function importRepository(event: FormEvent) {
+    event.preventDefault()
+    if (importReason) return
+    if (!importKey.current) importKey.current = `relay.ui1:${tenant}:owner:${crypto.randomUUID()}`
+    setPending(true)
+    setError('')
+    try {
+      const imported = await api<ImportedSource>(
+        '/api/repository/import',
+        'POST',
+        { repo, revision, path, consent: true },
+        importKey.current,
+      )
+      setSources((current) => [
+        ...current.filter(
+          (item) => !(item.repo === repo && item.revision === revision && item.path === path),
+        ),
+        imported,
+      ])
+      setSelectedSha(sourceKey(imported))
+      setImportOpen(false)
+      setField(
+        has(imported.fields, 'description')
+          ? 'description'
+          : (Object.keys(imported.fields)[0] ?? ''),
+      )
+    } catch (cause) {
+      setError(message(cause))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function prepareRun(event: FormEvent) {
+    event.preventDefault()
+    if (
+      prepareReason ||
+      !selected ||
+      !grant ||
+      !window.confirm('Prepare this run with the disclosed public-only scope?')
+    )
+      return
+    if (!runKey.current) runKey.current = `relay.ui1:${tenant}:owner:${crypto.randomUUID()}`
+    setPending(true)
+    setError('')
+    try {
+      const created = await api<{ id: string }>(
+        '/api/repository',
+        'POST',
+        {
+          kind: 'catalog',
+          repo: selected.repo,
+          revision: selected.revision,
+          path: selected.path,
+          sha256: selected.sha256,
+          field,
+          request,
+          rules: { required: requiredNorm, forbidden: forbiddenNorm, limit },
+          max_attempts: repair ? 2 : 1,
+          pool_id: grant.id,
+          pool_generation: grant.generation,
+          consent: true,
+        },
+        runKey.current,
+      )
+      window.location.hash = `/projects/catalog/${created.id}`
+    } catch (cause) {
+      setError(message(cause))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function downloadDraft() {
+    if (!row || row.status !== 'verified') return
+    setExporting(true)
+    setExportMessage('')
+    try {
+      const response = await fetch(`/api/repository/${encodeURIComponent(row.id)}/draft`, {
+        headers: { 'X-Relay-Profile': profile },
+      })
+      if (!response.ok) throw new Error(`Draft download failed with HTTP ${response.status}.`)
+      const url = URL.createObjectURL(await response.blob())
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `${row.id}-draft.zip`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      URL.revokeObjectURL(url)
+      setExportMessage('PR draft ZIP downloaded.')
+    } catch (cause) {
+      setExportMessage(message(cause))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const attempts = row?.result?.attempts ?? []
+  const attempt =
+    attempts.find((item) => item.number === selectedAttempt) ?? attempts[attempts.length - 1]
+  const importVisible = importOpen ?? sources.length === 0
+  const title =
+    sources.length === 0 && runs.length === 0 ? 'Connect a repository' : 'Repository changes'
+
+  if (rid)
+    return (
+      <main className="catx">
+        <nav className="catx-breadcrumb" aria-label="Breadcrumb">
+          <a href="#/projects">Projects</a>
+          <span>/</span>
+          <a href="#/projects/catalog">UI text</a>
+        </nav>
+        <div className="catx-heading">
+          <div>
+            <p className="catx-eyebrow">Software Factory · public text</p>
+            <h1>Repository changes</h1>
+          </div>
+          <div className="catx-actions">
+            <a className="catx-button catx-secondary" href="#/projects/catalog">
+              Back to runs
+            </a>
+            <button
+              className="catx-button catx-secondary"
+              type="button"
+              onClick={() => setDetailNonce((n) => n + 1)}
+            >
+              Reload
+            </button>
+          </div>
+        </div>
+        {error && (
+          <p className="catx-notice" role="alert">
+            {error}
+          </p>
+        )}
+        {loading && !row && <p className="catx-panel">Loading run…</p>}
+        {row && (
+          <>
+            <section className="catx-panel catx-status" aria-live="polite">
+              <div>
+                <span className="catx-label">Status</span>
+                <strong>{row.status.replace(/_/g, ' ')}</strong>
+              </div>
+              <div>
+                <span className="catx-label">Run ID</span>
+                <code>{row.id}</code>
+              </div>
+              <div>
+                <span className="catx-label">Created</span>
+                <span>{new Date(row.created_at).toLocaleString()}</span>
+              </div>
+            </section>
+            {row.status === 'awaiting_agent' && (
+              <section className="catx-panel catx-terminal">
+                <h2>Terminal confirmation required</h2>
+                <p>
+                  Type this confirmation at the waiting Relay prompt. Manual approval grants at most{' '}
+                  {row.body.max_attempts} total{' '}
+                  {row.body.max_attempts === 1 ? 'attempt' : 'attempts'} for this controller
+                  restart; one run is allowed per restart.
+                </p>
+                <pre tabIndex={0}>
+                  <code>RUN {row.id}</code>
+                </pre>
+              </section>
+            )}
+            <div className="catx-layout">
+              <div className="catx-main">
+                <section className="catx-panel">
+                  <h2>Request and proposal</h2>
+                  <p className="catx-note">
+                    {attempt
+                      ? `Viewing attempt ${attempt.number} · ${attempt.passed ? 'passed' : 'failed'} checks`
+                      : row.note}
+                    {attempt && (row.status === 'held' || row.status === 'rejected') && row.note
+                      ? ` · ${row.note}`
+                      : null}
+                  </p>
+                  <dl className="catx-details">
+                    <div>
+                      <dt>Compute grant</dt>
+                      <dd>
+                        {row.body.pool_id} · generation {row.body.pool_generation}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Request</dt>
+                      <dd>{row.body.request}</dd>
+                    </div>
+                    <div>
+                      <dt>Original {row.body.field}</dt>
+                      <dd className="catx-prewrap">
+                        {originalValue(row.body) || 'Original source is not exposed in this row.'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Proposed text</dt>
+                      <dd className="catx-prewrap">
+                        {attempt?.proposal ?? 'No proposal returned yet.'}
+                      </dd>
+                    </div>
+                  </dl>
+                </section>
+                <section className="catx-panel">
+                  <h2>Attempts</h2>
+                  {attempts.length === 0 ? (
+                    <p>No model attempt has returned.</p>
+                  ) : (
+                    <div className="catx-attempts" role="group" aria-label="Model attempts">
+                      {attempts.map((item) => {
+                        const passed = item.checks.filter((check) => check.passed).length
+                        const tokens =
+                          (item.agent.usage.input_tokens ?? 0) +
+                          (item.agent.usage.output_tokens ?? 0)
+                        return (
+                          <button
+                            type="button"
+                            key={item.number}
+                            aria-pressed={attempt?.number === item.number}
+                            className="catx-attempt"
+                            onClick={() => setSelectedAttempt(item.number)}
+                          >
+                            Attempt {item.number} · {passed}/{item.checks.length} checks ·{' '}
+                            {item.agent.elapsed_ms} ms · {tokens} tokens
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                  {attempt && (
+                    <div className="catx-attempt-detail">
+                      <p className="catx-note">
+                        {attempt.number === 1
+                          ? 'The first draft used your request without seeing the acceptance rules.'
+                          : 'The agent received the original rules, first draft and failed checks for this revision.'}
+                      </p>
+                      <p>
+                        {attempt.agent.model} {attempt.agent.version} · {attempt.agent.steps} steps
+                        · CLI reported ${attempt.agent.cost_usd.toFixed(2)}
+                      </p>
+                      <ul className="catx-checks">
+                        {attempt.checks.map((check) => (
+                          <li key={check.name} className={check.passed ? '' : 'catx-failed'}>
+                            <strong>
+                              {check.name}: {check.passed ? 'pass' : 'fail'}
+                            </strong>
+                            <span>{check.detail}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <h3>Unified diff</h3>
+                      <pre className="catx-diff" tabIndex={0} aria-label="Unified diff">
+                        <code>{attempt.diff}</code>
+                      </pre>
+                      <p className="catx-hash">
+                        Base {attempt.base_sha256}
+                        <br />
+                        Patched {attempt.sha256}
+                      </p>
+                    </div>
+                  )}
+                </section>
+              </div>
+              <aside className="catx-side">
+                <section className="catx-panel">
+                  <h2>Pinned provenance</h2>
+                  <dl className="catx-details">
+                    <div>
+                      <dt>Repository</dt>
+                      <dd>{row.body.repo}</dd>
+                    </div>
+                    <div>
+                      <dt>Commit</dt>
+                      <dd className="catx-break">{row.body.revision}</dd>
+                    </div>
+                    <div>
+                      <dt>File</dt>
+                      <dd className="catx-break">{row.body.path}</dd>
+                    </div>
+                    <div>
+                      <dt>SHA-256</dt>
+                      <dd className="catx-break">{row.body.sha256}</dd>
+                    </div>
+                    <div>
+                      <dt>License</dt>
+                      <dd>{row.body.source?.license_path ?? 'Server-held source record'}</dd>
+                    </div>
+                  </dl>
+                  <p className="catx-note">
+                    Fetched server-side from the pinned public revision. Imported files and model
+                    output are never executed; proposal text is handled as data only.
+                  </p>
+                </section>
+                <section className="catx-panel">
+                  <h2>Acceptance rules</h2>
+                  <dl className="catx-details">
+                    <div>
+                      <dt>Must include</dt>
+                      <dd>{row.body.rules.required}</dd>
+                    </div>
+                    <div>
+                      <dt>Must avoid</dt>
+                      <dd>{row.body.rules.forbidden}</dd>
+                    </div>
+                    <div>
+                      <dt>Character limit</dt>
+                      <dd>{row.body.rules.limit}</dd>
+                    </div>
+                  </dl>
+                </section>
+                {row.status === 'verified' && (
+                  <section className="catx-panel">
+                    <h2>Verified export</h2>
+                    <p className="catx-note">
+                      Export the verified patch from attempt {attempts.at(-1)?.number}. The ZIP
+                      includes the full review history. Nothing is published.
+                    </p>
+                    <button
+                      className="catx-button"
+                      type="button"
+                      disabled={exporting}
+                      onClick={() => void downloadDraft()}
+                    >
+                      {exporting ? 'Preparing ZIP…' : 'Export PR draft'}
+                    </button>
+                    <p className="catx-note" aria-live="polite">
+                      {exportMessage}
+                    </p>
+                  </section>
+                )}
+              </aside>
+            </div>
+          </>
+        )}
+      </main>
+    )
+
+  return (
+    <main className="catx">
+      <nav className="catx-breadcrumb" aria-label="Breadcrumb">
+        <a href="#/projects">Projects</a>
+        <span>/</span>
+        <span aria-current="page">UI text</span>
+      </nav>
+      <div className="catx-heading">
+        <div>
+          <p className="catx-eyebrow">Software Factory · public GitHub</p>
+          <h1>{title}</h1>
+        </div>
+        <a className="catx-button catx-secondary" href="#/projects">
+          Back
+        </a>
+      </div>
+      {error && (
+        <p className="catx-notice" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="catx-layout">
+        <div className="catx-main">
+          {importVisible ? (
+            <form className="catx-panel" onSubmit={(event) => void importRepository(event)}>
+              <h2>Pin a public UI text file</h2>
+              <p>
+                Use a public GitHub repository with an MIT license at its root. Choose a flat JSON
+                file up to 32 KiB ending in a newline. Supported names include en.json, en-US.json,
+                messages.json and package.nls.json.
+              </p>
+              <button
+                className="catx-button catx-secondary"
+                type="button"
+                onClick={() => {
+                  setRepo('microsoft/vscode')
+                  setRevision('138f619c86f1199955d53b4166bef66ef252935c')
+                  setPath('extensions/configuration-editing/package.nls.json')
+                }}
+              >
+                Use VS Code example
+              </button>
+              <div className="catx-form-grid">
+                <label htmlFor="catx-repo">
+                  Repository (owner/repo)
+                  <input
+                    id="catx-repo"
+                    value={repo}
+                    onChange={(event) => setRepo(event.target.value)}
+                    placeholder="owner/repo"
+                    autoComplete="off"
+                    required
+                  />
+                </label>
+                <label htmlFor="catx-revision">
+                  Commit
+                  <input
+                    id="catx-revision"
+                    value={revision}
+                    onChange={(event) => setRevision(event.target.value)}
+                    placeholder="40 lowercase git hex"
+                    autoComplete="off"
+                    required
+                  />
+                </label>
+                <label htmlFor="catx-path">
+                  File
+                  <input
+                    id="catx-path"
+                    value={path}
+                    onChange={(event) => setPath(event.target.value)}
+                    placeholder="extensions/foo/package.nls.json"
+                    autoComplete="off"
+                    required
+                  />
+                </label>
+              </div>
+              <label className="catx-check" htmlFor="catx-import-consent">
+                <input
+                  id="catx-import-consent"
+                  type="checkbox"
+                  checked={importConsent}
+                  onChange={(event) => setImportConsent(event.target.checked)}
+                />
+                <span>
+                  <strong>Read this public file</strong>
+                  <small>
+                    The anonymous HTTPS fetch retrieves this file’s data and its MIT notice. Import
+                    only with explicit consent.
+                  </small>
+                </span>
+              </label>
+              <button className="catx-button" type="submit" disabled={Boolean(importReason)}>
+                {pending ? 'Connecting…' : 'Connect repository'}
+              </button>
+              {importReason && <p className="catx-reason">{importReason}</p>}
+              {importOpen && sources.length > 0 && (
+                <button className="catx-link" type="button" onClick={() => setImportOpen(false)}>
+                  Cancel
+                </button>
+              )}
+            </form>
+          ) : selected ? (
+            <form className="catx-panel" onSubmit={(event) => void prepareRun(event)}>
+              <div className="catx-section-heading">
+                <h2>Define the change</h2>
+                <button
+                  className="catx-link"
+                  type="button"
+                  onClick={() => {
+                    setImportOpen(true)
+                    setImportConsent(false)
+                    importKey.current = ''
+                  }}
+                >
+                  Add or change source
+                </button>
+              </div>
+              <div className="catx-form-grid">
+                <label htmlFor="catx-source">
+                  Connected source
+                  <select
+                    id="catx-source"
+                    value={sourceKey(selected)}
+                    onChange={(event) => setSelectedSha(event.target.value)}
+                  >
+                    {sources.map((source) => (
+                      <option key={sourceKey(source)} value={sourceKey(source)}>
+                        {source.repo} · {source.revision.slice(0, 8)} · {source.path}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label htmlFor="catx-field">
+                  Field
+                  <select
+                    id="catx-field"
+                    value={field}
+                    onChange={(event) => setField(event.target.value)}
+                  >
+                    {Object.entries(selected.fields).map(([key, value]) => (
+                      <option key={key} value={key}>
+                        {key} — {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="catx-current">
+                <span className="catx-label">Current value</span>
+                <p>{currentValue}</p>
+              </div>
+              <label htmlFor="catx-request">
+                Requirement
+                <textarea
+                  id="catx-request"
+                  value={request}
+                  onChange={(event) => setRequest(event.target.value)}
+                  rows={3}
+                  maxLength={200}
+                />
+              </label>
+              <div className="catx-rule-grid">
+                <label htmlFor="catx-required">
+                  Must include
+                  <input
+                    id="catx-required"
+                    value={required}
+                    onChange={(event) => setRequired(event.target.value)}
+                    maxLength={36}
+                  />
+                </label>
+                <label htmlFor="catx-forbidden">
+                  Must avoid
+                  <input
+                    id="catx-forbidden"
+                    value={forbidden}
+                    onChange={(event) => setForbidden(event.target.value)}
+                    maxLength={36}
+                  />
+                </label>
+                <label htmlFor="catx-limit">
+                  Character limit
+                  <input
+                    id="catx-limit"
+                    type="number"
+                    min={10}
+                    max={180}
+                    value={limit}
+                    onChange={(event) => setLimit(Number(event.target.value))}
+                  />
+                </label>
+              </div>
+              <label className="catx-check" htmlFor="catx-repair">
+                <input
+                  id="catx-repair"
+                  type="checkbox"
+                  checked={repair}
+                  onChange={(event) => setRepair(event.target.checked)}
+                />
+                <span>
+                  <strong>Repair once if checks fail</strong>
+                  <small>
+                    The first draft uses the field and request without the rules. On repair, the
+                    criteria and failed checks are disclosed for one fresh attempt.
+                  </small>
+                </span>
+              </label>
+              <label htmlFor="catx-pool">
+                Compute pool
+                <select
+                  id="catx-pool"
+                  value={grant?.id ?? ''}
+                  onChange={(event) => {
+                    const pool = pools.find((item) => item.id === event.target.value)
+                    setGrant(pool ? { id: pool.id, generation: pool.generation } : null)
+                  }}
+                >
+                  <option value="">Select a ready pool</option>
+                  {pools.map((pool) => (
+                    <option key={pool.id} value={pool.id} disabled={pool.status !== 'ready'}>
+                      {pool.name} · {pool.id} · {pool.status} · generation {pool.generation}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {!grant && owner && (
+                <button
+                  className="catx-button catx-secondary"
+                  type="button"
+                  disabled={busy}
+                  onClick={link}
+                >
+                  Connect compute
+                </button>
+              )}
+              {grantedPool && grant && (
+                <p className="catx-note">
+                  Local simulation · {grantedPool.id} at generation {grant.generation}. A generation
+                  change clears this grant. Choose a new grant to continue.
+                </p>
+              )}
+              <label className="catx-check" htmlFor="catx-public">
+                <input
+                  id="catx-public"
+                  type="checkbox"
+                  checked={publicConsent}
+                  onChange={(event) => setPublicConsent(event.target.checked)}
+                />
+                <span>
+                  <strong>Public-only Mistral Vibe Pro</strong>
+                  <small>
+                    The field name, value and request go to Vibe, plus rules, earlier proposal and
+                    failed checks only during repair. Editing the run clears this consent.
+                  </small>
+                </span>
+              </label>
+              <button className="catx-button" type="submit" disabled={Boolean(prepareReason)}>
+                {pending ? 'Preparing…' : 'Prepare run'}
+              </button>
+              {prepareReason && <p className="catx-reason">{prepareReason}</p>}
+            </form>
+          ) : null}
+        </div>
+        <aside className="catx-side">
+          {selected && (
+            <section className="catx-panel">
+              <h2>Pinned identity</h2>
+              <dl className="catx-details">
+                <div>
+                  <dt>Repository</dt>
+                  <dd>{selected.repo}</dd>
+                </div>
+                <div>
+                  <dt>Commit</dt>
+                  <dd className="catx-break">{selected.revision}</dd>
+                </div>
+                <div>
+                  <dt>File</dt>
+                  <dd className="catx-break">{selected.path}</dd>
+                </div>
+                <div>
+                  <dt>SHA-256</dt>
+                  <dd className="catx-break">{selected.sha256}</dd>
+                </div>
+                <div>
+                  <dt>License</dt>
+                  <dd>{selected.license_path}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
+          <section className="catx-panel">
+            <h2>Access</h2>
+            <p>Local controller · simulated grant · no VM</p>
+            <p>
+              {enabled
+                ? 'Anonymous public import is enabled for this local preview.'
+                : 'Public import is disabled. An owner must opt in on the trusted machine.'}
+            </p>
+            {!canRun && (
+              <p className="catx-note">Agent generation is off or already used for this session.</p>
+            )}
+            <pre tabIndex={0}>
+              <code>RELAY_PUBLIC_IMPORT=1 RELAY_PUBLIC_AGENT=confirm ./demo --cloud</code>
+            </pre>
+            <p className="catx-note">
+              Only use this local preview on a trusted machine. Full access requires this terminal
+              opt-in and the owner role.
+            </p>
+          </section>
+        </aside>
+      </div>
+      <section className="catx-panel catx-runs">
+        <div className="catx-section-heading">
+          <h2>Recent runs</h2>
+          <button
+            className="catx-button catx-secondary"
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setLoading(true)
+              void reload().finally(() => setLoading(false))
+            }}
+          >
+            Reload
+          </button>
+        </div>
+        {loading && runs.length === 0 ? (
+          <p>Loading runs…</p>
+        ) : runs.length === 0 ? (
+          <p>No runs yet. Your first review will appear here.</p>
+        ) : (
+          <ul className="catx-run-list">
+            {runs.map((run) => (
+              <li key={run.id}>
+                <a href={`#/projects/catalog/${run.id}`}>
+                  <strong>{run.id}</strong>
+                  <span>{run.status.replace(/_/g, ' ')}</span>
+                  <time dateTime={run.created_at}>{new Date(run.created_at).toLocaleString()}</time>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  )
+}

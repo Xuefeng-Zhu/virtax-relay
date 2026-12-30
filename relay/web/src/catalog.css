@@ -1,0 +1,600 @@
+.catx {
+  --catx-ink: #191f2a;
+  --catx-muted: #5d6570;
+  --catx-line: #d9dde3;
+  --catx-soft: #f2f3f5;
+  --catx-accent: #b4532a;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px;
+  overflow: hidden;
+  color: var(--catx-ink);
+  background: var(--catx-soft);
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.catx *,
+.catx *::before,
+.catx *::after {
+  box-sizing: border-box;
+}
+.catx h1,
+.catx h2,
+.catx h3,
+.catx p {
+  margin-top: 0;
+}
+.catx h1 {
+  margin-bottom: 0;
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.catx h2 {
+  margin-bottom: 14px;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.catx h3 {
+  margin: 22px 0 10px;
+  font-size: 0.95rem;
+}
+.catx a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.catx button,
+.catx input,
+.catx select,
+.catx textarea {
+  font: inherit;
+}
+.catx button,
+.catx a,
+.catx input,
+.catx select,
+.catx textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+.catx button:focus-visible,
+.catx a:focus-visible,
+.catx input:focus-visible,
+.catx select:focus-visible,
+.catx textarea:focus-visible,
+.catx pre:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--catx-accent) 38%, transparent);
+  outline-offset: 2px;
+}
+
+.catx-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 22px;
+  color: var(--catx-muted);
+  font-size: 0.82rem;
+}
+.catx-breadcrumb span[aria-current='page'] {
+  color: var(--catx-accent);
+}
+.catx-heading,
+.catx-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.catx-heading {
+  margin-bottom: 24px;
+}
+.catx-eyebrow {
+  margin-bottom: 6px;
+  color: var(--catx-accent);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.catx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.catx-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.catx-main,
+.catx-side {
+  display: grid;
+  min-width: 0;
+  gap: 22px;
+}
+
+.catx-panel {
+  min-width: 0;
+  margin: 0;
+  padding: 24px;
+  color: var(--catx-ink);
+  background: #fff;
+  border: 1px solid var(--catx-line);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(25 31 42 / 4%);
+}
+.catx-panel > p:last-child,
+.catx-panel > div:last-child {
+  margin-bottom: 0;
+}
+.catx-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.catx-form-grid label:first-child {
+  grid-column: 1 / -1;
+}
+.catx-rule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+.catx label:not(.catx-check) {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  margin-bottom: 16px;
+  color: var(--catx-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.catx .catx-form-grid label,
+.catx .catx-rule-grid label {
+  margin-bottom: 0;
+}
+
+.catx input:not([type='checkbox']),
+.catx select,
+.catx textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 9px 11px;
+  color: var(--catx-ink);
+  background: #fff;
+  border: 1px solid #bfc6cf;
+  border-radius: 7px;
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.catx textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+.catx input[type='checkbox'] {
+  appearance: auto;
+  flex: none;
+  width: 16px;
+  min-width: 16px;
+  max-width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 3px 0 0;
+  padding: 0;
+  accent-color: var(--catx-ink);
+}
+.catx-check {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  min-width: 0;
+  margin: 18px 0;
+  padding: 14px;
+  cursor: pointer;
+  background: #fafafa;
+  border: 1px solid var(--catx-line);
+  border-radius: 8px;
+}
+.catx-check span {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.catx-check strong {
+  font-size: 0.88rem;
+}
+.catx-check small {
+  color: var(--catx-muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.catx .catx-button {
+  display: inline-flex;
+  width: auto;
+  min-width: 0;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 8px 4px 0;
+  padding: 9px 16px;
+  color: #fff;
+  background: var(--catx-ink);
+  border: 1px solid var(--catx-ink);
+  border-radius: 7px;
+  box-shadow: none;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.catx .catx-button:hover:not(:disabled) {
+  background: #2a3342;
+}
+.catx .catx-secondary {
+  color: var(--catx-ink);
+  background: #fff;
+  border-color: #bfc6cf;
+}
+.catx .catx-secondary:hover:not(:disabled) {
+  background: #f5f6f7;
+}
+.catx .catx-button:disabled,
+.catx button:disabled,
+.catx select option:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+.catx .catx-link {
+  width: auto;
+  min-height: 32px;
+  margin: 0;
+  padding: 2px 0;
+  color: var(--catx-accent);
+  background: transparent;
+  border: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.catx-reason,
+.catx-note,
+.catx-hash {
+  color: var(--catx-muted);
+  font-size: 0.78rem;
+}
+.catx-reason {
+  margin: 10px 0 0;
+}
+.catx-note {
+  margin: 12px 0 0;
+}
+.catx-notice {
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  color: var(--catx-ink);
+  background: #fff;
+  border: 1px solid var(--catx-accent);
+  border-left-width: 4px;
+  border-radius: 8px;
+}
+.catx-current {
+  margin: 18px 0;
+  padding: 14px;
+  background: #fafafa;
+  border: 1px solid var(--catx-line);
+  border-radius: 8px;
+}
+.catx-current p {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.catx-label,
+.catx dt {
+  color: var(--catx-muted);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+.catx-details {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.catx-details > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.catx-details dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.catx-break,
+.catx-prewrap {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.catx code,
+.catx pre {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font-size: 0.76rem;
+}
+.catx code {
+  overflow-wrap: anywhere;
+}
+.catx pre {
+  max-width: 100%;
+  margin: 12px 0 0;
+  padding: 14px;
+  overflow: auto;
+  color: #eef1f5;
+  background: var(--catx-ink);
+  border-radius: 8px;
+  line-height: 1.55;
+  tab-size: 2;
+  white-space: pre;
+}
+.catx pre code {
+  color: inherit;
+  overflow-wrap: normal;
+}
+
+.catx-status {
+  display: grid;
+  grid-template-columns: 0.7fr 1.6fr 1fr;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+.catx-status > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.catx-status strong {
+  text-transform: capitalize;
+}
+.catx-terminal {
+  margin-bottom: 22px;
+  border-color: var(--catx-accent);
+}
+.catx-attempts {
+  display: grid;
+  gap: 9px;
+}
+.catx .catx-attempt {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 13px;
+  color: var(--catx-ink);
+  background: #fff;
+  border: 1px solid var(--catx-line);
+  border-radius: 7px;
+  font-size: 0.8rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.catx .catx-attempt[aria-pressed='true'] {
+  border-color: var(--catx-accent);
+  box-shadow: inset 3px 0 0 var(--catx-accent);
+}
+.catx-attempt-detail {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--catx-line);
+}
+.catx-checks {
+  display: grid;
+  gap: 9px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.catx-checks li {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  background: #fafafa;
+  border: 1px solid var(--catx-line);
+  border-radius: 7px;
+  font-size: 0.8rem;
+}
+.catx-checks li.catx-failed {
+  border-left: 3px solid var(--catx-accent);
+}
+.catx-checks li span {
+  color: var(--catx-muted);
+  overflow-wrap: anywhere;
+}
+.catx .catx-diff {
+  max-height: 480px;
+}
+.catx-hash {
+  overflow-wrap: anywhere;
+}
+.catx-runs {
+  margin-top: 22px;
+}
+.catx-run-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--catx-line);
+}
+.catx-run-list li {
+  min-width: 0;
+  border-bottom: 1px solid var(--catx-line);
+}
+.catx-run-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(90px, 0.5fr) minmax(150px, 0.7fr);
+  gap: 14px;
+  align-items: center;
+  padding: 13px 4px;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+.catx-run-list a:hover {
+  background: #fafafa;
+}
+.catx-run-list strong,
+.catx-run-list time {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.catx-run-list span {
+  color: var(--catx-accent);
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.catx-run-list time {
+  color: var(--catx-muted);
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  .catx-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catx-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .catx-status {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .catx {
+    padding: 16px;
+    font-size: 14px;
+  }
+  .catx-panel {
+    padding: 18px;
+  }
+  .catx-form-grid,
+  .catx-rule-grid,
+  .catx-side,
+  .catx-status {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catx-form-grid label:first-child {
+    grid-column: auto;
+  }
+  .catx-heading,
+  .catx-section-heading {
+    align-items: flex-start;
+  }
+  .catx-run-list a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .catx-run-list time {
+    text-align: left;
+  }
+}
+@media (max-width: 360px) {
+  .catx {
+    padding: 10px;
+  }
+  .catx-panel {
+    padding: 14px;
+  }
+  .catx .catx-button {
+    width: 100%;
+    margin-right: 0;
+  }
+  .catx-actions {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .catx .catx-button,
+  .catx .catx-attempt {
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+}
+
+.catx pre,
+.catx code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+}
+.catx pre.catx-diff {
+  background: #1c2333;
+  color: #e6e6e6;
+  border-radius: 6px;
+  padding: 12px;
+  overflow-x: auto;
+}
+.catx .catx-details dd {
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 8px;
+}
+.catx .catx-details dd.catx-break {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.catx .catx-checks li {
+  padding: 6px 10px;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  background: #e6f6ec;
+  color: #1c6b3c;
+}
+.catx .catx-checks li.catx-failed {
+  background: #f7ece0;
+  color: #8a5a1e;
+}
+
+.catx .catx-attempt {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  gap: 8px;
+  line-height: 1.5;
+}

@@ -1,16 +1,21 @@
 # Virtax Relay
 
-**Describe a change. Verify the patch.** Relay turns an engineering request and concrete examples into a local pull request draft. The first supported repository is [vercel/ms at 2.1.3](https://github.com/vercel/ms/tree/1c6264b795492e8fdecbc82cb8802fcfbfc08d26). A cloud coding agent edits a disposable copy. The controller runs the original and proposed code against the same checks. Review the diff, then export the patch, description and evidence without granting GitHub access.
+**Give an agent a change request and decide what passes.** Pin a public GitHub file, choose an English UI string and set acceptance rules. Relay shows the original, each proposed change and why each check passed or failed. You can allow one correction. Download the verified patch and a reviewable PR draft without giving Relay write access to GitHub.
 
-**Try the evidence first** with Python 3.10+, Git and Node.js 24. Run from this directory, offline, with no model or account.
+**Inspect the real downloads offline** from this directory. The first command needs Python 3.10+ and Git. The parser example also needs Node.js 24. Neither command calls a model.
 
 ```sh
+python3 -m scripts.verify_catalog examples/catalog/draft.zip
 python3 -m scripts.verify_repository examples/ms/draft.zip
 ```
 
-This rechecks [the browser download](examples/ms/draft.zip), applies its diff to the pinned original in a temporary directory and runs 10 more probes after reproducing the 42 recorded checks. It verifies code behavior. Model identity and usage are recorded observations.
+| Workflow | What actually ran | Review |
+| --- | --- | --- |
+| **Connect repository** | The VS Code extension description missed the requested phrase and ran 90 characters over the limit. With that feedback, Vibe 5 Flash produced an 83-character revision that passed all four checks. | [Both attempts](examples/catalog/draft.zip) · [Connect a public file](docs/catalog.md) |
+| **vercel/ms exercise** | The agent changed a pinned JavaScript parser. The verifier replays 42 checks and runs ten additional probes. | [Parser draft](examples/ms/draft.zip) · [Reproduce](docs/public-repository.md) |
+| **Timers / Parking** | Compare two fixed local patches against your own examples. No account or model is required. | [Start locally](#first-run) |
 
-**Choose a workflow** — [Public repository](docs/public-repository.md) is opt-in and supports one bounded parser change. It requires an existing Vibe Pro session and a separate terminal confirmation. The default Projects exercises, Timers and Parking, use fixed local patches, with no model. The [private Virtax workflow](docs/fleet-links.md) and [recorded native trials](#what-survives-an-interruption) are separate. No native VM took part in this repository run.
+Both public workflows use a local controller and simulated compute grants. Live generation needs a trusted Vibe Pro setup and explicit terminal approval. The offline checks can verify artifacts and behavior. They cannot authenticate a model call or bill. The [private Virtax workflow](docs/fleet-links.md) and [recorded native trials](#what-survives-an-interruption) are separate.
 
 ## First run
 
@@ -20,7 +25,7 @@ Install the [local prerequisites](#run-locally). Start the local controller from
 ./demo --cloud --port 8744
 ```
 
-Open [Relay](http://127.0.0.1:8744/). Choose one path. For a fresh cloud-agent run, [review the limits and opt in before launching](docs/public-repository.md#run-the-agent).
+Open [Relay](http://127.0.0.1:8744/). Choose one path. For a live request, first review [the public file limits and terminal options](docs/catalog.md#run-a-fresh-request). External reads and model generation start disabled.
 
 - **Open projects** opens the local Atlas sample. In **Timers**, specify that `2m15s` must return `135000` milliseconds. Choose **Link sample compute → Inspect Atlas Linux**, select the worker and explicitly allow simulated dispatch. Choose **Link compute**, then **Start run**. Inspect candidate B's regression tests and your acceptance examples. **Select result → Download duration.py** saves the verified file. You can stop here. Optional synthetic CI needs a separate approval. Cancel an unpublished job or clean up a published one to release its allocation.
 - **Set up a VM** walks through the [owner instructions](docs/fleet-links.md#connect-one-linux-vm) for an empty Virtax server. The guide can read a local compatibility file. Live access requires a separate private gateway, a verified forward and explicit consent. Choose the shared-storage path before installation for two workers.
@@ -33,7 +38,7 @@ For the automated Projects walkthrough use a fresh disposable ledger and run `no
 
 **Define your own checks** in the sample workspace under [Templates](docs/templates.md). Review an inventory rule, pause a delivery check, tighten the rule and resume the original version. Download and verify the JSON report. This runs locally on synthetic inputs with simulated placement.
 
-**Find your work.** In the sample, **Overview** highlights blocked work and capacity. **Runs** combines built-in jobs and inventory checks. Public change requests have their own history under **Projects → Public repository**. Open a run to compare branches, download a verified output or inspect its audit trail. **Compute** links each worker’s dispatch history to the corresponding run and its last observed VM records. **Approvals** separates pending decisions from receipts. **Settings** shows the current sample identity and grant controls.
+**Find your work.** In the sample, **Overview** highlights blocked work and capacity. **Runs** combines built-in jobs and inventory checks. Public change requests have their own history under **Projects → Connect repository** for UI strings and **Projects → vercel/ms exercise** for the parser. Open a run to compare branches, download a verified output or inspect its audit trail. **Compute** links each worker’s dispatch history to the corresponding run and its last observed VM records. **Approvals** separates pending decisions from receipts. **Settings** shows the current sample identity and grant controls.
 
 To exercise this path in Chrome, start a **fresh disposable** copy with the command above. In its project directory, run `node scripts/browser-journey.cjs 8744` in a second terminal. This test changes the local Atlas sample ledger. It refuses an occupied workspace. Set `RELAY_CAPTURE_DIR` to an existing empty directory for desktop and mobile screenshots.
 

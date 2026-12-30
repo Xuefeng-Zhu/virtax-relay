@@ -31,7 +31,7 @@ async function verify(origin, page) {
   }
   await page.goto(origin)
   await enter('Open projects')
-  await enter('Public repository')
+  await enter('Public repository · vercel/ms exercise')
   const id = '/?profile=atlas-owner#/projects/repo'
   await page.waitForURL(origin + id)
   await noRun()

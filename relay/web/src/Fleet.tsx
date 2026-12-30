@@ -16,6 +16,7 @@ import {
   readyGeneration,
   rememberInterruption,
 } from './nativeGrant'
+import { Catalog } from './Catalog'
 import { Repository } from './Repository'
 import { Projects } from './Factory'
 import type { FactoryRequest } from './jobs'
@@ -451,6 +452,10 @@ function Dashboard({
   const workspace = useRef('')
   const [loaded, setLoaded] = useState('')
   function currentScreen() {
+    const catalog =
+      profile && !native
+        ? location.hash.match(/^#\/projects\/catalog(?:\/(ra_[0-9a-f]{32}))?$/)
+        : null
     const repo =
       profile && !native ? location.hash.match(/^#\/projects\/repo(?:\/(ra_[0-9a-f]{32}))?$/) : null
     const view = !profile ? extension(location.hash) : undefined
@@ -463,9 +468,11 @@ function Dashboard({
         ? 'templates'
         : profile && !native && location.hash === '#/settings'
           ? 'settings'
-          : profile && !native && (repo || location.hash === '#/projects')
+          : profile && !native && (catalog || repo || location.hash === '#/projects')
             ? 'projects'
             : (view?.page ?? screen.page),
+      catalog: Boolean(catalog),
+      catalogId: catalog?.[1],
       repo: Boolean(repo),
       repoId: repo?.[1],
       templateId: template?.[1],
@@ -1076,7 +1083,16 @@ function Dashboard({
               }
             />
           ) : page === 'projects' && ws?.simulated && profile && !native ? (
-            screen.repo ? (
+            screen.catalog ? (
+              <Catalog
+                key={profile + screen.catalogId}
+                rid={screen.catalogId}
+                pools={ws.pools}
+                busy={busy}
+                link={add}
+                profile={profile}
+              />
+            ) : screen.repo ? (
               <Repository
                 key={profile + screen.repoId}
                 pools={ws.pools}

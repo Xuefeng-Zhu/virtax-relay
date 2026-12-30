@@ -19,8 +19,9 @@ from fastapi import HTTPException, Response
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, StrictBool, StrictInt, field_validator
 
-from . import compute
+from . import catalog_checks, catalog_flow, compute
 from .access import Access
+from .catalog_flow import CatalogBrief
 from .controller import Conflict
 from .repo_agent import generate
 from .repo_patch import PIN, REPO, bundle
@@ -117,6 +118,7 @@ class Coordinator:
             db.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS repo_runs_tenant_key ON repo_runs (tenant, key)"
             )
+            catalog_flow.migrate(db)
             db.execute(
                 "UPDATE repo_runs SET status='held', note='interrupted by restart'"
                 " WHERE status IN ('awaiting_agent','running')"
@@ -216,6 +218,12 @@ class Coordinator:
             if cur.rowcount != 1:
                 raise Conflict("run left awaiting state")
             body = row["body"]
+        if isinstance(body, dict) and body.get("kind") == "catalog":
+            try:
+                status, result, note = catalog_flow.iterate(self.database, rid, body)
+            except Exception:
+                return self._finish(rid, "held", None, "unexpected error; no retry")
+            return self._finish(rid, status, result, note)
         try:
             result = runner(body)  # model runs outside any transaction
         except Exception:
@@ -242,6 +250,13 @@ class Coordinator:
                 stale = True
             if stale:
                 status, result, note = "held", None, "pool generation changed"
+
+            if status == "held" and row["body"].get("kind") == "catalog":
+                previous_attempts = (row["result"] or {}).get("attempts", [])
+                failed_attempts = [
+                    attempt for attempt in previous_attempts if attempt.get("passed") is False
+                ]
+                result = {"passed": False, "attempts": failed_attempts} if failed_attempts else None
             db.execute(
                 "UPDATE repo_runs SET status=%s, result=%s, note=%s WHERE id=%s",
                 (status, Jsonb(result) if result is not None else None, note, rid),
@@ -266,7 +281,26 @@ class Coordinator:
                 body = row["body"]
                 print(f"[repository] pending id={row['id']}", flush=True)
                 print(f"[repository] request={body.get('request')!r}", flush=True)
-                print(f"[repository] examples={body.get('examples')!r}", flush=True)
+                if isinstance(body, dict) and body.get("kind") == "catalog":
+                    field_text = json.loads(body["source"]["text"])[body["field"]]
+                    print(
+                        "consent: file="
+                        + repr(body["path"])
+                        + " sha="
+                        + repr(body["sha256"])
+                        + " field="
+                        + repr(body["field"]),
+                        flush=True,
+                    )
+                    print("rules=" + repr(body["rules"]), flush=True)
+                    print("max_attempts=" + repr(body["max_attempts"]), flush=True)
+                    print("attempt=1 blind_to_rules=True input=" + repr(field_text), flush=True)
+                    if body["max_attempts"] == 2:
+                        print(
+                            "attempt=2 blind_to_rules=False feedback=" + repr(body["rules"]), flush=True
+                        )
+                else:
+                    print(f"[repository] examples={body.get('examples')!r}", flush=True)
                 print(
                     f"[{row['tenant']}] pin repo={body.get('repo')!r}"
                     f" revision={body.get('revision')!r}"
@@ -275,7 +309,7 @@ class Coordinator:
                     flush=True,
                 )
                 print(
-                    "[repository] PUBLIC ONLY; Pro PAYG OFF; type RUN <full id>"
+                    "[repository] PUBLIC ONLY. Verify Pro PAYG is off. Type RUN <full id>"
                     " to approve or anything else to decline",
                     flush=True,
                 )
@@ -287,12 +321,13 @@ class Coordinator:
                 self.confirm(rid, answer.strip())
             except Exception as exc:
                 print(f"[repository] {type(exc).__name__}", flush=True)
-            return  # one call max per controller start
+            return  # one confirmed run per controller start
 
 
 def install_repository(app, database, Actor, Key):
     """Register endpoints; caller installs only in the unscoped cloud profile."""
     coordinator = Coordinator(database)
+    catalog_flow.install_catalog(app, database, Actor, Key)  # register before dynamic routes
 
     def _row(rid: str, tenant: str) -> dict:
         if not ID_RE.fullmatch(rid):
@@ -339,7 +374,7 @@ def install_repository(app, database, Actor, Key):
         if row["status"] != "verified" or row["result"] is None:
             raise Conflict("no verified result attached to this run")
         try:
-            payload = bundle(
+            payload = (catalog_checks.bundle if row["body"].get("kind") == "catalog" else bundle)(
                 {
                     "id": row["id"],
                     "status": row["status"],
@@ -356,7 +391,9 @@ def install_repository(app, database, Actor, Key):
         )
 
     @app.post("/api/repository")
-    def post_run(body: Brief, key: Key, actor: Actor):
+    def post_run(body: Brief | CatalogBrief, key: Key, actor: Actor):
+        if isinstance(body, CatalogBrief):
+            body = body.hydrate(database, actor)
         return {"id": coordinator.submit(body, key, actor)}
 
     return coordinator

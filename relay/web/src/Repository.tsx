@@ -3,7 +3,12 @@ import './repository.css'
 
 type Pool = { id: string; name: string; status: string; generation: number }
 type ExampleDraft = { input: string; expected: string }
-type RunSummary = { id: string; status: string; body: { request?: string }; created_at: string }
+type RunSummary = {
+  id: string
+  status: string
+  body: { request?: string; kind?: string }
+  created_at: string
+}
 type Check = {
   group: string
   input: string
@@ -33,6 +38,7 @@ type RunDetail = {
   id: string
   status: string
   body: {
+    kind?: string
     repo: string
     revision: string
     request: string
@@ -189,6 +195,10 @@ export function Repository(props: {
         if (!res.ok) throw new Error(`Run fetch failed (${res.status})`)
         const data: RunDetail = await res.json()
         if (cancelled) return
+        if (data.body.kind === 'catalog') {
+          window.location.replace('#/projects/catalog/' + data.id)
+          return
+        }
         setDetail(data)
         setDetailError(null)
         if (ACTIVE.has(data.status)) timer = window.setTimeout(load, 2000)
@@ -331,7 +341,14 @@ export function Repository(props: {
         <ul className="prx-runs">
           {list.runs.map((r) => (
             <li key={r.id}>
-              <a className="prx-run-row" href={`#/projects/repo/${r.id}`}>
+              <a
+                className="prx-run-row"
+                href={
+                  r.body.kind === 'catalog'
+                    ? '#/projects/catalog/' + r.id
+                    : '#/projects/repo/' + r.id
+                }
+              >
                 <span className="prx-mono prx-run-id">{r.id}</span>
                 <span className={`prx-badge prx-badge--${r.status}`}>
                   {STATUS_LABEL[r.status] ?? r.status}
