@@ -71,9 +71,16 @@ const out = (name) => path.join(dir, name)
     await p.setViewportSize(size(1440))
     await p.goto(origin)
     await click('Open projects', 'link')
-    await role('Workstreams', 'link').waitFor()
+    await role('New workstream', 'link').waitFor()
     await shot('01-projects')
-    await role('Workstreams', 'link').focus()
+    await shot('01-projects', 390)
+    await shot('01-projects', 320)
+    await p.setViewportSize(size(1440))
+    check(
+      !(await p.locator('#fx-form').isVisible()),
+      'File exercise is separate from the PR workflow',
+    )
+    await role('New workstream', 'link').focus()
     await p.keyboard.press('Enter')
     await role('Save spec').waitFor()
     await role('Connect compute').waitFor()
@@ -91,6 +98,26 @@ const out = (name) => path.join(dir, name)
     await click('Link compute')
     await p.getByRole('dialog').waitFor({ state: 'hidden' })
     await p.waitForFunction(() => document.querySelector('#ws-pool')?.value === 'linux:1')
+    const pinned = p.locator('#ws-input-2')
+    check(
+      (await pinned.inputValue()) === '2ftn' &&
+        !(await pinned.isEditable()) &&
+        !(await p.locator('#ws-expected-2').isEditable()),
+      'Required replay case stays locked',
+    )
+    const input = p.locator('#ws-input-0')
+    await input.fill('-0.5FN')
+    check(
+      (await role('Save spec').isDisabled()) &&
+        (await p.getByText('Each input must be unique.').count()) === 2,
+      'Reject case-insensitive duplicates before sending',
+    )
+    await input.fill('3 weeks')
+    check(await role('Save spec').isDisabled(), 'Reject unsupported units before sending')
+    await input.fill('2 fortnights')
+    await shot('03-ready')
+    await shot('03-ready', 390, '.wsContext')
+    await p.setViewportSize(size(1440))
     await p.locator('.wsCheck input').uncheck()
     await click('Save spec')
     await role('Approve spec').waitFor()
@@ -104,6 +131,11 @@ const out = (name) => path.join(dir, name)
     await click('Approve spec')
     await role('Run candidates').waitFor()
     check(!events.some((e) => e[1].endsWith('/run')), 'No automatic execution after approval')
+    await shot('04-approved')
+    check(
+      (await p.locator('[aria-current=step]').innerText()).includes('Run'),
+      'Approval advances to run',
+    )
     const queued = p.waitForResponse(
       (r) => r.request().method() === 'POST' && r.url().endsWith('/run'),
     )
@@ -155,6 +187,10 @@ const out = (name) => path.join(dir, name)
       'Failed branch has no selection',
     )
     check((await role('Download PR draft').count()) === 0, 'Tested needs selection')
+    check(
+      (await p.locator('[aria-current=step]').innerText()).includes('Compare'),
+      'Compare follows evaluation',
+    )
     await shot('07-compare', 1440)
     const table = p.getByRole('region', { name: 'Acceptance checks table' })
     check((await table.locator('tbody tr').count()) === 3, 'Requested cases first')
@@ -236,8 +272,17 @@ const out = (name) => path.join(dir, name)
         !!document.querySelector('.rxDownload button:not(:disabled)') &&
         document.querySelector('.rxDownload').innerText.includes('Selected'),
     )
-    await shot('11-selected', 1440, '.rxDownload')
-    await shot('11-selected', 390, '.rxDownload')
+    check(
+      (await p.locator('[aria-current=step]').innerText()).includes('Export'),
+      'Export follows selection',
+    )
+    await shot('11-selected')
+    check(
+      (await p.locator('.rdDigest').innerText()).includes('B2') &&
+        (await p.locator('.rdVerdict').innerText()).includes('PR.md'),
+      'Selected attempt and local ZIP contents visible',
+    )
+    await shot('11-selected', 390)
     const dl = async (name) => {
       const d = p.waitForEvent('download')
       await click('Download PR draft')
@@ -300,6 +345,13 @@ const out = (name) => path.join(dir, name)
         (await listing.getAttribute('aria-label')) === expected[tab],
         tab + ' index shows workstreams',
       )
+      if (tab === 'Reviews') {
+        check(
+          (await p.getByText('Nothing waiting for review').count()) === 0 &&
+            (await listing.innerText()).toLowerCase().includes('completed reviews'),
+          'Completed results do not show an empty inbox',
+        )
+      }
       await shot('14-' + tab.toLowerCase())
       const jump = listing.locator('a[href="#/projects/workstreams/' + id + '"]').first()
       check((await jump.getAttribute('data-run-id')) === runId, tab + ' uses committed run ID')
@@ -308,7 +360,17 @@ const out = (name) => path.join(dir, name)
       check(p.url() === url, tab + ' returns to correct run')
     }
     await click('Back to projects', 'link')
-    await role('Workstreams', 'link').waitFor()
+    await role('New workstream', 'link').waitFor()
+    const recent = p.locator('.rxProjectRow').first()
+    await recent.waitFor()
+    check(
+      url.endsWith(await recent.getAttribute('href')) &&
+        (await recent.innerText()).includes('Selected B'),
+      'Projects links back to the latest verified version',
+    )
+    await shot('15-recent')
+    await shot('15-recent', 320)
+    await p.setViewportSize(size(1440))
     await p.goBack()
     await role('Download PR draft').waitFor()
     check(p.url() === url, 'Browser back works')

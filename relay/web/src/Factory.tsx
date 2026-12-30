@@ -12,6 +12,7 @@ import { Button } from './components/ui/button'
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import './factory.css'
+import type { useWorkIndex } from './WorkIndex'
 import { ProjectStudio } from './ProjectStudio'
 import type { BookmarkRow } from './GitHubPicker'
 import type { Queue, FactoryRequest, Detail } from './jobs'
@@ -32,6 +33,7 @@ interface Draft {
 }
 
 interface ProjectsProps {
+  index: ReturnType<typeof useWorkIndex>
   queue: Queue
   profile: Profile
   busy: boolean
@@ -171,10 +173,11 @@ function validateDraft(preset: Preset, draft: Draft): string[] {
   return errors
 }
 
-export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
+export function Projects({ index, queue, profile, busy, link, send }: ProjectsProps) {
   const workspace = queue.workspace!
   const role = workspace.role
   const [pins, setPins] = useState<BookmarkRow[]>([])
+  const [imports, setImports] = useState<boolean>()
   const [pinsUnavailable, failed] = useState(false)
   useEffect(() => {
     const request = new AbortController()
@@ -187,7 +190,10 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
         return await r.json()
       })
       .then((data) => {
-        if (!request.signal.aborted) setPins(data.pins ?? [])
+        if (!request.signal.aborted) {
+          setPins(data.pins ?? [])
+          setImports(data.enabled === true)
+        }
       })
       .catch(() => {
         if (!request.signal.aborted) failed(true)
@@ -317,6 +323,11 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
     <ProjectStudio
       pins={pins}
       pinsUnavailable={pinsUnavailable}
+      imports={imports}
+      owner={role === 'owner'}
+      readOnly={!canWrite}
+      profile={profile}
+      index={index}
       presets={PRESETS}
       current={projectId}
       choose={(id) => {

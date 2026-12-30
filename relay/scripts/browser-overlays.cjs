@@ -190,6 +190,9 @@ async function test(page) {
     await dismiss(form, at('button', 'New job'))
   }
   await at('link', 'Projects').click()
+  const samples = page.locator('.rxSamples > summary')
+  await samples.waitFor()
+  if (!(await page.locator('.rxSamples[open]').count())) await samples.click()
   await page.getByLabel('Change title', { exact: true }).focus()
   await key('Control+k')
   assert.equal(await palette.count(), 0)

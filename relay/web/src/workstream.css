@@ -1,4 +1,4 @@
-/* Workstream dev tool — all rules scoped under .wsPage */
+/* Version history, attempt details and the spec workspace. */
 
 .wsPage {
   --ws-border: #e2e8f0; /* slate-200 */
@@ -88,33 +88,6 @@
   border-radius: 2px;
 }
 
-/* ---------- header ---------- */
-
-.wsHeader {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding-bottom: 16px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--ws-border);
-}
-.wsHeader > div {
-  flex: 1;
-  min-width: 0;
-}
-.wsHeader p {
-  color: var(--ws-muted);
-  font-size: 12px;
-  margin: 0;
-}
-.wsHeader > a {
-  flex-shrink: 0;
-  font-size: 13px;
-  padding-top: 2px;
-}
-
-/* ---------- shared blocks ---------- */
-
 .wsError {
   padding: 10px 14px;
   border: 1px solid var(--ws-amber);
@@ -125,55 +98,13 @@
   font-size: 13px;
 }
 
-.wsHint {
-  color: var(--ws-muted);
-  font-size: 12px;
-  margin: 6px 0;
-}
-
-.wsEnvironment,
-.wsList,
-.wsSummary,
-.wsReview,
 .wsReport,
-.wsSelection,
-.wsTimeline,
-.wsForm,
-.wsActions {
+.wsTimeline {
   background: var(--ws-surface);
   border: 1px solid var(--ws-border);
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 16px;
-}
-
-.wsEnvironment {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.wsEnvironment strong {
-  color: var(--ws-green);
-} /* readiness reads as passed */
-.wsEnvironment p {
-  flex: 1;
-  min-width: 200px;
-  margin: 0;
-  color: var(--ws-muted);
-  font-size: 13px;
-}
-
-.wsList ul {
-  margin: 0;
-  padding-left: 18px;
-}
-.wsList li {
-  margin-bottom: 6px;
-  font-size: 13px;
-}
-.wsList strong {
-  font-weight: 600;
 }
 
 .wsNav {
@@ -182,105 +113,6 @@
   gap: 12px;
   margin-bottom: 16px;
   font-size: 13px;
-}
-
-.wsSummary code {
-  color: var(--ws-muted);
-}
-.wsSummary p strong {
-  color: var(--ws-indigo);
-} /* current stage reads as active */
-
-/* ---------- forms ---------- */
-
-.wsForm h2 {
-  margin-bottom: 4px;
-}
-.wsForm > p {
-  color: var(--ws-muted);
-  font-size: 13px;
-}
-
-.wsFields {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-.wsFields:disabled {
-  opacity: 0.6;
-}
-
-.wsExamples {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.wsExampleRow {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 160px) auto;
-  align-items: center;
-  gap: 8px;
-}
-.wsExampleRow label {
-  font-size: 12px;
-  color: var(--ws-muted);
-  white-space: nowrap;
-}
-
-.wsPage input:not([type]),
-.wsPage input[type='number'],
-.wsPage select {
-  font: inherit;
-  font-size: 13px;
-  padding: 6px 10px;
-  border: 1px solid var(--ws-border-strong);
-  border-radius: 6px;
-  background: var(--ws-surface);
-  color: var(--ws-ink);
-  min-width: 0;
-  width: 100%;
-}
-.wsPage input:focus-visible,
-.wsPage select:focus-visible {
-  outline: 2px solid var(--ws-accent);
-  outline-offset: 1px;
-  border-color: var(--ws-accent);
-}
-.wsExampleRow input:not([type]),
-.wsExampleRow input[type='number'] {
-  font-family: var(--ws-mono);
-  font-size: 12px;
-}
-
-.wsCheck {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 13px;
-  margin: 10px 0;
-  cursor: pointer;
-}
-.wsCheck input {
-  margin-top: 3px;
-  accent-color: var(--ws-indigo);
-}
-
-.wsForm select {
-  max-width: 420px;
-  margin-bottom: 4px;
-}
-.wsForm .wsFields > label[for='ws-pool'] {
-  display: block;
-  font-size: 12px;
-  color: var(--ws-muted);
-  margin: 10px 0 4px;
-}
-.wsForm .wsPrimary {
-  margin-top: 12px;
-  margin-right: 8px;
 }
 
 /* ---------- tables ---------- */
@@ -426,30 +258,6 @@
   font-size: 12px;
 }
 
-/* ---------- selection ---------- */
-
-.wsCandidate {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 12px;
-  border: 1px solid var(--ws-border);
-  border-radius: 6px;
-  margin-bottom: 8px;
-}
-.wsCandidate code {
-  flex: 1;
-  min-width: 0;
-  color: var(--ws-navy);
-}
-.wsSelection > p strong {
-  color: var(--ws-green);
-} /* selected digest reads as passed */
-.wsSelection .wsPrimary {
-  margin-top: 8px;
-}
-
 /* ---------- timeline / history ---------- */
 
 .wsTimeline ol,
@@ -480,102 +288,6 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- responsive ---------- */
-
-@media (max-width: 720px) {
-  .wsPage {
-    padding: 16px 14px 40px;
-  }
-  .wsHeader {
-    flex-direction: column;
-    gap: 10px;
-  }
-  .wsExampleRow {
-    grid-template-columns: 1fr;
-    gap: 4px;
-    padding: 10px;
-    border: 1px solid var(--ws-border);
-    border-radius: 6px;
-  }
-  .wsExampleRow label {
-    margin-top: 4px;
-  }
-  .wsTable {
-    display: block;
-    overflow-x: auto;
-  }
-}
-
-/* stack the dependency line on small phones */
-@media (max-width: 480px) {
-}
-
-@media (max-width: 390px) {
-  .wsPage {
-    padding: 12px 10px 32px;
-    font-size: 13px;
-  }
-  .wsPage h1 {
-    font-size: 18px;
-  }
-  .wsPrimary,
-  .wsSecondary {
-    width: 100%;
-    white-space: normal;
-  }
-  .wsHeader .wsSecondary,
-  .wsNav .wsSecondary {
-    width: auto;
-  }
-  .wsCandidate {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .wsEnvironment {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
-@media (max-width: 320px) {
-  .wsPage {
-    padding: 10px 8px 24px;
-  }
-  .wsPage h1 {
-    font-size: 16px;
-  }
-  .wsTable th,
-  .wsTable td {
-    padding: 4px 6px;
-  }
-  .wsProof,
-  .wsEnvironment,
-  .wsList,
-  .wsSummary,
-  .wsReview,
-  .wsReport,
-  .wsSelection,
-  .wsTimeline,
-  .wsForm,
-  .wsActions {
-    padding: 12px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wsPage * {
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
-}
-.fxHeader .wsEntry {
-  background: #191f2a;
-  color: white;
-  font-weight: 600;
-  border-radius: 7px;
-  padding: 7px 14px;
-  text-decoration: none;
-}
 .wsPage .wsTable :is(td, th) {
   position: static;
   width: auto;
@@ -609,17 +321,6 @@
   flex: 0 0 16px;
   margin: 2px 0 0;
 }
-.wsPage .wsSpecId {
-  font-size: 13px;
-  color: #55657c;
-  overflow-wrap: anywhere;
-}
-.wsPage .wsSpecId strong {
-  color: var(--ws-ink);
-}
-.wsPage .wsHeader {
-  background: transparent;
-}
 .wsPage .wsPath p {
   overflow-wrap: anywhere;
 }
@@ -639,9 +340,6 @@
 .wsPage .wsReport {
   margin-top: 16px;
 }
-.wsPage .wsReview {
-  margin-top: 14px;
-}
 .wsPage .wsTable caption {
   font-size: 11px;
 }
@@ -649,12 +347,6 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-}
-.wsPage .wsActions {
-  margin-top: 10px;
-}
-.wsPage .wsActions .wsPrimary {
-  min-width: 140px;
 }
 .wsPage .wsTimeline ol {
   gap: 6px;
@@ -668,9 +360,476 @@
 .wsPage .wsProof > summary {
   font-weight: 600;
 }
-.wsPage .wsCandidate code {
-  overflow-wrap: anywhere;
-}
 .wsPage .wsPath .wsPath-sel {
   color: #c1cce2;
+}
+
+/* Keep saved criteria and editable rows in the same position at each handoff. */
+.wsPage.wsWorkspace {
+  max-width: 1160px;
+  padding: 24px 0 54px;
+  overflow-wrap: anywhere;
+}
+.wsWorkspace .wsTop,
+.wsOrigin,
+.wsDecision,
+.wsDecisionActions,
+.wsLocal > div,
+.wsSave,
+.wsRecovery,
+.wsSaved a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wsTop,
+.wsDecision,
+.wsLocal > div {
+  justify-content: space-between;
+}
+.wsWorkspace .wsIntro {
+  border: 0;
+  margin: 22px 0 14px;
+}
+.wsOrigin {
+  font-size: 14px;
+  color: var(--ws-muted);
+  font-weight: 530;
+}
+.wsOrigin code {
+  font-size: 13px;
+  color: var(--ws-ink);
+}
+.wsOrigin [data-slot='badge'] {
+  margin-left: auto;
+}
+.wsWorkspace .wsIntro h1 {
+  font:
+    670 clamp(26px, 2.6vw, 36px)/1.18 Geist,
+    sans-serif;
+  letter-spacing: -0.035em;
+  margin: 14px 0 6px;
+  outline: none;
+}
+.wsWorkspace .wsIntro p {
+  color: var(--ws-muted);
+  font-size: 16px;
+  margin: 0;
+}
+.wsWorkspace .wsProgress {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  border-bottom: 1px solid var(--ws-border);
+  gap: clamp(18px, 3vw, 44px);
+}
+.wsProgress li {
+  color: var(--ws-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  padding: 14px 0;
+  font-weight: 540;
+  line-height: 22px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.wsProgress li > span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  background: var(--rs-panel);
+  font-size: 12px;
+}
+.wsProgress li[aria-current] {
+  color: var(--ws-ink);
+  border-color: var(--rs-accent);
+}
+.wsProgress li[aria-current] span {
+  background: var(--rs-peach);
+  color: #993818;
+}
+.wsProgress .wsDone span {
+  color: var(--rs-mint);
+  background: var(--rs-mint-bg);
+}
+.wsWorkspace .wsFields,
+.wsReadback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 34%);
+  gap: clamp(24px, 4vw, 62px);
+  align-items: start;
+  border: 0;
+  padding: 0;
+  margin: 30px 0 0;
+  min-width: 0;
+}
+.wsWorkspace :is(.wsDraft, .wsContext, .wsReadback > section, .wsSaved, .wsDecisionText) h2 {
+  display: block;
+  margin: 0 0 7px;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.024em;
+  font-weight: 630;
+}
+.wsDraft > p,
+.wsRepair p,
+.wsDecisionText p,
+.wsContext p,
+.wsWorkspace .wsProvenance,
+.wsRevision {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ws-muted);
+  margin: 0;
+}
+.wsWorkspace .wsRevision {
+  margin-top: 20px;
+}
+.wsLabels,
+.wsExampleRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.wsLabels {
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--ws-muted);
+  margin: 22px 0 8px;
+}
+.wsExampleRow input[data-slot='input'] {
+  font:
+    14px Plex,
+    monospace;
+  min-width: 0;
+  width: 100%;
+  height: 40px;
+}
+.wsExampleRow input[readonly] {
+  background: var(--rs-panel);
+  color: #47556a;
+}
+.wsExampleRow input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.wsExampleRow input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.wsExampleRow small {
+  grid-column: 1/-1;
+  color: var(--rs-red);
+  font-size: 13px;
+}
+.wsLocked {
+  display: grid;
+  place-items: center;
+  height: 34px;
+}
+.wsLocked,
+.wsExampleRow button[data-slot] {
+  color: var(--ws-muted);
+}
+.wsDraft > button[data-slot] {
+  margin-left: -8px;
+}
+.wsRepair {
+  margin-top: 20px;
+  border-top: 1px solid var(--ws-border);
+  padding-top: 22px;
+}
+.wsRepair .wsCheck {
+  gap: 9px;
+  margin: 14px 0 6px;
+  cursor: pointer;
+  font-weight: 550;
+}
+.wsRepair p {
+  margin-left: 25px;
+}
+.wsContext {
+  display: block;
+  background: var(--rs-panel);
+  padding: 21px 22px;
+  border-radius: 10px;
+  min-width: 0;
+}
+.wsWorkspace .wsContext h2 {
+  font-size: 18px;
+}
+.wsFacts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 8px;
+  align-items: center;
+  margin-top: 18px;
+  font-size: 14px;
+}
+.wsFacts > span:first-child,
+.wsFacts > span:nth-child(odd) {
+  color: var(--ws-muted);
+}
+.wsFacts > *:nth-child(even) {
+  justify-self: end;
+  text-align: right;
+  font-weight: 550;
+}
+.wsFacts code {
+  font-size: 12px;
+}
+.wsContext label {
+  font-size: 14px;
+  font-weight: 580;
+  display: block;
+  margin: 18px 0 6px;
+}
+.wsContext p,
+.wsWorkspace .wsProvenance {
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+.wsContext select {
+  font:
+    14px Geist,
+    sans-serif;
+  width: 100%;
+  min-width: 0;
+}
+.wsLocal {
+  border-block: 1px solid var(--ws-border);
+  padding: 15px 0;
+  margin: 16px 0;
+  font-size: 14px;
+}
+.wsLocal strong {
+  font-weight: 580;
+}
+.wsSave {
+  margin-top: 18px;
+}
+.wsSave [data-slot='button'] {
+  flex: 1 1 auto;
+  min-height: 38px;
+}
+.wsWorkspace .wsProvenance {
+  border-top: 1px solid var(--ws-border);
+  padding: 16px 0;
+  margin: 30px 0 0;
+}
+.wsWorkspace .wsSaved {
+  margin: 20px 0 0;
+}
+.wsWorkspace .wsSaved a {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--ws-border);
+}
+.wsSaved [data-slot='badge'] {
+  margin-left: auto;
+}
+.wsWorkspace .wsDecision {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--ws-border);
+  gap: 15px;
+}
+.wsWorkspace .wsDecisionText h2 {
+  font-size: 22px;
+  margin: 0 0 4px;
+}
+.wsDecisionText p {
+  margin-bottom: 0;
+}
+.wsReadback > section {
+  min-width: 0;
+}
+.wsReadback .wsTable :is(th, td) {
+  background: white;
+  padding: 12px 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 450;
+}
+.wsReadback .wsTable th {
+  font-family: Geist, sans-serif;
+  font-weight: 540;
+}
+.wsReadback .wsTable th:last-child,
+.wsReadback .wsTable td:last-child {
+  background: var(--rs-panel);
+}
+.wsWorkspace details.wsDesign {
+  margin: 14px 0;
+  padding: 14px 0;
+  border: none;
+}
+.wsWorkspace details.wsDesign summary {
+  font-size: 15px;
+}
+.wsDesign p {
+  color: var(--ws-muted);
+  margin-top: 10px;
+}
+.wsLive {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--ws-border);
+}
+.wsLive .exDetails {
+  margin: 16px 0;
+}
+.wsWorkspace .wsTimeline {
+  margin-top: 10px;
+}
+.wsRecovery {
+  justify-content: space-between;
+}
+.wsRecovery p {
+  margin: 0;
+}
+.wsNav {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1040px) {
+  .wsWorkspace .wsFields,
+  .wsReadback {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 36%);
+    gap: 22px;
+  }
+  .wsContext {
+    padding: 18px;
+  }
+  .wsFacts {
+    font-size: 13px;
+  }
+}
+@media (max-width: 885px) {
+  .wsWorkspace .wsFields,
+  .wsReadback {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wsWorkspace .wsProgress {
+    justify-content: space-between;
+    gap: 6px;
+  }
+}
+@media (max-width: 600px) {
+  .wsWorkspace .wsIntro {
+    margin: 14px 0 6px;
+  }
+  .wsWorkspace .wsIntro p {
+    font-size: 14px;
+  }
+  .wsWorkspace .wsTop {
+    gap: 4px;
+  }
+  .wsTop [data-slot='button'] {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .wsWorkspace .wsFields,
+  .wsReadback {
+    margin-top: 20px;
+  }
+  .wsOrigin {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .wsWorkspace .wsProgress {
+    gap: 3px;
+  }
+  .wsProgress li {
+    font-size: 12px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 0 6px;
+  }
+  .wsLabels,
+  .wsExampleRow {
+    gap: 7px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr) 30px;
+  }
+  .wsExampleRow input[data-slot='input'] {
+    font-size: 13px;
+    padding-inline: 7px;
+    height: 40px;
+  }
+  .wsExampleRow button[data-slot] {
+    width: 30px;
+  }
+  .wsRepair {
+    margin-top: 16px;
+    padding-top: 16px;
+  }
+  .wsRepair .wsCheck {
+    font-size: 14px;
+  }
+  .wsContext {
+    padding: 16px;
+  }
+  .wsWorkspace .wsDecision {
+    padding: 18px 0;
+  }
+  .wsDecisionActions {
+    gap: 8px;
+    width: 100%;
+  }
+  .wsDecisionActions button[data-slot] {
+    flex: 1 1 auto;
+    padding-inline: 9px;
+  }
+  .wsWorkspace .wsReadback :is(td, th) {
+    font-size: 13px;
+  }
+  .wsWorkspace .wsSaved a strong {
+    width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .wsTop [data-slot='button'] span {
+    display: none;
+  }
+  .wsWorkspace .wsTop [data-slot='button'] {
+    width: 32px;
+  }
+  .wsWorkspace .wsTop {
+    flex-wrap: nowrap;
+  }
+  .wsTop [data-slot='breadcrumb'] {
+    min-width: 0;
+  }
+}
+.wsWorkspace .wsContext [data-slot='native-select-wrapper'] {
+  display: block;
+  width: 100%;
+}
+.rdNotice .wsError {
+  color: #8c3a16;
+  background: #fff5ee;
+  border: none;
+  border-left: 3px solid #ff5729;
+  margin: 0;
+  font-size: 14px;
+}
+
+.wsWorkspace .wsSummaryLine {
+  display: none;
+}
+@media (max-width: 885px) {
+  .wsWorkspace .wsDecisionText .wsSummaryLine {
+    display: block;
+    color: var(--ws-ink);
+    font-size: 13px;
+    font-weight: 550;
+    margin: 6px 0 0;
+  }
 }

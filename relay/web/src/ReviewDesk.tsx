@@ -58,6 +58,8 @@ type ReviewDeskProps = {
   file: string
   description: string
   mode: string
+  version?: number
+  progress?: ReactNode
   branches: Branch[]
   examples: Example[]
   selected?: string
@@ -220,6 +222,8 @@ export function ReviewDesk({
   file,
   description,
   mode,
+  version,
+  progress,
   branches,
   examples,
   selected,
@@ -316,6 +320,10 @@ export function ReviewDesk({
     }
   }
 
+  if (selectedPassing)
+    verdictSubline =
+      'Local ZIP with PR.md, patch, source, license and test evidence. Nothing is published.'
+  const attempt = winner?.attempt
   const exampleRows: CompareRow[] = examples.map((example, index) => ({
     key: `example-${index}`,
     group: 'Requested',
@@ -514,6 +522,21 @@ export function ReviewDesk({
               <div className="rdVerdictCopy">
                 <h2>{verdict}</h2>
                 <p>{verdictSubline}</p>
+                <div className="rdDigest">
+                  {progress}
+                  {version && <span>Spec v{version}</span>}
+                  {attempt && winner && (
+                    <>
+                      <span>
+                        {shortBranchName(winner.branch.name)}
+                        {winner.branch.attempts.length}
+                      </span>
+                      <Hint label={attempt.sha256}>
+                        <code tabIndex={0}>SHA-256 {attempt.sha256.slice(0, 12)}</code>
+                      </Hint>
+                    </>
+                  )}
+                </div>
               </div>
               <div className="rdActions">{actions}</div>
             </section>
@@ -582,7 +605,16 @@ export function ReviewDesk({
 
                   <section className="rdPatchSection" aria-label="Patch excerpt">
                     <div className="rdPatch">
-                      <div className="rdCodeHeader">{file}</div>
+                      <div className="rdCodeHeader">
+                        {file}
+                        {patchEntry?.attempt && (
+                          <span>
+                            {branchLabel(patchEntry.branch.name)} · Attempt{' '}
+                            {patchEntry.branch.attempts.length} ·{' '}
+                            {patchEntry.attempt.passed ? 'Passed' : 'Failed'}
+                          </span>
+                        )}
+                      </div>
                       {excerpt.length > 0 ? (
                         <div
                           className="rdPatchScroll"
@@ -646,7 +678,10 @@ export function ReviewDesk({
                       {branch.attempts.map((attempt, attemptIndex) => (
                         <article className="rdAttempt" key={`${attempt.sha256}-${attemptIndex}`}>
                           <div className="rdAttemptHeader">
-                            <h3>Attempt {attemptIndex + 1}</h3>
+                            <h3>
+                              Attempt {attemptIndex + 1} · {checkCount(attempt).passed}/
+                              {checkCount(attempt).total} checks
+                            </h3>
                             <span
                               className={attempt.passed ? 'rdAttemptPassed' : 'rdAttemptFailed'}
                             >

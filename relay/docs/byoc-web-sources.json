@@ -625,7 +625,7 @@
     ]
   },
   "web/src/Fleet.tsx": {
-    "current_sha256": "ac66110166ebf610a33e403097b831ae312be09be1d60f05239acdae0d1ab2b4",
+    "current_sha256": "458883fa64f499ba1af7940df4510ac2499de97f446adb3901a29223d6a625c1",
     "restore": [
       [
         0,
@@ -939,137 +939,137 @@
       ],
       [
         861,
-        871,
+        878,
         "  const pending = queue?.jobs.filter(needsReview).length\n"
       ],
       [
-        872,
-        984,
+        879,
+        991,
         "    <div className={profile ? 'fleet clApp' : 'fleet'}>\n      <header>\n        <nav className=\"flWrap ovNav\" aria-label=\"Workspace\">\n          <a href=\"#/fleet\" className=\"brand\" aria-label=\"Relay home\">\n            <img src=\"/symbol.svg\" alt=\"\" />\n            Relay\n          </a>\n          <div className=\"ovLinks\">\n            {(native ? nativePages : profile ? cloudPages : pages).map(({ key, label, Icon }) => (\n              <a\n                key={key}\n                aria-label={label}\n                aria-current={page === key ? 'page' : undefined}\n                href={'#/' + key}\n              >\n                <Icon />\n                {label}\n                {key === 'approvals' && !!pending && (\n                  <span aria-label={pending + ' for review'}>{pending}</span>\n                )}\n              </a>\n            ))}\n          </div>\n          <span className=\"mode\">\n            <i />\n            {native\n              ? offline\n                ? 'AWS · Offline'\n                : 'AWS Virtax'\n              : page === 'evidence'\n                ? 'Recorded trials'\n                : profile\n                  ? 'Local simulation'\n                  : selected && isInvoice(selected)\n                    ? 'Local Python'\n                    : 'Local emulator'}\n          </span>\n          {ws && !native && <ProfileSwitch ws={ws} disabled={sending || settling || !!unknown} />}\n          {token && (\n            <button className=\"outline\" onClick={lock} aria-label=\"Sign out\">\n              <LogOut />\n              <span>Sign out</span>\n            </button>\n          )}\n          {queue && !readOnly(queue.role) && (!native || !queue.jobs.length) && (\n            <button className=\"dark\" disabled={busy || !hasCompute} onClick={() => start()}>\n              <Plus />\n              New job\n            </button>\n          )}\n        </nav>\n      </header>\n      <main className=\"flWrap\" ref={main} tabIndex={-1}>\n"
       ],
       [
-        987,
-        988,
+        994,
+        995,
         "            <button className=\"outline\" onClick={() => reload((x) => x + 1)}>\n"
       ],
       [
-        989,
-        990,
+        996,
+        997,
         "            </button>\n"
       ],
       [
-        995,
-        996,
+        1002,
+        1003,
         "            <button className=\"outline\" onClick={() => report('')}>\n"
       ],
       [
-        997,
-        998,
+        1004,
+        1005,
         "            </button>\n"
       ],
       [
-        1008,
-        1009,
+        1015,
+        1016,
         "            <button\n"
       ],
       [
-        1014,
-        1016,
+        1021,
+        1023,
         "            </button>\n            <button className=\"outline\" onClick={() => retry(undefined)}>\n"
       ],
       [
-        1017,
-        1018,
+        1024,
+        1025,
         "            </button>\n"
       ],
       [
-        1023,
-        1025,
+        1030,
+        1032,
         ""
       ],
       [
-        1031,
-        1049,
+        1038,
+        1056,
         "        {page === 'evidence' ? (\n          <Records />\n"
       ],
       [
-        1052,
-        1082,
+        1059,
+        1089,
         "              <div className=\"ovBack\">\n                <a href={'#/' + page}>\n                  <ArrowLeft /> Back to {page === 'approvals' ? 'inbox' : 'fleet'}\n                </a>\n                <span>/</span>\n                <code>{short(id)}</code>\n              </div>\n              {ws && selected?.job.placement && (\n                <PlacementBanner placement={selected.job.placement} native={native} />\n"
       ],
       [
-        1083,
-        1112,
+        1090,
+        1119,
         "              {selected ? (\n"
       ],
       [
-        1115,
-        1120,
+        1122,
+        1127,
         ""
       ],
       [
-        1121,
-        1122,
+        1128,
+        1129,
         "                  busy={busy || readOnly(queue.role)}\n"
       ],
       [
-        1132,
-        1137,
+        1139,
+        1144,
         "                  <a href=\"#/fleet\" className=\"button outline\">\n                    View all runs\n                  </a>\n"
       ],
       [
-        1139,
-        1140,
+        1146,
+        1147,
         "                <p role=\"status\" className=\"ovLoading\">\n                  <LoaderCircle className=\"spin\" /> Loading run…\n                </p>\n"
       ],
       [
-        1142,
-        1144,
+        1149,
+        1151,
         ""
       ],
       [
-        1145,
-        1224,
+        1152,
+        1232,
         "            <Compute ws={ws} jobs={queue.jobs} busy={busy} add={add} change={change} />\n          ) : page === 'approvals' ? (\n            <InboxView queue={queue} observations={observations} open={open} />\n          ) : (\n            <Overview\n              queue={queue}\n              observations={observations}\n              open={open}\n              busy={busy}\n              start={start}\n              add={add}\n              view={view}\n              filter={filter}\n"
       ],
       [
-        1225,
-        1281,
+        1233,
+        1289,
         ""
       ],
       [
-        1283,
-        1284,
+        1291,
+        1292,
         "          !offline && (\n            <p role=\"status\" className=\"ovLoading\">\n              <LoaderCircle className=\"spin\" /> Loading the queue…\n            </p>\n          )\n"
       ],
       [
-        1292,
         1300,
-        ""
-      ],
-      [
         1308,
-        1309,
         ""
       ],
       [
-        1313,
-        1314,
+        1316,
+        1317,
+        ""
+      ],
+      [
+        1321,
+        1322,
         "    </div>\n"
       ],
       [
-        1362,
-        1363,
+        1370,
+        1371,
         ""
       ],
       [
-        1395,
-        1396,
+        1403,
+        1404,
         "          <input name=\"access\" type=\"password\" autoComplete=\"off\" required autoFocus />\n"
       ],
       [
-        1402,
-        1405,
+        1410,
+        1413,
         "        <button className=\"dark\">Sign in</button>\n"
       ]
     ]
@@ -1720,7 +1720,7 @@
     ]
   },
   "web/src/Overview.tsx": {
-    "current_sha256": "0b17321b0dc631cecac9cb9dbd3cd6f977b42f59e4e3ce730f4505e80bfdab96",
+    "current_sha256": "3332b7b622862b186b6eca35884556c52d49f9de3c9faa59ee8e1a786ea5fd62",
     "restore": [
       [
         0,
@@ -1988,28 +1988,33 @@
         "              ' slot per job'}\n"
       ],
       [
-        867,
-        871,
+        849,
+        852,
+        "            Live Virtax worker data unavailable{' '}\n"
+      ],
+      [
+        869,
+        873,
         "export function InboxView({ queue, observations, open }: SummaryProps) {\n"
       ],
       [
-        877,
-        907,
+        879,
+        903,
         "      <div className=\"ovTitle\">\n        <h1>Approval inbox</h1>\n        <p>\n          Open a run to check the exact revision and policy.{' '}\n          {operates(queue.role)\n            ? 'Approval and submission are separate steps.'\n            : queue.workspace\n              ? 'Owners and operators can act.'\n              : 'Only operators can act.'}\n        </p>\n      </div>\n      {pending.length === 0 && (\n        <div className=\"box ovNone\">\n          <Inbox />\n          <h2>Nothing waiting for review</h2>\n          <a href=\"#/fleet\" className=\"outline button\">\n            Back to fleet\n          </a>\n        </div>\n"
       ],
       [
-        919,
-        921,
+        915,
+        917,
         "              <button\n"
       ],
       [
-        939,
-        940,
+        935,
+        936,
         "              </button>\n"
       ],
       [
-        944,
-        976,
+        940,
+        972,
         ""
       ]
     ]

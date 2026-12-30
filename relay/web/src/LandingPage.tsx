@@ -56,19 +56,19 @@ function Navigation() {
 
 const steps = [
   {
-    title: 'Define',
+    title: 'Write a spec',
     Icon: Layers,
-    text: 'Specify that 2m15s should return 135000 milliseconds.',
+    text: 'Define what a fix must do. Approve the test cases and repair limit before you run.',
   },
   {
-    title: 'Compare',
+    title: 'Compare branches',
     Icon: GitBranch,
-    text: 'Check each fix against your examples and the original tests.',
+    text: 'Run both patches against the same revision. See which checks failed and what changed.',
   },
   {
-    title: 'Download',
+    title: 'Export a PR draft',
     Icon: Download,
-    text: 'Keep the verified file. Sending a report to test CI needs separate approval.',
+    text: 'Select a passing branch. Get the patch, test evidence and a PR description in one ZIP.',
   },
 ]
 
@@ -155,15 +155,15 @@ export function LandingPage() {
         <section className="lpHero" aria-labelledby="landing-title">
           <div className="lpCopy">
             <div className="lpEyebrow">
-              <i /> Software factory
+              <i /> Relay software factory
             </div>
             <h1 id="landing-title">
               Define the fix.
               <span>Verify the result.</span>
             </h1>
             <p>
-              Describe a change, set acceptance examples and review the patch against the original
-              code. Export a local PR draft when the checks pass.
+              Test two fixes against the same spec. Compare the code and export a passing patch as a
+              PR draft.
             </p>
             <div className="lpActions">
               <Button asChild variant="default" size="lg">
@@ -176,7 +176,7 @@ export function LandingPage() {
               </Button>
             </div>
             <div className="lpHint">
-              Start with recorded proposals. No GitHub writes. <a href={sample}>Try sample</a>
+              Local replay · No GitHub writes. <a href={sample}>Try sample</a>
             </div>
           </div>
           <LandingReview />

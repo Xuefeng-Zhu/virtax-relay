@@ -85,7 +85,7 @@
 .wsPath .wsPath-failed .wsPath-status {
   color: #ffc9b8;
 }
-.wsPath :is(.wsPath-queued, .wsPath-skipped, .wsPath-blocked) .wsPath-status {
+.wsPath :is(.wsPath-queued, .wsPath-waiting, .wsPath-skipped, .wsPath-blocked) .wsPath-status {
   color: #b3c4da;
 }
 .wsPath-link {

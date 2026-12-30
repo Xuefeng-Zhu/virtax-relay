@@ -138,6 +138,7 @@ async function exercise(page) {
     .locator('h1')
     .filter({ hasText: /^Software projects$/ })
     .waitFor()
+  await page.locator('.rxSamples > summary').click()
   await button('Parking').click()
   await label('Input 1').fill('1441')
   await page.reload()
@@ -171,6 +172,7 @@ async function exercise(page) {
   for (const profile of ['atlas-operator', 'atlas-viewer', 'cedar-owner']) {
     await page.goto(origin + '/?profile=' + profile + '#/projects')
     await role('heading', 'Software projects').waitFor()
+    await page.locator('.rxSamples > summary').click()
     check(
       !(await page.locator('body').innerText()).includes(mismatch) &&
         !(await page.locator('input').evaluateAll((els) => els.map((el) => el.value))).includes(

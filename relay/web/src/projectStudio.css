@@ -41,29 +41,129 @@
   font-size: 15px;
 }
 
-.rxStudio .rxConnect {
-  display: inline-flex;
+.rxStudio .rxStart {
+  border-bottom: 1px solid var(--rs-rule);
+  padding: 26px 0;
+}
+.rxStart .rxSource,
+.rxStart .rxOutputs,
+.rxStart .rxOutputs span,
+.rxStudio .rxRecentTitle,
+.rxStudio .rxStartLine,
+.rxStudio .rxProjectRow {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid #191e28;
-  border-radius: 8px;
-  background: #191e28;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rxStart .rxSource,
+.rxStart .rxOutputs,
+.rxProjectRow code,
+.rxRecentTitle a {
+  color: var(--rs-muted);
+  font-size: 13px;
+}
+.rxStart .rxSource {
+  font-weight: 550;
+}
+.rxStart .rxSource code {
+  color: var(--rs-ink);
+  font:
+    500 13px Plex,
+    monospace;
+}
+.rxStart .rxSource [data-slot='badge'] {
+  margin-left: auto;
+}
+.rxStudio .rxStartLine,
+.rxStudio .rxRecentTitle {
+  justify-content: space-between;
+  gap: 16px;
+}
+.rxStart .rxStartLine {
+  margin: 16px 0;
+}
+.rxStart .rxStartLine h2 {
+  display: block;
+  margin: 0 0 5px;
+  font-size: clamp(22px, 2vw, 28px);
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+.rxStart .rxStartLine p {
+  color: var(--rs-muted);
+  margin: 0;
+  max-width: 59ch;
+}
+.rxStart .rxOutputs {
+  gap: 8px 20px;
+}
+.rxStudio .rxRecentTitle {
+  margin-bottom: 10px;
+}
+.rxStudio .rxRecentTitle h2 {
+  margin: 0;
+}
+.rxStudio .rxProjectRow {
+  padding: 13px 6px;
+  border-bottom: 1px solid var(--rs-rule);
+  font-weight: 550;
+}
+.rxStudio .rxProjectRow > span:first-child {
+  flex: 1;
+  min-width: min(180px, 100%);
+}
+.rxStudio .rxProjectRow code {
+  margin-left: 8px;
+  font:
+    12px Plex,
+    monospace;
   white-space: nowrap;
 }
-
-.rxStudio .rxConnect:hover {
-  background: #2b3240;
-  border-color: #2b3240;
-  color: #ffffff;
+.rxStudio .rxProjectRow:hover {
+  background: var(--rs-panel);
 }
-
+.rxStudio .rxSamples {
+  padding: 0;
+}
+.rxStudio .rxSamples summary {
+  cursor: pointer;
+  list-style: none;
+}
+.rxStudio .rxSamples summary::-webkit-details-marker {
+  display: none;
+}
+.rxStudio .rxSamples summary strong {
+  font-weight: 600;
+}
+.rxStudio .rxSamples .rxRowText {
+  display: block;
+}
+.rxStudio .rxSamples[open] .rxChevron {
+  transform: rotate(90deg);
+}
+.rxStudio .rxSamplesBody {
+  padding-top: 14px;
+}
+@media (max-width: 600px) {
+  .rxStudio .rxProjectRow code {
+    display: block;
+    margin: 4px 0 0;
+  }
+  .rxStudio .rxProjectRow {
+    font-size: 14px;
+  }
+  .rxStudio .rxProjectRow > span:first-child {
+    min-width: 0;
+  }
+  .rxStart .rxStartLine > a {
+    width: 100%;
+  }
+  .rxStart .rxOutputs {
+    gap: 6px 14px;
+    font-size: 12px;
+  }
+}
 .rxStudio .rxAlert {
   margin: 18px 0 0;
   padding: 11px 14px;
@@ -118,8 +218,8 @@
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  background: #fff3ee;
-  color: #ff5729;
+  background: var(--rs-panel);
+  color: var(--rs-muted);
 }
 
 .rxStudio .rxRowBody {
@@ -151,31 +251,11 @@
   font-size: 14px;
 }
 
-.rxStudio .rxRowMeta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-top: 7px;
-}
-
 .rxStudio .rxMono {
   font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
   color: #606a7b;
   overflow-wrap: anywhere;
-}
-
-.rxStudio .rxTag {
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  line-height: 1.4;
-  color: #606a7b;
-  padding: 2px 8px;
-  border: 1px solid #e2e6ed;
-  border-radius: 6px;
-  background: #f7f9fb;
-  white-space: nowrap;
 }
 
 .rxStudio .rxChevron {
@@ -270,13 +350,7 @@
 .rxStudio .rxTab[aria-pressed='true'] {
   color: #191e28;
   border-bottom-color: #ff5729;
-  background: #fff3ee;
-}
-
-.rxStudio .rxNote {
-  margin: 10px 0 0;
-  color: #606a7b;
-  font-size: 13px;
+  background: transparent;
 }
 
 .rxStudio .rxEditorRegion {
@@ -549,10 +623,6 @@
 
   .rxStudio .rxHeader h1 {
     font-size: 28px;
-  }
-
-  .rxStudio .rxConnect {
-    align-self: flex-start;
   }
 
   .rxStudio .rxSection h2 {

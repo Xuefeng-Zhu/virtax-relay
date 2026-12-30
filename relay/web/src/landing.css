@@ -1,8 +1,8 @@
 .lp {
   --orange: #fa5323;
-  --paper: #fbfbf9;
-  --rule: #dfe0de;
-  --body: #565b62;
+  --paper: var(--rs-canvas, white);
+  --rule: var(--rs-rule, #e2e6ed);
+  --body: #505c70;
   color: #191b20;
   background: var(--paper);
   overflow: clip;
@@ -37,7 +37,7 @@
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  min-height: 82px;
+  min-height: 74px;
 }
 .lpBrand, .lpWorkspaces, .lpActions a, .lpTextLink, .lpChoices a, .lpFoot a {
   display: inline-flex;
@@ -82,7 +82,7 @@
   align-items: center;
   position: relative;
   padding-block: clamp(40px, 4.3vw, 64px);
-  min-height: min(48vw, 676px);
+  min-height: min(42vw, 600px);
 }
 .lpCopy {
   position: relative;
@@ -128,8 +128,8 @@
   margin-top: 34px;
 }
 .lpActions a {
-  border-radius: 10px;
-  min-height: 52px;
+  border-radius: 8px;
+  min-height: 46px;
   padding: 0 23px;
   font-size: 16px;
   background: white;

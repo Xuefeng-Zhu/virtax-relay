@@ -2,11 +2,11 @@
   --wi-hairline: #e2e6ed;
   --wi-muted: #606a7b;
   --wi-ink: #191e28;
-  --wi-accent: #f59e0b;
-  --wi-peach: #fef3e8;
+  --wi-accent: var(--rs-accent, #ff5729);
+  --wi-peach: var(--rs-peach, #fff2eb);
   --wi-peach-ink: #b45309;
   --wi-mint: #ecfdf5;
-  --wi-mint-ink: #059669;
+  --wi-mint-ink: var(--rs-mint, #1f7a4d);
   margin: 20px 0 28px;
   font-family: 'Geist', sans-serif;
   font-size: 16px;
@@ -19,11 +19,10 @@
   justify-content: flex-start;
   gap: 8px;
   margin: 0 0 10px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--wi-muted);
+  font-size: 18px;
+  font-weight: 630;
+  letter-spacing: -0.02em;
+  color: var(--wi-ink);
 }
 
 .wi-count {

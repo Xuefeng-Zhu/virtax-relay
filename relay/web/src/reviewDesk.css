@@ -1212,3 +1212,58 @@
   outline: 2px solid #b44822;
   outline-offset: 2px;
 }
+
+.rdDigest {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--rd-muted);
+  margin-top: 8px;
+}
+.rdDigest code {
+  font:
+    12px Plex,
+    monospace;
+}
+.rdVerdictCopy .rdDigest span + span {
+  border-left: 1px solid var(--rd-rule);
+  padding-left: 12px;
+}
+.rdWrapper .rdVerdictCopy:has(.rdDigest) p {
+  font-size: 16px;
+  line-height: 1.45;
+}
+@media (max-width: 640px) {
+  .rdDigest {
+    font-size: 12px;
+    gap: 4px 8px;
+  }
+  .rdWrapper .rdVerdictCopy:has(.rdDigest) p {
+    font-size: 14px;
+  }
+}
+
+.rdPatch .rdCodeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.rdCodeHeader span {
+  font:
+    500 13px Geist,
+    sans-serif;
+  color: var(--rd-muted);
+}
+@media (max-width: 640px) {
+  .rdActions .rxDownload {
+    width: 100%;
+  }
+  .rdCodeHeader span {
+    font-size: 12px;
+  }
+}

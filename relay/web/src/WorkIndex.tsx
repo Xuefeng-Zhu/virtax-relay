@@ -44,7 +44,7 @@ export interface ReviewLink {
 
 const PENDING_STAGES = new Set(['review', 'tested', 'held', 'blocked'])
 
-function latestVersion(entry: Entry): EntryVersion | undefined {
+export function latestVersion(entry: Entry): EntryVersion | undefined {
   let latest: EntryVersion | undefined
   for (const v of entry.versions) {
     if (!latest || v.number > latest.number) latest = v
@@ -60,6 +60,14 @@ export function workTitle(item: Entry) {
   return item.title === 'Parse fortnight durations' ? 'Support fortnight units' : item.title
 }
 
+export function isReview(item: Entry) {
+  const latest = latestVersion(item)
+  return (
+    !!latest &&
+    (PENDING_STAGES.has(latest.stage) || (latest.stage === 'selected' && latest.selection != null))
+  )
+}
+
 export function reviewLinks(items: Entry[]): ReviewLink[] {
   const titleCounts = new Map<string, number>()
   for (const item of items) {
@@ -69,9 +77,8 @@ export function reviewLinks(items: Entry[]): ReviewLink[] {
   for (const item of items) {
     const latest = latestVersion(item)
     if (!latest) continue
-    const needsReview = PENDING_STAGES.has(latest.stage)
+    if (!isReview(item)) continue
     const hasSelection = latest.stage === 'selected' && latest.selection != null
-    if (!needsReview && !hasSelection) continue
     const dup = (titleCounts.get(item.title) ?? 0) > 1
     links.push({
       id: item.id,
@@ -177,7 +184,7 @@ interface RowData {
   badge?: string
 }
 
-function stageInfo(latest: EntryVersion): { label: string; tone: Tone; icon: IconKind } {
+export function stageInfo(latest: EntryVersion): { label: string; tone: Tone; icon: IconKind } {
   if (latest.selection) {
     return { label: `Selected ${latest.selection.branch}`, tone: 'done', icon: 'selected' }
   }
@@ -297,6 +304,8 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
           (r) =>
             r.title.toLowerCase().includes(trimmed) ||
             r.subtitle.toLowerCase().includes(trimmed) ||
+            r.id.toLowerCase().includes(trimmed) ||
+            r.runId?.toLowerCase().includes(trimmed) ||
             r.stageLabel.toLowerCase().includes(trimmed),
         )
       : rows
@@ -315,7 +324,9 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
   return (
     <section className="wi-section" aria-label={heading}>
       <h2 className="wi-heading">
-        <span>{heading}</span>
+        <span>
+          {view === 'approvals' && !pending && rows.length > 0 ? 'Completed reviews' : heading}
+        </span>
         {showPending && <span className="wi-count">{pending}</span>}
       </h2>
 
@@ -337,7 +348,7 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
           <Input
             type="search"
             className="wi-search-input"
-            placeholder="Filter…"
+            placeholder="Filter by name, status or ID"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Filter workstreams"

@@ -16,7 +16,7 @@ export type PathVersion = {
   } | null
 }
 
-type Status = 'pass' | 'failed' | 'queued' | 'skipped' | 'blocked'
+type Status = 'pass' | 'failed' | 'queued' | 'waiting' | 'skipped' | 'blocked'
 export function PathView({ v }: { v: PathVersion }) {
   const branches = v.report?.branches ?? []
   const attemptsOf = (n: string) => {
@@ -37,7 +37,8 @@ export function PathView({ v }: { v: PathVersion }) {
       return 'pass'
     if (n === 'B2' && v.report) return 'skipped'
     if (v.stage === 'held' || v.stage === 'blocked') return 'blocked'
-    return 'queued'
+    if (n === 'prepare' && v.stage === 'queued') return 'queued'
+    return 'waiting'
   }
   const hasB2 = Array.isArray(v.tasks.B2)
   const skipped = !!v.report && v.repair && !attemptsOf('B2').length
@@ -64,7 +65,7 @@ export function PathView({ v }: { v: PathVersion }) {
                   : n === 'review'
                     ? 'approved'
                     : 'passed'
-              : st === 'queued' && n === 'select' && v.report
+              : st === 'waiting' && n === 'select' && v.report
                 ? 'pending'
                 : st}
           </Badge>

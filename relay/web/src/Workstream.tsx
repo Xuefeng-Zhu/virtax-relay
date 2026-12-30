@@ -1,7 +1,19 @@
+import {
+  Check,
+  ChevronRight,
+  GitBranch,
+  LockKeyhole,
+  Plus,
+  RotateCw,
+  ShieldCheck,
+  X,
+  Download,
+} from 'lucide-react'
+import { Badge } from './components/ui/badge'
 import { Hint } from './components/ui/tooltip'
 import { ExecutionDetails, type Execution } from './ExecutionDetails'
 import { Trail } from './components/ui/breadcrumb'
-import { notify } from './components/ui/sonner'
+import { notify, toast } from './components/ui/sonner'
 import { Loading } from './components/ui/skeleton'
 import {
   Table,
@@ -16,7 +28,7 @@ import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { ReviewDesk } from './ReviewDesk'
-import { reviewLinks, type useWorkIndex } from './WorkIndex'
+import { reviewLinks, latestVersion, stageInfo, type useWorkIndex } from './WorkIndex'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import './workstream.css'
 import { PathView } from './PathView'
@@ -94,6 +106,43 @@ const defaults: Example[] = [
 const ready = (pool: Pool | undefined): pool is Pool => pool?.status.toLowerCase() === 'ready'
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const show = (value: unknown) => (value == null ? 'undefined' : String(value))
+
+// These inputs describe the fixed replay contract, including one mandatory case.
+function exampleError(rows: Example[], index: number) {
+  const { input, expected } = rows[index]
+  if (!/^-?[0-9]{1,3}(?:\.[0-9]{1,2})? ?(?:fortnights?|fn|ftn)$/i.test(input)) {
+    return 'Use a number and fortnight, fortnights, fn or ftn. For example, 3fn.'
+  }
+  if (rows.some((other, at) => at !== index && other.input.toLowerCase() === input.toLowerCase()))
+    return 'Each input must be unique.'
+  if (!Number.isInteger(expected) || Math.abs(expected) > 2_000_000_000_000)
+    return 'Use whole milliseconds from −2 trillion to 2 trillion.'
+  return ''
+}
+
+function SpecProgress({ step, compact = false }: { step: number; compact?: boolean }) {
+  const steps = ['Spec', 'Approval', 'Run', 'Compare', 'Export']
+  if (compact)
+    return (
+      <span aria-current="step">
+        {steps[step]} · Step {step + 1} of {steps.length}
+      </span>
+    )
+  return (
+    <ol className="wsProgress" aria-label="Workstream progress">
+      {steps.map((label, i) => (
+        <li
+          key={label}
+          aria-current={i === step ? 'step' : undefined}
+          className={i < step ? 'wsDone' : ''}
+        >
+          <span>{i < step ? <Check aria-label="Complete" size={13} /> : i + 1}</span>
+          {label}
+        </li>
+      ))}
+    </ol>
+  )
+}
 
 function ReportView({ report }: { report: Report }) {
   return (
@@ -239,10 +288,12 @@ export function Workstream({
   const latest =
     stream && stream.versions.length ? stream.versions[stream.versions.length - 1] : undefined
   const selectedPool = pools.find((pool) => pool.id + ':' + pool.generation === poolChoice)
+  const fixedRow = examples.findIndex(
+    (item) => item.input === '2ftn' && item.expected === 2419200000,
+  )
+  const errors = examples.map((_, i) => exampleError(examples, i))
   const validSpec =
-    examples.length >= 2 &&
-    examples.length <= 5 &&
-    examples.every((example) => example.input.trim() && Number.isFinite(example.expected))
+    examples.length >= 2 && examples.length <= 5 && fixedRow >= 0 && !errors.some(Boolean)
 
   const request = useCallback(
     async <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
@@ -318,6 +369,16 @@ export function Workstream({
     }
   }, [latest?.stage, latest?.number, reload])
 
+  const showingReview = !!latest?.report && !editing
+  const runId = latest?.run_id
+  useEffect(() => {
+    if (showingReview && runId) toast.dismiss('queue-' + runId)
+  }, [showingReview, runId])
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (showingReview) window.scrollTo(0, 0)
+    if (editing) heading.current?.focus({ preventScroll: true })
+  }, [showingReview, editing])
   const post = async (path: string, body: unknown) => {
     readVersion.current++
     setPending(true)
@@ -327,11 +388,12 @@ export function Workstream({
       readVersion.current++
       setStream(next)
       if (path.endsWith('/run') && next.versions.at(-1)?.stage === 'queued')
-        notify('Run queued', false, 'workstream')
+        notify('Run queued', false, 'queue-' + next.versions.at(-1)?.run_id)
       if (path.endsWith('/select') && next.versions.at(-1)?.selection)
         notify('Result selected · PR draft ready', false, 'workstream')
       index.reload()
-      if (next.versions.at(-1)?.report) window.scrollTo(0, 0)
+      if (path.endsWith('/approve') || path.endsWith('/run') || next.versions.at(-1)?.report)
+        window.scrollTo(0, 0)
       return next
     } catch (cause) {
       setError(errorText(cause))
@@ -431,111 +493,190 @@ export function Workstream({
     setExamples((current) =>
       current.map((example, at) => (at === index ? { ...example, ...patch } : example)),
     )
+  const connect = isOwner && !readyPools.length && (
+    <Button variant="default" onClick={link} disabled={busy || pending}>
+      Connect compute
+    </Button>
+  )
   const specForm = (
     <form
-      className="wsForm"
+      className="wsComposer"
       onSubmit={submitSpec}
       aria-label={editing ? 'Revise specification' : 'Create workstream'}
     >
-      <h2>{editing ? `Revise from version ${latest?.number ?? ''}` : 'Author a specification'}</h2>
-      <p>
-        Author-created request · Add fortnight, fortnights, fn and ftn to the duration parser. Keep
-        2ftn = 2419200000 as the repair example. Edit the other cases before review.
-      </p>
       <fieldset className="wsFields" disabled={!canEdit || busy || pending}>
-        <div className="wsExamples">
-          {examples.map((example, index) => (
-            <div className="wsExampleRow" key={index}>
-              <label htmlFor={`ws-input-${index}`}>Input {index + 1}</label>
-              <Input
-                id={`ws-input-${index}`}
-                value={example.input}
-                onChange={(event) => updateExample(index, { input: event.target.value })}
-                required
-              />
-              <label htmlFor={`ws-expected-${index}`}>Expected ms</label>
-              <Input
-                id={`ws-expected-${index}`}
-                type="number"
-                value={Number.isFinite(example.expected) ? example.expected : ''}
-                onChange={(event) => updateExample(index, { expected: event.target.valueAsNumber })}
-                required
-              />
-              <Button
-                type="button"
-                className="wsSecondary"
-                disabled={examples.length <= 2}
-                onClick={() => setExamples((current) => current.filter((_, at) => at !== index))}
-                aria-label={`Remove example ${index + 1}`}
-              >
-                Remove
-              </Button>
-            </div>
-          ))}
-        </div>
-        <Button
-          type="button"
-          className="wsSecondary"
-          disabled={examples.length >= 5}
-          onClick={() => setExamples((current) => [...current, { input: '', expected: 0 }])}
-        >
-          Add example
-        </Button>
-        <label className="wsCheck">
-          <Input
-            type="checkbox"
-            checked={repair}
-            onChange={(event) => setRepair(event.target.checked)}
-          />{' '}
-          Allow one recorded repair for B when failed tests match the original feedback.
-        </label>
-        <label htmlFor="ws-pool">Compute grant</label>
-        <NativeSelect
-          id="ws-pool"
-          value={selectedPool ? poolChoice : ''}
-          onChange={(event) => {
-            poolTouched.current = true
-            setPoolId(event.target.value)
-          }}
-          required
-        >
-          <NativeSelectOption value="">Select a Ready grant</NativeSelectOption>
-          {pools.map((pool) => (
-            <NativeSelectOption
-              key={pool.id}
-              value={pool.id + ':' + pool.generation}
-              disabled={!ready(pool)}
-            >
-              {pool.name} · {pool.status} · generation {pool.generation}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <p className="wsHint">
-          {!readyPools.length
-            ? isOwner
-              ? 'Connect a sample pool first. This grant authorizes local execution only.'
-              : 'Ask an owner to connect a pool.'
-            : 'Simulated grant · Runs use local processes. Saving a spec never starts a run.'}
-        </p>
-        <Button
-          variant="default"
-          className="wsPrimary"
-          type="submit"
-          disabled={!validSpec || !ready(selectedPool) || (!editing && !environment?.ready)}
-        >
-          {pending ? 'Saving…' : editing ? 'Save new version' : 'Save spec'}
-        </Button>
-        {editing && (
-          <Button className="wsSecondary" type="button" onClick={() => setEditing(false)}>
-            Cancel revision
+        <div className="wsDraft">
+          <h2>Acceptance examples</h2>
+          <p>Enter 2–5 cases for the duration parser. One fortnight equals 14 days.</p>
+          <div className="wsLabels" aria-hidden>
+            <span>Input</span>
+            <span>Expected (ms)</span>
+          </div>
+          {examples.map((example, index) => {
+            const fixed = index === fixedRow
+            const message = errors[index]
+            const hint = message ? 'example-error-' + index : undefined
+            return (
+              <div className="wsExampleRow" key={index}>
+                <Input
+                  id={'ws-input-' + index}
+                  aria-label={'Input ' + (index + 1)}
+                  value={example.input}
+                  readOnly={fixed}
+                  aria-invalid={!!message}
+                  aria-describedby={hint}
+                  placeholder="3fn"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  onChange={(event) => updateExample(index, { input: event.target.value })}
+                  required
+                />
+                <Input
+                  id={'ws-expected-' + index}
+                  type="number"
+                  aria-label={'Expected ms ' + (index + 1)}
+                  readOnly={fixed}
+                  aria-invalid={!!message}
+                  aria-describedby={hint}
+                  value={Number.isFinite(example.expected) ? example.expected : ''}
+                  onChange={(event) =>
+                    updateExample(index, { expected: event.target.valueAsNumber })
+                  }
+                  required
+                />
+                {fixed ? (
+                  <Hint label="Required for this replay">
+                    <span className="wsLocked" tabIndex={0}>
+                      <LockKeyhole size={15} aria-label="Required example" />
+                    </span>
+                  </Hint>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={examples.length <= 2}
+                    onClick={() =>
+                      setExamples((current) => current.filter((_, at) => at !== index))
+                    }
+                    aria-label={'Remove example ' + (index + 1)}
+                  >
+                    <X size={16} aria-hidden />
+                  </Button>
+                )}
+                {message && (
+                  <small id={hint} role="alert">
+                    {message}
+                  </small>
+                )}
+              </div>
+            )
+          })}
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={examples.length >= 5}
+            onClick={() => setExamples((current) => [...current, { input: '', expected: 0 }])}
+          >
+            <Plus size={15} aria-hidden /> Add example
           </Button>
-        )}
+          <div className="wsRepair">
+            <h2>Repair policy</h2>
+            <label className="wsCheck">
+              <Input
+                type="checkbox"
+                checked={repair}
+                onChange={(event) => setRepair(event.target.checked)}
+              />
+              <span>Allow one repair on branch B</span>
+            </label>
+            <p>
+              The locked case <code>2ftn</code> tests a missing alias. The recorded repair runs only
+              if the failures match its original feedback.
+            </p>
+          </div>
+        </div>
+        <aside className="wsContext" aria-label="Run settings">
+          <h2>Run settings</h2>
+          <div className="wsFacts">
+            <span>Base</span>
+            <code>vercel/ms@1c6264b</code>
+            <span>Evaluation limit</span>
+            <strong>{repair ? 3 : 2} attempts</strong>
+          </div>
+          {!editing && (
+            <div className="wsLocal">
+              <div>
+                <strong>Local tools</strong>
+                <Badge variant={environment?.ready ? 'positive' : 'neutral'}>
+                  {environment
+                    ? environment.ready
+                      ? 'Verified'
+                      : 'Unavailable'
+                    : loading
+                      ? 'Checking'
+                      : 'Unknown'}
+                </Badge>
+              </div>
+              {environment && <p>{environment.reason}</p>}
+            </div>
+          )}
+          <label htmlFor="ws-pool">Compute grant</label>
+          <NativeSelect
+            id="ws-pool"
+            value={selectedPool ? poolChoice : ''}
+            disabled={!readyPools.length}
+            onChange={(event) => {
+              poolTouched.current = true
+              setPoolId(event.target.value)
+            }}
+            required
+          >
+            <NativeSelectOption value="">
+              {readyPools.length ? 'Select a ready pool' : 'No ready pool'}
+            </NativeSelectOption>
+            {pools.map((pool) => (
+              <NativeSelectOption
+                key={pool.id}
+                value={pool.id + ':' + pool.generation}
+                disabled={!ready(pool)}
+              >
+                {pool.name} · {pool.status} · generation {pool.generation}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <p role="status">
+            {!canEdit
+              ? 'Read-only access. Ask an owner or operator to save a spec.'
+              : !readyPools.length
+                ? isOwner
+                  ? 'Link a sample pool to save this spec. The grant is simulated.'
+                  : 'Ask an owner to link a sample pool.'
+                : poolChoice && !ready(selectedPool)
+                  ? 'This grant changed. Confirm a current pool before saving.'
+                  : 'Simulated grant. Saving a spec does not start a run.'}
+          </p>
+          <div className="wsSave">
+            {connect}
+            <Button
+              variant={connect ? 'outline' : 'default'}
+              type="submit"
+              disabled={!validSpec || !ready(selectedPool) || (!editing && !environment?.ready)}
+            >
+              {pending ? 'Saving…' : editing ? 'Save new version' : 'Save spec'}
+            </Button>
+            {editing && (
+              <Button
+                onClick={() => {
+                  setEditing(false)
+                  setError('')
+                }}
+              >
+                Cancel revision
+              </Button>
+            )}
+          </div>
+        </aside>
       </fieldset>
-      {!canEdit && (
-        <p className="wsHint">
-          Viewer access is read-only. Ask an owner or operator to save a spec.
-        </p>
-      )}
     </form>
   )
 
@@ -623,11 +764,10 @@ export function Workstream({
         variant="default"
         size="lg"
         type="button"
-
         disabled={!downloadReady || busy || pending}
         onClick={() => void download()}
       >
-        Download PR draft
+        <Download aria-hidden size={16} /> Download PR draft
       </Button>
     )
     const revise = (
@@ -655,8 +795,10 @@ export function Workstream({
         title={title}
         repo="vercel/ms"
         file="index.js"
-        description="Parse fortnight, fn and ftn without changing existing units."
+        description="Parse fortnight, fortnights, fn and ftn as 14 days. Keep existing units and formatting."
         mode="Local replay"
+        version={latest.number}
+        progress={<SpecProgress step={downloadReady ? 4 : 3} compact />}
         branches={latest.report.branches}
         examples={latest.examples}
         selected={downloadReady ? selection?.branch : undefined}
@@ -673,15 +815,24 @@ export function Workstream({
               )}
               {latest.stage === 'blocked' && (
                 <p className="wsError">
-                  Neither candidate passed. Revise the spec to try another run.
+                  {latest.repair
+                    ? 'Review the failed checks before revising this spec.'
+                    : 'Repair was off. Revise the spec to allow one repair on B.'}
                 </p>
               )}
               {!isOwner && !selection && <p>Only the owner can select a passing result.</p>}
               {!grantOkay && !selection && (
-                <p>
-                  The approved pool generation is unavailable. Check compute and revise the spec for
-                  a new grant.
-                </p>
+                <div className="wsRecovery">
+                  <p>
+                    The approved grant is out of date.{' '}
+                    {readyPools.length
+                      ? 'Revise the spec to confirm the current pool.'
+                      : isOwner
+                        ? 'Connect compute, then revise the spec.'
+                        : 'Ask an owner to reconnect compute.'}
+                  </p>
+                  {connect}
+                </div>
               )}
               {selection && !downloadReady && (
                 <p role="alert">
@@ -692,14 +843,15 @@ export function Workstream({
           ) : null
         }
         actions={
-          latest.stage === 'tested' ? (
+          latest.stage === 'tested' && !grantOkay && canEdit && readyPools.length ? (
+            revise
+          ) : latest.stage === 'tested' ? (
             finalCandidates.map((candidate) => (
               <Button
                 variant="default"
                 key={candidate.branch}
                 size="lg"
                 type="button"
-
                 disabled={editing || !isOwner || !grantOkay || busy || pending}
                 onClick={() =>
                   void post(`/api/workstreams/${stream.id}/select`, {
@@ -751,7 +903,9 @@ export function Workstream({
                 <Button variant="outline" disabled={pending} onClick={() => void reload()}>
                   Reload
                 </Button>
-                {latest.stage !== 'blocked' && revise}
+                {latest.stage !== 'blocked' &&
+                  (grantOkay || !readyPools.length || selection) &&
+                  revise}
               </div>
               <p>
                 Spec v{latest.number} · Approved by {latest.approved_by ?? 'nobody'} ·{' '}
@@ -777,225 +931,251 @@ export function Workstream({
       />
     )
   }
+  const activeRun = latest && ['queued', 'running', 'held'].includes(latest.stage)
+  const reviewing = latest?.stage === 'review'
+  const approved = latest?.stage === 'approved'
+  const awaitingDecision = reviewing || approved
+  const decision = !grantOkay
+    ? 'Compute grant changed'
+    : reviewing
+      ? 'Review this spec'
+      : 'Spec approved'
+  const explanation = !grantOkay
+    ? readyPools.length
+      ? 'Revise the spec to confirm a current pool and request a new approval.'
+      : isOwner
+        ? 'Reconnect compute, then revise this spec for the new grant.'
+        : 'Ask the owner to reconnect compute and approve a new version.'
+    : reviewing
+      ? isOwner
+        ? 'Approval locks this version. You decide when to start the run.'
+        : 'Only the workspace owner can approve this version.'
+      : canEdit
+        ? 'Run the recorded proposals in isolated local processes.'
+        : 'Ask an owner or operator to start the run.'
   return (
-    <div className="wsPage" data-request-id={rid} aria-busy={busy || pending}>
-      <header className="wsHeader">
+    <div className="wsPage wsWorkspace" data-request-id={rid} aria-busy={busy || pending}>
+      <div className="wsTop">
         <Trail
-          items={[{ label: 'Back to projects', href: '#/projects' }, { label: 'Workstreams' }]}
+          items={[
+            { label: 'Back to projects', href: '#/projects' },
+            ...(id
+              ? [
+                  { label: 'Workstreams', href: '#/projects/workstreams' },
+                  { label: id.slice(3, 11) },
+                ]
+              : [{ label: 'Workstreams' }]),
+          ]}
         />
-        <div>
-          <h1>Support fortnight units</h1>
-          <p>
-            vercel/ms · Replay recorded Vibe 5 Flash proposals locally. No new model calls or GitHub
-            writes.
-          </p>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label="Reload"
+          onClick={() => void reload()}
+          disabled={loading || pending}
+        >
+          <RotateCw size={14} aria-hidden /> <span>Reload</span>
+        </Button>
+      </div>
+      <header className="wsIntro">
+        <div className="wsOrigin">
+          <GitBranch size={16} aria-hidden /> vercel/ms <span>/</span> <code>index.js</code>{' '}
+          <Badge>Local replay</Badge>
         </div>
-        {isOwner && !readyPools.length && (
-          <Button
-            variant="default"
-            type="button"
-            className="wsPrimary"
-            onClick={link}
-            disabled={busy}
-          >
-            Connect compute
-          </Button>
-        )}
+        <h1 ref={heading} tabIndex={-1}>
+          Support fortnight units
+        </h1>
+        <p>
+          Parse fortnight, fortnights, fn and ftn as 14 days. Keep existing units and formatting.
+        </p>
       </header>
       {error && (
         <p className="wsError" role="alert">
           {error}
         </p>
       )}
-      {!id ? (
-        <>
-          <section className="wsEnvironment" aria-label="Compute environment">
-            <strong>Local tools · {environment?.ready ? 'Ready' : 'Checking requirements'}</strong>
-            {environment ? (
-              <p>{environment.reason}</p>
-            ) : (
-              <Loading rows={1}>Checking environment…</Loading>
-            )}
-            <Button type="button" className="wsSecondary" onClick={() => void reload()}>
-              Reload
-            </Button>
-          </section>
-          {items.length > 0 && (
-            <section className="wsList">
-              <h2>Saved requests</h2>
-              {loading ? (
-                <Loading>Loading workstreams…</Loading>
-              ) : items.length === 0 ? (
-                <p>No saved requests yet.</p>
-              ) : (
-                <ul>
-                  {items.map((item) => (
-                    <li key={item.id}>
-                      <a href={`#/projects/workstreams/${item.id}`}>
-                        <strong>Support fortnight units</strong> ·{' '}
-                        <code>{item.id.slice(3, 11)}</code> · v{item.version} ·{' '}
-                        {item.versions[item.versions.length - 1]?.stage ?? 'unknown'}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
-          {specForm}
-        </>
+      {id && !stream ? (
+        loading ? (
+          <Loading>Loading workstream…</Loading>
+        ) : (
+          <p>Workstream unavailable.</p>
+        )
+      ) : id && !latest ? (
+        <p>Spec unavailable. Reload this workstream.</p>
       ) : (
         <>
-          <nav className="wsNav" aria-label="Workstream">
-            <a href="#/projects/workstreams">All workstreams</a>
-            <Button type="button" className="wsSecondary" onClick={() => void reload()}>
-              Reload
-            </Button>
-          </nav>
-          {loading && !stream ? (
-            <Loading>Loading workstream…</Loading>
-          ) : !stream || !latest ? (
-            <p>Workstream unavailable or response is incomplete.</p>
-          ) : (
+          <SpecProgress step={!id || editing ? 0 : reviewing ? 1 : 2} />
+          {(!id || editing) && (
             <>
-              <ExecutionDetails execution={latest.execution} />
-              <div className="wsSpecId">
-                <strong>Spec v{latest.number}</strong> · {stream.id.slice(0, 11)} ·{' '}
-                <Hint label={latest.digest}>
-                  <code tabIndex={0}>SHA-256 {latest.digest.slice(0, 12)}</code>
-                </Hint>
-              </div>
-              <PathView v={latest} />
-              {!editing && (
-                <Button
-                  type="button"
-                  className="wsSecondary"
-                  onClick={startRevision}
-                  disabled={
-                    !canEdit ||
-                    busy ||
-                    pending ||
-                    latest.stage === 'queued' ||
-                    latest.stage === 'running' ||
-                    latest.stage === 'held'
-                  }
-                >
-                  Revise spec
-                </Button>
+              {editing && latest && (
+                <div className="wsRevision">
+                  Revising v{latest.number} · A new version needs its own approval.
+                </div>
               )}
-              {['queued', 'running', 'held'].includes(latest.stage) && (
-                <p className="wsHint">Queued, running and held versions cannot be revised.</p>
-              )}
-              {editing && specForm}
-              <section className="wsReview">
-                <h3>Acceptance criteria</h3>
-                <p>
-                  Parse fortnight, fortnights, fn and ftn as 14 days. Keep all existing units and
-                  formatting.
-                </p>
-                <Table className="wsTable">
-                  <TableCaption>Acceptance examples</TableCaption>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead scope="col">Input</TableHead>
-                      <TableHead scope="col">Expected ms</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {latest.examples.map((example, index) => (
-                      <TableRow key={index}>
-                        <TableCell>{example.input}</TableCell>
-                        <TableCell>{example.expected}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-                <p>
-                  Repair limit <strong>{latest.repair ? 'yes, B only once' : 'no'}</strong>.
-                  Baseline <code>vercel/ms@1c6264b795492e8fdecbc82cb8802fcfbfc08d26</code>.
-                </p>
-                <details className="wsDesign">
-                  <summary>Review design and dependencies</summary>
-                  <p>
-                    Spec SHA-256 <code>{latest.digest}</code>
-                  </p>
-                  <p>
-                    Compare recorded proposals A and B1. B2 can run only when the failed checks
-                    match its recorded feedback. A keeps its original proposal.
-                  </p>
-                  <p>
-                    Real local POSIX fork in an isolated Python helper, explicit filesystem copies,
-                    and independent Node checks on the controller. No VM or native Point in local
-                    mode.
-                  </p>
-                </details>
-                <p>
-                  Sample grant{' '}
-                  <strong>
-                    {latest.pool_id} generation {latest.pool_generation}
-                  </strong>{' '}
-                  · {grantOkay ? 'Ready and exact' : 'unavailable or out of date'}.
-                </p>
-              </section>
-              {(latest.stage === 'review' ||
-                latest.stage === 'approved' ||
-                (!grantOkay && !selection)) && (
-                <section className="wsActions" aria-label="Lifecycle actions">
-                  {latest.stage === 'review' && (
-                    <Button
-                      variant="default"
-                      type="button"
-                      className="wsPrimary"
-                      disabled={editing || !isOwner || !grantOkay || busy || pending}
-                      onClick={() =>
-                        void post(`/api/workstreams/${stream.id}/approve`, {
-                          version: latest.number,
-                          digest: latest.digest,
-                        })
-                      }
-                    >
-                      Approve spec
-                    </Button>
-                  )}
-                  {latest.stage === 'approved' && (
-                    <Button
-                      variant="default"
-                      type="button"
-                      className="wsPrimary"
-                      disabled={editing || !canEdit || !grantOkay || busy || pending}
-                      onClick={() =>
-                        void post(`/api/workstreams/${stream.id}/run`, {
-                          version: latest.number,
-                          digest: latest.digest,
-                        })
-                      }
-                    >
-                      Run candidates
-                    </Button>
-                  )}
-                  {!isOwner && ['review', 'tested'].includes(latest.stage) && (
-                    <p className="wsHint">Only the owner can approve and make final selection.</p>
-                  )}
-                  {!grantOkay && (
-                    <p className="wsHint">
-                      Writes require the exact current Ready pool generation.
+              {specForm}
+              <p className="wsProvenance">
+                Recorded Vibe 5 Flash proposals · Local processes only · No model calls or GitHub
+                writes
+              </p>
+            </>
+          )}
+          {!id && items.length > 0 && (
+            <section className="wsSaved" aria-labelledby="ws-saved">
+              <h2 id="ws-saved">Saved workstreams</h2>
+              {items.map((item) => {
+                const version = latestVersion(item)
+                return (
+                  <a key={item.id} href={'#/projects/workstreams/' + item.id}>
+                    <strong>Support fortnight units</strong>
+                    <code>
+                      v{item.version} · {item.id.slice(3, 11)}
+                    </code>
+                    <Badge>{version ? stageInfo(version).label : 'Unavailable'}</Badge>
+                    <ChevronRight size={16} aria-hidden />
+                  </a>
+                )
+              })}
+            </section>
+          )}
+          {!editing && stream && latest && (
+            <>
+              {awaitingDecision && (
+                <section className="wsDecision" aria-label="Lifecycle actions">
+                  <div className="wsDecisionText" role="status">
+                    <h2>{decision}</h2>
+                    <p>{explanation}</p>
+                    <p className="wsSummaryLine">
+                      v{latest.number} · {latest.pool_id} gen {latest.pool_generation} ·{' '}
+                      {latest.budget} attempts · {latest.repair ? 'One repair' : 'No repair'}
                     </p>
-                  )}
+                  </div>
+                  <div className="wsDecisionActions">
+                    {canEdit && (
+                      <Button disabled={busy || pending} onClick={startRevision}>
+                        Revise spec
+                      </Button>
+                    )}
+                    {!grantOkay && connect}
+                    {reviewing && (
+                      <Button
+                        variant="default"
+                        disabled={!isOwner || !grantOkay || busy || pending}
+                        onClick={() =>
+                          void post('/api/workstreams/' + stream.id + '/approve', {
+                            version: latest.number,
+                            digest: latest.digest,
+                          })
+                        }
+                      >
+                        <ShieldCheck size={16} aria-hidden /> Approve spec
+                      </Button>
+                    )}
+                    {approved && (
+                      <Button
+                        variant="default"
+                        disabled={!canEdit || !grantOkay || busy || pending}
+                        onClick={() =>
+                          void post('/api/workstreams/' + stream.id + '/run', {
+                            version: latest.number,
+                            digest: latest.digest,
+                          })
+                        }
+                      >
+                        Run candidates
+                      </Button>
+                    )}
+                  </div>
                 </section>
               )}
-              {!latest.report &&
-                latest.stage !== 'review' &&
-                latest.stage !== 'approved' &&
-                !editing &&
-                (latest.stage === 'held' ? (
-                  <p role="status">Outcome unknown. Review the ledger before continuing.</p>
-                ) : (
-                  <Loading rows={1}>
-                    {latest.stage === 'queued'
-                      ? 'Queued for a Fleet slot…'
-                      : 'Waiting for the isolated candidate checks.'}
-                  </Loading>
-                ))}
+              {activeRun && (
+                <section aria-label="Run progress" className="wsLive">
+                  {latest.stage === 'held' ? (
+                    <p className="wsError" role="status">
+                      Outcome unknown. Check the ledger before continuing. Automatic retry is
+                      paused.
+                    </p>
+                  ) : (
+                    <Loading rows={1}>
+                      {latest.stage === 'queued'
+                        ? 'Queued for a Fleet slot…'
+                        : 'Testing each candidate in isolation…'}
+                    </Loading>
+                  )}
+                  <ExecutionDetails execution={latest.execution} />
+                  <PathView v={latest} />
+                </section>
+              )}
+              <div className="wsReadback">
+                <section>
+                  <h2>Acceptance criteria</h2>
+                  <Table className="wsTable">
+                    <TableCaption className="ruiSrOnly">Acceptance examples</TableCaption>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead scope="col">Input</TableHead>
+                        <TableHead scope="col">Expected (ms)</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {latest.examples.map((example, i) => (
+                        <TableRow key={i}>
+                          <TableCell>{example.input}</TableCell>
+                          <TableCell>{example.expected}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  <details className="wsDesign">
+                    <summary>Review design and dependencies</summary>
+                    <p>
+                      Proposals A and B run from separate copies of the same pinned revision.{' '}
+                      {latest.repair
+                        ? 'B gets one recorded repair if its failures match the original feedback.'
+                        : 'No repair is allowed.'}
+                    </p>
+                    <p>
+                      Local POSIX fork and independent Node checks. No native VM, model calls or
+                      GitHub writes.
+                    </p>
+                    <p>
+                      Base <code>vercel/ms@1c6264b795492e8fdecbc82cb8802fcfbfc08d26</code>
+                    </p>
+                    <p>
+                      Spec SHA-256 <code>{latest.digest}</code>
+                    </p>
+                    {!activeRun && <PathView v={latest} />}
+                  </details>
+                </section>
+                <aside className="wsContext" aria-label="Approval scope">
+                  <h2>Spec v{latest.number}</h2>
+                  <div className="wsFacts">
+                    <span>Base</span>
+                    <code>vercel/ms@1c6264b</code>
+                    <span>Spec SHA-256</span>
+                    <Hint label={latest.digest}>
+                      <code tabIndex={0}>{latest.digest.slice(0, 12)}</code>
+                    </Hint>
+                    <span>Repair</span>
+                    <strong>{latest.repair ? 'Once on B' : 'Disabled'}</strong>
+                    <span>Evaluation limit</span>
+                    <strong>{latest.budget} attempts</strong>
+                    <span>Sample pool</span>
+                    <strong>
+                      {latest.pool_id} · gen {latest.pool_generation}
+                    </strong>
+                    <span>Grant</span>
+                    <Badge variant={grantOkay ? 'positive' : 'warning'}>
+                      {grantOkay ? 'Ready' : 'Out of date'}
+                    </Badge>
+                    <span>Approved by</span>
+                    <strong>{latest.approved_by ?? 'Pending'}</strong>
+                  </div>
+                </aside>
+              </div>
+              <p className="wsProvenance">
+                Recorded Vibe 5 Flash proposals · Local processes only · No model calls or GitHub
+                writes
+              </p>
               {timeline}
               {history}
             </>

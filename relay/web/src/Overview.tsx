@@ -847,7 +847,9 @@ export function Overview({
           </span>
         ) : (
           <span>
-            Live Virtax worker data unavailable{' '}
+            {simulated
+              ? 'Local workspace · Simulated compute'
+              : 'Live Virtax worker data unavailable'}{' '}
             <a href="#/evidence">
               View recorded evidence <ArrowUpRight />
             </a>
@@ -879,17 +881,11 @@ export function InboxView({ queue, observations, open, work, hasWork }: SummaryP
         className="ovTitle"
         title={queue.workspace?.simulated ? 'Reviews' : 'Approval inbox'}
         description={
-          <>
-            {' '}
-            {queue.workspace?.simulated
-              ? 'Owners review specs and choose passing patches. '
-              : 'Open a run to check the exact revision and policy. '}
-            {operates(queue.role)
-              ? 'Approval and submission are separate steps.'
-              : queue.workspace
-                ? 'Owners and operators can act.'
-                : 'Only operators can act.'}
-          </>
+          queue.workspace?.simulated
+            ? 'Owners approve specs and select verified patches. PR drafts download locally.'
+            : operates(queue.role)
+              ? 'Check the exact revision and policy. Approval and submission are separate steps.'
+              : 'Open a run to inspect its revision and policy. Only operators can act.'
         }
       />
       {work}

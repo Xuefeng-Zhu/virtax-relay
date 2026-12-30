@@ -25,7 +25,7 @@ import {
   rememberInterruption,
 } from './nativeGrant'
 import { Workstream } from './Workstream'
-import { useWorkIndex, WorkIndex, workTitle } from './WorkIndex'
+import { useWorkIndex, WorkIndex, workTitle, isReview } from './WorkIndex'
 import { RelayRail } from './RelayRail'
 import { Catalog } from './Catalog'
 import { Repository } from './Repository'
@@ -868,7 +868,14 @@ function Dashboard({
     ws?.simulated && !native ? <WorkIndex key={profile + view} index={index} view={view} /> : null
   const awaitingHistory = showLibrary && library === undefined && !offline
   const machines = !!id && page === 'compute'
-  const activePage = screen.templateId || (id && page === 'fleet') ? 'runs' : page
+  const activeLine = index.items.find((item) => item.id === screen.lineId)
+  const activePage = activeLine
+    ? isReview(activeLine)
+      ? 'approvals'
+      : 'runs'
+    : screen.templateId || (id && page === 'fleet')
+      ? 'runs'
+      : page
   return (
     <SidebarProvider className={profile ? 'fleet clApp rxWorkspace' : 'fleet lnApp rxWorkspace'}>
       <RelayRail
@@ -906,7 +913,7 @@ function Dashboard({
             href: '#/templates/' + run.id,
           })),
         ]}
-        active={screen.lineId ? 'approvals' : activePage}
+        active={activePage}
         pages={native ? nativePages : profile ? samplePages : cloudPages}
         mode={
           native
@@ -1207,6 +1214,7 @@ function Dashboard({
             ) : (
               <Projects
                 key={profile}
+                index={index}
                 queue={queue}
                 profile={profile}
                 busy={busy}
@@ -1226,7 +1234,7 @@ function Dashboard({
           ) : page === 'approvals' ? (
             <InboxView
               work={work('approvals')}
-              hasWork={index.pending > 0 || index.error || index.loading}
+              hasWork={index.items.some(isReview) || index.error || index.loading}
               queue={queue}
               observations={observations}
               open={open}

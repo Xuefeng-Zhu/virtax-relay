@@ -215,57 +215,6 @@
   padding-left: 0;
   padding-right: 0;
 }
-.wsPage .wsHeader > div h1 {
-  font-size: 34px;
-  font-weight: 670;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  color: var(--ws-ink);
-}
-.wsPage .wsHeader > div p {
-  font-size: 16px;
-  color: var(--ws-muted);
-  margin-top: 6px;
-}
-.wsPage .wsForm {
-  background: var(--ws-surface);
-  border: 1px solid var(--ws-border);
-  border-radius: var(--rs-radius);
-  padding: 20px;
-}
-.wsPage .wsFields {
-  gap: 14px;
-}
-.wsPage .wsFields label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ws-muted);
-}
-.wsPage .wsFields input,
-.wsPage .wsFields select,
-.wsPage .wsFields textarea {
-  background: var(--ws-canvas);
-  border: 1px solid var(--ws-border);
-  border-radius: 8px;
-  color: var(--ws-ink);
-  font: inherit;
-  min-height: 36px;
-}
-.wsPage .wsExampleRow {
-  font-size: 14px;
-  color: var(--ws-muted);
-}
-.wsPage .wsReview,
-.wsPage .wsEnvironment {
-  background: var(--rs-panel);
-  border: 1px solid var(--ws-border);
-  border-radius: var(--rs-radius);
-  padding: 16px 20px;
-}
-.wsPage .wsActions {
-  gap: 10px;
-  margin-top: 20px;
-}
 .wsPage .wsHistory .wsTable {
   border-color: var(--ws-border);
   font-size: 14px;
@@ -293,12 +242,6 @@
 .rxHistory .wsPage {
   font-size: 14px;
   padding: 12px 0;
-}
-.rxHistory .wsPage .wsHeader > div h1 {
-  font-size: 24px;
-}
-.rxHistory .wsPage .wsForm {
-  padding: 14px;
 }
 .rxHistory .wsPage .wsPrimary,
 .rxHistory .wsPage .wsSecondary {
@@ -574,7 +517,6 @@
 /* ---------- Responsive 320–740px ---------- */
 @media (max-width: 740px) {
   .fleet.rxWorkspace .ovTitle h1,
-  .wsPage .wsHeader > div h1,
   .catx .catx-heading {
     font-size: 26px;
   }
@@ -584,7 +526,6 @@
     font-size: 18px;
   }
   .fleet.rxWorkspace .ovTitle p,
-  .wsPage .wsHeader > div p,
   .lp .lpCopy p {
     font-size: 15px;
   }
@@ -593,9 +534,6 @@
   .fleet.rxWorkspace .ovHistory td {
     padding: 10px 10px;
     font-size: 14px;
-  }
-  .wsPage .wsForm {
-    padding: 14px;
   }
   .lp .lpPrimary {
     min-height: 44px;
@@ -620,36 +558,12 @@
   min-height: 16px;
   accent-color: #191e28;
 }
-.wsPage .wsHeader {
-  flex-wrap: wrap;
-  align-items: center;
-}
-.wsPage .wsHeader > a {
-  flex: 1 0 100%;
-  font-weight: 500;
-  width: fit-content;
-  flex-grow: 0;
-}
-.wsPage .wsHeader > div {
-  flex: 1 0 70%;
-}
-.wsPage .wsEnvironment {
-  background: white;
-}
-.fleet.rxWorkspace .wsPage .wsActions {
-  padding: 0;
-  border: 0;
-  margin-block: 18px;
-}
 .fleet.rxWorkspace .wsPage .wsTable td {
   font-size: 14px;
 }
 @media (max-width: 740px) {
   .fleet.rxWorkspace > .flWrap:not(.rxLine) {
     padding-top: 18px;
-  }
-  .fleet.rxWorkspace .wsPage .wsHeader > div {
-    flex-basis: 100%;
   }
   .fleet.rxWorkspace .wsPage .wsTable td {
     font-size: 12px;
@@ -669,32 +583,6 @@
 .fleet.rxWorkspace .catx {
   padding-inline: 0;
 }
-.fleet.rxWorkspace .wsPage .wsHeader > a {
-  margin-bottom: 2px;
-}
-.fleet.rxWorkspace .wsPage .wsHeader {
-  gap: 10px;
-}
-.wsPage .wsList a {
-  display: inline-block;
-  max-width: 100%;
-  padding-block: 7px;
-}
-.wsPage .wsList ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.fleet.rxWorkspace .wsPage .wsReview .wsTable :is(td, th) {
-  height: 42px;
-  padding: 8px 12px;
-}
-.fleet.rxWorkspace .wsPage .wsReview h3 {
-  font-size: 19px;
-  text-transform: none;
-  color: #191e28;
-  letter-spacing: -0.02em;
-}
 .lf .ruiTable tbody :is(th, td) {
   font-size: 14px;
 }
@@ -711,9 +599,6 @@
   }
   .fleet.rxWorkspace .prx-root {
     padding-top: 0;
-  }
-  .fleet.rxWorkspace .wsPage .wsHeader {
-    gap: 8px;
   }
   .fleet.rxWorkspace .rxStudio,
   .fleet.rxWorkspace .catx,
