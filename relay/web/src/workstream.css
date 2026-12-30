@@ -1,0 +1,712 @@
+/* Workstream dev tool — all rules scoped under .wsPage */
+
+.wsPage {
+  --ws-border: #e2e8f0; /* slate-200 */
+  --ws-border-strong: #cbd5e1; /* slate-300 */
+  --ws-ink: #191f2a;
+  --ws-muted: #64748b; /* slate-500 */
+  --ws-canvas: #f6f7f9; /* light cool gray */
+  --ws-surface: #ffffff;
+  --ws-indigo: #4f46e5; /* active */
+  --ws-green: #15803d; /* passed */
+  --ws-amber: #b45309; /* needs attention */
+  --ws-amber-bg: #fffbeb;
+  --ws-accent: #ff542b; /* focus + underline accent */
+  --ws-navy: #1e3a5f; /* diff text */
+  --ws-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+
+  box-sizing: border-box;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+  background: var(--ws-canvas);
+  color: var(--ws-ink);
+  font:
+    14px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wsPage *,
+.wsPage *::before,
+.wsPage *::after {
+  box-sizing: inherit;
+}
+
+.wsPage h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.wsPage h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.wsPage h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ws-muted);
+}
+.wsPage h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.wsPage p {
+  margin: 0 0 8px;
+}
+
+.wsPage a {
+  color: var(--ws-indigo);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+.wsPage a:hover {
+  border-bottom-color: var(--ws-accent);
+}
+
+.wsPage code {
+  font-family: var(--ws-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere; /* hashes fold, never clip */
+  word-break: break-all;
+}
+
+.wsPage :focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ---------- header ---------- */
+
+.wsHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--ws-border);
+}
+.wsHeader > div {
+  flex: 1;
+  min-width: 0;
+}
+.wsHeader p {
+  color: var(--ws-muted);
+  font-size: 12px;
+  margin: 0;
+}
+.wsHeader > a {
+  flex-shrink: 0;
+  font-size: 13px;
+  padding-top: 2px;
+}
+
+/* ---------- buttons ---------- */
+
+.wsPrimary,
+.wsSecondary {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wsPrimary {
+  background: var(--ws-ink); /* dark #191f2a primary action */
+  color: #fff;
+  border-color: var(--ws-ink);
+}
+.wsPrimary:hover:not(:disabled) {
+  border-bottom: 2px solid var(--ws-accent);
+}
+.wsSecondary {
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+  border-color: var(--ws-border-strong);
+}
+.wsSecondary:hover:not(:disabled) {
+  border-color: var(--ws-indigo);
+  color: var(--ws-indigo);
+}
+.wsPrimary:disabled,
+.wsSecondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- shared blocks ---------- */
+
+.wsError {
+  padding: 10px 14px;
+  border: 1px solid var(--ws-amber);
+  border-left-width: 3px;
+  background: var(--ws-amber-bg);
+  color: var(--ws-amber);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.wsHint {
+  color: var(--ws-muted);
+  font-size: 12px;
+  margin: 6px 0;
+}
+
+.wsEnvironment,
+.wsList,
+.wsSummary,
+.wsReview,
+.wsReport,
+.wsSelection,
+.wsTimeline,
+.wsForm,
+.wsActions {
+  background: var(--ws-surface);
+  border: 1px solid var(--ws-border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.wsEnvironment {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.wsEnvironment strong {
+  color: var(--ws-green);
+} /* readiness reads as passed */
+.wsEnvironment p {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+  color: var(--ws-muted);
+  font-size: 13px;
+}
+
+.wsList ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.wsList li {
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.wsList strong {
+  font-weight: 600;
+}
+
+.wsNav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.wsSummary code {
+  color: var(--ws-muted);
+}
+.wsSummary p strong {
+  color: var(--ws-indigo);
+} /* current stage reads as active */
+
+/* ---------- forms ---------- */
+
+.wsForm h2 {
+  margin-bottom: 4px;
+}
+.wsForm > p {
+  color: var(--ws-muted);
+  font-size: 13px;
+}
+
+.wsFields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.wsFields:disabled {
+  opacity: 0.6;
+}
+
+.wsExamples {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.wsExampleRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 160px) auto;
+  align-items: center;
+  gap: 8px;
+}
+.wsExampleRow label {
+  font-size: 12px;
+  color: var(--ws-muted);
+  white-space: nowrap;
+}
+
+.wsPage input:not([type]),
+.wsPage input[type='number'],
+.wsPage select {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--ws-border-strong);
+  border-radius: 6px;
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+  min-width: 0;
+  width: 100%;
+}
+.wsPage input:focus-visible,
+.wsPage select:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 1px;
+  border-color: var(--ws-accent);
+}
+.wsExampleRow input:not([type]),
+.wsExampleRow input[type='number'] {
+  font-family: var(--ws-mono);
+  font-size: 12px;
+}
+
+.wsCheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  margin: 10px 0;
+  cursor: pointer;
+}
+.wsCheck input {
+  margin-top: 3px;
+  accent-color: var(--ws-indigo);
+}
+
+.wsForm select {
+  max-width: 420px;
+  margin-bottom: 4px;
+}
+.wsForm .wsFields > label[for='ws-pool'] {
+  display: block;
+  font-size: 12px;
+  color: var(--ws-muted);
+  margin: 10px 0 4px;
+}
+.wsForm .wsPrimary {
+  margin-top: 12px;
+  margin-right: 8px;
+}
+
+/* ---------- tables ---------- */
+
+.wsTable {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.wsTable caption {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ws-muted);
+  padding-bottom: 6px;
+}
+.wsTable th,
+.wsTable td {
+  text-align: left;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ws-border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.wsTable thead th {
+  border-bottom: 1px solid var(--ws-border-strong);
+  color: var(--ws-muted);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.wsTable td {
+  font-family: var(--ws-mono);
+}
+.wsTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+.wsTable td:last-child {
+  font-weight: 700;
+} /* PASS/FAIL result column */
+
+/* ---------- dependency step line ---------- */
+
+.wsDeps {
+  font-size: 12px;
+  color: var(--ws-muted);
+  margin: 0 0 16px;
+  padding-left: 10px;
+  border-left: 2px solid var(--ws-accent);
+}
+
+/* ---------- details / disclosures ---------- */
+
+.wsPage details {
+  border: 1px solid var(--ws-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  background: var(--ws-surface);
+}
+.wsPage summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.wsPage summary:hover {
+  color: var(--ws-indigo);
+}
+.wsPage details[open] > summary {
+  margin-bottom: 8px;
+  color: var(--ws-indigo);
+}
+
+.wsAttempt summary code {
+  font-weight: 400;
+  color: var(--ws-muted);
+}
+.wsDesign p,
+.wsProof p {
+  font-size: 13px;
+}
+
+/* ---------- diff: mono navy, horizontally scrollable ---------- */
+
+.wsDiff {
+  border-style: dashed;
+}
+.wsDiff pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  overflow-x: auto;
+  max-width: 100%;
+  background: #f8fafc;
+  border: 1px solid var(--ws-border);
+  border-radius: 6px;
+}
+.wsDiff pre code {
+  font-family: var(--ws-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ws-navy);
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+/* ---------- report ---------- */
+
+.wsReportReason {
+  font-family: var(--ws-mono);
+  font-size: 12px;
+  color: var(--ws-muted);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ws-border);
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.wsProof {
+  padding: 12px;
+  border: 1px solid var(--ws-border);
+  border-radius: 6px;
+  margin-bottom: 12px;
+  background: #fbfcfe;
+}
+.wsProof code {
+  color: var(--ws-navy);
+}
+
+.wsBranch {
+  margin-top: 12px;
+}
+.wsBranch > h4 {
+  padding: 6px 10px;
+  background: #f8fafc;
+  border: 1px solid var(--ws-border);
+  border-radius: 6px;
+  font-family: var(--ws-mono);
+  font-size: 12px;
+}
+
+/* ---------- selection ---------- */
+
+.wsCandidate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--ws-border);
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+.wsCandidate code {
+  flex: 1;
+  min-width: 0;
+  color: var(--ws-navy);
+}
+.wsSelection > p strong {
+  color: var(--ws-green);
+} /* selected digest reads as passed */
+.wsSelection .wsPrimary {
+  margin-top: 8px;
+}
+
+/* ---------- timeline / history ---------- */
+
+.wsTimeline ol,
+.wsVersion ol {
+  margin: 0;
+  padding-left: 20px;
+  font-family: var(--ws-mono);
+  font-size: 12px;
+  color: var(--ws-muted);
+}
+.wsTimeline li,
+.wsVersion li {
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+.wsTimeline time {
+  color: var(--ws-navy);
+}
+
+.wsVersion summary code {
+  font-weight: 400;
+  color: var(--ws-muted);
+}
+.wsVersion > p {
+  font-size: 12px;
+  color: var(--ws-muted);
+  font-family: var(--ws-mono);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 720px) {
+  .wsPage {
+    padding: 16px 14px 40px;
+  }
+  .wsHeader {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .wsExampleRow {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 10px;
+    border: 1px solid var(--ws-border);
+    border-radius: 6px;
+  }
+  .wsExampleRow label {
+    margin-top: 4px;
+  }
+  .wsTable {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/* stack the dependency line on small phones */
+@media (max-width: 480px) {
+}
+
+@media (max-width: 390px) {
+  .wsPage {
+    padding: 12px 10px 32px;
+    font-size: 13px;
+  }
+  .wsPage h1 {
+    font-size: 18px;
+  }
+  .wsPrimary,
+  .wsSecondary {
+    width: 100%;
+    white-space: normal;
+  }
+  .wsHeader .wsSecondary,
+  .wsNav .wsSecondary {
+    width: auto;
+  }
+  .wsCandidate {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wsEnvironment {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 320px) {
+  .wsPage {
+    padding: 10px 8px 24px;
+  }
+  .wsPage h1 {
+    font-size: 16px;
+  }
+  .wsTable th,
+  .wsTable td {
+    padding: 4px 6px;
+  }
+  .wsProof,
+  .wsEnvironment,
+  .wsList,
+  .wsSummary,
+  .wsReview,
+  .wsReport,
+  .wsSelection,
+  .wsTimeline,
+  .wsForm,
+  .wsActions {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wsPage * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+.fxHeader .wsEntry {
+  background: #191f2a;
+  color: white;
+  font-weight: 600;
+  border-radius: 7px;
+  padding: 7px 14px;
+  text-decoration: none;
+}
+.wsPage .wsTable :is(td, th) {
+  position: static;
+  width: auto;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wsPage .wsAttempt .wsTable {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  table-layout: auto;
+}
+.wsPage .wsAttempt .wsTable :is(td, th) {
+  white-space: nowrap;
+  overflow: visible;
+}
+.wsPage .wsTable [data-result='fail'] {
+  color: #9a3412;
+}
+.wsPage .wsTable [data-result='pass'] {
+  color: #166534;
+}
+.wsPage .wsProof summary {
+  cursor: pointer;
+}
+
+.wsPage .wsCheck input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 2px 0 0;
+}
+.wsPage .wsSpecId {
+  font-size: 13px;
+  color: #55657c;
+  overflow-wrap: anywhere;
+}
+.wsPage .wsSpecId strong {
+  color: var(--ws-ink);
+}
+.wsPage .wsHeader {
+  background: transparent;
+}
+.wsPage .wsPath p {
+  overflow-wrap: anywhere;
+}
+.wsPage .wsPath-meta {
+  overflow-wrap: anywhere;
+}
+.wsPage .wsBranch[data-outcome='passed'] h4 {
+  color: #13663b;
+  background: #effbf4;
+  border-color: #c1e7d5;
+}
+.wsPage .wsBranch[data-outcome='failed'] h4 {
+  color: #8d3615;
+  background: #fff7ed;
+  border-color: #fed7aa;
+}
+.wsPage .wsReport {
+  margin-top: 16px;
+}
+.wsPage .wsReview {
+  margin-top: 14px;
+}
+.wsPage .wsTable caption {
+  font-size: 11px;
+}
+.wsPage .wsFields .wsCheck {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+.wsPage .wsActions {
+  margin-top: 10px;
+}
+.wsPage .wsActions .wsPrimary {
+  min-width: 140px;
+}
+.wsPage .wsTimeline ol {
+  gap: 6px;
+}
+.wsPage .wsTimeline li {
+  font-size: 13px;
+}
+.wsPage .wsTimeline time {
+  color: #586780;
+}
+.wsPage .wsProof > summary {
+  font-weight: 600;
+}
+.wsPage .wsCandidate code {
+  overflow-wrap: anywhere;
+}
+.wsPage .wsPath .wsPath-sel {
+  color: #c1cce2;
+}

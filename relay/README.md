@@ -2,6 +2,12 @@
 
 **Give an agent a requirement and a test it has to pass.** Relay runs your examples against the actual change, sends failures back for an optional correction, and keeps the drafts for review. Download a verified patch and a local PR draft without giving Relay GitHub write access.
 
+**Follow one change across two reviews.** In [Workstreams](docs/workstreams.md), approve the examples, compare two failed patches, then permit one correction. A fresh run replays recorded Vibe proposals on separate local processes. The controller retests each file and keeps the failed attempts beside the selected diff. No account or model is needed. Replay the [exported review](examples/workstream/draft.zip) with Python 3.12+, Git and Node.js 24.
+
+```sh
+python3 -BS -m scripts.verify_workstream examples/workstream/draft.zip
+```
+
 **Try the recorded code repair offline.** A parser passed all 49 existing upstream tests but missed one new shorthand. Compare the failing and corrected drafts with Python 3.10+, Git and Node.js 24. These commands use no model or network. The public text example only needs Python and Git.
 
 ```sh
@@ -29,6 +35,7 @@ Install the [local prerequisites](#run-locally). Start the local controller from
 
 Open [Relay](http://127.0.0.1:8744/). Choose one path. For a live request, first review [the public file limits and terminal options](docs/catalog.md#run-a-fresh-request). External reads and model generation start disabled.
 
+- **Open projects → Workstreams** opens a pinned public parser. Connect sample compute, approve the spec and click **Run candidates**. Only a passing branch is eligible for selection. [Reproduce the failed review, revision and PR draft](docs/workstreams.md#two-reviews).
 - **Open projects** opens the local Atlas sample. In **Timers**, specify that `2m15s` must return `135000` milliseconds. Choose **Link sample compute → Inspect Atlas Linux**, select the worker and explicitly allow simulated dispatch. Choose **Link compute**, then **Start run**. Inspect candidate B's regression tests and your acceptance examples. **Select result → Download duration.py** saves the verified file. You can stop here. Optional synthetic CI needs a separate approval. Cancel an unpublished job or clean up a published one to release its allocation.
 - **Set up a VM** walks through the [owner instructions](docs/fleet-links.md#connect-one-linux-vm) for an empty Virtax server. The guide can read a local compatibility file. Live access requires a separate private gateway, a verified forward and explicit consent. Choose the shared-storage path before installation for two workers.
 - **Try sample** opens the Atlas workspace with local simulated compute. Choose **Add compute → Atlas cluster**, select one node, grant simulated dispatch and link it. Choose **Run first job → Queue job**, compare branches, select the 8/8 file and download it. **Cancel job** releases the simulated allocation. **Compute → Disconnect → Unlink** retires its grant. [Walkthrough and roles](docs/cloud.md) · [CLI](docs/cli.md#try-workspaces-and-compute-pools)

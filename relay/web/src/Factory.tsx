@@ -285,7 +285,7 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
       <header className="fxHeader">
         <div>
           <h1>Software projects</h1>
-          <p>Connect public UI copy, edit the ms parser, or test a local preset below.</p>
+          <p>Review a spec and compare branches, or start with a single change.</p>
         </div>
         <nav
           style={{
@@ -297,6 +297,9 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
             fontSize: '13px',
           }}
         >
+          <a className="wsEntry" href="#/projects/workstreams">
+            Workstreams
+          </a>
           <a
             href="#/projects/catalog"
             style={{

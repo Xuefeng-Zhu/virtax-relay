@@ -365,251 +365,246 @@
     ]
   },
   "web/src/Fleet.tsx": {
-    "current_sha256": "811d99f045d573145737ca2c6bc42d087b9a28351e4485c08500a0d98d564704",
+    "current_sha256": "51c6b30a4aeb4df2a92bfde5bd4d3e21108a5f393cff7dc5492a5d0109e89d6e",
     "restore": [
       [
         0,
-        38,
+        40,
         "import { useEffect, useRef, useState } from 'react'\nimport { Archive, ArrowLeft, Inbox, Layers, LoaderCircle, LogOut, Plus, Server } from 'lucide-react'\n"
       ],
       [
-        41,
-        44,
+        43,
+        46,
         "import { JobView } from './JobDetail'\n"
       ],
       [
-        45,
-        53,
+        47,
+        55,
         "import { Overview, InboxView, needsReview, type Observations, type SearchView } from './Overview'\n"
       ],
       [
-        54,
-        63,
+        56,
+        65,
         "import { AddCompute, Compute, Directory, PlacementBanner, PoolSelect, ProfileSwitch } from './Cloud'\n"
       ],
       [
-        102,
-        103,
+        104,
+        105,
         "  const response = await fetch(url, {\n"
       ],
       [
-        131,
-        132,
+        133,
+        134,
         "  const response = await fetch('/api/link/pulse', {\n"
       ],
       [
-        143,
-        149,
-        ""
-      ],
-      [
-        150,
+        145,
         151,
         ""
       ],
       [
-        159,
-        160,
+        152,
+        153,
         ""
       ],
       [
-        166,
-        167,
+        161,
+        162,
         ""
       ],
       [
-        170,
-        203,
+        168,
+        169,
+        ""
+      ],
+      [
+        172,
+        205,
         "  const [selection, setSelection] = useState<Pick<Pool, 'id' | 'generation'>>()\n  const placed =\n    !pools ||\n    pools.some(\n      (p) => p.id === selection?.id && p.generation === selection.generation && readyPool(p),\n    )\n"
       ],
       [
-        205,
-        208,
+        207,
+        210,
         "  const [choice, choose] = useState<Priority | undefined>(eligible && urgent ? 'urgent' : undefined)\n"
       ],
       [
-        216,
-        225,
+        218,
+        227,
         "  if (native)\n"
       ],
       [
-        229,
-        230,
+        231,
+        232,
         "          if (!busy && role === 'owner' && placed && selection?.id === 'linux')\n"
       ],
       [
-        236,
         238,
+        240,
         "              pool_id: selection.id,\n              pool_generation: selection.generation,\n"
       ],
       [
-        242,
-        243,
+        244,
+        245,
         "          Title\n"
       ],
       [
-        245,
-        246,
+        247,
+        248,
         "        <PoolSelect\n          native\n          pools={pools ?? []}\n          value={placed && selection ? selection.id : ''}\n          change={(id) => setSelection(pools?.find((p) => p.id === id))}\n        />\n"
       ],
       [
-        247,
         249,
+        251,
         "          One synthetic task on AWS Virtax · 10 minute deadline. The first VM runs for 12 seconds\n          before branching. Compare the tested files and select one result. No model calls or\n          external writes.\n"
       ],
       [
-        250,
-        270,
+        252,
+        272,
         "        <button\n          className=\"dark\"\n          disabled={busy || role !== 'owner' || !placed || selection?.id !== 'linux'}\n        >\n"
       ],
       [
-        274,
-        283,
+        276,
+        285,
         "  return (\n    <form\n      onSubmit={(e) => {\n        e.preventDefault()\n        const data = new FormData(e.currentTarget)\n        if (!busy && title.trim() && placed && !readOnly(role))\n          send({\n            ...(pools &&\n              selection && { pool_id: selection.id, pool_generation: selection.generation }),\n            title: title.trim(),\n            task,\n            model: String(data.get('model')),\n            budget: priority ? 1 : Number(data.get('budget')),\n            deadline_seconds: Number(data.get('deadline')),\n            ...(priority && { priority }),\n          })\n      }}\n    >\n      <label>\n        Title\n        <input maxLength={64} required value={title} onChange={(e) => setTitle(e.target.value)} />\n      </label>\n      {pools && (\n        <PoolSelect\n          pools={pools}\n          value={placed && selection ? selection.id : ''}\n          change={(id) => setSelection(pools.find((p) => p.id === id))}\n        />\n      )}\n      <label>\n        Task\n        <select value={task} onChange={(e) => configure(e.target.value as FleetTask)}>\n          {role !== 'agent' && <option value=\"duration\">Duration parser · duration.py</option>}\n          <option value=\"fee\">Parking fee · fee.py</option>\n          {role !== 'agent' && <option value=\"invoice\">Invoice reconciliation</option>}\n        </select>\n      </label>\n"
       ],
       [
-        303,
-        312,
+        305,
+        314,
         "          <input type=\"number\" min={60} max={3600} name=\"deadline\" required defaultValue={900} />\n"
       ],
       [
-        314,
-        360,
+        316,
+        362,
         ""
       ],
       [
-        361,
-        368,
+        363,
+        370,
         ""
       ],
       [
-        376,
-        386,
+        378,
+        388,
         "      <button className=\"dark\" disabled={busy || !title.trim() || !placed || readOnly(role)}>\n"
       ],
       [
-        394,
         396,
+        398,
         ""
       ],
       [
-        397,
-        403,
+        399,
+        405,
         "  const match = /^#\\/(fleet|approvals)\\/(run_[0-9a-f]{32})(\\/receipt)?$/.exec(hash)\n  if (native) return { page: 'fleet', id: match?.[1] === 'fleet' ? match[2] : '', receipt: false }\n"
       ],
       [
-        415,
-        421,
+        417,
+        423,
         "const pages = [\n  { key: 'fleet', label: 'Fleet', Icon: Layers },\n"
       ],
       [
-        424,
-        437,
+        426,
+        439,
         "\nconst cloudPages = [...pages, { key: 'compute', label: 'Compute', Icon: Server }]\nconst nativePages = cloudPages.filter(({ key }) => key === 'fleet' || key === 'compute')\n"
       ],
       [
-        449,
         451,
+        453,
         "  const [queue, setQueue] = useState<Queue>()\n"
       ],
       [
-        453,
-        485,
+        455,
+        493,
         "  const [screen, navigate] = useState(() => route(location.hash, !!profile, native))\n"
       ],
       [
-        486,
-        487,
-        ""
-      ],
-      [
-        493,
         494,
+        495,
         ""
       ],
       [
-        498,
-        509,
+        501,
+        502,
+        ""
+      ],
+      [
+        506,
+        517,
         "  const [heartbeatLost, setLost] = useState(false)\n"
       ],
       [
-        510,
-        511,
+        518,
+        519,
         "    native && (pollError || heartbeatLost)\n"
       ],
       [
-        513,
-        518,
+        521,
+        526,
         ""
       ],
       [
-        524,
-        525,
+        532,
+        533,
         "  const busy = sending || settling || !!unknown || !!offline\n"
       ],
       [
-        527,
-        528,
+        535,
+        536,
         ""
       ],
       [
-        534,
-        536,
+        542,
+        544,
         "    const from = page === 'approvals' ? 'approvals' : 'fleet'\n"
       ],
       [
-        541,
-        542,
+        549,
+        550,
         "      const next = route(location.hash, !!profile, native)\n"
       ],
       [
-        551,
-        554,
+        559,
+        562,
         "    if (!native) return\n"
       ],
       [
-        558,
-        560,
+        566,
+        568,
         "        await pulse(AbortSignal.any([signal, AbortSignal.timeout(2800)]))\n        if (!signal.aborted) setLost(false)\n"
       ],
       [
-        563,
-        565,
+        571,
+        573,
         "        setLost(true)\n"
       ],
       [
-        573,
-        574,
+        581,
+        582,
         "  }, [native, lock])\n"
       ],
       [
-        576,
-        577,
+        584,
+        585,
         "      (selected?.job.manifest.title ||\n        (id\n          ? 'Run detail'\n          : page === 'approvals'\n            ? 'Approval inbox'\n            : page === 'evidence'\n              ? 'Evidence'\n              : page === 'compute'\n                ? 'Compute'\n                : 'Fleet overview')) + ' · Relay'\n"
       ],
       [
-        578,
-        587,
+        586,
+        595,
         "  const visible = queue?.jobs.some((j) => j.id === id)\n  useEffect(() => {\n    if (page !== 'evidence' && loaded !== (id || page)) return\n    const path = page + id + receipt\n"
       ],
       [
-        596,
-        597,
+        604,
+        605,
         "  }, [loaded, page, id, receipt, selected])\n"
       ],
       [
-        621,
-        628,
+        629,
+        636,
         "          id ? j.id === id : page !== 'evidence' && page !== 'compute' && j.status === 'review',\n"
       ],
       [
-        662,
-        669,
-        ""
-      ],
-      [
         670,
-        671,
+        677,
         ""
       ],
       [
@@ -618,143 +613,148 @@
         ""
       ],
       [
-        688,
-        718,
+        686,
+        687,
+        ""
+      ],
+      [
+        696,
+        726,
         "  }, [token, profile, screen, page, id, refresh, sending, lock, native])\n"
       ],
       [
-        736,
-        737,
+        744,
+        745,
         "        location.hash = '/compute'\n"
       ],
       [
-        758,
-        759,
+        766,
+        767,
         ""
       ],
       [
-        770,
-        772,
+        778,
+        780,
         "  function send(body: Command) {\n    if (busy || !queue || readOnly(queue.role)) return\n"
       ],
       [
-        779,
         787,
+        795,
         "    if (!body.action && ws && !ws.pools.some((p) => p.id === body.pool_id && readyPool(p))) return\n"
       ],
       [
-        811,
-        812,
-        ""
-      ],
-      [
-        815,
-        818,
-        ""
-      ],
-      [
         819,
-        823,
-        "    <div className={profile ? 'fleet clApp' : 'fleet'}>\n      <header>\n        <nav className=\"flWrap ovNav\" aria-label=\"Workspace\">\n          <a href=\"#/fleet\" className=\"brand\" aria-label=\"Relay home\">\n"
+        820,
+        ""
       ],
       [
-        824,
+        823,
         826,
-        "            Relay\n"
+        ""
       ],
       [
         827,
-        895,
+        831,
+        "    <div className={profile ? 'fleet clApp' : 'fleet'}>\n      <header>\n        <nav className=\"flWrap ovNav\" aria-label=\"Workspace\">\n          <a href=\"#/fleet\" className=\"brand\" aria-label=\"Relay home\">\n"
+      ],
+      [
+        832,
+        834,
+        "            Relay\n"
+      ],
+      [
+        835,
+        903,
         "          <div className=\"ovLinks\">\n            {(native ? nativePages : profile ? cloudPages : pages).map(({ key, label, Icon }) => (\n"
       ],
       [
-        898,
-        899,
+        906,
+        907,
         "                aria-current={page === key ? 'page' : undefined}\n"
       ],
       [
-        907,
-        908,
+        915,
+        916,
         "            ))}\n          </div>\n          <span className=\"mode\">\n            <i />\n            {native\n              ? offline\n                ? 'AWS · Offline'\n                : 'AWS Virtax'\n              : page === 'evidence'\n                ? 'Recorded trials'\n                : profile\n                  ? 'Local simulation'\n                  : selected && isInvoice(selected)\n                    ? 'Local Python'\n                    : 'Local emulator'}\n          </span>\n          {ws && !native && <ProfileSwitch ws={ws} disabled={sending || settling || !!unknown} />}\n          {token && (\n            <button className=\"outline\" onClick={lock} aria-label=\"Sign out\">\n              <LogOut />\n              <span>Sign out</span>\n            </button>\n          )}\n          {queue && !readOnly(queue.role) && (!native || !queue.jobs.length) && (\n            <button className=\"dark\" disabled={busy || !hasCompute} onClick={() => start()}>\n              <Plus />\n              New job\n            </button>\n"
       ],
       [
-        951,
-        953,
+        959,
+        961,
         ""
       ],
       [
-        959,
-        977,
+        967,
+        993,
         "        {page === 'evidence' ? (\n          <Records />\n"
       ],
       [
-        981,
-        992,
+        997,
+        1008,
         "                <a href={'#/' + page}>\n                  <ArrowLeft /> Back to {page === 'approvals' ? 'inbox' : 'fleet'}\n"
       ],
       [
-        996,
-        1002,
+        1012,
+        1018,
         "              {ws && selected?.job.placement && (\n                <PlacementBanner placement={selected.job.placement} native={native} />\n"
       ],
       [
-        1003,
-        1032,
+        1019,
+        1048,
         "              {selected ? (\n"
       ],
       [
-        1035,
-        1040,
+        1051,
+        1056,
         ""
       ],
       [
-        1041,
-        1042,
+        1057,
+        1058,
         "                  busy={busy || readOnly(queue.role)}\n"
       ],
       [
-        1052,
-        1053,
+        1068,
+        1069,
         "                  <a href=\"#/fleet\" className=\"button outline\">\n"
       ],
       [
-        1062,
-        1064,
+        1078,
+        1080,
         ""
       ],
       [
-        1065,
-        1122,
+        1081,
+        1147,
         "            <Compute ws={ws} jobs={queue.jobs} busy={busy} add={add} change={change} />\n"
       ],
       [
-        1124,
-        1134,
+        1149,
+        1159,
         "          ) : (\n            <Overview\n              queue={queue}\n              observations={observations}\n              open={open}\n              busy={busy}\n              start={start}\n"
       ],
       [
-        1135,
-        1138,
+        1160,
+        1163,
         "              view={view}\n              filter={filter}\n"
       ],
       [
-        1139,
-        1171,
+        1164,
+        1196,
         ""
       ],
       [
-        1186,
-        1194,
+        1211,
+        1219,
         ""
       ],
       [
-        1202,
-        1203,
+        1227,
+        1228,
         ""
       ],
       [
-        1256,
-        1257,
+        1281,
+        1282,
         ""
       ]
     ]

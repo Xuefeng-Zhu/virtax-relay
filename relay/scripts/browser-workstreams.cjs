@@ -1,0 +1,232 @@
+// Use only on an empty disposable ./demo --cloud ledger. No model or off-host requests.
+const { chromium } = require('../web/node_modules/playwright')
+const assert = require('node:assert/strict'),
+  fs = require('fs'),
+  path = require('path'),
+  crypto = require('crypto')
+const [origin, dir] = process.argv.slice(2)
+assert(/^http:\/\/127\.0\.0\.1:[0-9]{4,5}$/.test(origin) && dir)
+fs.mkdirSync(dir)
+const out = (name) => path.join(dir, name)
+;(async () => {
+  const browser = await chromium.launch({ channel: 'chrome' })
+  const ctx = await browser.newContext({
+    acceptDownloads: true,
+    serviceWorkers: 'block',
+    reducedMotion: 'reduce',
+  })
+  const p = await ctx.newPage(),
+    events = [],
+    problems = [],
+    checks = []
+  p.setDefaultTimeout(11000)
+  const role = (name, role = 'button') => p.getByRole(role, { name, exact: true })
+  const click = (name, r) => role(name, r).click()
+  const check = (ok, n) => {
+    assert(ok, n)
+    checks.push(n)
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  const size = (width) => ({ width, height: width < 500 ? 844 : 950 })
+  const shot = async (name, width = 1440, selector = null) => {
+    await p.setViewportSize(size(width))
+    await p.evaluate(() => document.fonts.ready)
+    if (selector)
+      await p
+        .locator(selector)
+        .first()
+        .evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 124))
+    else await p.evaluate(() => window.scrollTo(0, 0))
+    await wait(230)
+    const excess = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    console.log(name, width, 'overflow', excess)
+    await p.screenshot({ path: out(name + '-' + width + '.png') })
+    check(excess <= 0, name + ' fits ' + width)
+  }
+  await ctx.route('**/*', (route) => {
+    const req = route.request(),
+      u = new URL(req.url())
+    if (
+      u.origin !== origin ||
+      (req.method() !== 'GET' &&
+        !(
+          req.method() === 'POST' &&
+          /^\/api\/(?:workspace\/compute|workstreams(?:\/ws_[0-9a-f]{32}\/(?:approve|run|revise|select))?)$/.test(
+            u.pathname,
+          ) &&
+          req.headers()['x-relay-profile'] === 'atlas-owner'
+        ))
+    ) {
+      problems.push('Blocked unexpected request')
+      return route.abort()
+    }
+    return route.continue()
+  })
+  p.on('pageerror', (e) => problems.push(e.message))
+  p.on('response', (r) => {
+    if (r.request().method() === 'POST' || !r.ok())
+      events.push([r.status(), new URL(r.url()).pathname])
+  })
+  try {
+    await p.setViewportSize(size(1440))
+    await p.goto(origin)
+    await click('Open projects', 'link')
+    await role('Workstreams', 'link').waitFor()
+    await shot('01-projects')
+    await role('Workstreams', 'link').focus()
+    await p.keyboard.press('Enter')
+    await role('Save spec').waitFor()
+    await role('Connect compute').waitFor()
+    check(await role('Save spec').isDisabled(), 'No grant no save')
+    await shot('02-brief')
+    await shot('02-brief', 390)
+    await shot('02-brief', 320)
+    await p.setViewportSize(size(1440))
+    await click('Connect compute')
+    await click('Inspect Atlas Linux')
+    await p.getByLabel('Select atlas-linux-1').click()
+    check(await role('Link compute').isDisabled(), 'Consent required')
+    await p.getByLabel('Allow simulated dispatch').click()
+    await shot('03-grant')
+    await click('Link compute')
+    await p.getByRole('dialog').waitFor({ state: 'hidden' })
+    await p.waitForFunction(() => document.querySelector('#ws-pool')?.value === 'linux:1')
+    await p.locator('.wsCheck input').uncheck()
+    await click('Save spec')
+    await role('Approve spec').waitFor()
+    const url = p.url()
+    const id = url.split('/').pop()
+    check(/^ws_[0-9a-f]{32}$/.test(id), 'Deep link created')
+    await p.reload()
+    await role('Approve spec').waitFor()
+    await shot('04-review')
+    await shot('04-review', 390)
+    await click('Approve spec')
+    await role('Run candidates').waitFor()
+    check(!events.some((e) => e[1].endsWith('/run')), 'No automatic execution after approval')
+    await click('Run candidates')
+    await p.locator('.wsError').waitFor()
+    check(await role('Download PR draft').isDisabled(), 'All failures block download')
+    check((await p.locator('.wsAttempt').count()) === 2, 'No repair when disallowed')
+    await shot('05-blocked')
+    await click('Revise spec')
+    await p.locator('.wsCheck input').check()
+    await p.locator('#ws-input-0').fill('3 fortnights')
+    await p.locator('#ws-expected-0').fill('3628800000')
+    await click('Save new version')
+    await role('Approve spec').waitFor()
+    check((await role('Run candidates').count()) === 0, 'New revision needs approval')
+    await shot('06-revision', 320)
+    await shot('06-revision')
+    await click('Approve spec')
+    await click('Run candidates')
+    const select = p.getByRole('button', { name: /^Select branch B/ })
+    await select.waitFor()
+    check(
+      !(await p.getByRole('button', { name: /^Select branch A/ }).count()),
+      'Failed branch has no selection',
+    )
+    check(await role('Download PR draft').isDisabled(), 'Tested needs selection')
+    await shot('07-compare', 1440, '.wsReport')
+    await shot('07-compare', 390, '.wsReport')
+    await shot('07-compare', 320, '.wsReport')
+    await p.setViewportSize(size(1440))
+    await p.locator('.wsProof summary').first().click()
+    await shot('08-fork', 1440, '.wsProof')
+    await p.locator('.wsAttempt > summary').nth(1).click()
+    await shot('09-failure', 1440, '.wsAttempt >> nth=1')
+    await p.locator('.wsAttempt > summary').nth(1).click()
+    await p.locator('.wsAttempt > summary').nth(2).click()
+    await p.locator('.wsDiff summary').nth(2).click()
+    await shot('10-patch', 1440, '.wsDiff >> nth=2')
+    await select.click()
+    await p.waitForFunction(
+      () =>
+        !!document.querySelector('.wsSelection button:not(:disabled)') &&
+        document.querySelector('.wsSelection').innerText.includes('Selected'),
+    )
+    await shot('11-selected', 1440, '.wsSelection')
+    await shot('11-selected', 390, '.wsSelection')
+    const dl = async (name) => {
+      const d = p.waitForEvent('download')
+      await click('Download PR draft')
+      await (await d).saveAs(out(name))
+    }
+    await dl('draft.zip')
+    await p.reload()
+    await role('Download PR draft').waitFor()
+    const graph = await p.locator('.wsPath').innerText()
+    check(
+      graph.includes('3 / 3 evaluations') &&
+        graph.match(/48\/56 checks/g)?.length === 2 &&
+        graph.includes('56/56 checks'),
+      'DAG shows actual checks and budget',
+    )
+    await shot('13-path')
+    await shot('13-path', 390, '.wsPath')
+    await dl('reload.zip')
+    check(
+      fs.readFileSync(out('draft.zip')).equals(fs.readFileSync(out('reload.zip'))),
+      'Identical archive after reload',
+    )
+    await p.setViewportSize(size(1440))
+    await p.locator('.wsHistory > summary').click()
+    await p.locator('.wsVersion summary').first().click()
+    await shot('12-history', 1440, '.wsHistory')
+    const marker = await p.locator('.wsHistory .wsAttempt').count()
+    check(marker === 2, 'Both failed attempts retained in history')
+    for (const tab of ['Runs', 'Approvals', 'Compute']) {
+      await click(tab, 'link')
+      const summary = p
+        .locator('summary')
+        .filter({ hasText: /Workstream (runs|grants)|Spec & result reviews/ })
+        .first()
+      await summary.waitFor()
+      await summary.click()
+      const jump = p.locator('a[href="#/projects/workstreams/' + id + '"]').first()
+      await jump.click()
+      await role('Download PR draft').waitFor()
+      check(p.url() === url, tab + ' returns to correct run')
+    }
+    await click('Back to projects', 'link')
+    await role('Workstreams', 'link').waitFor()
+    await p.goBack()
+    await role('Download PR draft').waitFor()
+    check(p.url() === url, 'Browser back works')
+    await click('Compute', 'link')
+    for (const op of ['Disconnect', 'Unlink']) await click(op)
+    await p.locator('.clPool .clHealth[data-state=unlinked]').waitFor()
+    await p.goto(url)
+    await role('Download PR draft').waitFor()
+    await dl('unlinked.zip')
+    check(
+      fs.readFileSync(out('draft.zip')).equals(fs.readFileSync(out('unlinked.zip'))),
+      'Unlinked retained draft immutable',
+    )
+    check(events.filter((e) => e[1].endsWith('/run')).length === 2, 'Exactly two requested runs')
+    check(!events.some((e) => e[0] >= 400), 'No unexpected response errors')
+    check(!problems.length, 'No external requests or page exceptions')
+    console.log(
+      'PASS',
+      checks.length,
+      id,
+      crypto
+        .createHash('sha256')
+        .update(fs.readFileSync(out('draft.zip')))
+        .digest('hex'),
+    )
+  } catch (e) {
+    await p.screenshot({ path: out('failure.png') })
+    console.error(
+      e.message,
+      (await p.locator('[role=alert]').allInnerTexts()).map((t) => t.slice(0, 200)),
+    )
+    process.exitCode = 1
+  } finally {
+    fs.writeFileSync(out('actions.json'), JSON.stringify({ events, checks, problems }, null, 2))
+    await browser.close()
+  }
+})().catch((e) => {
+  console.error(e.message)
+  process.exit(1)
+})

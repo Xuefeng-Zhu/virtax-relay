@@ -1,0 +1,802 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import './workstream.css'
+import { PathView } from './PathView'
+
+type Example = { input: string; expected: number }
+type Pool = { id: string; name: string; status: string; generation: number }
+type Check = {
+  group: string
+  input: string
+  expected: unknown
+  before: unknown
+  after: unknown
+  passed: boolean
+}
+type Attempt = { sha256: string; diff: string; passed: boolean; checks: Check[] }
+type Report = {
+  mode: 'local-fork'
+  branches: { name: 'A' | 'B'; attempts: Attempt[] }[]
+  proof: {
+    marker: string
+    base_sha256: string
+    cold_marker: string
+    branches: { name: string; pid: number; seq: number }[]
+    elapsed_ms: number
+    isolated: boolean
+  }
+  reason: string
+}
+type Version = {
+  tasks: Record<string, string[]>
+  spent: number
+  budget: number
+  number: number
+  digest: string
+  examples: Example[]
+  repair: boolean
+  pool_id: 'linux' | 'cluster'
+  pool_generation: number
+  stage:
+    'review' | 'approved' | 'running' | 'tested' | 'blocked' | 'selected' | 'held' | 'superseded'
+  approved_by: string | null
+  run_id: string | null
+  report: Report | null
+  selection: { branch: 'A' | 'B'; sha256: string } | null
+  events: { kind: string; at: string; branch?: string; attempt?: number }[]
+}
+type Stream = {
+  id: `ws_${string}`
+  versions: Version[]
+  title: 'Parse fortnight durations'
+  version: number
+}
+type Environment = { ready: boolean; reason: string }
+type ListResponse = { items: Stream[]; environment: Environment }
+const reason = async (response: Response) => {
+  const data = await response.json().catch(() => ({}))
+  return typeof data.detail === 'string'
+    ? data.detail
+    : 'Check the example inputs and exact grant, then reload.'
+}
+const defaults: Example[] = [
+  { input: '2 fortnights', expected: 2419200000 },
+  { input: '-0.5fn', expected: -604800000 },
+  { input: '2ftn', expected: 2419200000 },
+]
+const ready = (pool: Pool | undefined): pool is Pool => pool?.status.toLowerCase() === 'ready'
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
+const show = (value: unknown) => (value == null ? 'undefined' : String(value))
+
+function ReportView({ report }: { report: Report }) {
+  return (
+    <section className="wsReport" aria-label="Local candidate report">
+      <h3>Candidate comparison</h3>
+      <p className="wsReportReason">
+        {report.mode} · {report.reason}
+      </p>
+      <details className="wsProof">
+        <summary>Local process fork and cold restart · {report.proof.elapsed_ms} ms</summary>
+        <h4>Process continuity</h4>
+        <p>
+          Witness <code>{report.proof.marker}</code>; cold <code>{report.proof.cold_marker}</code>
+        </p>
+        <p>
+          Base <code>{report.proof.base_sha256}</code> · isolated:{' '}
+          {report.proof.isolated ? 'yes' : 'no'} · elapsed: {report.proof.elapsed_ms} ms
+        </p>
+        <table className="wsTable">
+          <caption>Fork processes</caption>
+          <thead>
+            <tr>
+              <th scope="col">Branch</th>
+              <th scope="col">PID</th>
+              <th scope="col">Sequence</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.proof.branches.map((branch, index) => (
+              <tr key={`${branch.name}-${index}`}>
+                <td>{branch.name}</td>
+                <td>{branch.pid}</td>
+                <td>{branch.seq}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+      {report.branches.map((branch) => {
+        const passed = branch.attempts.filter((attempt) => attempt.passed).length
+        return (
+          <section
+            className="wsBranch"
+            key={branch.name}
+            data-outcome={passed ? 'passed' : 'failed'}
+          >
+            <h4>
+              Branch {branch.name} · {passed ? 'Verified' : 'Failed'}
+            </h4>
+            {branch.attempts.map((attempt, index) => (
+              <details className="wsAttempt" key={attempt.sha256}>
+                <summary>
+                  Attempt {index + 1} · {attempt.checks.filter((c) => c.passed).length}/
+                  {attempt.checks.length} checks ·{' '}
+                  <code title={attempt.sha256}>{attempt.sha256.slice(0, 12)}</code>
+                </summary>
+                <details className="wsDiff">
+                  <summary>View patch</summary>
+                  <pre>
+                    <code>{attempt.diff}</code>
+                  </pre>
+                </details>
+                <table className="wsTable">
+                  <caption>Independent Node controller checks</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Group</th>
+                      <th scope="col">Input</th>
+                      <th scope="col">Expected</th>
+                      <th scope="col">Before</th>
+                      <th scope="col">After</th>
+                      <th scope="col">Result</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {attempt.checks.map((check, checkIndex) => (
+                      <tr key={`${check.group}-${checkIndex}`}>
+                        <td>{check.group}</td>
+                        <td>{check.input}</td>
+                        <td>{show(check.expected)}</td>
+                        <td>{show(check.before)}</td>
+                        <td>{show(check.after)}</td>
+                        <td data-result={check.passed ? 'pass' : 'fail'}>
+                          {check.passed ? 'PASS' : 'FAIL'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            ))}
+          </section>
+        )
+      })}
+    </section>
+  )
+}
+
+export function Workstream({
+  profile,
+  pools,
+  link,
+  busy,
+  rid,
+}: {
+  profile: string
+  pools: readonly Pool[]
+  link: () => void
+  busy: boolean
+  rid?: string
+}) {
+  const split = profile.lastIndexOf('-')
+  const tenant = split < 0 ? profile : profile.slice(0, split)
+  const role = split < 0 ? 'viewer' : profile.slice(split + 1)
+  const isOwner = role === 'owner'
+  const canEdit = isOwner || role === 'operator'
+  const readyPools = pools.filter((pool) => ready(pool))
+
+  const [items, setItems] = useState<Stream[]>([])
+  const [environment, setEnvironment] = useState<Environment | null>(null)
+  const [stream, setStream] = useState<Stream | null>(null)
+  const [examples, setExamples] = useState<Example[]>(() =>
+    defaults.map((example) => ({ ...example })),
+  )
+  const [repair, setRepair] = useState(true)
+  const [poolChoice, setPoolId] = useState(() => {
+    const available = pools.filter((pool) => ready(pool))
+    return available.length === 1 ? available[0].id + ':' + available[0].generation : ''
+  })
+  const [editing, setEditing] = useState(false)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [pending, setPending] = useState(false)
+  const keys = useRef(new Map<string, string>())
+  const poolTouched = useRef(false)
+  const id = rid
+  const latest =
+    stream && stream.versions.length ? stream.versions[stream.versions.length - 1] : undefined
+  const selectedPool = pools.find((pool) => pool.id + ':' + pool.generation === poolChoice)
+  const validSpec =
+    examples.length >= 2 &&
+    examples.length <= 5 &&
+    examples.every((example) => example.input.trim() && Number.isFinite(example.expected))
+
+  const request = useCallback(
+    async <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
+      const headers: Record<string, string> = {
+        'X-Relay-Profile': profile,
+        Accept: 'application/json',
+      }
+      const init: RequestInit = { method, headers }
+      if (body !== undefined) {
+        const payload = JSON.stringify(body)
+        const mapKey = `${profile} ${method} ${path} ${payload}`
+        let key = keys.current.get(mapKey)
+        if (!key) {
+          key = `relay.ui1:${tenant}:${role}:${crypto.randomUUID()}`
+          keys.current.set(mapKey, key)
+        }
+        headers['Content-Type'] = 'application/json'
+        headers['Idempotency-Key'] = key
+        init.body = payload
+      }
+      const response = await fetch(path, init)
+      if (!response.ok) throw new Error(await reason(response))
+      return (await response.json()) as T
+    },
+    [profile, tenant, role],
+  )
+
+  const reload = useCallback(async () => {
+    try {
+      if (id) setStream(await request<Stream>(`/api/workstreams/${id}`))
+      else {
+        const result = await request<ListResponse>('/api/workstreams')
+        setItems(result.items)
+        setEnvironment(result.environment)
+        setStream(null)
+      }
+      setError('')
+    } catch (cause) {
+      setError(errorText(cause))
+    }
+  }, [id, request])
+
+  useEffect(() => {
+    setLoading(true)
+    void reload().finally(() => setLoading(false))
+  }, [reload])
+  useEffect(() => {
+    const available = pools.filter((pool) => ready(pool))
+    if (!poolTouched.current && !poolChoice && available.length === 1)
+      setPoolId(available[0].id + ':' + available[0].generation)
+  }, [pools, poolChoice])
+  useEffect(() => {
+    if (latest?.stage !== 'running') return
+    const timer = window.setInterval(() => void reload(), 1500)
+    return () => window.clearInterval(timer)
+  }, [latest?.stage, latest?.number, reload])
+
+  const post = async (path: string, body: unknown) => {
+    setPending(true)
+    setError('')
+    try {
+      const next = await request<Stream>(path, 'POST', body)
+      setStream(next)
+      return next
+    } catch (cause) {
+      setError(errorText(cause))
+      return null
+    } finally {
+      setPending(false)
+    }
+  }
+  const grantMatches = (version: Version) => {
+    const pool = pools.find((candidate) => candidate.id === version.pool_id)
+    return ready(pool) && pool.generation === version.pool_generation
+  }
+  const startRevision = () => {
+    if (!latest) return
+    setExamples(latest.examples.map((example) => ({ ...example })))
+    setRepair(latest.repair)
+    const grant = grantMatches(latest)
+      ? pools.find((p) => p.id === latest.pool_id)
+      : readyPools.length === 1
+        ? readyPools[0]
+        : undefined
+    setPoolId(grant ? grant.id + ':' + grant.generation : '')
+    poolTouched.current = true
+    setEditing(true)
+    setError('')
+  }
+  const submitSpec = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!canEdit) {
+      setError('Owner or operator role required.')
+      return
+    }
+    if (!validSpec || !selectedPool || !ready(selectedPool) || (!editing && !environment?.ready)) {
+      setError('Enter 2–5 valid rows and select an exact current Ready grant.')
+      return
+    }
+    const body = {
+      examples: examples.map((example) => ({ input: example.input, expected: example.expected })),
+      repair,
+      pool_id: selectedPool.id,
+      pool_generation: selectedPool.generation,
+    }
+    const next =
+      editing && stream && latest
+        ? await post(`/api/workstreams/${stream.id}/revise`, {
+            ...body,
+            version: latest.number,
+            digest: latest.digest,
+          })
+        : await post('/api/workstreams', body)
+    if (next && editing) setEditing(false)
+    else if (next) window.location.hash = `#/projects/workstreams/${next.id}`
+  }
+  const download = async (version = latest) => {
+    if (!stream || !version || version.stage !== 'selected') return
+    setPending(true)
+    setError('')
+    try {
+      const response = await fetch(
+        `/api/workstreams/${stream.id}/draft?version=${version.number}`,
+        { headers: { 'X-Relay-Profile': profile } },
+      )
+      if (!response.ok) throw new Error(await reason(response))
+      const url = URL.createObjectURL(await response.blob())
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `${stream.id}-v${version.number}-pr-draft.zip`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      URL.revokeObjectURL(url)
+    } catch (cause) {
+      setError(errorText(cause))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const grantOkay = latest ? grantMatches(latest) : false
+  const finalCandidates = (latest?.report?.branches ?? []).flatMap((branch) => {
+    const attempt = branch.attempts[branch.attempts.length - 1]
+    return attempt?.passed ? [{ branch: branch.name, attempt }] : []
+  })
+  const selection = latest?.selection
+  const downloadReady =
+    latest?.stage === 'selected' &&
+    !!selection &&
+    finalCandidates.some(
+      (candidate) =>
+        candidate.branch === selection.branch && candidate.attempt.sha256 === selection.sha256,
+    )
+  const updateExample = (index: number, patch: Partial<Example>) =>
+    setExamples((current) =>
+      current.map((example, at) => (at === index ? { ...example, ...patch } : example)),
+    )
+  const specForm = (
+    <form
+      className="wsForm"
+      onSubmit={submitSpec}
+      aria-label={editing ? 'Revise specification' : 'Create workstream'}
+    >
+      <h2>{editing ? `Revise from version ${latest?.number ?? ''}` : 'Author a specification'}</h2>
+      <p>
+        Author-created request · Add fortnight, fortnights, fn and ftn to the duration parser. Keep
+        2ftn = 2419200000 as the repair example. Edit the other cases before review.
+      </p>
+      <fieldset className="wsFields" disabled={!canEdit || busy || pending}>
+        <div className="wsExamples">
+          {examples.map((example, index) => (
+            <div className="wsExampleRow" key={index}>
+              <label htmlFor={`ws-input-${index}`}>Input {index + 1}</label>
+              <input
+                id={`ws-input-${index}`}
+                value={example.input}
+                onChange={(event) => updateExample(index, { input: event.target.value })}
+                required
+              />
+              <label htmlFor={`ws-expected-${index}`}>Expected ms</label>
+              <input
+                id={`ws-expected-${index}`}
+                type="number"
+                value={Number.isFinite(example.expected) ? example.expected : ''}
+                onChange={(event) => updateExample(index, { expected: event.target.valueAsNumber })}
+                required
+              />
+              <button
+                type="button"
+                className="wsSecondary"
+                disabled={examples.length <= 2}
+                onClick={() => setExamples((current) => current.filter((_, at) => at !== index))}
+                aria-label={`Remove example ${index + 1}`}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="wsSecondary"
+          disabled={examples.length >= 5}
+          onClick={() => setExamples((current) => [...current, { input: '', expected: 0 }])}
+        >
+          Add example
+        </button>
+        <label className="wsCheck">
+          <input
+            type="checkbox"
+            checked={repair}
+            onChange={(event) => setRepair(event.target.checked)}
+          />{' '}
+          Allow one recorded repair for B when failed tests match the original feedback.
+        </label>
+        <label htmlFor="ws-pool">Compute grant</label>
+        <select
+          id="ws-pool"
+          value={selectedPool ? poolChoice : ''}
+          onChange={(event) => {
+            poolTouched.current = true
+            setPoolId(event.target.value)
+          }}
+          required
+        >
+          <option value="">Select a Ready grant</option>
+          {pools.map((pool) => (
+            <option key={pool.id} value={pool.id + ':' + pool.generation} disabled={!ready(pool)}>
+              {pool.name} · {pool.status} · generation {pool.generation}
+            </option>
+          ))}
+        </select>
+        <p className="wsHint">
+          {!readyPools.length
+            ? isOwner
+              ? 'Connect a sample pool first. This grant authorizes local execution only.'
+              : 'Ask an owner to connect a pool.'
+            : 'Simulated grant · Runs use local processes. Saving a spec never starts a run.'}
+        </p>
+        <button
+          className="wsPrimary"
+          type="submit"
+          disabled={!validSpec || !ready(selectedPool) || (!editing && !environment?.ready)}
+        >
+          {pending ? 'Saving…' : editing ? 'Save new version' : 'Save spec'}
+        </button>
+        {editing && (
+          <button className="wsSecondary" type="button" onClick={() => setEditing(false)}>
+            Cancel revision
+          </button>
+        )}
+      </fieldset>
+      {!canEdit && (
+        <p className="wsHint">
+          Viewer access is read-only. Ask an owner or operator to save a spec.
+        </p>
+      )}
+    </form>
+  )
+
+  return (
+    <div className="wsPage" data-request-id={rid} aria-busy={busy || pending}>
+      <header className="wsHeader">
+        <a href="#/projects">Back to projects</a>
+        <div>
+          <h1>Parse fortnight durations</h1>
+          <p>
+            vercel/ms · Recorded Vibe 5 Flash proposals · Local execution · No new model calls or
+            GitHub writes
+          </p>
+        </div>
+        {isOwner && !readyPools.length && (
+          <button type="button" className="wsPrimary" onClick={link} disabled={busy}>
+            Connect compute
+          </button>
+        )}
+      </header>
+      {error && (
+        <p className="wsError" role="alert">
+          {error}
+        </p>
+      )}
+      {!id ? (
+        <>
+          <section className="wsEnvironment" aria-label="Compute environment">
+            <strong>Local tools · {environment?.ready ? 'Ready' : 'Checking requirements'}</strong>
+            <p>{environment?.reason ?? 'Checking environment…'}</p>
+            <button type="button" className="wsSecondary" onClick={() => void reload()}>
+              Reload
+            </button>
+          </section>
+          {items.length > 0 && (
+            <section className="wsList">
+              <h2>Saved requests</h2>
+              {loading ? (
+                <p>Loading workstreams…</p>
+              ) : items.length === 0 ? (
+                <p>No saved requests yet.</p>
+              ) : (
+                <ul>
+                  {items.map((item) => (
+                    <li key={item.id}>
+                      <a href={`#/projects/workstreams/${item.id}`}>
+                        <strong>{item.title}</strong> · {item.id} · v{item.version} ·{' '}
+                        {item.versions[item.versions.length - 1]?.stage ?? 'unknown'}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+          {specForm}
+        </>
+      ) : (
+        <>
+          <nav className="wsNav" aria-label="Workstream">
+            <a href="#/projects/workstreams">All workstreams</a>
+            <button type="button" className="wsSecondary" onClick={() => void reload()}>
+              Reload
+            </button>
+          </nav>
+          {loading && !stream ? (
+            <p>Loading workstream…</p>
+          ) : !stream || !latest ? (
+            <p>Workstream unavailable or response is incomplete.</p>
+          ) : (
+            <>
+              <div className="wsSpecId">
+                <strong>Spec v{latest.number}</strong> · {stream.id.slice(0, 11)} ·{' '}
+                <code title={latest.digest}>SHA-256 {latest.digest.slice(0, 12)}</code>
+              </div>
+              <PathView v={latest} />
+              {!editing && (
+                <button
+                  type="button"
+                  className="wsSecondary"
+                  onClick={startRevision}
+                  disabled={
+                    !canEdit ||
+                    busy ||
+                    pending ||
+                    latest.stage === 'running' ||
+                    latest.stage === 'held'
+                  }
+                >
+                  Revise spec
+                </button>
+              )}
+              {['running', 'held'].includes(latest.stage) && (
+                <p className="wsHint">Running and held versions cannot be revised.</p>
+              )}
+              {editing && specForm}
+              <section className="wsReview">
+                <h3>Acceptance criteria</h3>
+                <p>
+                  Parse fortnight, fortnights, fn and ftn as 14 days. Keep all existing units and
+                  formatting.
+                </p>
+                <table className="wsTable">
+                  <caption>Acceptance examples</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Input</th>
+                      <th scope="col">Expected ms</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {latest.examples.map((example, index) => (
+                      <tr key={index}>
+                        <td>{example.input}</td>
+                        <td>{example.expected}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p>
+                  Repair limit <strong>{latest.repair ? 'yes, B only once' : 'no'}</strong>.
+                  Baseline <code>vercel/ms@1c6264b795492e8fdecbc82cb8802fcfbfc08d26</code>.
+                </p>
+                <details className="wsDesign">
+                  <summary>Review design and dependencies</summary>
+                  <p>
+                    Spec SHA-256 <code>{latest.digest}</code>
+                  </p>
+                  <p>
+                    Compare recorded proposals A and B1. B2 can run only when the failed checks
+                    match its recorded feedback. A keeps its original proposal.
+                  </p>
+                  <p>
+                    Real local POSIX fork in an isolated Python helper, explicit filesystem copies,
+                    and independent Node checks on the controller. No VM or native Point in local
+                    mode.
+                  </p>
+                </details>
+                <p>
+                  Sample grant{' '}
+                  <strong>
+                    {latest.pool_id} generation {latest.pool_generation}
+                  </strong>{' '}
+                  · {grantOkay ? 'Ready and exact' : 'unavailable or out of date'}.
+                </p>
+              </section>
+              {(latest.stage === 'review' ||
+                latest.stage === 'approved' ||
+                (!grantOkay && !selection)) && (
+                <section className="wsActions" aria-label="Lifecycle actions">
+                  {latest.stage === 'review' && (
+                    <button
+                      type="button"
+                      className="wsPrimary"
+                      disabled={editing || !isOwner || !grantOkay || busy || pending}
+                      onClick={() =>
+                        void post(`/api/workstreams/${stream.id}/approve`, {
+                          version: latest.number,
+                          digest: latest.digest,
+                        })
+                      }
+                    >
+                      Approve spec
+                    </button>
+                  )}
+                  {latest.stage === 'approved' && (
+                    <button
+                      type="button"
+                      className="wsPrimary"
+                      disabled={editing || !canEdit || !grantOkay || busy || pending}
+                      onClick={() =>
+                        void post(`/api/workstreams/${stream.id}/run`, {
+                          version: latest.number,
+                          digest: latest.digest,
+                        })
+                      }
+                    >
+                      Run candidates
+                    </button>
+                  )}
+                  {!isOwner && ['review', 'tested'].includes(latest.stage) && (
+                    <p className="wsHint">Only the owner can approve and make final selection.</p>
+                  )}
+                  {!grantOkay && (
+                    <p className="wsHint">
+                      Writes require the exact current Ready pool generation.
+                    </p>
+                  )}
+                </section>
+              )}
+              {latest.report ? (
+                <ReportView report={latest.report} />
+              ) : latest.stage !== 'review' && latest.stage !== 'approved' ? (
+                <p role="status">
+                  {latest.stage === 'held'
+                    ? 'Outcome unknown. Review the ledger before continuing.'
+                    : 'Waiting for the isolated candidate checks.'}
+                </p>
+              ) : null}
+              {latest.stage === 'blocked' && (
+                <p className="wsError">
+                  No candidate passed. Review the failed cases and revise the spec before another
+                  run.
+                </p>
+              )}
+              {latest.report && (
+                <section className="wsSelection">
+                  <h3>Review decision</h3>
+                  {latest.stage === 'tested' && finalCandidates.length === 0 && (
+                    <p>No latest branch candidate passed; selection is locked.</p>
+                  )}
+                  {latest.stage === 'tested' &&
+                    finalCandidates.map((candidate) => (
+                      <div className="wsCandidate" key={candidate.branch}>
+                        <code>
+                          {candidate.branch} · {candidate.attempt.sha256}
+                        </code>
+                        <button
+                          type="button"
+                          className="wsPrimary"
+                          disabled={editing || !isOwner || !grantOkay || busy || pending}
+                          onClick={() =>
+                            void post(`/api/workstreams/${stream.id}/select`, {
+                              version: latest.number,
+                              digest: latest.digest,
+                              branch: candidate.branch,
+                              sha256: candidate.attempt.sha256,
+                            })
+                          }
+                          aria-label={`Select branch ${candidate.branch} candidate ${candidate.attempt.sha256}`}
+                        >
+                          Select {candidate.branch}
+                        </button>
+                      </div>
+                    ))}
+                  {selection && (
+                    <p>
+                      Selected <strong>{selection.branch}</strong> at{' '}
+                      <code>{selection.sha256}</code>.
+                    </p>
+                  )}
+                  {selection && !downloadReady && (
+                    <p className="wsError">
+                      The selected digest is not a passing latest candidate; draft remains locked.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    className="wsPrimary"
+                    disabled={!downloadReady || busy || pending}
+                    onClick={() => void download()}
+                  >
+                    Download PR draft
+                  </button>
+                </section>
+              )}
+              <section className="wsTimeline">
+                <h3>Recorded timeline</h3>
+                {latest.events.length ? (
+                  <ol>
+                    {latest.events.map((event, index) => (
+                      <li key={`${event.at}-${index}`}>
+                        <time dateTime={event.at}>{new Date(event.at).toLocaleTimeString()}</time> ·{' '}
+                        {event.kind.replaceAll('_', ' ')} {event.branch}
+                        {event.attempt}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p>No events recorded.</p>
+                )}
+              </section>
+              {stream.versions.length > 1 && (
+                <details className="wsHistory">
+                  <summary>Previous versions (read-only)</summary>
+                  {stream.versions
+                    .slice(0, -1)
+                    .reverse()
+                    .map((version) => (
+                      <details className="wsVersion" key={version.number}>
+                        <summary>
+                          Version {version.number} · {version.stage} · <code>{version.digest}</code>
+                        </summary>
+                        <p>
+                          Grant {version.pool_id} generation {version.pool_generation} · repair{' '}
+                          {version.repair ? 'allowed' : 'disabled'} · approved by{' '}
+                          {version.approved_by ?? 'nobody'} · run {version.run_id ?? 'none'}
+                        </p>
+                        <table className="wsTable">
+                          <caption>Locked examples</caption>
+                          <thead>
+                            <tr>
+                              <th scope="col">Input</th>
+                              <th scope="col">Expected ms</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {version.examples.map((example, index) => (
+                              <tr key={index}>
+                                <td>{example.input}</td>
+                                <td>{example.expected}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {version.stage === 'selected' && (
+                          <button
+                            className="wsSecondary"
+                            onClick={() => void download(version)}
+                            disabled={pending}
+                          >
+                            Download v{version.number} draft
+                          </button>
+                        )}
+                        {version.report && <ReportView report={version.report} />}
+                        <ol>
+                          {version.events.map((event, index) => (
+                            <li key={`${event.at}-${index}`}>
+                              {event.at} · {event.kind}
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
+                    ))}
+                </details>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

@@ -16,6 +16,8 @@ import {
   readyGeneration,
   rememberInterruption,
 } from './nativeGrant'
+import { Workstream } from './Workstream'
+import { LineLinks } from './LineLinks'
 import { Catalog } from './Catalog'
 import { Repository } from './Repository'
 import { Projects } from './Factory'
@@ -452,6 +454,10 @@ function Dashboard({
   const workspace = useRef('')
   const [loaded, setLoaded] = useState('')
   function currentScreen() {
+    const line =
+      profile && !native
+        ? location.hash.match(/^#\/projects\/workstreams(?:\/(ws_[0-9a-f]{32}))?$/)
+        : null
     const catalog =
       profile && !native
         ? location.hash.match(/^#\/projects\/catalog(?:\/(ra_[0-9a-f]{32}))?$/)
@@ -468,9 +474,11 @@ function Dashboard({
         ? 'templates'
         : profile && !native && location.hash === '#/settings'
           ? 'settings'
-          : profile && !native && (catalog || repo || location.hash === '#/projects')
+          : profile && !native && (line || catalog || repo || location.hash === '#/projects')
             ? 'projects'
             : (view?.page ?? screen.page),
+      line: Boolean(line),
+      lineId: line?.[1],
       catalog: Boolean(catalog),
       catalogId: catalog?.[1],
       repo: Boolean(repo),
@@ -957,6 +965,14 @@ function Dashboard({
             error={offline || error}
           />
         )}
+        {!id &&
+          !panel &&
+          profile &&
+          !native &&
+          ws?.simulated &&
+          (page === 'runs' || page === 'approvals' || page === 'compute') && (
+            <LineLinks key={profile + page} profile={profile} view={page} />
+          )}
         {panel && recording ? (
           <NativeRecords key={panel.target} target={panel.target} />
         ) : panel ? (
@@ -1083,7 +1099,16 @@ function Dashboard({
               }
             />
           ) : page === 'projects' && ws?.simulated && profile && !native ? (
-            screen.catalog ? (
+            screen.line ? (
+              <Workstream
+                key={profile + screen.lineId}
+                rid={screen.lineId}
+                profile={profile}
+                link={add}
+                pools={ws.pools}
+                busy={busy}
+              />
+            ) : screen.catalog ? (
               <Catalog
                 key={profile + screen.catalogId}
                 rid={screen.catalogId}
