@@ -1,3 +1,5 @@
+import { Badge } from './components/ui/badge'
+import { statusTone } from './status'
 export type PathVersion = {
   tasks: Record<string, string[]>
   repair: boolean
@@ -72,7 +74,9 @@ export function PathView({ v }: { v: PathVersion }) {
     return (
       <div key={n} className={`wsPath-node wsPath-${st}`} title={`${n} — depends on: ${deps}`}>
         <span className="wsPath-label">{label}</span>
-        <span className="wsPath-status">{st === 'pass' ? 'passed' : st}</span>
+        <Badge variant={st === 'pass' ? 'positive' : statusTone(st)} className="wsPath-status">
+          {st === 'pass' ? 'passed' : st}
+        </Badge>
         {total > 0 && (
           <span className="wsPath-checks">
             {passedOf(n)}/{total} checks

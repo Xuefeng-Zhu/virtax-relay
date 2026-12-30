@@ -71,35 +71,6 @@
   cursor: not-allowed;
 }
 
-.ghp-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  font: inherit;
-  font-weight: 500;
-  white-space: nowrap;
-  color: var(--ghp-ink);
-  background: var(--ghp-soft);
-  border: 1px solid var(--ghp-line);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.ghp-btn:hover:not(:disabled) {
-  background: #eef1f4;
-}
-
-.ghp-btn-accent {
-  color: #ffffff;
-  background: var(--ghp-accent);
-  border-color: var(--ghp-accent);
-}
-
-.ghp-btn-accent:hover:not(:disabled) {
-  background: var(--ghp-accent-hover);
-}
-
 .ghp-note {
   margin: 0;
   font-size: 12px;

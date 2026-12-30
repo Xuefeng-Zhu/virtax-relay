@@ -1,3 +1,5 @@
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
@@ -216,16 +218,23 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
           {chosen || 'Choose a repository'}
         </h2>
         {chosen && (
-          <button type="button" className="ghp-reset" disabled={busy} onClick={() => reset()}>
+          <Button
+            variant="link"
+            type="button"
+            className="ghp-reset"
+            disabled={busy}
+            onClick={() => reset()}
+          >
             Change
-          </button>
+          </Button>
         )}
       </div>
       {!chosen && (
         <>
           {account && (
             <div className="ghp-modes" role="group" aria-label="Repository source">
-              <button
+              <Button
+                variant="plain"
                 type="button"
                 disabled={busy}
                 aria-pressed={mine}
@@ -235,8 +244,9 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                 }}
               >
                 My repositories
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="plain"
                 type="button"
                 disabled={busy}
                 aria-pressed={!mine}
@@ -246,7 +256,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                 }}
               >
                 Public URL
-              </button>
+              </Button>
             </div>
           )}
           {mine ? (
@@ -257,16 +267,17 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                   <span className="ghp-note">
                     {inventory.repos.length} public repositories loaded
                   </span>
-                  <button
+                  <Button
+                    variant="link"
                     type="button"
                     className="ghp-reset"
                     disabled={busy}
                     onClick={() => void load(1)}
                   >
                     Refresh
-                  </button>
+                  </Button>
                 </div>
-                <input
+                <Input
                   type="search"
                   aria-label="Filter my repositories"
                   autoComplete="off"
@@ -277,7 +288,8 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                 />
                 <div className="ghp-list" aria-label="Public repositories">
                   {results.map((repo) => (
-                    <button
+                    <Button
+                      variant="plain"
                       key={repo}
                       type="button"
                       className="ghp-repo"
@@ -287,7 +299,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                       <FolderGit2 size={16} aria-hidden />
                       <span>{repo.split('/')[1]}</span>
                       <ArrowRight size={15} aria-hidden />
-                    </button>
+                    </Button>
                   ))}
                   {!results.length && (
                     <p className="ghp-note">
@@ -297,14 +309,14 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                   )}
                 </div>
                 {inventory.more && (
-                  <button
+                  <Button
                     type="button"
                     className="ghp-btn"
                     disabled={busy}
                     onClick={() => void load(page + 1)}
                   >
                     Load more repositories
-                  </button>
+                  </Button>
                 )}
               </>
             ) : (
@@ -314,14 +326,15 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                   Relay uses GitHub CLI on this computer to list public repositories you own.
                   Private and organization repositories stay out of the list.
                 </p>
-                <button
+                <Button
+                  variant="default"
                   type="button"
                   className="ghp-btn ghp-btn-accent"
                   disabled={busy}
                   onClick={() => void load(1)}
                 >
                   Show my repositories <ArrowRight size={15} aria-hidden />
-                </button>
+                </Button>
               </div>
             )
           ) : (
@@ -330,7 +343,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                 GitHub repository
               </label>
               <div className="ghp-inline">
-                <input
+                <Input
                   id={uid + '-repo'}
                   className="ghp-input"
                   type="text"
@@ -350,7 +363,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                     }
                   }}
                 />
-                <button
+                <Button
                   type="button"
                   className="ghp-btn"
                   disabled={busy}
@@ -360,8 +373,9 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                   }}
                 >
                   Try VS Code
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="default"
                   type="button"
                   className="ghp-btn ghp-btn-accent"
                   disabled={busy || !repoInput.trim()}
@@ -369,7 +383,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                 >
                   <GitBranch size={13} aria-hidden="true" />
                   Find branches
-                </button>
+                </Button>
               </div>
               <p className="ghp-note">
                 Use owner/repo or a public github.com URL. Metadata is read anonymously.
@@ -402,7 +416,8 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
               ))}
               <NativeSelectOption value={OTHER}>Other branch…</NativeSelectOption>
             </NativeSelect>
-            <button
+            <Button
+              variant="default"
               type="button"
               className="ghp-btn ghp-btn-accent"
               disabled={busy || !effectiveBranch}
@@ -410,10 +425,10 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
             >
               <FileSearch size={13} aria-hidden="true" />
               Review revision
-            </button>
+            </Button>
           </div>
           {branch === OTHER && (
-            <input
+            <Input
               className="ghp-input"
               type="text"
               value={customBranch}
@@ -449,7 +464,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                 {files.revision.slice(0, 12)} <ExternalLink size={12} aria-hidden />
               </a>
             </div>
-            <button
+            <Button
               type="button"
               className="ghp-btn"
               disabled={busy || !!pinned}
@@ -457,7 +472,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
             >
               {pinned ? <BookMarked size={15} /> : <Bookmark size={15} />}{' '}
               {pinned ? 'Saved to projects' : 'Save revision'}
-            </button>
+            </Button>
           </div>
           {files.truncated && (
             <p className="ghp-note">
@@ -478,7 +493,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                   </label>
                   <div className="ghp-inline">
                     <Search size={13} className="ghp-icon" aria-hidden="true" />
-                    <input
+                    <Input
                       id={uid + '-filter'}
                       className="ghp-input"
                       type="search"

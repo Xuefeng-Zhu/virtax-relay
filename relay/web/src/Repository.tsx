@@ -1,3 +1,17 @@
+import { Badge } from './components/ui/badge'
+import { statusTone } from './status'
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableBody,
+} from './components/ui/table'
+import { Textarea } from './components/ui/textarea'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
+import { SectionTabs } from './SectionTabs'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import './repository.css'
@@ -351,9 +365,12 @@ export function Repository(props: {
       <div className="prx-card-head">
         <h2 className="prx-label">Runs</h2>
         {list && (
-          <span className={`prx-badge ${list.enabled ? 'prx-badge--on' : 'prx-badge--off'}`}>
+          <Badge
+            variant={list.enabled ? 'info' : 'neutral'}
+            className={`prx-badge ${list.enabled ? 'prx-badge--on' : 'prx-badge--off'}`}
+          >
             {list.enabled ? 'cloud preview enabled' : 'history only'}
-          </span>
+          </Badge>
         )}
       </div>
       {listError && <p className="prx-error">{listError}</p>}
@@ -372,9 +389,12 @@ export function Repository(props: {
                 }
               >
                 <span className="prx-mono prx-run-id">{r.id}</span>
-                <span className={`prx-badge prx-badge--${r.status}`}>
+                <Badge
+                  variant={statusTone(r.status)}
+                  className={`prx-badge prx-badge--${r.status}`}
+                >
                   {STATUS_LABEL[r.status] ?? r.status}
-                </span>
+                </Badge>
                 <span className="prx-run-date">{r.created_at}</span>
               </a>
             </li>
@@ -425,7 +445,9 @@ export function Repository(props: {
             <section className="prx-main">
               <section className={`prx-status prx-status--${r.status}`}>
                 <span className="prx-label">Status</span>
-                <strong className="prx-status-text">{STATUS_LABEL[r.status] ?? r.status}</strong>
+                <Badge variant={statusTone(r.status)} className="prx-status-text">
+                  {STATUS_LABEL[r.status] ?? r.status}
+                </Badge>
                 {r.status === 'awaiting_agent' && (
                   <p className="prx-run-confirm">
                     Type in the controller terminal:
@@ -458,7 +480,8 @@ export function Repository(props: {
                           const failed = a.checks.filter((c) => !c.passed).length
                           const active = (viewed ?? latest?.number) === a.number
                           return (
-                            <button
+                            <Button
+                              variant="plain"
                               key={a.number}
                               type="button"
                               className={
@@ -473,18 +496,19 @@ export function Repository(props: {
                               #{a.number} {a.passed ? 'passed' : 'failed'} ·{' '}
                               {a.checks.length - failed}/{a.checks.length} checks ·{' '}
                               {a.agent.elapsed_ms} ms
-                            </button>
+                            </Button>
                           )
                         })}
                       </div>
                       {viewingOlder && latest != null && (
-                        <button
+                        <Button
+                          variant="plain"
                           type="button"
                           className="prx-review-button"
                           onClick={() => setViewed(null)}
                         >
                           Follow latest (#{latest.number ?? '?'})
-                        </button>
+                        </Button>
                       )}
                       <p className="prx-repair-selected">{selectedNote}</p>
                       {selected != null && !selected.passed && (
@@ -566,83 +590,69 @@ export function Repository(props: {
 
               {result && (
                 <section className="prx-card">
-                  <div className="prx-tabs" role="tablist">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === 'diff'}
-                      className={`prx-tab ${tab === 'diff' ? 'prx-tab--active' : ''}`}
-                      onClick={() => setTab('diff')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') setTab('checks')
-                      }}
-                    >
-                      Diff
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === 'checks'}
-                      className={`prx-tab ${tab === 'checks' ? 'prx-tab--active' : ''}`}
-                      onClick={() => setTab('checks')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') setTab('diff')
-                      }}
-                    >
-                      Checks
-                    </button>
-                  </div>
-                  {tab === 'diff' && (
-                    <pre className="prx-diff">
-                      {result.diff.split('\n').map((line, i) => {
-                        const cls = line.startsWith('+')
-                          ? 'prx-diff-add'
-                          : line.startsWith('-')
-                            ? 'prx-diff-del'
-                            : line.startsWith('@')
-                              ? 'prx-diff-hunk'
-                              : ''
-                        return (
-                          <div key={i} className={cls}>
-                            {line || ' '}
-                          </div>
-                        )
-                      })}
-                    </pre>
-                  )}
-                  {tab === 'checks' && (
-                    <div
-                      className="prx-table-wrap"
-                      role="region"
-                      aria-label="Check results"
-                      tabIndex={0}
-                    >
-                      <table className="prx-table">
-                        <thead>
-                          <tr>
-                            <th>Group</th>
-                            <th>Input</th>
-                            <th>Expected</th>
-                            <th>Before</th>
-                            <th>After</th>
-                            <th>Passed</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {result.checks.map((c, i) => (
-                            <tr key={i}>
-                              <td>{c.group}</td>
-                              <td className="prx-mono">{c.input}</td>
-                              <td className="prx-mono">{cell(c.expected)}</td>
-                              <td className="prx-mono">{cell(c.before)}</td>
-                              <td className="prx-mono">{cell(c.after)}</td>
-                              <td>{c.passed ? 'yes' : 'no'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+                  <SectionTabs<'diff' | 'checks'>
+                    label="Candidate review"
+                    value={tab}
+                    onChange={setTab}
+                    listClass="prx-tabs"
+                    triggerClass="prx-tab"
+                    items={[
+                      { id: 'diff', label: 'Diff' },
+                      { id: 'checks', label: 'Checks' },
+                    ]}
+                  >
+                    {tab === 'diff' && (
+                      <pre className="prx-diff">
+                        {result.diff.split('\n').map((line, i) => {
+                          const cls = line.startsWith('+')
+                            ? 'prx-diff-add'
+                            : line.startsWith('-')
+                              ? 'prx-diff-del'
+                              : line.startsWith('@')
+                                ? 'prx-diff-hunk'
+                                : ''
+                          return (
+                            <div key={i} className={cls}>
+                              {line || ' '}
+                            </div>
+                          )
+                        })}
+                      </pre>
+                    )}
+                    {tab === 'checks' && (
+                      <div
+                        className="prx-table-wrap"
+                        role="region"
+                        aria-label="Check results"
+                        tabIndex={0}
+                      >
+                        <Table className="prx-table">
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Group</TableHead>
+                              <TableHead>Input</TableHead>
+                              <TableHead>Expected</TableHead>
+                              <TableHead>Before</TableHead>
+                              <TableHead>After</TableHead>
+                              <TableHead>Passed</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {result.checks.map((c, i) => (
+                              <TableRow key={i}>
+                                <TableCell>{c.group}</TableCell>
+                                <TableCell className="prx-mono">{c.input}</TableCell>
+                                <TableCell className="prx-mono">{cell(c.expected)}</TableCell>
+                                <TableCell className="prx-mono">{cell(c.before)}</TableCell>
+                                <TableCell className="prx-mono">{cell(c.after)}</TableCell>
+                                <TableCell>{c.passed ? 'yes' : 'no'}</TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    )}
+                  </SectionTabs>
                 </section>
               )}
             </section>
@@ -671,9 +681,14 @@ export function Repository(props: {
                   </p>
                 )}
                 {r.status === 'verified' && result && (
-                  <button type="button" className="prx-btn prx-btn-primary" onClick={exportDraft}>
+                  <Button
+                    variant="default"
+                    type="button"
+                    className="prx-btn prx-btn-primary"
+                    onClick={exportDraft}
+                  >
                     Export PR draft
-                  </button>
+                  </Button>
                 )}
                 {exportOk && (
                   <p role="status" className="prx-hint">
@@ -748,7 +763,7 @@ export function Repository(props: {
 
             <label className="prx-field">
               <span className="prx-label">Requirement</span>
-              <textarea
+              <Textarea
                 className="prx-textarea"
                 aria-label="Requirement"
                 rows={3}
@@ -794,7 +809,7 @@ export function Repository(props: {
               <span className="prx-label">Examples</span>
               {examples.map((ex, i) => (
                 <div className="prx-example-row" key={i}>
-                  <input
+                  <Input
                     className="prx-input prx-mono"
                     value={ex.input}
                     placeholder="2 fortnights"
@@ -802,7 +817,7 @@ export function Repository(props: {
                     onChange={(e) => setExample(i, { input: e.target.value })}
                   />
                   <span className="prx-arrow">=&gt;</span>
-                  <input
+                  <Input
                     className="prx-input prx-mono"
                     value={ex.expected}
                     placeholder="2419200000"
@@ -810,8 +825,10 @@ export function Repository(props: {
                     aria-label={`Expected ${i + 1}`}
                     onChange={(e) => setExample(i, { expected: e.target.value })}
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     className="prx-btn prx-btn-ghost"
                     disabled={examples.length <= 2}
                     onClick={() => {
@@ -820,11 +837,13 @@ export function Repository(props: {
                     }}
                   >
                     Remove
-                  </button>
+                  </Button>
                 </div>
               ))}
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 className="prx-btn prx-btn-ghost"
                 disabled={examples.length >= 5}
                 onClick={() => {
@@ -833,16 +852,16 @@ export function Repository(props: {
                 }}
               >
                 Add example
-              </button>
+              </Button>
             </div>
 
             <div className="prx-field">
               <span className="prx-label">Pool grant</span>
               {pools.length === 0 ? (
                 owner ? (
-                  <button type="button" className="prx-btn" onClick={link}>
+                  <Button type="button" className="prx-btn" onClick={link}>
                     Connect compute
-                  </button>
+                  </Button>
                 ) : (
                   <span className="prx-hint">No compute linked.</span>
                 )
@@ -868,9 +887,9 @@ export function Repository(props: {
                 </NativeSelect>
               )}
               {owner && pools.length > 0 && readyPools.length === 0 && (
-                <button type="button" className="prx-btn" onClick={link}>
+                <Button type="button" className="prx-btn" onClick={link}>
                   Connect compute
-                </button>
+                </Button>
               )}
               {readyPool && (
                 <span className="prx-hint">
@@ -883,7 +902,7 @@ export function Repository(props: {
             <label
               className={`prx-checkbox ${!owner || !readyPool || !list?.enabled ? 'prx-checkbox--disabled' : ''}`}
             >
-              <input
+              <Input
                 type="checkbox"
                 checked={consent}
                 disabled={!owner || !readyPool || !list?.enabled}
@@ -909,14 +928,15 @@ export function Repository(props: {
             {formError && <p className="prx-error">{formError}</p>}
 
             <div className="prx-actions">
-              <button
+              <Button
+                variant="default"
                 type="button"
                 className="prx-btn prx-btn-primary"
                 disabled={!canPrepare}
                 onClick={prepareRun}
               >
                 {posting ? 'Preparing…' : 'Prepare run'}
-              </button>
+              </Button>
             </div>
             {!canPrepare && (
               <div className="prx-disabled-note">

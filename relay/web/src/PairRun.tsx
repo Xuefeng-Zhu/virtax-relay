@@ -1,3 +1,14 @@
+import { Badge } from './components/ui/badge'
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableBody,
+} from './components/ui/table'
+import { Button } from './components/ui/button'
+import { SectionTabs } from './SectionTabs'
 import { useState } from 'react'
 import {
   CircleCheck,
@@ -274,9 +285,9 @@ function PairGraph({ state }: { state: PairState }) {
         <h2>
           <GitFork /> Execution graph
         </h2>
-        <button onClick={() => select('Job events')} aria-haspopup="dialog">
+        <Button variant="plain" onClick={() => select('Job events')} aria-haspopup="dialog">
           <History /> Job events
-        </button>
+        </Button>
       </div>
       <div className="lanes">
         <div className="prTracks">
@@ -288,7 +299,8 @@ function PairGraph({ state }: { state: PairState }) {
             {state.final && <path d={`M${x(4)} 90 H${x(5)}`} />}
           </svg>
           {nodes.map(({ title, icon: Icon, column, target, sample }, index) => (
-            <button
+            <Button
+              variant="plain"
               className={'node' + (Icon === Diamond ? ' checkpoint' : '')}
               style={{ left: x(column) + '%', top: target ? '75%' : '25%' }}
               aria-label={title}
@@ -312,7 +324,7 @@ function PairGraph({ state }: { state: PairState }) {
             >
               <Icon />
               {sample && 'id' in sample && <small>P{column}</small>}
-            </button>
+            </Button>
           ))}
         </div>
         {['worker-1', 'worker-0'].map((id) => {
@@ -393,63 +405,63 @@ function Samples({ state }: { state: PairState }) {
           <GitBranch />
           main
         </h2>
-        <span className="chip">Gen {state.generation}</span>
+        <Badge className="chip">Gen {state.generation}</Badge>
         <small>{state.worker ?? 'Awaiting placement'}</small>
         {current && <code>SHA-256 {current.sha256.slice(0, 12)}</code>}
       </div>
-      <div className="tabs">
-        {['Tests', 'Files', 'Memory', 'History'].map((t) => (
-          <button key={t} onClick={() => show(t)} aria-pressed={t === tab}>
-            {t}
-          </button>
-        ))}
-      </div>
-      {tab === 'History' ? (
-        <div className="flHistory">
-          <EventList events={state.events} />
-        </div>
-      ) : !rows.length ? (
-        <p className="flHint">Waiting for the first guest observation.</p>
-      ) : tab === 'Tests' ? (
-        <>
-          <table aria-label="Test results by revision">
-            <thead>
-              <tr>
-                <th>Observation</th>
-                <th>Revision</th>
-                <th>Passed</th>
-                <th>File SHA-256</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(([name, s]) => (
-                <tr key={name}>
-                  <td>{name}</td>
-                  <td>{s.progress}</td>
-                  <td className={s.passed === s.total ? 'pass' : ''}>
-                    {s.passed}/{s.total}
-                  </td>
-                  <td>
-                    <code>{s.sha256.slice(0, 12)}</code>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="flHint">
-            Compare the restore with the chosen Point and the replay with the last source edit.
-          </p>
-        </>
-      ) : (
-        <dl className="prValues" aria-label={tab === 'Files' ? 'File SHA-256' : 'Memory markers'}>
-          {rows.map(([name, s]) => (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{tab === 'Files' ? s.sha256 : s.marker}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <SectionTabs
+        label="Recovery details"
+        value={tab}
+        onChange={show}
+        items={['Tests', 'Files', 'Memory', 'History'].map((id) => ({ id, label: id }))}
+      >
+        {tab === 'History' ? (
+          <div className="flHistory">
+            <EventList events={state.events} />
+          </div>
+        ) : !rows.length ? (
+          <p className="flHint">Waiting for the first guest observation.</p>
+        ) : tab === 'Tests' ? (
+          <>
+            <Table aria-label="Test results by revision">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Observation</TableHead>
+                  <TableHead>Revision</TableHead>
+                  <TableHead>Passed</TableHead>
+                  <TableHead>File SHA-256</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map(([name, s]) => (
+                  <TableRow key={name}>
+                    <TableCell>{name}</TableCell>
+                    <TableCell>{s.progress}</TableCell>
+                    <TableCell className={s.passed === s.total ? 'pass' : ''}>
+                      {s.passed}/{s.total}
+                    </TableCell>
+                    <TableCell>
+                      <code>{s.sha256.slice(0, 12)}</code>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <p className="flHint">
+              Compare the restore with the chosen Point and the replay with the last source edit.
+            </p>
+          </>
+        ) : (
+          <dl className="prValues" aria-label={tab === 'Files' ? 'File SHA-256' : 'Memory markers'}>
+            {rows.map(([name, s]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{tab === 'Files' ? s.sha256 : s.marker}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </SectionTabs>
     </section>
   )
 }
@@ -485,16 +497,17 @@ export function PairRun({
         <div>
           <div className="flRow">
             <h1>Recover the duration parser</h1>
-            <span className="imTag">
+            <Badge variant="info" className="imTag">
               <ShieldCheck />
               Auto-recovery
-            </span>
-            <span
+            </Badge>
+            <Badge
+              variant={blocked ? 'danger' : replay ? 'positive' : 'info'}
               className={'flStatus ' + (blocked ? 'blocked' : replay ? 'completed' : 'running')}
             >
               <i />
               {blocked ? 'Blocked' : replay ? 'Recovered' : 'Running'}
-            </span>
+            </Badge>
           </div>
           <p>
             <code>duration.py</code> · Synthetic task ·{' '}
@@ -506,10 +519,10 @@ export function PairRun({
           </small>
         </div>
         {!recorded && !blocked && replay && stage === 'rejoined' && onRelease && (
-          <button className="outline" disabled={busy} onClick={onRelease}>
+          <Button className="outline" disabled={busy} onClick={onRelease}>
             <Trash2 />
             Release resources
-          </button>
+          </Button>
         )}
       </div>
       <section className="imProgress box" aria-label="Automatic recovery">

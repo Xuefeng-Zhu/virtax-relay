@@ -123,26 +123,6 @@ svg {
   height: 16px;
   stroke-width: 1.8;
 }
-.dark,
-.outline {
-  border-radius: 8px;
-  padding: 0 14px;
-  height: 37px;
-  border: 1px solid transparent;
-  box-shadow: 0 1px 2px #15233809;
-}
-.dark {
-  background: #191c23;
-  color: white;
-}
-.dark:hover:not(:disabled) {
-  background: #303846;
-}
-.outline {
-  background: #fff;
-  border-color: #d9dce2;
-}
-.outline:hover:not(:disabled),
 .icon:hover,
 .event:hover,
 .item:hover {
@@ -681,10 +661,10 @@ td span {
   margin-bottom: -1px;
 }
 .tabs button:hover,
-.tabs button[aria-pressed='true'] {
+.tabs button[aria-selected='true'] {
   color: var(--ink);
 }
-.tabs button[aria-pressed='true']:not(.filter) {
+.tabs button[aria-selected='true']:not(.filter) {
   border-color: var(--accent);
 }
 .testCount {
@@ -696,7 +676,7 @@ td span {
 .testCount.pass {
   background: #e0f6ed;
 }
-.tabs .filter {
+.relaySectionTools .filter {
   margin-left: auto;
   font-size: 12px;
 }
@@ -1199,7 +1179,7 @@ textarea {
     padding-inline: 14px;
     gap: 16px;
   }
-  .tabs .filter {
+  .relaySectionTools .filter {
     font-size: 0;
     gap: 0;
   }
@@ -1318,7 +1298,7 @@ textarea {
   .tabs {
     gap: 13px;
   }
-  .tabs .filter {
+  .relaySectionTools .filter {
     padding-left: 4px;
   }
   .rules {
@@ -1369,23 +1349,23 @@ textarea {
   .node small {
     top: 24px;
   }
-  table {
+  .inspector table {
     table-layout: fixed;
   }
-  th,
-  td {
+  .inspector th,
+  .inspector td {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  th button {
+  .inspector th button {
     max-width: 100%;
   }
-  th:first-child,
-  td:first-child {
+  .inspector th:first-child,
+  .inspector td:first-child {
     width: 30%;
   }
-  th:nth-child(2),
-  td:nth-child(2) {
+  .inspector th:nth-child(2),
+  .inspector td:nth-child(2) {
     width: 30%;
   }
   .legend {

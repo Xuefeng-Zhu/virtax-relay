@@ -1,3 +1,5 @@
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { CheckTable, CheckMark, StatusTag } from './ui'
@@ -397,7 +399,9 @@ export function ReviewDesk({
         <div className="rdInboxHeader">
           <h2>Reviews</h2>
           <div className="rdInboxTools">
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               ref={searchButtonRef}
               type="button"
               className={searchOpen ? 'rdIconButton rdSearchActive' : 'rdIconButton'}
@@ -407,8 +411,10 @@ export function ReviewDesk({
               onClick={handleSearchToggle}
             >
               <Search size={20} aria-hidden="true" />
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
               type="button"
               className="rdIconButton rdInboxToggle"
               aria-label={inboxOpen ? 'Collapse reviews' : 'Expand reviews'}
@@ -417,7 +423,7 @@ export function ReviewDesk({
               onClick={() => setInboxOpen((open) => !open)}
             >
               <ChevronDown size={20} aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -426,7 +432,7 @@ export function ReviewDesk({
             <label className="rdSrOnly" htmlFor={`${searchId}-input`}>
               Search reviews
             </label>
-            <input
+            <Input
               ref={searchInputRef}
               id={`${searchId}-input`}
               type="search"
@@ -510,7 +516,8 @@ export function ReviewDesk({
                       {(showAll ||
                         allRows.length > exampleRows.length ||
                         viewAllCount > exampleRows.length) && (
-                        <button
+                        <Button
+                          variant="link"
                           type="button"
                           className="rdViewAll"
                           aria-expanded={showAll}
@@ -518,7 +525,7 @@ export function ReviewDesk({
                           onClick={() => setShowAll((visible) => !visible)}
                         >
                           {showAll ? 'Show examples only' : `View all ${viewAllCount}`}
-                        </button>
+                        </Button>
                       )}
                     </div>
                     <CheckTable

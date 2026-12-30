@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import * as Tabs from '@radix-ui/react-tabs'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from './components/ui/tabs'
 
 type ViewTabsProps = {
   label: string
@@ -29,25 +29,25 @@ export function ViewTabs({
   }, [activeId, selected])
 
   return (
-    <Tabs.Root className="ruiTabs" value={activeId} onValueChange={setSelected}>
-      <Tabs.List className={listClass} aria-label={label}>
+    <Tabs className="ruiTabs" value={activeId} onValueChange={setSelected}>
+      <TabsList className={listClass} aria-label={label}>
         {tabs.map((tab) => (
-          <Tabs.Trigger
+          <TabsTrigger
             key={tab.id}
             type="button"
             value={tab.id}
             className={activeId === tab.id ? `${tabClass} ${activeClass}` : tabClass}
           >
             {tab.label}
-          </Tabs.Trigger>
+          </TabsTrigger>
         ))}
-      </Tabs.List>
+      </TabsList>
       {common}
       {tabs.map((tab) => (
-        <Tabs.Content key={tab.id} value={tab.id} className={panelClass}>
+        <TabsContent key={tab.id} value={tab.id} className={panelClass}>
           {activeId === tab.id ? tab.content : null}
-        </Tabs.Content>
+        </TabsContent>
       ))}
-    </Tabs.Root>
+    </Tabs>
   )
 }

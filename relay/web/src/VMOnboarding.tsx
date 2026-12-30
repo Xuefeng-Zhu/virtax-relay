@@ -1,3 +1,5 @@
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -93,10 +95,16 @@ function Command({ title, cmd }: { title: string; cmd: string }) {
       <div>
         <Terminal />
         {title}
-        <button type="button" aria-label={'Copy ' + title} onClick={copy} onBlur={() => set('')}>
+        <Button
+          variant="plain"
+          type="button"
+          aria-label={'Copy ' + title}
+          onClick={copy}
+          onBlur={() => set('')}
+        >
           {message === 'Copied' ? <Check /> : <Copy />}
           <span aria-live="polite">{message || 'Copy'}</span>
-        </button>
+        </Button>
       </div>
       <pre>
         <code ref={code}>{cmd}</code>
@@ -162,7 +170,7 @@ function Report({
         }
       />
       <div className="vmLoad">
-        <input
+        <Input
           hidden
           ref={input}
           type="file"
@@ -177,10 +185,10 @@ function Report({
             if (id.current === ticket) read(next)
           }}
         />
-        <button className="outline" onClick={() => input.current?.click()}>
+        <Button className="outline" onClick={() => input.current?.click()}>
           <FileJson />
           {result ? 'Replace report' : 'Open host report'}
-        </button>
+        </Button>
         <p>
           Optional · Bring relay-host.json to this computer. Read in memory only, never uploaded.
         </p>
@@ -234,20 +242,27 @@ function Verify({
         )}
         <div className="vmActions">
           {enabled ? (
-            <button className={worker ? 'outline' : 'dark'} disabled={checking} onClick={probe}>
+            <Button
+              variant={worker ? 'outline' : 'default'}
+              className={worker ? 'outline' : 'dark'}
+              disabled={checking}
+              onClick={probe}
+            >
               <RefreshCw />
               {checking ? 'Checking…' : result ? 'Check again' : 'Verify private link'}
-            </button>
+            </Button>
           ) : (
-            <button className="outline" onClick={() => window.location.reload()}>
+            <Button className="outline" onClick={() => window.location.reload()}>
               <RefreshCw />
               Reload Fleet
-            </button>
+            </Button>
           )}
           {worker && (
-            <a className="button dark" href="/connect/single/#/compute">
-              Open worker compute <ArrowRight />
-            </a>
+            <Button asChild variant="default">
+              <a className="button dark" href="/connect/single/#/compute">
+                Open worker compute <ArrowRight />
+              </a>
+            </Button>
           )}
         </div>
       </div>
@@ -351,13 +366,17 @@ export function VMOnboarding({ enabled }: { enabled: boolean }) {
             <ol aria-label="Setup steps">
               {steps.map(([name, device], i) => (
                 <li key={name}>
-                  <button aria-current={step === i ? 'step' : undefined} onClick={() => go(i)}>
+                  <Button
+                    variant="plain"
+                    aria-current={step === i ? 'step' : undefined}
+                    onClick={() => go(i)}
+                  >
                     <span>{i + 1}</span>
                     <span>
                       {name}
                       <small>{device}</small>
                     </span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ol>
@@ -408,14 +427,15 @@ export function VMOnboarding({ enabled }: { enabled: boolean }) {
             <>
               <div className="vmOptions" role="group" aria-label="Starting point">
                 {['New Linux VM', 'Virtax installed'].map((t, i) => (
-                  <button
+                  <Button
+                    variant="plain"
                     key={t}
                     aria-pressed={installed === Boolean(i)}
                     onClick={() => choose(Boolean(i))}
                   >
                     <i />
                     {t}
-                  </button>
+                  </Button>
                 ))}
               </div>
               <p>
@@ -560,25 +580,25 @@ export function VMOnboarding({ enabled }: { enabled: boolean }) {
           )}
           <footer>
             {step > 0 ? (
-              <button className="outline" onClick={() => go(step - 1)}>
+              <Button className="outline" onClick={() => go(step - 1)}>
                 <ArrowLeft />
                 Back
-              </button>
+              </Button>
             ) : (
               <span />
             )}
             {step === 0 &&
             report !== undefined &&
             !(Array.isArray(report) && report.every(Boolean)) ? (
-              <button className="outline" onClick={() => read(undefined)}>
+              <Button className="outline" onClick={() => read(undefined)}>
                 Clear report
-              </button>
+              </Button>
             ) : (
               step < 3 && (
-                <button className="dark" onClick={() => go(step + 1)}>
+                <Button variant="default" className="dark" onClick={() => go(step + 1)}>
                   Next · {steps[step + 1][0]}
                   <ArrowRight />
-                </button>
+                </Button>
               )
             )}
           </footer>

@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { LandingMenu } from './LandingMenu'
 import {
   ArrowRight,
@@ -43,9 +44,11 @@ function Navigation() {
             </a>
           ))}
         </nav>
-        <a className="lpWorkspaces" href="#profiles">
-          Sample workspaces <ArrowUpRight />
-        </a>
+        <Button asChild>
+          <a className="lpWorkspaces" href="#profiles">
+            Sample workspaces <ArrowUpRight />
+          </a>
+        </Button>
       </div>
     </header>
   )
@@ -163,10 +166,14 @@ export function LandingPage() {
               code. Export a local PR draft when the checks pass.
             </p>
             <div className="lpActions">
-              <a className="lpPrimary" href="/?profile=atlas-owner#/projects">
-                Open projects <ArrowRight />
-              </a>
-              <a href="#/compute/single">Set up a VM</a>
+              <Button asChild variant="default" size="lg">
+                <a className="lpPrimary" href="/?profile=atlas-owner#/projects">
+                  Open projects <ArrowRight />
+                </a>
+              </Button>
+              <Button asChild size="lg">
+                <a href="#/compute/single">Set up a VM</a>
+              </Button>
             </div>
             <div className="lpHint">
               Start with recorded proposals. No GitHub writes. <a href={sample}>Try sample</a>

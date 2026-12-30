@@ -141,31 +141,6 @@
   font: inherit;
 }
 
-/* Buttons */
-.fleet.rxWorkspace button.dark,
-.fleet.rxWorkspace .dark {
-  background: var(--rs-ink);
-  color: #ffffff;
-  font-weight: 600;
-  border-radius: 8px;
-  min-height: 42px;
-  border: none;
-}
-.fleet.rxWorkspace button.outline,
-.fleet.rxWorkspace .outline {
-  background: transparent;
-  color: var(--rs-ink);
-  border: 1px solid var(--rs-rule);
-  border-radius: 8px;
-  min-height: 42px;
-  font-weight: 600;
-}
-.fleet.rxWorkspace button.outline:hover,
-.fleet.rxWorkspace .outline:hover {
-  border-color: var(--rs-muted);
-  background: var(--rs-panel);
-}
-
 /* Focus ring preserved */
 .fleet.rxWorkspace :focus-visible,
 .wsPage :focus-visible,
@@ -291,22 +266,6 @@
   gap: 10px;
   margin-top: 20px;
 }
-.wsPage .wsPrimary {
-  background: var(--ws-ink);
-  color: #ffffff;
-  font-weight: 600;
-  border-radius: 8px;
-  min-height: 42px;
-  border: none;
-}
-.wsPage .wsSecondary {
-  background: transparent;
-  color: var(--ws-ink);
-  border: 1px solid var(--ws-border);
-  border-radius: 8px;
-  min-height: 42px;
-  font-weight: 600;
-}
 .wsPage .wsHistory .wsTable {
   border-color: var(--ws-border);
   font-size: 14px;
@@ -364,19 +323,6 @@
   border-radius: 12px;
   box-shadow: none;
 }
-.catx .catx-button {
-  background: var(--rs-ink);
-  color: #ffffff;
-  font-weight: 600;
-  border-radius: 8px;
-  min-height: 42px;
-  border: none;
-}
-.catx .catx-button.catx-secondary {
-  background: transparent;
-  color: var(--rs-ink);
-  border: 1px solid var(--rs-rule);
-}
 .catx .catx-note {
   background: var(--rs-panel);
   border: 1px solid var(--rs-rule);
@@ -430,18 +376,6 @@
   color: var(--rs-ink);
   font: inherit;
   min-height: 36px;
-}
-.catx .ghp .ghp-btn {
-  background: var(--rs-ink);
-  color: #ffffff;
-  font-weight: 600;
-  border-radius: 8px;
-  min-height: 42px;
-  border: none;
-}
-.catx .ghp .ghp-btn.ghp-btn-accent {
-  background: var(--rs-accent);
-  color: #ffffff;
 }
 .catx .ghp .ghp-repo {
   border: 1px solid var(--rs-rule);
@@ -498,14 +432,6 @@
   color: var(--rs-ink);
   font: inherit;
   min-height: 36px;
-}
-.prx-root .prx-btn-primary {
-  background: var(--rs-ink);
-  color: #ffffff;
-  font-weight: 600;
-  border-radius: 8px;
-  min-height: 42px;
-  border: none;
 }
 
 /* ---------- Live factory (.lf) ---------- */
@@ -671,15 +597,6 @@
   .wsPage .wsForm {
     padding: 14px;
   }
-  .fleet.rxWorkspace button.dark,
-  .fleet.rxWorkspace .dark,
-  .fleet.rxWorkspace button.outline,
-  .fleet.rxWorkspace .outline,
-  .wsPage .wsPrimary,
-  .wsPage .wsSecondary,
-  .catx .catx-button,
-  .catx .ghp .ghp-btn,
-  .prx-root .prx-btn-primary,
   .lp .lpPrimary {
     min-height: 44px;
   }

@@ -1,4 +1,16 @@
-import { CheckTable, CheckMark, Button } from './ui'
+import { Badge } from './components/ui/badge'
+import { statusTone } from './status'
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableBody,
+} from './components/ui/table'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
+import { CheckTable, CheckMark } from './ui'
 import { useState, useEffect, useRef } from 'react'
 import {
   Check,
@@ -128,24 +140,24 @@ function Spec({ s }: { s: State }) {
           <ShieldCheck />
           Acceptance examples
         </h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Input</th>
-              <th>Expected milliseconds</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Input</TableHead>
+              <TableHead>Expected milliseconds</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {s.spec.examples.map((row) => (
-              <tr key={row.input}>
-                <td>
+              <TableRow key={row.input}>
+                <TableCell>
                   <code>{row.input}</code>
-                </td>
-                <td>{row.expected.toLocaleString('en-US')}</td>
-              </tr>
+                </TableCell>
+                <TableCell>{row.expected.toLocaleString('en-US')}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </section>
     </>
   )
@@ -246,32 +258,32 @@ function Point({ s }: { s: State }) {
             Before capture, a Python worker committed to a random value kept in memory. Only A and B
             returned that value.
           </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Workspace</th>
-                <th>Memory marker</th>
-                <th>File SHA-256</th>
-                <th>Edits</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Workspace</TableHead>
+                <TableHead>Memory marker</TableHead>
+                <TableHead>File SHA-256</TableHead>
+                <TableHead>Edits</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {proof.branches.map((b, i) => (
-                <tr key={b.name}>
-                  <td>{['A · wake', 'B · restore', 'Disk only'][i]}</td>
-                  <td>
+                <TableRow key={b.name}>
+                  <TableCell>{['A · wake', 'B · restore', 'Disk only'][i]}</TableCell>
+                  <TableCell>
                     <code className={b.marker === proof.marker ? 'lf-ok' : ''}>
                       {b.marker.slice(0, 12)}
                     </code>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <code>{b.sha256.slice(0, 12)}</code>
-                  </td>
-                  <td>{b.seq}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{b.seq}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </section>
       ) : (
         <section>
@@ -313,9 +325,9 @@ function Acceptance({
             <ShieldCheck />
             Independent Node tests
           </h2>
-          <button className="outline" onClick={() => toggle(!all)}>
+          <Button className="outline" onClick={() => toggle(!all)}>
             {all ? 'Show examples' : 'Show all checks'}
-          </button>
+          </Button>
         </div>
         <p className="lf-hint">
           Tested on the AWS host using the files read back from each VM. Rechecked on the local
@@ -364,7 +376,7 @@ function Acceptance({
               </b>
             ) : (
               <Button
-                variant={c.passed ? 'primary' : 'secondary'}
+                variant={c.passed ? 'default' : 'outline'}
                 disabled={busy || !c.passed}
                 onClick={() => choose(lanes[i])}
               >
@@ -470,9 +482,11 @@ export default function LiveFactory() {
           <h1>Private workstream</h1>
           <label>
             Local operator session
-            <input type="password" autoComplete="off" name="key" required />
+            <Input type="password" autoComplete="off" name="key" required />
           </label>
-          <button className="dark">Open Software Factory</button>
+          <Button type="submit" variant="default" className="dark">
+            Open Software Factory
+          </Button>
         </form>
       </main>
     )
@@ -481,7 +495,7 @@ export default function LiveFactory() {
       <main className="wrap lf">
         {error || 'Opening workstream…'}
         {error && (
-          <button
+          <Button
             className="outline"
             onClick={() => {
               sessionStorage.removeItem('relay.operator')
@@ -489,7 +503,7 @@ export default function LiveFactory() {
             }}
           >
             Sign in again
-          </button>
+          </Button>
         )}
       </main>
     )
@@ -571,14 +585,15 @@ export default function LiveFactory() {
         </div>
         <div className="lf-row lf-title">
           <h1>Parse fortnight durations</h1>
-          <div role="status" className="lf-status">
+          <Badge variant={waiting ? 'info' : statusTone(stage)} role="status" className="lf-status">
             {waiting ? <LoaderCircle className="spin" /> : <Clock3 />}
             {msg[stage]}
-          </div>
+          </Badge>
         </div>
         <div className="lf-tabs">
           {stages.map((title, i) => (
-            <button
+            <Button
+              variant="plain"
               key={i}
               disabled={i > active}
               aria-current={view === i ? 'step' : undefined}
@@ -586,12 +601,15 @@ export default function LiveFactory() {
             >
               <span>{active > i ? <Check /> : i + 1}</span>
               {title}
-            </button>
+            </Button>
           ))}
         </div>
         {error && (
           <p role="alert" className="lf-no">
-            {error} <button onClick={() => location.reload()}>Refresh</button>
+            {error}{' '}
+            <Button variant="plain" onClick={() => location.reload()}>
+              Refresh
+            </Button>
           </p>
         )}
         <div className="lf-grid">
@@ -643,15 +661,15 @@ export default function LiveFactory() {
                       : 'One temporary host · not started'))}
               </p>
               {view !== active ? (
-                <button className="dark" onClick={() => see(undefined)}>
+                <Button variant="default" className="dark" onClick={() => see(undefined)}>
                   Go to {stages[active]}
                   <ArrowRight />
-                </button>
+                </Button>
               ) : (
                 <>
                   {stage === 'review' && (
                     <label>
-                      <input
+                      <Input
                         type="checkbox"
                         checked={consent}
                         onChange={(e) => agree(e.target.checked)}
@@ -667,7 +685,7 @@ export default function LiveFactory() {
                   )}
                   {stage === 'prepared' && (
                     <label>
-                      <input
+                      <Input
                         type="checkbox"
                         checked={consent}
                         onChange={(e) => agree(e.target.checked)}
@@ -684,7 +702,8 @@ export default function LiveFactory() {
                     </p>
                   )}
                   {cta[stage] && (
-                    <button
+                    <Button
+                      variant="default"
                       className="dark"
                       disabled={busy || (['review', 'prepared'].includes(stage) && !consent)}
                       onClick={() => act(cta[stage][0])}
@@ -697,7 +716,7 @@ export default function LiveFactory() {
                         <ArrowRight />
                       )}
                       {cta[stage][1]}
-                    </button>
+                    </Button>
                   )}
                   {downloaded && (
                     <p className="lf-ok">

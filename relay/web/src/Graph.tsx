@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import {
   GitBranch,
@@ -96,13 +97,13 @@ export function Graph({ run, active, focus, history, inspect, schedule }: Props)
           <GitFork size={18} />
           Execution graph
         </h2>
-        <button onClick={history}>
+        <Button variant="plain" onClick={history}>
           <History />
           {schedule
             ? 'Job events'
             : run.checkpoints.length +
               (run.checkpoints.length === 1 ? ' checkpoint' : ' checkpoints')}
-        </button>
+        </Button>
       </div>
       <div className="lanes">
         <div className={w > width ? 'tracks overflow' : 'tracks'} ref={canvas}>
@@ -149,7 +150,8 @@ export function Graph({ run, active, focus, history, inspect, schedule }: Props)
                     ? pointName(run, cp)
                     : op.kind
               return (
-                <button
+                <Button
+                  variant="plain"
                   key={op.id}
                   className={'node ' + op.kind}
                   title={title + ' · ' + run.branches[track].name}
@@ -171,13 +173,14 @@ export function Graph({ run, active, focus, history, inspect, schedule }: Props)
                 >
                   <Icon />
                   {cp && <small>{title}</small>}
-                </button>
+                </Button>
               )
             })}
           </div>
         </div>
         {run.branches.map((b) => (
-          <button
+          <Button
+            variant="plain"
             className="lane"
             key={b.id}
             aria-pressed={b.id === active.id}
@@ -205,7 +208,7 @@ export function Graph({ run, active, focus, history, inspect, schedule }: Props)
                       : b.state.passed + '/' + b.state.total}
               </strong>
             </span>
-          </button>
+          </Button>
         ))}
       </div>
       <div className="legend">
@@ -253,12 +256,12 @@ export function Graph({ run, active, focus, history, inspect, schedule }: Props)
         )}
         {w > width ? (
           <span className="graphScroll" style={{ marginLeft: 'auto' }}>
-            <button aria-label="Earlier steps" onClick={() => scroll(-1)}>
+            <Button variant="plain" aria-label="Earlier steps" onClick={() => scroll(-1)}>
               <ArrowLeft />
-            </button>
-            <button aria-label="Later steps" onClick={() => scroll(1)}>
+            </Button>
+            <Button variant="plain" aria-label="Later steps" onClick={() => scroll(1)}>
               <ArrowRight />
-            </button>
+            </Button>
           </span>
         ) : (
           <span className="push">Tests passed</span>

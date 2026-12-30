@@ -1,3 +1,4 @@
+import { assertButtonDisabled } from './form-assertions.mjs'
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { createElement } from 'react'
@@ -166,7 +167,7 @@ test('queue form restricts model sources and presents supported task defaults', 
   assert.match(operator, /min="60" max="3600"/)
   assert.match(form('agent'), /Recorded model replay/)
   assert.doesNotMatch(form('agent'), /Duration parser/)
-  assert.match(form('read'), /button class="dark" disabled/)
+  assertButtonDisabled(form('read'), 'Queue job')
 })
 
 test('the queue is visible before machine creation and actions follow server permissions', () => {
@@ -193,7 +194,7 @@ test('the inspector prioritizes a passing candidate and retains observed failing
   assert.match(html, /Test worker loss/)
   const noGood = draw({}, { branches: [branch('candidate-a', 2)] })
   assert.match(noGood, /Inspect a running branch with all tests passing/)
-  assert.match(noGood, /button class="dark" disabled/)
+  assertButtonDisabled(noGood, 'Select result')
   assert.equal(
     publicationPlan({
       ...run,

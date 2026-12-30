@@ -14,7 +14,8 @@ async (page) => {
   }
   const button = (name, parent = page) => parent.getByRole('button', { name, exact: true })
   const click = async (name) => button(name).click({ timeout: 4500 })
-  const seen = async (text) => page.getByText(text, { exact: true }).first().waitFor({ timeout: 5500 })
+  const seen = async (text) =>
+    page.getByText(text, { exact: true }).first().waitFor({ timeout: 5500 })
   const dialog = page.getByRole('dialog')
   const confirm = async (name) => button(name, dialog).click({ timeout: 4500 })
   const layout = async (width, height, stage) => {
@@ -42,9 +43,15 @@ async (page) => {
   await confirm('Apply patch')
   await button('candidate 8/8').waitFor()
   check('Parent stayed separate', await button('main 3/8').isVisible())
-  await click('Patch')
+  const testTab = page.getByRole('tab', { name: 'Tests 8/8', exact: true })
+  const patchTab = page.getByRole('tab', { name: 'Patch', exact: true })
+  await testTab.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.getByRole('tabpanel', { name: 'Patch', exact: true }).waitFor()
+  check('Hiding the test filter keeps keyboard focus on Patch',
+    await patchTab.evaluate((node) => document.activeElement === node))
   check('Real patch', (await page.locator('pre').innerText()).includes('+    while position'))
-  await click('Machine')
+  await page.getByRole('tab', { name: 'Machine', exact: true }).click()
   await click('Verify state')
   await seen('State verified')
   await click('Send mock report')
@@ -74,7 +81,7 @@ async (page) => {
   await page.reload()
   await button('Wake branch').waitFor()
   check('Hibernation persisted on reload', await button('candidate asleep').isVisible())
-  await click('Machine')
+  await page.getByRole('tab', { name: 'Machine', exact: true }).click()
   await seen('No worker assigned')
   await layout(320, 740, 'Sleeping branch')
   await layout(1280, 980, 'Sleeping branch')
@@ -91,7 +98,9 @@ async (page) => {
   )
   check(
     'Revocation while asleep recorded at wake',
-    await page.getByText('Policy v2 · Reports revoked · 1/2 spent · 0 held · 1 receipt').isVisible(),
+    await page
+      .getByText('Policy v2 · Reports revoked · 1/2 spent · 0 held · 1 receipt')
+      .isVisible(),
   )
   await click('Wake evidence')
   await dialog.getByText('Request and evidence').click()
@@ -127,7 +136,7 @@ async (page) => {
   await click('Apply patch')
   await confirm('Apply patch')
   await button('candidate 8/8').waitFor()
-  await click('Tests 8/8')
+  await page.getByRole('tab', { name: 'Tests 8/8', exact: true }).click()
   await click('Select result')
   await confirm('Select result')
   const download = page.getByRole('link', { name: 'Download result' })

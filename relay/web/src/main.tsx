@@ -1,3 +1,7 @@
+import { Badge } from './components/ui/badge'
+import { statusTone } from './status'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -39,6 +43,7 @@ import './style.css'
 import Fleet from './Fleet'
 import LiveFactory from './LiveFactory'
 import './relaySystem.css'
+import './controls.css'
 
 function SignIn({
   error,
@@ -73,7 +78,7 @@ function SignIn({
         <p>Enter a Relay access token. It stays in memory until you sign out or reload this tab.</p>
         <label>
           Access token
-          <input
+          <Input
             ref={field}
             type="password"
             autoFocus
@@ -91,10 +96,10 @@ function SignIn({
             {error}
           </span>
         )}
-        <button className="dark" disabled={busy}>
+        <Button type="submit" variant="default" className="dark" disabled={busy}>
           {busy ? <LoaderCircle className="spin" /> : <KeyRound />}
           {busy ? 'Checking access…' : 'Sign in'}
-        </button>
+        </Button>
       </form>
     </main>
   )
@@ -329,7 +334,8 @@ function App() {
             Relay
           </div>
           <span className="slash">/</span>
-          <button
+          <Button
+            variant="plain"
             className="runSwitch"
             onClick={() => {
               void load()
@@ -341,22 +347,22 @@ function App() {
             <span>Runs</span>
             {run && <code>{short(run.id)}</code>}
             <ChevronDown />
-          </button>
+          </Button>
           {listing && (
-            <span className="mode">
+            <Badge className="mode">
               <i />
               {listing.provider === 'emulator' ? 'Local emulator' : 'Virtax native'}
-            </span>
+            </Badge>
           )}
           {listing?.role !== 'read' && (
-            <button
+            <Button
               className="outline new"
               disabled={submitting || !listing}
               onClick={() => open('start')}
             >
               <Plus />
               New run
-            </button>
+            </Button>
           )}
         </nav>
       </header>
@@ -372,10 +378,10 @@ function App() {
                   ? 'Agent'
                   : 'Operator'}
             </span>
-            <button className="link" onClick={() => lock()}>
+            <Button variant="link" className="link" onClick={() => lock()}>
               <LogOut />
               Sign out
-            </button>
+            </Button>
           </div>
         )}
         {!submitting &&
@@ -388,23 +394,23 @@ function App() {
                   {item.path ? ' on run ' + short(item.path.split('/')[1]) : ''}. Check activity.
                   Retrying uses the same key. Dismissal won’t cancel the operation.
                 </span>
-                <button className="outline" onClick={() => dispatch(item)}>
+                <Button className="outline" onClick={() => dispatch(item)}>
                   Retry
-                </button>
-                <button
+                </Button>
+                <Button
                   className="outline"
                   onClick={() => remember(unanswered.filter((a) => a.key !== item.key))}
                 >
                   Dismiss retry
-                </button>
+                </Button>
               </div>
             ))}
         {failure && (
           <div className="banner fail" role="alert">
             {failure}
-            <button className="outline" disabled={submitting} onClick={load}>
+            <Button className="outline" disabled={submitting} onClick={load}>
               Reconnect
-            </button>
+            </Button>
           </div>
         )}
         {run ? (
@@ -413,7 +419,8 @@ function App() {
               <div>
                 <div className="title">
                   <h1>{fee ? 'Calculate parking fees' : 'Fix the duration parser'}</h1>
-                  <span
+                  <Badge
+                    variant={run.selected ? 'positive' : busy ? 'info' : statusTone(stateLabel)}
                     className={
                       'status ' +
                       (run.selected ? 'selected' : busy ? 'working' : stateLabel.toLowerCase())
@@ -421,7 +428,7 @@ function App() {
                   >
                     {run.selected ? <Check /> : busy ? <LoaderCircle className="spin" /> : <i />}
                     {run.selected ? 'Selected' : busy ? 'Working' : stateLabel}
-                  </span>
+                  </Badge>
                 </div>
                 <p>
                   {fee ? (
@@ -438,19 +445,21 @@ function App() {
               </div>
               <div className="toolbar">
                 {listing?.role ? (
-                  <button className="outline" onClick={() => download(false)}>
+                  <Button className="outline" onClick={() => download(false)}>
                     <ArrowDownToLine />
                     Export JSON
-                  </button>
+                  </Button>
                 ) : (
-                  <a
-                    href={'/api/runs/' + run.id}
-                    download={'relay-' + short(run.id) + '.json'}
-                    className="outline button"
-                  >
-                    <ArrowDownToLine />
-                    Export JSON
-                  </a>
+                  <Button asChild>
+                    <a
+                      href={'/api/runs/' + run.id}
+                      download={'relay-' + short(run.id) + '.json'}
+                      className="outline button"
+                    >
+                      <ArrowDownToLine />
+                      Export JSON
+                    </a>
+                  </Button>
                 )}
                 {controls && <Result {...controls} />}
               </div>
@@ -507,17 +516,22 @@ function App() {
           <div className="box empty">
             <h1>No runs yet</h1>
             <p>Refresh after a run starts in this workspace.</p>
-            <button className="outline" disabled={submitting} onClick={load}>
+            <Button className="outline" disabled={submitting} onClick={load}>
               Refresh runs
-            </button>
+            </Button>
           </div>
         ) : listing && !failure ? (
           <div className="box empty">
             <h1>Fix the duration parser</h1>
             <p>Start the synthetic coding task to create a branch.</p>
-            <button className="dark" disabled={submitting} onClick={() => open('start')}>
+            <Button
+              variant="default"
+              className="dark"
+              disabled={submitting}
+              onClick={() => open('start')}
+            >
               New run
-            </button>
+            </Button>
           </div>
         ) : (
           !failure && <p>Loading runs…</p>
@@ -541,9 +555,9 @@ function App() {
         <div className={'toast ' + (notice.error ? 'error' : '')} role="status">
           {notice.error ? <CircleAlert /> : <Check />}
           {notice.message}
-          <button aria-label="Dismiss" onClick={() => setNotice(undefined)}>
+          <Button variant="plain" aria-label="Dismiss" onClick={() => setNotice(undefined)}>
             <X />
-          </button>
+          </Button>
         </div>
       )}
     </>

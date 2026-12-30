@@ -1,3 +1,8 @@
+import { Badge } from './components/ui/badge'
+import { statusTone } from './status'
+import { Textarea } from './components/ui/textarea'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { ConfirmScope } from './RelayDialog'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -494,16 +499,18 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
             <h1>Repository changes</h1>
           </div>
           <div className="catx-actions">
-            <a className="catx-button catx-secondary" href="#/projects/catalog">
-              Back to runs
-            </a>
-            <button
+            <Button asChild>
+              <a className="catx-button catx-secondary" href="#/projects/catalog">
+                Back to runs
+              </a>
+            </Button>
+            <Button
               className="catx-button catx-secondary"
               type="button"
               onClick={() => setDetailNonce((n) => n + 1)}
             >
               Reload
-            </button>
+            </Button>
           </div>
         </div>
         {error && (
@@ -517,7 +524,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
             <section className="catx-panel catx-status" aria-live="polite">
               <div>
                 <span className="catx-label">Status</span>
-                <strong>{row.status.replace(/_/g, ' ')}</strong>
+                <Badge variant={statusTone(row.status)}>{row.status.replace(/_/g, ' ')}</Badge>
               </div>
               <div>
                 <span className="catx-label">Run ID</span>
@@ -591,7 +598,8 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                           (item.agent.usage.input_tokens ?? 0) +
                           (item.agent.usage.output_tokens ?? 0)
                         return (
-                          <button
+                          <Button
+                            variant="plain"
                             type="button"
                             key={item.number}
                             aria-pressed={attempt?.number === item.number}
@@ -600,7 +608,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                           >
                             Attempt {item.number} · {passed}/{item.checks.length} checks ·{' '}
                             {item.agent.elapsed_ms} ms · {tokens} tokens
-                          </button>
+                          </Button>
                         )
                       })}
                     </div>
@@ -693,14 +701,15 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                       Export the verified patch from attempt {attempts.at(-1)?.number}. The ZIP
                       includes the full review history. Nothing is published.
                     </p>
-                    <button
+                    <Button
+                      variant="default"
                       className="catx-button"
                       type="button"
                       disabled={exporting}
                       onClick={() => void downloadDraft()}
                     >
                       {exporting ? 'Preparing ZIP…' : 'Export PR draft'}
-                    </button>
+                    </Button>
                     <p className="catx-note" aria-live="polite">
                       {exportMessage}
                     </p>
@@ -733,9 +742,11 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
               : 'Review the pinned file before requesting a change.'}
           </p>
         </div>
-        <a className="catx-button catx-secondary" href="#/projects">
-          Back
-        </a>
+        <Button asChild>
+          <a className="catx-button catx-secondary" href="#/projects">
+            Back
+          </a>
+        </Button>
       </div>
       {error && (
         <p className="catx-notice" role="alert">
@@ -752,9 +763,11 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
             <section className="catx-panel">
               <h2>Owner access required</h2>
               <p>Ask the workspace owner to select a repository and pin a public revision.</p>
-              <a className="catx-button catx-secondary" href="#/projects">
-                Return to projects
-              </a>
+              <Button asChild>
+                <a className="catx-button catx-secondary" href="#/projects">
+                  Return to projects
+                </a>
+              </Button>
             </section>
           ) : importVisible ? (
             <form className="catx-panel" onSubmit={(event) => void importRepository(event)}>
@@ -777,7 +790,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                     JSON file up to 32 KiB ending in a newline. Supported names include en.json,
                     en-US.json, messages.json and package.nls.json.
                   </p>
-                  <button
+                  <Button
                     className="catx-button catx-secondary"
                     type="button"
                     onClick={() => {
@@ -787,11 +800,11 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                     }}
                   >
                     Use VS Code example
-                  </button>
+                  </Button>
                   <div className="catx-form-grid">
                     <label htmlFor="catx-repo">
                       Repository (owner/repo)
-                      <input
+                      <Input
                         id="catx-repo"
                         value={repo}
                         onChange={(event) => setRepo(event.target.value)}
@@ -802,7 +815,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                     </label>
                     <label htmlFor="catx-revision">
                       Commit
-                      <input
+                      <Input
                         id="catx-revision"
                         value={revision}
                         onChange={(event) => setRevision(event.target.value)}
@@ -813,7 +826,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                     </label>
                     <label htmlFor="catx-path">
                       File
-                      <input
+                      <Input
                         id="catx-path"
                         value={path}
                         onChange={(event) => setPath(event.target.value)}
@@ -828,7 +841,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
               {(!browse || path) && (
                 <>
                   <label className="catx-check" htmlFor="catx-import-consent">
-                    <input
+                    <Input
                       id="catx-import-consent"
                       type="checkbox"
                       checked={importConsent}
@@ -842,14 +855,20 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                       </small>
                     </span>
                   </label>
-                  <button className="catx-button" type="submit" disabled={Boolean(importReason)}>
+                  <Button
+                    variant="default"
+                    className="catx-button"
+                    type="submit"
+                    disabled={Boolean(importReason)}
+                  >
                     {pending ? 'Connecting…' : browse ? 'Import file' : 'Connect repository'}
-                  </button>
+                  </Button>
                   {importReason && <p className="catx-reason">{importReason}</p>}
                 </>
               )}
               {enabled && owner && (
-                <button
+                <Button
+                  variant="link"
                   className="catx-link ghp-switch"
                   type="button"
                   disabled={locked}
@@ -859,10 +878,11 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                   }}
                 >
                   {manual ? 'Browse GitHub instead' : 'Enter a commit and file manually'}
-                </button>
+                </Button>
               )}
               {importOpen && sources.length > 0 && (
-                <button
+                <Button
+                  variant="link"
                   className="catx-link"
                   type="button"
                   disabled={locked}
@@ -873,7 +893,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                   }}
                 >
                   Cancel
-                </button>
+                </Button>
               )}
             </form>
           ) : selected ? (
@@ -886,7 +906,8 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
             >
               <div className="catx-section-heading">
                 <h2>Define the change</h2>
-                <button
+                <Button
+                  variant="link"
                   className="catx-link"
                   type="button"
                   onClick={() => {
@@ -897,7 +918,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                   }}
                 >
                   Add or change source
-                </button>
+                </Button>
               </div>
               <div className="catx-form-grid">
                 <label htmlFor="catx-source">
@@ -935,7 +956,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
               </div>
               <label htmlFor="catx-request">
                 Requirement
-                <textarea
+                <Textarea
                   id="catx-request"
                   value={request}
                   onChange={(event) => setRequest(event.target.value)}
@@ -946,7 +967,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
               <div className="catx-rule-grid">
                 <label htmlFor="catx-required">
                   Must include
-                  <input
+                  <Input
                     id="catx-required"
                     value={required}
                     onChange={(event) => setRequired(event.target.value)}
@@ -955,7 +976,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                 </label>
                 <label htmlFor="catx-forbidden">
                   Must avoid
-                  <input
+                  <Input
                     id="catx-forbidden"
                     value={forbidden}
                     onChange={(event) => setForbidden(event.target.value)}
@@ -964,7 +985,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                 </label>
                 <label htmlFor="catx-limit">
                   Character limit
-                  <input
+                  <Input
                     id="catx-limit"
                     type="number"
                     min={10}
@@ -975,7 +996,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                 </label>
               </div>
               <label className="catx-check" htmlFor="catx-repair">
-                <input
+                <Input
                   id="catx-repair"
                   type="checkbox"
                   checked={repair}
@@ -1012,14 +1033,14 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                 </NativeSelect>
               </label>
               {!grant && owner && (
-                <button
+                <Button
                   className="catx-button catx-secondary"
                   type="button"
                   disabled={busy}
                   onClick={link}
                 >
                   Connect compute
-                </button>
+                </Button>
               )}
               {grantedPool && grant && (
                 <p className="catx-note">
@@ -1028,7 +1049,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                 </p>
               )}
               <label className="catx-check" htmlFor="catx-public">
-                <input
+                <Input
                   id="catx-public"
                   type="checkbox"
                   checked={publicConsent}
@@ -1042,9 +1063,14 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                   </small>
                 </span>
               </label>
-              <button className="catx-button" type="submit" disabled={Boolean(prepareReason)}>
+              <Button
+                variant="default"
+                className="catx-button"
+                type="submit"
+                disabled={Boolean(prepareReason)}
+              >
                 {pending ? 'Preparing…' : 'Prepare run'}
-              </button>
+              </Button>
               {prepareReason && <p className="catx-reason">{prepareReason}</p>}
               {proposal && scope && scope === reviewScope && (
                 <ConfirmScope
@@ -1180,14 +1206,15 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                     </a>
                   </div>
                   {enabled && owner && (
-                    <button
+                    <Button
+                      variant="link"
                       type="button"
                       className="catx-link"
                       disabled={locked}
                       onClick={() => void unpin(pin)}
                     >
                       Remove bookmark
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}
@@ -1198,7 +1225,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
       <section className="catx-panel catx-runs">
         <div className="catx-section-heading">
           <h2>Recent runs</h2>
-          <button
+          <Button
             className="catx-button catx-secondary"
             type="button"
             disabled={loading}
@@ -1208,7 +1235,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
             }}
           >
             Reload
-          </button>
+          </Button>
         </div>
         {loading && runs.length === 0 ? (
           <p>Loading runs…</p>
@@ -1220,7 +1247,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
               <li key={run.id}>
                 <a href={`#/projects/catalog/${run.id}`}>
                   <strong>{run.id}</strong>
-                  <span>{run.status.replace(/_/g, ' ')}</span>
+                  <Badge variant={statusTone(run.status)}>{run.status.replace(/_/g, ' ')}</Badge>
                   <time dateTime={run.created_at}>{new Date(run.created_at).toLocaleString()}</time>
                 </a>
               </li>

@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -106,7 +107,9 @@ export function RelayRail({
             {back}
           </div>
         ) : null}
-        <button
+        <Button
+          variant="ghost"
+          size="icon-sm"
           ref={menuRef}
           type="button"
           className="rxMenu"
@@ -116,7 +119,7 @@ export function RelayRail({
           onClick={() => setOpen((value) => !value)}
         >
           {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-        </button>
+        </Button>
       </div>
 
       {workspace ? <div className="rxWorkspaceSlot">{workspace}</div> : null}

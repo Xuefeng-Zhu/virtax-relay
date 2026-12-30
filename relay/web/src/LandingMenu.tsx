@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import './workspaceMenu.css'
@@ -35,9 +36,16 @@ export function LandingMenu({ links }: { links: readonly { label: string; href: 
       }}
     >
       <DropdownMenuTrigger asChild>
-        <button ref={triggerRef} type="button" className="lpMenu" aria-label="Open menu">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          ref={triggerRef}
+          type="button"
+          className="lpMenu"
+          aria-label="Open menu"
+        >
           {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

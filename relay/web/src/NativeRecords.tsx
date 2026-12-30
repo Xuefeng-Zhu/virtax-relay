@@ -1,3 +1,6 @@
+import { Badge } from './components/ui/badge'
+import { Button } from './components/ui/button'
+import { SectionTabs } from './SectionTabs'
 // The files below are an explicit Vite allowlist, never controller responses.
 import { useEffect, useState } from 'react'
 import { Activity, Clock3, Download, GitBranch, History, Timer } from 'lucide-react'
@@ -168,9 +171,9 @@ export function NativeRecords({ target }: { target: Target }) {
           <div className="lnPhases" role="group" aria-label="Recorded snapshots">
             <History /> Recorded snapshots
             {['Before loss', 'Recovered', 'Released'].map((label, i) => (
-              <button key={i} aria-pressed={step === i} onClick={() => jump(i)}>
+              <Button variant="plain" key={i} aria-pressed={step === i} onClick={() => jump(i)}>
                 {label}
-              </button>
+              </Button>
             ))}
             {step === 2 && data.clean && <strong className="pass">Both hosts terminated</strong>}
           </div>
@@ -221,10 +224,10 @@ function SingleRecord({ state: w, outage }: { state: Single; outage: number }) {
       <div className="flLead">
         <div className="flRow">
           <h1>Compare duration fixes</h1>
-          <span className="flStatus completed">
+          <Badge variant="positive" className="flStatus completed">
             <i />
             Selected
-          </span>
+          </Badge>
         </div>
         <p>
           Recorded AWS · Read only · {node.id} · {node.cpu} vCPU ·{' '}
@@ -260,45 +263,45 @@ function SingleRecord({ state: w, outage }: { state: Single; outage: number }) {
               <GitBranch />
               {active.name}
             </h2>
-            <span className="chip">Gen {active.generation}</span>
+            <Badge className="chip">Gen {active.generation}</Badge>
             <small>
               {active.state.passed}/{active.state.total} passed
             </small>
             <code>SHA-256 {active.state.sha256.slice(0, 12)}</code>
           </div>
-          <div className="tabs">
-            {['Tests', 'Diff', 'Source', 'History'].map((t) => (
-              <button key={t} aria-pressed={t === tab} onClick={() => choose(t)}>
-                {t}
-              </button>
-            ))}
-          </div>
-          {tab === 'Tests' ? (
-            <Tests run={run} active={active} focus={focus} />
-          ) : tab === 'History' ? (
-            <div className="lnOps">
-              {run.operations.map((o, i) => (
-                <button className="outline" key={o.id} onClick={() => inspect(o)}>
-                  {i + 1} · {o.kind}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="flCode">
-              <pre>
-                {(tab === 'Diff' ? active.state.diff || 'Original file' : active.state.source)
-                  .split('\n')
-                  .map((l, i) => (
-                    <span
-                      key={i}
-                      className={l.startsWith('+') ? 'pass' : l.startsWith('-') ? 'fail' : ''}
-                    >
-                      {l + '\n'}
-                    </span>
-                  ))}
-              </pre>
-            </div>
-          )}
+          <SectionTabs
+            label="Recorded branch details"
+            value={tab}
+            onChange={choose}
+            items={['Tests', 'Diff', 'Source', 'History'].map((id) => ({ id, label: id }))}
+          >
+            {tab === 'Tests' ? (
+              <Tests run={run} active={active} focus={focus} />
+            ) : tab === 'History' ? (
+              <div className="lnOps">
+                {run.operations.map((o, i) => (
+                  <Button className="outline" key={o.id} onClick={() => inspect(o)}>
+                    {i + 1} · {o.kind}
+                  </Button>
+                ))}
+              </div>
+            ) : (
+              <div className="flCode">
+                <pre>
+                  {(tab === 'Diff' ? active.state.diff || 'Original file' : active.state.source)
+                    .split('\n')
+                    .map((l, i) => (
+                      <span
+                        key={i}
+                        className={l.startsWith('+') ? 'pass' : l.startsWith('-') ? 'fail' : ''}
+                      >
+                        {l + '\n'}
+                      </span>
+                    ))}
+                </pre>
+              </div>
+            )}
+          </SectionTabs>
         </section>
         <aside className="box flPanel">
           <h2>
@@ -401,7 +404,8 @@ export function Comparison({ trials }: { trials: Timing[] }) {
               <small>Median · 12 runs each</small>
             </div>
             {stats.map((s) => (
-              <button
+              <Button
+                variant="plain"
                 key={s.key}
                 aria-pressed={selected === s.key}
                 className="lnBarChart"
@@ -416,7 +420,7 @@ export function Comparison({ trials }: { trials: Timing[] }) {
                   />
                 </span>
                 <code>{s.result.toFixed(1)} ms</code>
-              </button>
+              </Button>
             ))}
           </div>
           <div className="box flPanel">

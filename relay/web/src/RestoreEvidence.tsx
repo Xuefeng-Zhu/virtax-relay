@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { pointName, type Operation, type Run } from './model'
 import { compareRestore, policyObservation } from './evidence'
@@ -31,9 +32,9 @@ export function RestoreEvidence({ run, branchId, inspect }: Props) {
           {title}
         </strong>
         {restore.status === 'succeeded' && <span>{policyObservation(restore.result)}</span>}
-        <button type="button" onClick={() => inspect(restore)}>
+        <Button variant="plain" type="button" onClick={() => inspect(restore)}>
           View evidence
-        </button>
+        </Button>
       </section>
       <small>{detail}</small>
     </div>

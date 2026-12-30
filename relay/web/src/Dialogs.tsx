@@ -1,3 +1,6 @@
+import { Textarea } from './components/ui/textarea'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { Modal } from './RelayDialog'
 import { useState } from 'react'
@@ -101,7 +104,7 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
         return (
           <div className="group">
             {listing.runs.map((a) => (
-              <button key={a.id} className="item" onClick={() => choose(a.id)}>
+              <Button variant="plain" key={a.id} className="item" onClick={() => choose(a.id)}>
                 <span>
                   <b>
                     Run {short(a.id)}
@@ -113,7 +116,7 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
                   </small>
                 </span>
                 {a.id === run.id ? <Check /> : <ChevronRight />}
-              </button>
+              </Button>
             ))}
           </div>
         )
@@ -211,10 +214,15 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
             {run.operations
               .filter((o) => needsReview(run, o))
               .map((o) => (
-                <button key={o.id} className="item warn" onClick={() => open('operation', o)}>
+                <Button
+                  variant="plain"
+                  key={o.id}
+                  className="item warn"
+                  onClick={() => open('operation', o)}
+                >
                   Review required · {o.params.effect_key || 'ci/publish'}
                   <ChevronRight />
-                </button>
+                </Button>
               ))}
           </>
         )
@@ -289,7 +297,7 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
             {kind === 'fork' && (
               <label>
                 Branch name
-                <input
+                <Input
                   required
                   autoFocus
                   maxLength={32}
@@ -317,7 +325,7 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
               </p>
               <label>
                 Fee expression in cents
-                <textarea
+                <Textarea
                   autoFocus
                   aria-describedby="expressionHelp"
                   rows={3}
@@ -369,7 +377,7 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
             </p>
             <label>
               Report key
-              <input
+              <Input
                 required
                 maxLength={64}
                 title="Use letters, numbers, dashes, dots and underscores"
@@ -443,7 +451,7 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
             </p>
             <label>
               Destination worker
-              <input
+              <Input
                 required
                 value={target}
                 maxLength={100}
@@ -505,13 +513,18 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
         {content()}
         {action && (
           <div className="dialogActions">
-            <button type="button" className="outline" onClick={close}>
+            <Button type="button" className="outline" onClick={close}>
               Cancel
-            </button>
-            <button className="dark" disabled={invalid || (kind === 'select' && !candidate)}>
+            </Button>
+            <Button
+              type="submit"
+              variant="default"
+              className="dark"
+              disabled={invalid || (kind === 'select' && !candidate)}
+            >
               {kind === 'start' ? 'Start run' : labels[kind]}
               <ArrowRight />
-            </button>
+            </Button>
           </div>
         )}
       </form>

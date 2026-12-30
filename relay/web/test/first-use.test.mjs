@@ -1,3 +1,4 @@
+import { assertButtonDisabled } from './form-assertions.mjs'
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { createServer } from 'vite'
@@ -44,7 +45,7 @@ test('an empty workspace has a single next action derived from current authority
   }
   assert.doesNotMatch(state('viewer', 'ready'), /<button/)
   assert.match(state('operator', 'ready'), /Run first job/)
-  assert.match(state('owner', 'ready', true), /<button class="dark" disabled/)
+  assertButtonDisabled(state('owner', 'ready', true), 'Run first job')
 })
 test('restoring a page cannot turn an expired or withdrawn grant into a ready state', () => {
   for (const status of ['stale', 'disconnected', 'unlinked']) {

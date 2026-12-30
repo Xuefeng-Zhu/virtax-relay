@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useState } from 'react'
 import { CheckCircle2, GitPullRequest, RotateCcw, Server } from 'lucide-react'
@@ -54,14 +55,14 @@ function Publication({ run, operator, busy, send, open, publication }: CIProps) 
         )}
         <div className="proofActions">
           {proof && (
-            <button className="link" onClick={() => open('operation', proof)}>
+            <Button variant="link" className="link" onClick={() => open('operation', proof)}>
               View receipt
-            </button>
+            </Button>
           )}
           {original && original !== proof && (
-            <button className="link" onClick={() => open('operation', original)}>
+            <Button variant="link" className="link" onClick={() => open('operation', original)}>
               Original request
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -73,16 +74,16 @@ function Publication({ run, operator, busy, send, open, publication }: CIProps) 
           {reconcile
             ? 'Unknown outcome · Budget held'
             : 'Unknown outcome · Check the original request'}
-          <button className="link" onClick={() => open('operation', review)}>
+          <Button variant="link" className="link" onClick={() => open('operation', review)}>
             Manual review
-          </button>
+          </Button>
         </div>
         {operator && reconcile && (
           <>
             <p>Check the original effect ID. The budget stays held until CI confirms acceptance.</p>
-            <button className="outline" disabled={busy} onClick={() => send(reconcile)}>
+            <Button className="outline" disabled={busy} onClick={() => send(reconcile)}>
               Look up receipt
-            </button>
+            </Button>
           </>
         )}
       </>
@@ -159,7 +160,8 @@ function Publication({ run, operator, busy, send, open, publication }: CIProps) 
                   <NativeSelectOption value="lost_ack">Drop response · lookup</NativeSelectOption>
                   <NativeSelectOption value="unknown">Drop response · no lookup</NativeSelectOption>
                 </NativeSelect>
-                <button
+                <Button
+                  variant="default"
                   className="dark"
                   disabled={busy}
                   onClick={() =>
@@ -172,16 +174,16 @@ function Publication({ run, operator, busy, send, open, publication }: CIProps) 
                   }
                 >
                   Publish to test CI
-                </button>
+                </Button>
               </div>
             ) : (
-              <button
+              <Button
                 className="outline"
                 disabled={busy}
                 onClick={() => send({ kind: 'approve', ...binding })}
               >
                 {changedBase ? 'Approve new revision' : 'Approve exact revision'}
-              </button>
+              </Button>
             ))}
         </>
       )}
@@ -253,9 +255,9 @@ export function ProofLab({ run, active, role, busy, send, open }: Props) {
                 {recovery.error && <p>{recovery.error}</p>}
               </>
             )}
-            <button className="link" onClick={() => open('operation', recovery)}>
+            <Button variant="link" className="link" onClick={() => open('operation', recovery)}>
               View recovery {short(recovery.id)}
-            </button>
+            </Button>
           </div>
         )}
         {run.ci &&
@@ -269,10 +271,11 @@ export function ProofLab({ run, active, role, busy, send, open }: Props) {
                 Without one, the branch stays blocked.
               </p>
               <div className="proofActions">
-                <button className="outline" onClick={() => setArmed(false)}>
+                <Button className="outline" onClick={() => setArmed(false)}>
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="default"
                   className="dark"
                   disabled={busy}
                   onClick={() => {
@@ -281,14 +284,14 @@ export function ProofLab({ run, active, role, busy, send, open }: Props) {
                   }}
                 >
                   Stop simulated worker
-                </button>
+                </Button>
               </div>
             </>
           ) : (
-            <button className="outline" disabled={busy} onClick={() => setArmed(true)}>
+            <Button className="outline" disabled={busy} onClick={() => setArmed(true)}>
               <RotateCcw />
               Test recovery
-            </button>
+            </Button>
           ))}
       </div>
     </section>

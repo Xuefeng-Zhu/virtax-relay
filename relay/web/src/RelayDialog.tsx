@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import {
@@ -29,7 +30,10 @@ function useRestoreFocus() {
   return (event: Event) => {
     if (!previous?.isConnected) return
     event.preventDefault()
-    previous.focus({ preventScroll: true })
+    // Radix restores on unmount. A user may have focused another control in the meantime.
+    if (document.activeElement === document.body || document.activeElement === null) {
+      previous.focus({ preventScroll: true })
+    }
   }
 }
 
@@ -95,8 +99,16 @@ export function Modal({
       >
         <DialogHeader className="panelHead">
           <DialogTitle>{title}</DialogTitle>
-          <DialogClose ref={closeRef} type="button" className="icon" aria-label="Close">
-            <X aria-hidden="true" />
+          <DialogClose asChild>
+            <Button
+              ref={closeRef}
+              size="icon-sm"
+              variant="ghost"
+              className="icon"
+              aria-label="Close"
+            >
+              <X aria-hidden="true" />
+            </Button>
           </DialogClose>
         </DialogHeader>
         <div className="body">{children}</div>
@@ -146,25 +158,30 @@ export function ConfirmScope({
         </AlertDialogHeader>
         <div className="body">{children}</div>
         <AlertDialogFooter>
-          <AlertDialogCancel
-            ref={cancelRef}
-            type="button"
-            onClick={(event) => {
-              event.preventDefault()
-              onCancel()
-            }}
-          >
-            Cancel
+          <AlertDialogCancel asChild>
+            <Button
+              ref={cancelRef}
+              type="button"
+              onClick={(event) => {
+                event.preventDefault()
+                onCancel()
+              }}
+            >
+              Cancel
+            </Button>
           </AlertDialogCancel>
-          <AlertDialogAction
-            type="button"
-            disabled={disabled}
-            onClick={(event) => {
-              event.preventDefault()
-              onConfirm()
-            }}
-          >
-            {action}
+          <AlertDialogAction asChild>
+            <Button
+              variant="default"
+              type="button"
+              disabled={disabled}
+              onClick={(event) => {
+                event.preventDefault()
+                onConfirm()
+              }}
+            >
+              {action}
+            </Button>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

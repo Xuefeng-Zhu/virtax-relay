@@ -38,9 +38,6 @@ async function test(page) {
       )
   }
   const sample = origin + '/?profile=atlas-owner#/'
-  await page.goto(sample + (id ? 'projects/workstreams/' + id : 'projects'))
-  await menu.waitFor()
-  await page.evaluate(() => document.fonts.ready)
   const capture = async (name, w) => {
     await page.screenshot({
       path: path.join(directory, name + '-' + w + '.png'),
@@ -63,6 +60,57 @@ async function test(page) {
         .map((n) => [n.getAttribute('role'), n.scrollWidth, n.clientWidth]),
     )
     assert.deepEqual(overflow, [], name + ' ' + w + ' ' + JSON.stringify(overflow))
+  }
+  async function navigateTabs(listName, firstName, nextName) {
+    const list = at('tablist', listName)
+    const first = list.getByRole('tab', { name: firstName, exact: true })
+    const next = list.getByRole('tab', { name: nextName, exact: true })
+    await first.focus()
+    await key('ArrowRight')
+    const panel = page.getByRole('tabpanel', { name: nextName, exact: true })
+    await panel.waitFor()
+    assert(await focused(next))
+    assert.equal(await next.getAttribute('aria-selected'), 'true')
+    assert.equal(await next.getAttribute('aria-controls'), await panel.getAttribute('id'))
+    assert.equal(await panel.getAttribute('aria-labelledby'), await next.getAttribute('id'))
+    await key('Home')
+    await page.getByRole('tabpanel', { name: firstName, exact: true }).waitFor()
+    assert(await focused(first))
+    assert(
+      await first.evaluate((el) => {
+        const css = getComputedStyle(el)
+        return css.outlineStyle !== 'none' && parseFloat(css.outlineOffset) < 0
+      }),
+      listName + ' focus ring fits the scroll area',
+    )
+  }
+  await page.setViewportSize({ width: 1440, height: 940 })
+  await page.goto(origin)
+  await at('tablist', 'Recorded run detail').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  await capture('landing', 1440)
+  await navigateTabs('Recorded run detail', 'Checks', 'Outcome')
+  await page.goto(origin + '/#/evidence/single')
+  await navigateTabs('Recorded branch details', 'Tests', 'Diff')
+  await page.goto(origin + '/#/evidence/pair')
+  await navigateTabs('Recovery details', 'Tests', 'Files')
+  await page.goto(sample + (id ? 'projects/workstreams/' + id : 'projects'))
+  await menu.waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  if (id) {
+    await at('tab', 'Review').waitFor()
+    const review = page.getByRole('tablist')
+    const comparison = page.getByRole('region', { name: 'Acceptance checks table' })
+    await comparison.waitFor()
+    assert.equal(await comparison.locator('table[data-slot="table"]').count(), 1)
+    assert.equal(await comparison.locator('th[scope="col"]').count(), 4)
+    assert.equal(await page.locator('button button, a button, button a').count(), 0)
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 940 : 844 })
+      await capture('review', width)
+    }
+    await navigateTabs(await review.getAttribute('aria-label'), 'Review', 'Changes')
+    await capture('focused-review', 320)
   }
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: width === 1440 ? 940 : 710 })
@@ -118,13 +166,27 @@ async function test(page) {
     const form = at('dialog', 'New job')
     const task = at('combobox', 'Task')
     await task.click()
-    assert(await task.evaluate(n=>n.matches(':open')))
+    assert(await task.evaluate((n) => n.matches(':open')))
     await capture('choices', 1440)
     await key('Escape')
     await form.waitFor()
-    assert(!(await task.evaluate(n=>n.matches(':open'))))
+    assert(!(await task.evaluate((n) => n.matches(':open'))))
     await task.selectOption('invoice')
     assert.equal(await task.inputValue(), 'invoice')
+    await task.selectOption('duration')
+    await form.getByText('Advanced options', { exact: true }).click()
+    const title = form.getByLabel('Title', { exact: true })
+    await title.fill('Compare revised test thresholds')
+    assert.equal(await title.getAttribute('data-slot'), 'input')
+    assert.equal(
+      await form.getByRole('button', { name: 'Queue job' }).getAttribute('type'),
+      'submit',
+    )
+    assert.equal(
+      await form.getByRole('button', { name: 'Close', exact: true }).getAttribute('type'),
+      'button',
+    )
+    await capture('form', 1440)
     await dismiss(form, at('button', 'New job'))
   }
   await at('link', 'Projects').click()
@@ -143,7 +205,7 @@ async function test(page) {
   }
   assert.deepEqual(errors, [])
   console.log(
-    'PASS 1440/390/320, Escape + focus, editable and nested shortcut guards, scoped read-only navigation, profile switch, no writes, warnings or errors',
+    'PASS landing and recorded tabs, review and form, 1440/390/320, Escape + focus, editable and nested shortcut guards, scoped read-only navigation, profile switch, no writes, warnings or errors',
   )
 }
 

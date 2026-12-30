@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { useLayoutEffect, useState } from 'react'
 import {
   ArrowRight,
@@ -36,9 +37,11 @@ export function Welcome({ sample, enabled = [] }: { sample?: () => void; enabled
             Connect a dedicated Linux VM or a single Virtax server. You control the host and approve
             which worker can run jobs.
           </p>
-          <a className="button outline" href="#/compute/single">
-            {owner ? 'Verify private link' : 'Set up a VM'} <ArrowRight />
-          </a>
+          <Button asChild>
+            <a className="button outline" href="#/compute/single">
+              {owner ? 'Verify private link' : 'Set up a VM'} <ArrowRight />
+            </a>
+          </Button>
           <a className="fuPair" href="#/compute/pair">
             <Network />
             Two workers with shared storage <ChevronRight />
@@ -56,13 +59,15 @@ export function Welcome({ sample, enabled = [] }: { sample?: () => void; enabled
               No cloud access or charges.
             </p>
             {sample ? (
-              <button className="outline" onClick={sample}>
+              <Button className="outline" onClick={sample}>
                 Try sample <ArrowRight />
-              </button>
+              </Button>
             ) : (
-              <a className="button outline" href="/?profile=atlas-owner#/fleet">
-                Try sample <ArrowRight />
-              </a>
+              <Button asChild>
+                <a className="button outline" href="/?profile=atlas-owner#/fleet">
+                  Try sample <ArrowRight />
+                </a>
+              </Button>
             )}
           </div>
           <a className="fuArchive" href="#/evidence/single">
@@ -237,17 +242,19 @@ export function WorkspaceStart({
             {!canRun && <p>Viewers can inspect jobs. Ask an operator or owner to start a run.</p>}
           </div>
           {linked && canRun ? (
-            <button className="dark" disabled={busy} onClick={start}>
+            <Button variant="default" className="dark" disabled={busy} onClick={start}>
               Run first job <ArrowRight />
-            </button>
+            </Button>
           ) : !linked && owner && !paused.length ? (
-            <button className="dark" disabled={busy} onClick={add}>
+            <Button variant="default" className="dark" disabled={busy} onClick={add}>
               Add compute <ArrowRight />
-            </button>
+            </Button>
           ) : (
-            <a href="#/compute" className="button outline">
-              View compute <ArrowRight />
-            </a>
+            <Button asChild>
+              <a href="#/compute" className="button outline">
+                View compute <ArrowRight />
+              </a>
+            </Button>
           )}
         </div>
       </div>

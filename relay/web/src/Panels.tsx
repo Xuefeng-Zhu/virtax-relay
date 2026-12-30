@@ -1,3 +1,14 @@
+import { Badge } from './components/ui/badge'
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableBody,
+} from './components/ui/table'
+import { Button } from './components/ui/button'
+import { SectionTabs } from './SectionTabs'
 import { useState, useEffect } from 'react'
 import { policyObservation } from './evidence'
 import {
@@ -153,7 +164,8 @@ export function ActivityList({
           const Icon = icons[op.kind] || Activity
           const { title, detail } = describe(run, op)
           return (
-            <button
+            <Button
+              variant="plain"
               className={'event ' + op.status}
               key={op.id}
               onClick={() => open('operation', op)}
@@ -169,7 +181,7 @@ export function ActivityList({
                 </small>
               </span>
               <time>{time(op.created_at)}</time>
-            </button>
+            </Button>
           )
         })}
     </div>
@@ -194,7 +206,8 @@ export function Sidebar({ run, active, open, send, busy, submitting, role }: Pro
           <small className="policyNote">Policy and spend persist across restores.</small>
           <div className="between">
             <span>{run.ci ? 'Allow reports and CI' : 'Allow mock reports'}</span>
-            <button
+            <Button
+              variant="plain"
               className="switch"
               role="switch"
               aria-label={run.ci ? 'Allow reports and CI' : 'Allow mock reports'}
@@ -203,7 +216,7 @@ export function Sidebar({ run, active, open, send, busy, submitting, role }: Pro
               onClick={() => send({ kind: 'policy', allowed: !allowed })}
             >
               <i />
-            </button>
+            </Button>
           </div>
           <div>
             <div className="between">
@@ -226,7 +239,8 @@ export function Sidebar({ run, active, open, send, busy, submitting, role }: Pro
               </small>
             )}
           </div>
-          <button
+          <Button
+            variant="plain"
             aria-label="Effect receipts"
             className="between receipts"
             onClick={() => open('ledger')}
@@ -239,16 +253,16 @@ export function Sidebar({ run, active, open, send, busy, submitting, role }: Pro
               {run.receipts.length}
               <ArrowUpRight />
             </span>
-          </button>
+          </Button>
           {manage && (
-            <button
+            <Button
               className="outline wide"
               disabled={busy || active.phase !== 'running' || removed(run, active.machine_id)}
               onClick={() => open('effect')}
             >
               <Send />
               Send mock report
-            </button>
+            </Button>
           )}
         </div>
       </section>
@@ -258,9 +272,9 @@ export function Sidebar({ run, active, open, send, busy, submitting, role }: Pro
             <Activity />
             Activity
           </h2>
-          <button className="link" onClick={() => open('activity')}>
+          <Button variant="link" className="link" onClick={() => open('activity')}>
             View all <ArrowRight />
-          </button>
+          </Button>
         </div>
         <ActivityList run={run} open={open} />
       </section>
@@ -303,30 +317,35 @@ export function Inspector({ run, active: b, open, send, busy, focus, role }: Pro
             <GitBranch />
             {b.name}
           </h2>
-          <span className="chip">Gen {b.generation}</span>
+          <Badge className="chip">Gen {b.generation}</Badge>
         </div>
         {!readOnly && (
           <div className="toolbar">
-            <button
+            <Button
               className="outline"
               disabled={busy || !available}
               onClick={() => open('checkpoint')}
             >
               <Diamond />
               Checkpoint
-            </button>
-            <button className="outline" disabled={busy || !cps} onClick={() => open('fork')}>
+            </Button>
+            <Button className="outline" disabled={busy || !cps} onClick={() => open('fork')}>
               <GitFork />
               Fork
-            </button>
-            <button className="outline" disabled={busy || !cps} onClick={() => open('restore')}>
+            </Button>
+            <Button className="outline" disabled={busy || !cps} onClick={() => open('restore')}>
               <History />
               Restore
-            </button>
-            <button className="dark" disabled={busy || !available} onClick={() => open('mutate')}>
+            </Button>
+            <Button
+              variant="default"
+              className="dark"
+              disabled={busy || !available}
+              onClick={() => open('mutate')}
+            >
               <CodeXml />
               Apply patch
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -345,178 +364,194 @@ export function Inspector({ run, active: b, open, send, busy, focus, role }: Pro
             </small>
           </div>
           {asleep && !readOnly && (
-            <button className="dark" disabled={busy} onClick={() => open('wake')}>
+            <Button variant="default" className="dark" disabled={busy} onClick={() => open('wake')}>
               <Sun /> Wake branch
-            </button>
+            </Button>
           )}
         </div>
       )}
-      <div className="tabs">
-        {tabs.map(([name, Icon]) => (
-          <button key={name} onClick={() => setTab(name)} aria-pressed={name === tab}>
-            <Icon />
-            {name}
-            {name === 'Tests' && (
-              <span className={'testCount ' + (s.passed === s.total ? 'pass' : '')}>
-                {s.passed}/{s.total}
-              </span>
-            )}
-          </button>
-        ))}
-        {tab === 'Tests' && (
-          <button className="filter" onClick={() => filter(!failedOnly)} aria-pressed={failedOnly}>
-            <ToggleLeft />
-            {failedOnly ? 'Show all' : 'Failures only'}
-          </button>
-        )}
-      </div>
-      {tab === 'Tests' ? (
-        <div className="scroll">
-          <table className={fee ? 'feeTests' : undefined}>
-            <thead>
-              <tr>
-                <th>{fee ? 'Minutes' : 'Test input'}</th>
-                <th>Expected</th>
-                {visible.map((a) => (
-                  <th key={a.id} className={a === b ? 'current' : ''}>
-                    <button onClick={() => focus(a)}>{a.name}</button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {s.tests.map((t, i) =>
-                failedOnly &&
-                (compact
-                  ? b.state.tests[i].passed
-                  : run.branches.every((a) => a.state.tests[i].passed)) ? null : (
-                  <tr
-                    key={t.name}
-                    className={fee && t.input === '0..1440' ? 'rangeTest' : undefined}
-                  >
-                    <td title={t.name}>
-                      <code>{t.input}</code>
-                    </td>
-                    <td>
-                      {fee && t.input === '0..1440'
-                        ? t.expected.toLocaleString('en') + ' cases'
-                        : t.expected}
-                    </td>
-                    {visible.map((a) => {
-                      const { passed, actual } = a.state.tests[i]
-                      return (
-                        <td key={a.id} className={a === b ? 'current' : ''}>
-                          <span className={passed ? 'pass' : 'fail'}>
-                            <span className="sr">{passed ? 'Passed' : 'Failed'}</span>
-                            {passed ? <CircleCheck /> : <CircleX />}
-                            {fee && t.input === '0..1440' && passed
-                              ? actual.toLocaleString('en') + ' passed'
-                              : actual}
-                          </span>
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
-          {failedOnly &&
-            (compact
-              ? s.passed === s.total
-              : run.branches.every((a) => a.state.passed === a.state.total)) && (
-              <p className="empty">All tests pass.</p>
-            )}
-        </div>
-      ) : tab === 'Patch' ? (
-        <div className="code">
-          <div className="between">
-            <span>
-              {filename(run.task)} · {s.diff ? 'Changes from baseline' : 'Original source'}
-            </span>
-            <code>{s.sha256.slice(0, 10)}</code>
-          </div>
-          <pre>
-            {(s.diff || s.source)
-              .trimEnd()
-              .split('\n')
-              .map((line, i) => (
-                <span
-                  key={i}
-                  className={line.startsWith('+') ? 'pass' : line.startsWith('-') ? 'fail' : ''}
-                >
-                  {line + '\n'}
+      <SectionTabs
+        label="Branch inspection"
+        value={tab}
+        onChange={setTab}
+        items={tabs.map(([name, Icon]) => ({
+          id: name,
+          label: (
+            <>
+              <Icon />
+              {name}
+              {name === 'Tests' && (
+                <span className={'testCount ' + (s.passed === s.total ? 'pass' : '')}>
+                  {s.passed}/{s.total}
                 </span>
-              ))}
-          </pre>
-        </div>
-      ) : (
-        <div className="machine">
-          <dl>
-            {Object.entries({
-              'Machine ID': b.machine_id,
-              Worker: off
-                ? 'Removed'
-                : (b.worker_id ?? (asleep ? 'No worker assigned' : 'Unconfirmed')),
-              State: off
-                ? 'Removed · last observation'
-                : run.provider === 'emulator'
-                  ? 'Simulated'
-                  : 'Native observation',
-              Phase: off ? 'Removed' : b.phase,
-              'Memory marker': s.marker,
-              Progress: s.progress,
-              'File SHA-256': s.sha256,
-              'Restored or forked from': b.checkpoint_id
-                ? pointName(run, b.checkpoint_id)
-                : 'Cold start',
-            }).map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-          {wake && available && (
-            <div className="sleepInfo">
-              <div>
-                <b>Last wake · Same machine verified</b>
-                <small>{policyObservation(wake.result)}</small>
-              </div>
-              <button className="link" onClick={() => open('operation', wake)}>
-                Wake evidence
-              </button>
-            </div>
-          )}
-          {!readOnly && (
-            <div className="toolbar">
-              {available && (
-                <button className="outline" disabled={busy} onClick={() => open('hibernate')}>
-                  <Moon /> Hibernate
-                </button>
               )}
-              <button
-                className="outline"
-                disabled={busy || !available}
-                onClick={() => send({ kind: 'inspect' })}
-              >
-                <Scan />
-                Verify state
-              </button>
-              {!run.single_server && role !== 'agent' && (
-                <button
+            </>
+          ),
+        }))}
+        extra={
+          tab === 'Tests' ? (
+            <Button
+              variant="plain"
+              className="filter"
+              onClick={() => filter(!failedOnly)}
+              aria-pressed={failedOnly}
+            >
+              <ToggleLeft />
+              {failedOnly ? 'Show all' : 'Failures only'}
+            </Button>
+          ) : null
+        }
+      >
+        {tab === 'Tests' ? (
+          <div className="scroll">
+            <Table className={fee ? 'feeTests' : undefined}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{fee ? 'Minutes' : 'Test input'}</TableHead>
+                  <TableHead>Expected</TableHead>
+                  {visible.map((a) => (
+                    <TableHead key={a.id} className={a === b ? 'current' : ''}>
+                      <Button variant="plain" onClick={() => focus(a)}>
+                        {a.name}
+                      </Button>
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {s.tests.map((t, i) =>
+                  failedOnly &&
+                  (compact
+                    ? b.state.tests[i].passed
+                    : run.branches.every((a) => a.state.tests[i].passed)) ? null : (
+                    <TableRow
+                      key={t.name}
+                      className={fee && t.input === '0..1440' ? 'rangeTest' : undefined}
+                    >
+                      <TableCell title={t.name}>
+                        <code>{t.input}</code>
+                      </TableCell>
+                      <TableCell>
+                        {fee && t.input === '0..1440'
+                          ? t.expected.toLocaleString('en') + ' cases'
+                          : t.expected}
+                      </TableCell>
+                      {visible.map((a) => {
+                        const { passed, actual } = a.state.tests[i]
+                        return (
+                          <TableCell key={a.id} className={a === b ? 'current' : ''}>
+                            <span className={passed ? 'pass' : 'fail'}>
+                              <span className="sr">{passed ? 'Passed' : 'Failed'}</span>
+                              {passed ? <CircleCheck /> : <CircleX />}
+                              {fee && t.input === '0..1440' && passed
+                                ? actual.toLocaleString('en') + ' passed'
+                                : actual}
+                            </span>
+                          </TableCell>
+                        )
+                      })}
+                    </TableRow>
+                  ),
+                )}
+              </TableBody>
+            </Table>
+            {failedOnly &&
+              (compact
+                ? s.passed === s.total
+                : run.branches.every((a) => a.state.passed === a.state.total)) && (
+                <p className="empty">All tests pass.</p>
+              )}
+          </div>
+        ) : tab === 'Patch' ? (
+          <div className="code">
+            <div className="between">
+              <span>
+                {filename(run.task)} · {s.diff ? 'Changes from baseline' : 'Original source'}
+              </span>
+              <code>{s.sha256.slice(0, 10)}</code>
+            </div>
+            <pre>
+              {(s.diff || s.source)
+                .trimEnd()
+                .split('\n')
+                .map((line, i) => (
+                  <span
+                    key={i}
+                    className={line.startsWith('+') ? 'pass' : line.startsWith('-') ? 'fail' : ''}
+                  >
+                    {line + '\n'}
+                  </span>
+                ))}
+            </pre>
+          </div>
+        ) : (
+          <div className="machine">
+            <dl>
+              {Object.entries({
+                'Machine ID': b.machine_id,
+                Worker: off
+                  ? 'Removed'
+                  : (b.worker_id ?? (asleep ? 'No worker assigned' : 'Unconfirmed')),
+                State: off
+                  ? 'Removed · last observation'
+                  : run.provider === 'emulator'
+                    ? 'Simulated'
+                    : 'Native observation',
+                Phase: off ? 'Removed' : b.phase,
+                'Memory marker': s.marker,
+                Progress: s.progress,
+                'File SHA-256': s.sha256,
+                'Restored or forked from': b.checkpoint_id
+                  ? pointName(run, b.checkpoint_id)
+                  : 'Cold start',
+              }).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {wake && available && (
+              <div className="sleepInfo">
+                <div>
+                  <b>Last wake · Same machine verified</b>
+                  <small>{policyObservation(wake.result)}</small>
+                </div>
+                <Button variant="link" className="link" onClick={() => open('operation', wake)}>
+                  Wake evidence
+                </Button>
+              </div>
+            )}
+            {!readOnly && (
+              <div className="toolbar">
+                {available && (
+                  <Button className="outline" disabled={busy} onClick={() => open('hibernate')}>
+                    <Moon /> Hibernate
+                  </Button>
+                )}
+                <Button
                   className="outline"
                   disabled={busy || !available}
-                  onClick={() => open('move')}
+                  onClick={() => send({ kind: 'inspect' })}
                 >
-                  <Server />
-                  Move worker
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+                  <Scan />
+                  Verify state
+                </Button>
+                {!run.single_server && role !== 'agent' && (
+                  <Button
+                    className="outline"
+                    disabled={busy || !available}
+                    onClick={() => open('move')}
+                  >
+                    <Server />
+                    Move worker
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </SectionTabs>
       <div className="foot">
         <FlaskConical />
         {fee
@@ -530,20 +565,22 @@ export function Inspector({ run, active: b, open, send, busy, focus, role }: Pro
 export function Result({ run, open, busy, role, download }: Props) {
   if (run.selected && role)
     return (
-      <button className="dark" onClick={() => download(true)}>
+      <Button variant="default" className="dark" onClick={() => download(true)}>
         <Download />
         Download result
-      </button>
+      </Button>
     )
   return run.selected ? (
-    <a className="dark button" href={'/api/runs/' + run.id + '/artifact'} download>
-      <Download />
-      Download result
-    </a>
+    <Button asChild variant="default">
+      <a className="dark button" href={'/api/runs/' + run.id + '/artifact'} download>
+        <Download />
+        Download result
+      </a>
+    </Button>
   ) : role && role !== 'operator' ? null : (
-    <button className="dark" onClick={() => open('select')} disabled={busy}>
+    <Button variant="default" className="dark" onClick={() => open('select')} disabled={busy}>
       <FileCheck2 />
       Select result
-    </button>
+    </Button>
   )
 }

@@ -233,38 +233,8 @@
 }
 
 .catx .catx-button {
-  display: inline-flex;
-  width: auto;
-  min-width: 0;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
   margin: 4px 8px 4px 0;
-  padding: 9px 16px;
-  color: #fff;
-  background: var(--catx-ink);
-  border: 1px solid var(--catx-ink);
-  border-radius: 7px;
-  box-shadow: none;
-  font-size: 0.84rem;
-  font-weight: 700;
-  line-height: 1.25;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
 }
-.catx .catx-button:hover:not(:disabled) {
-  background: #2a3342;
-}
-.catx .catx-secondary {
-  color: var(--catx-ink);
-  background: #fff;
-  border-color: #bfc6cf;
-}
-.catx .catx-secondary:hover:not(:disabled) {
-  background: #f5f6f7;
-}
-.catx .catx-button:disabled,
 .catx button:disabled,
 .catx select option:disabled {
   cursor: not-allowed;

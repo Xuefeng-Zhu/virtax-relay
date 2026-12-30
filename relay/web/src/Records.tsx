@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { useState, type ReactNode } from 'react'
 import { Check, ChevronDown, CodeXml, Download, FileText, GitFork, Minus } from 'lucide-react'
 import './records.css'
@@ -153,7 +154,8 @@ function TrialRow({ trial }: { trial: Trial }) {
   return (
     <article className="recTrial" aria-label={trial.title}>
       <div className="recRow">
-        <button
+        <Button
+          variant="plain"
           className="recToggle"
           type="button"
           onClick={() => setOpen(!open)}
@@ -170,7 +172,7 @@ function TrialRow({ trial }: { trial: Trial }) {
             <strong>{trial.title}</strong>
             <span id={panel + '-claim'}>{trial.outcome}</span>
           </span>
-        </button>
+        </Button>
         <div className="recLinks">
           <a
             href={'/archive/' + raw}
@@ -225,14 +227,15 @@ export default function Records({ highlights }: { highlights?: ReactNode } = {})
           </h2>
           <div role="group" aria-label="Filter records">
             {(['All', 'Native', 'Local'] as const).map((name) => (
-              <button
+              <Button
+                variant="plain"
                 key={name}
                 type="button"
                 aria-pressed={filter === name}
                 onClick={() => setFilter(name)}
               >
                 {name}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

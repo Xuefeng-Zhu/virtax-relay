@@ -1,3 +1,15 @@
+import { Badge } from './components/ui/badge'
+import { statusTone } from './status'
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableBody,
+} from './components/ui/table'
+import { Button } from './components/ui/button'
+import { SectionTabs } from './SectionTabs'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useEffect, useRef, useState } from 'react'
 import { AcceptanceReview, projectPasses } from './Factory'
@@ -57,10 +69,14 @@ import {
 
 export function Status({ job, label }: { job: Job; label?: string }) {
   return (
-    <span className={'flStatus ' + job.status} title={label && 'Job state · ' + job.status}>
+    <Badge
+      variant={statusTone(job.status)}
+      className={'flStatus ' + job.status}
+      title={label && 'Job state · ' + job.status}
+    >
       <i />
       {label ?? job.status}
-    </span>
+    </Badge>
   )
 }
 
@@ -162,7 +178,8 @@ function History({ data, inspect }: { data: Detail; inspect: Inspect }) {
         const trail = pointTrail(run, op)!
         const label = trail.point ? pointName(run, trail.point.id) : 'Request ' + (i + 1)
         return (
-          <button
+          <Button
+            variant="plain"
             key={op.id}
             className="jdPoint"
             aria-label={'Inspect ' + label}
@@ -179,7 +196,7 @@ function History({ data, inspect }: { data: Detail; inspect: Inspect }) {
               </small>
             </span>
             <ArrowRight />
-          </button>
+          </Button>
         )
       })}
       {!requests.length && <p>No checkpoint requested.</p>}
@@ -254,9 +271,9 @@ export function OperationInspection({
               <div>
                 Requested · Gen {trail.capture.params.generation}
                 {op.id !== trail.capture.id && (
-                  <button className="link" onClick={() => inspect(trail.capture)}>
+                  <Button variant="link" className="link" onClick={() => inspect(trail.capture)}>
                     Inspect capture
-                  </button>
+                  </Button>
                 )}
               </div>
             </li>
@@ -275,9 +292,9 @@ export function OperationInspection({
                   {owner(run, use.result?.branch_id || use.params.branch_id)}
                   {use.result?.generation && ' · Gen ' + use.result.generation}
                   {op.id !== use.id && (
-                    <button className="link" onClick={() => inspect(use)}>
+                    <Button variant="link" className="link" onClick={() => inspect(use)}>
                       Inspect {use.kind === 'fork' ? 'fork' : 'restore'}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </li>
@@ -308,7 +325,7 @@ export function OperationInspection({
         }}
       />
       <div className="jdNavigate">
-        <button
+        <Button
           className="outline"
           aria-label="Previous operation"
           disabled={index <= 0}
@@ -316,11 +333,11 @@ export function OperationInspection({
         >
           <ArrowLeft />
           Previous
-        </button>
+        </Button>
         <small>
           {index + 1} / {run.operations.length}
         </small>
-        <button
+        <Button
           className="outline"
           aria-label="Next operation"
           disabled={index < 0 || index === run.operations.length - 1}
@@ -328,7 +345,7 @@ export function OperationInspection({
         >
           Next
           <ArrowRight />
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -353,47 +370,48 @@ export function Tests({
     <>
       {branches.length > 1 && <small className="flPan">Scroll across to compare branches →</small>}
       <div className="scroll" ref={scroll} tabIndex={0} role="region" aria-label="Test comparison">
-        <table>
-          <thead>
-            <tr>
-              <th>{run.task === 'fee' ? 'Minutes' : 'Input'}</th>
-              <th>Expected</th>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{run.task === 'fee' ? 'Minutes' : 'Input'}</TableHead>
+              <TableHead>Expected</TableHead>
               {branches.map((b) => (
-                <th key={b.id} className={active === b ? 'current' : ''}>
-                  <button
+                <TableHead key={b.id} className={active === b ? 'current' : ''}>
+                  <Button
+                    variant="plain"
                     aria-label={'Inspect ' + b.name}
                     aria-pressed={b === active}
                     onClick={() => focus(b)}
                   >
                     {b.name}
-                  </button>
-                </th>
+                  </Button>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {active.state.tests.map((t, i) => (
-              <tr key={t.name}>
-                <td title={t.name}>
+              <TableRow key={t.name}>
+                <TableCell title={t.name}>
                   <code>{t.input}</code>
-                </td>
-                <td>{t.expected}</td>
+                </TableCell>
+                <TableCell>{t.expected}</TableCell>
                 {branches.map((b) => {
                   const result = b.state.tests[i]
                   return (
-                    <td key={b.id} className={active === b ? 'current' : ''}>
+                    <TableCell key={b.id} className={active === b ? 'current' : ''}>
                       <span className={result.passed ? 'pass' : 'fail'}>
                         {result.passed ? <CircleCheck /> : <CircleX />}
                         <span className="sr">{result.passed ? 'Passed' : 'Failed'}</span>
                         {result.actual}
                       </span>
-                    </td>
+                    </TableCell>
                   )
                 })}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </>
   )
@@ -489,7 +507,7 @@ function Evidence({
             <GitBranch />
             {active.name}
           </h2>
-          <span className="chip">Gen {active.generation}</span>
+          <Badge className="chip">Gen {active.generation}</Badge>
           <small>
             {removed(run, active.machine_id)
               ? 'Removed · last tests'
@@ -500,59 +518,59 @@ function Evidence({
             {job.intermission && ' · ' + active.state.passed + '/' + active.state.total + ' passed'}
           </small>
           {origin && active.checkpoint_id && (
-            <button
+            <Button
+              variant="link"
               className="link jdOrigin"
               aria-haspopup="dialog"
               onClick={() => inspect(origin)}
             >
               <Diamond /> {origin.kind === 'fork' ? 'Forked' : 'Restored'} from{' '}
               {pointName(run, active.checkpoint_id)}
-            </button>
+            </Button>
           )}
           <code>SHA-256 {active.state.sha256.slice(0, 12)}</code>
         </div>
       )}
-      <div className="tabs">
-        {['Tests', 'Diff', 'Source', 'History'].map((name) => (
-          <button
-            key={name}
-            disabled={!active && name !== 'History'}
-            aria-pressed={tab === name}
-            onClick={() => setTab(name)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      {tab === 'History' ? (
-        <History data={data} inspect={inspect} />
-      ) : (
-        active &&
-        (tab === 'Tests' ? (
-          <Tests run={run} active={active} focus={focus} />
+      <SectionTabs
+        label="Branch details"
+        value={tab}
+        onChange={setTab}
+        items={['Tests', 'Diff', 'Source', 'History'].map((id) => ({
+          id,
+          label: id,
+          disabled: !active && id !== 'History',
+        }))}
+      >
+        {tab === 'History' ? (
+          <History data={data} inspect={inspect} />
         ) : (
-          <div className="flCode">
-            <pre>
-              {(tab === 'Diff'
-                ? active.state.diff || 'No changes from the starting file.'
-                : active.state.source
-              )
-                .trimEnd()
-                .split('\n')
-                .map((line, i) => (
-                  <span
-                    key={i}
-                    className={line.startsWith('+') ? 'pass' : line.startsWith('-') ? 'fail' : ''}
-                  >
-                    {line + '\n'}
-                  </span>
-                ))}
-            </pre>
-            <code>SHA-256 {active.state.sha256}</code>
-          </div>
-        ))
-      )}
-      {tab === 'Tests' && <p className="flHint">{job.manifest.oracle}</p>}
+          active &&
+          (tab === 'Tests' ? (
+            <Tests run={run} active={active} focus={focus} />
+          ) : (
+            <div className="flCode">
+              <pre>
+                {(tab === 'Diff'
+                  ? active.state.diff || 'No changes from the starting file.'
+                  : active.state.source
+                )
+                  .trimEnd()
+                  .split('\n')
+                  .map((line, i) => (
+                    <span
+                      key={i}
+                      className={line.startsWith('+') ? 'pass' : line.startsWith('-') ? 'fail' : ''}
+                    >
+                      {line + '\n'}
+                    </span>
+                  ))}
+              </pre>
+              <code>SHA-256 {active.state.sha256}</code>
+            </div>
+          ))
+        )}
+        {tab === 'Tests' && <p className="flHint">{job.manifest.oracle}</p>}
+      </SectionTabs>
     </section>
   )
 }
@@ -657,14 +675,19 @@ function Policy({ data, busy, send }: Controls & { data: JobResponse }) {
         {run.budget.limit - run.budget.spent - run.budget.held} available
       </small>
       {can('revoke') && (
-        <button className="outline" disabled={busy} onClick={() => send({ action: 'revoke' })}>
+        <Button
+          variant="destructive"
+          className="outline"
+          disabled={busy}
+          onClick={() => send({ action: 'revoke' })}
+        >
           Revoke reporting
-        </button>
+        </Button>
       )}
       {can('grant') && (
-        <button className="outline" disabled={busy} onClick={() => send({ action: 'grant' })}>
+        <Button className="outline" disabled={busy} onClick={() => send({ action: 'grant' })}>
           Grant reporting
-        </button>
+        </Button>
       )}
     </section>
   )
@@ -731,13 +754,13 @@ function SyntheticCI({ data, send, busy }: Controls & { data: Detail }) {
         <>
           <p>Outcome unknown. Check the original request before any further action.</p>
           {can('reconcile') && (
-            <button
+            <Button
               className="outline"
               disabled={busy}
               onClick={() => send({ action: 'reconcile' })}
             >
               Look up receipt
-            </button>
+            </Button>
           )}
         </>
       ) : ['completed', 'expired', 'cancelled', 'cleaning'].includes(job.status) ? (
@@ -774,7 +797,7 @@ function SyntheticCI({ data, send, busy }: Controls & { data: Detail }) {
                     </NativeSelectOption>
                   </NativeSelect>
                 </label>
-                <button
+                <Button
                   className="outline"
                   disabled={busy}
                   onClick={() =>
@@ -782,16 +805,16 @@ function SyntheticCI({ data, send, busy }: Controls & { data: Detail }) {
                   }
                 >
                   Publish to test CI
-                </button>
+                </Button>
               </>
             ) : can('approve') && !approval ? (
-              <button
+              <Button
                 className="outline"
                 disabled={busy}
                 onClick={() => send({ action: 'approve', ...binding })}
               >
                 {stale ? 'Approve new revision' : 'Approve exact revision'}
-              </button>
+              </Button>
             ) : (
               <p>Reporting controls are unavailable.</p>
             )}
@@ -886,10 +909,10 @@ function Result({
               </>
             )}
           </p>
-          <button className="dark" onClick={download}>
+          <Button variant="default" className="dark" onClick={download}>
             <ArrowDownToLine />
             Download {job.manifest.artifact}
-          </button>
+          </Button>
           <details>
             <summary>SHA-256 {pinned.sha256.slice(0, 10)}</summary>
             <code>{pinned.sha256}</code>
@@ -912,14 +935,15 @@ function Result({
               'Inspect a running branch with all tests passing.'
             )}
           </p>
-          <button
+          <Button
+            variant="default"
             className="dark"
             disabled={busy || !passing(run, active) || !projectPasses(data, active.id) || !policyOk}
             onClick={() => send({ action: 'select', ...bindingOf(active) })}
           >
             <Check />
             Select result
-          </button>
+          </Button>
         </>
       ) : (
         <p>
@@ -1142,30 +1166,36 @@ export function JobView({
         </div>
         <div className="toolbar">
           {can('pause') && (
-            <button className="outline" disabled={busy} onClick={() => send({ action: 'pause' })}>
+            <Button className="outline" disabled={busy} onClick={() => send({ action: 'pause' })}>
               <Pause />
               Pause
-            </button>
+            </Button>
           )}
           {can('resume') && (
-            <button
+            <Button
+              variant="default"
               className="dark"
               disabled={busy || waitingForPO}
               onClick={() => send({ action: 'resume' })}
             >
               <Play />
               Resume
-            </button>
+            </Button>
           )}
           {can('cancel') && (
-            <button className="outline" disabled={busy} onClick={() => ask({ action: 'cancel' })}>
+            <Button
+              variant="destructive"
+              className="outline"
+              disabled={busy}
+              onClick={() => ask({ action: 'cancel' })}
+            >
               Cancel job
-            </button>
+            </Button>
           )}
           {!native && can('cleanup') && (
-            <button className="outline" disabled={busy} onClick={() => ask({ action: 'cleanup' })}>
+            <Button className="outline" disabled={busy} onClick={() => ask({ action: 'cleanup' })}>
               Clean up
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -1188,27 +1218,33 @@ export function JobView({
           </p>
         )}
       <div className="jdRunNav" role="group" aria-label="Explore run">
-        <button onClick={() => (invoice ? jump('.invEvents') : jump('.flEvidence', 'History'))}>
+        <Button
+          variant="plain"
+          onClick={() => (invoice ? jump('.invEvents') : jump('.flEvidence', 'History'))}
+        >
           <Clock3 /> Timeline
-        </button>
+        </Button>
         {branches > 0 && (
-          <button onClick={() => jump('.flEvidence', 'Tests')}>
+          <Button variant="plain" onClick={() => jump('.flEvidence', 'Tests')}>
             <GitBranch /> {branches > 1 ? 'Compare' : 'Branch'}
-          </button>
+          </Button>
         )}
         {invoice && (
-          <button onClick={() => jump('.invDecision')}>
+          <Button variant="plain" onClick={() => jump('.invDecision')}>
             <ListChecks /> Review
-          </button>
+          </Button>
         )}
         {(invoice?.current || (coding && (branches > 0 || data.run.selected))) && (
-          <button onClick={() => jump(invoice ? '.invSummary' : '.flPanel.jdDecision')}>
+          <Button
+            variant="plain"
+            onClick={() => jump(invoice ? '.invSummary' : '.flPanel.jdDecision')}
+          >
             <FileOutput /> Outputs
-          </button>
+          </Button>
         )}
-        <button aria-haspopup="dialog" onClick={() => setAudit(true)}>
+        <Button variant="plain" aria-haspopup="dialog" onClick={() => setAudit(true)}>
           <ScrollText /> Audit
-        </button>
+        </Button>
       </div>
       {audit && (
         <Modal title="Run audit" close={() => setAudit(false)}>
@@ -1255,10 +1291,11 @@ export function JobView({
           </p>
           {!canStop && <p>Job state changed. Review the latest job first.</p>}
           <div className="dialogActions">
-            <button className="outline" onClick={() => ask(undefined)}>
+            <Button className="outline" onClick={() => ask(undefined)}>
               Go back
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="default"
               className="dark"
               disabled={busy || !canStop}
               onClick={() => {
@@ -1272,7 +1309,7 @@ export function JobView({
               }}
             >
               {warnings[confirm.action][0]}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}
@@ -1356,9 +1393,9 @@ function CodingJob({
               recovery.error || 'Simulated worker loss · ' + recovery.status
             )}
           </div>
-          <button className="link" onClick={() => inspect(recovery)}>
+          <Button variant="link" className="link" onClick={() => inspect(recovery)}>
             Inspect recovery
-          </button>
+          </Button>
         </div>
       )}
       <div className="flSplit">
@@ -1382,13 +1419,13 @@ function CodingJob({
                   Simulate worker loss on {active.name} · Gen {active.generation}
                 </small>
               </div>
-              <button
+              <Button
                 className="outline"
                 disabled={busy || !current(run, active)}
                 onClick={() => ask({ action: 'worker_loss', branch: active })}
               >
                 Test worker loss
-              </button>
+              </Button>
             </div>
           )}
         </div>

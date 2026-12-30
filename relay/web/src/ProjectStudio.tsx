@@ -1,3 +1,5 @@
+import { Badge } from './components/ui/badge'
+import { Button } from './components/ui/button'
 import type { ReactNode } from 'react'
 import { Link2, GitFork, FolderGit2, GitBranch, ChevronRight, ExternalLink } from 'lucide-react'
 import './projectStudio.css'
@@ -48,10 +50,12 @@ export function ProjectStudio({
           <h1>Software projects</h1>
           <p className="rxSubtle">Pin a GitHub revision or start with a sample project.</p>
         </div>
-        <a className="rxConnect" href="#/projects/catalog">
-          <Link2 size={16} aria-hidden="true" />
-          Connect GitHub
-        </a>
+        <Button asChild variant="default">
+          <a className="rxConnect" href="#/projects/catalog">
+            <Link2 size={16} aria-hidden="true" />
+            Connect GitHub
+          </a>
+        </Button>
       </header>
 
       {pinsUnavailable && (
@@ -108,7 +112,7 @@ export function ProjectStudio({
               <p className="rxRowText">Write a spec, compare fixes and export a PR draft.</p>
               <div className="rxRowMeta">
                 <span className="rxMono">vercel/ms</span>
-                <span className="rxTag">Local replay</span>
+                <Badge className="rxTag">Local replay</Badge>
               </div>
             </div>
             <ChevronRight size={17} aria-hidden="true" className="rxChevron" />
@@ -139,7 +143,8 @@ export function ProjectStudio({
         <h2 id="rx-samples-heading">Sample tasks</h2>
         <div className="rxTabs" role="group" aria-label="Project">
           {presets.map((preset) => (
-            <button
+            <Button
+              variant="plain"
               key={preset.id}
               type="button"
               className="rxTab"
@@ -147,7 +152,7 @@ export function ProjectStudio({
               onClick={() => choose(preset.id)}
             >
               {preset.label}
-            </button>
+            </Button>
           ))}
         </div>
         <p className="rxNote">Compare preset fixes on simulated compute.</p>

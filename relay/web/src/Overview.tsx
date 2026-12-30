@@ -1,3 +1,7 @@
+import { Badge } from './components/ui/badge'
+import { statusTone } from './status'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { PageHeading, EmptyState } from './ui'
 import type { ReactNode } from 'react'
@@ -497,7 +501,7 @@ export function FirstRun({
         (Object.keys(templates) as FleetTask[])
           .filter((k) => (native ? k === 'duration' : queue.role !== 'agent' || k === 'fee'))
           .map((k) => (
-            <button key={k} disabled={busy} onClick={() => start(k)}>
+            <Button variant="plain" key={k} disabled={busy} onClick={() => start(k)}>
               <span className="ovIcon">{k === 'invoice' ? <FileText /> : <FileCode2 />}</span>
               <span>
                 <b>
@@ -516,7 +520,7 @@ export function FirstRun({
                 </small>
               </span>
               <ChevronRight />
-            </button>
+            </Button>
           ))}
     </section>
   )
@@ -560,13 +564,14 @@ function RunRow({
           <RunLabel job={job} pool={pool?.name} showDate={showDate} />
         </a>
       ) : (
-        <button
+        <Button
+          variant="plain"
           className="ovOpen"
           aria-label={'Open ' + job.manifest.title}
           onClick={() => open(job.id)}
         >
           <RunLabel job={job} showDate={showDate} />
-        </button>
+        </Button>
       )}
       <span className="ovSource">
         {template
@@ -576,10 +581,10 @@ function RunRow({
             : sources(job)}
       </span>
       {template ? (
-        <span className={'flStatus ' + job.status}>
+        <Badge variant={statusTone(job.status)} className={'flStatus ' + job.status}>
           <i />
           {job.status}
-        </span>
+        </Badge>
       ) : (
         <Status job={job} />
       )}
@@ -591,14 +596,15 @@ function RunRow({
         <Deadline job={job} />
       </span>
       {!template && job.receipt_id && !job.unresolved ? (
-        <button
+        <Button
+          variant="plain"
           className="ovReceipt"
           onClick={() => open(job.id, true)}
           aria-label={'Receipt for ' + job.manifest.title}
         >
           <ReceiptText />
           {short(job.receipt_id)}
-        </button>
+        </Button>
       ) : (
         <span className="ovEffect" data-held={!template && job.unresolved}>
           {!template && job.unresolved ? '1 held' : '—'}
@@ -715,13 +721,17 @@ export function Overview({
             <Layers />
             <h2>{missing ? 'No built-in runs yet' : 'No runs yet'}</h2>
             {ws && !ws.pools.some(readyPool) ? (
-              <a href="#/compute" className="button outline">
-                {ws.role === 'owner' ? 'Connect compute' : 'Check compute'} <ArrowRight />
-              </a>
+              <Button asChild>
+                <a href="#/compute" className="button outline">
+                  {ws.role === 'owner' ? 'Connect compute' : 'Check compute'} <ArrowRight />
+                </a>
+              </Button>
             ) : (
-              <a href="#/fleet" className="button outline">
-                Back to fleet <ArrowRight />
-              </a>
+              <Button asChild>
+                <a href="#/fleet" className="button outline">
+                  Back to fleet <ArrowRight />
+                </a>
+              </Button>
             )}
           </section>
         ) : (
@@ -732,18 +742,19 @@ export function Overview({
           <div className="ovControls">
             <div role="group" aria-label="Filter runs">
               {(Object.keys(filters) as FilterKey[]).map((key) => (
-                <button
+                <Button
+                  variant="plain"
                   key={key}
                   aria-pressed={key === view.key}
                   onClick={() => filter({ ...view, key })}
                 >
                   {filterLabels[key]} <span>{entries.filter(filters[key]).length}</span>
-                </button>
+                </Button>
               ))}
             </div>
             <div className="ovSearch">
               <Search />
-              <input
+              <Input
                 type="search"
                 value={view.query}
                 onChange={(e) => filter({ ...view, query: e.target.value })}
@@ -751,9 +762,13 @@ export function Overview({
                 placeholder="Search runs"
               />
               {view.query && (
-                <button aria-label="Clear search" onClick={() => filter({ ...view, query: '' })}>
+                <Button
+                  variant="plain"
+                  aria-label="Clear search"
+                  onClick={() => filter({ ...view, query: '' })}
+                >
                   <X />
-                </button>
+                </Button>
               )}
             </div>
             <label className="ovSelect">
@@ -795,9 +810,9 @@ export function Overview({
           ) : (
             <div className="ovNone">
               <h2>No matching runs</h2>
-              <button className="outline" onClick={() => filter({ key: 'all', query: '' })}>
+              <Button className="outline" onClick={() => filter({ key: 'all', query: '' })}>
                 Clear filters
-              </button>
+              </Button>
             </div>
           )}
           <div className="ovFoot">
@@ -880,9 +895,11 @@ export function InboxView({ queue, observations, open, work, hasWork }: SummaryP
           icon={<Inbox />}
           title="Nothing waiting for review"
           action={
-            <a href="#/fleet" className="outline button">
-              Back to fleet
-            </a>
+            <Button asChild>
+              <a href="#/fleet" className="outline button">
+                Back to fleet
+              </a>
+            </Button>
           }
         />
       )}
@@ -897,7 +914,8 @@ export function InboxView({ queue, observations, open, work, hasWork }: SummaryP
               <span>{rows.length}</span>
             </h2>
             {rows.map(({ job, note }) => (
-              <button
+              <Button
+                variant="plain"
                 key={job.id}
                 aria-label={'Review ' + job.manifest.title}
                 onClick={() => open(job.id)}
@@ -916,7 +934,7 @@ export function InboxView({ queue, observations, open, work, hasWork }: SummaryP
                     {job.status} · <Deadline job={job} />
                   </small>
                 </span>
-              </button>
+              </Button>
             ))}
           </section>
         )
@@ -928,7 +946,8 @@ export function InboxView({ queue, observations, open, work, hasWork }: SummaryP
           </h2>
           <p>Confirmed synthetic effects only. Open a receipt to inspect the approved revision.</p>
           {confirmed.map((job) => (
-            <button
+            <Button
+              variant="plain"
               key={job.id}
               aria-label={'Receipt for ' + job.manifest.title}
               onClick={() => open(job.id, true)}
@@ -948,7 +967,7 @@ export function InboxView({ queue, observations, open, work, hasWork }: SummaryP
                 </span>
                 <small>Run · {job.status}</small>
               </span>
-            </button>
+            </Button>
           ))}
         </section>
       )}

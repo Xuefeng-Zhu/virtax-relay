@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDownToLine, Check, CircleCheck, ShieldCheck } from 'lucide-react'
 import type { Detail } from './jobs'
@@ -63,7 +64,10 @@ export function handoffBinding({ run, job }: Detail, poolGeneration: number): Bi
   }
 }
 
-export function readApproval(binding: Binding, value: { binding: Binding; approval: Approval | null }) {
+export function readApproval(
+  binding: Binding,
+  value: { binding: Binding; approval: Approval | null },
+) {
   const approval = value?.approval
   if (
     !value?.binding ||
@@ -195,28 +199,48 @@ function Review({ binding, branch, busy }: { binding: Binding; branch: string; b
         Local ZIP with <b>duration.py</b> and <b>approval.json</b>. No CI or external publication.
       </p>
       <div className="jdBinding">
-        <b>{branch} · Gen {binding.generation}</b>
-        <small>Policy v{binding.policy_version} · Pool grant {binding.pool_generation}</small>
+        <b>
+          {branch} · Gen {binding.generation}
+        </b>
+        <small>
+          Policy v{binding.policy_version} · Pool grant {binding.pool_generation}
+        </small>
         <code>SHA-256 {binding.artifact_sha256}</code>
       </div>
-      {approval && <small>{approval.actor} · {time(approval.approved_at)}</small>}
+      {approval && (
+        <small>
+          {approval.actor} · {time(approval.approved_at)}
+        </small>
+      )}
       {error ? (
         <>
-          <p className="fail" role="alert">{error}</p>
-          <button className="outline" disabled={busy || !!pending} onClick={() => perform('check')}>
+          <p className="fail" role="alert">
+            {error}
+          </p>
+          <Button className="outline" disabled={busy || !!pending} onClick={() => perform('check')}>
             Check handoff status
-          </button>
+          </Button>
         </>
       ) : approval === undefined ? (
         <p role="status">Checking approval…</p>
       ) : approval ? (
-        <button className="dark" disabled={busy || !!pending} onClick={() => perform('export')}>
+        <Button
+          variant="default"
+          className="dark"
+          disabled={busy || !!pending}
+          onClick={() => perform('export')}
+        >
           <ArrowDownToLine /> {pending ? 'Preparing ZIP…' : 'Download review ZIP'}
-        </button>
+        </Button>
       ) : (
-        <button className="dark" disabled={busy || !!pending} onClick={() => perform('approve')}>
+        <Button
+          variant="default"
+          className="dark"
+          disabled={busy || !!pending}
+          onClick={() => perform('approve')}
+        >
           <Check /> {pending ? 'Approving…' : 'Approve local handoff'}
-        </button>
+        </Button>
       )}
     </section>
   )

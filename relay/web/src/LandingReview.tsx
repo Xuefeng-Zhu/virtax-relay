@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { Badge } from './components/ui/badge'
 import { ViewTabs } from './ViewTabs'
 import { CheckTable, CheckMark, StatusTag } from './ui'
 import { GitBranch, ArrowUpRight, Check } from 'lucide-react'
@@ -76,9 +77,9 @@ export function LandingReview() {
             Inspect recorded run
             <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
           </a>
-          <span className="lr-selected">
+          <Badge className="lr-selected" variant="positive">
             <Check size={14} strokeWidth={2.5} aria-hidden="true" />B selected
-          </span>
+          </Badge>
         </div>
       </div>
     </section>

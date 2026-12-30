@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -202,7 +203,8 @@ export function CommandPalette({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <button
+        <Button
+          variant="plain"
           ref={triggerRef}
           type="button"
           className="relayQuick"
@@ -215,7 +217,7 @@ export function CommandPalette({
           <kbd className="relayQuickKbd" aria-hidden="true">
             {shortcutLabel}
           </kbd>
-        </button>
+        </Button>
       </DialogTrigger>
       <DialogContent
         className="relayPalette"
@@ -275,10 +277,10 @@ export function CommandPalette({
           </span>
           <span className="relayPaletteFooterScope">{scope}</span>
           <DialogClose asChild>
-            <button type="button" className="relayPaletteClose">
+            <Button variant="plain" type="button" className="relayPaletteClose">
               <X size={14} aria-hidden="true" />
               Close
-            </button>
+            </Button>
           </DialogClose>
         </div>
       </DialogContent>

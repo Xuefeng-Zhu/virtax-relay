@@ -84,18 +84,14 @@ function AlertDialogAction({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action>) {
-  return (
-    <AlertDialogPrimitive.Action data-slot="alert-dialog-action" className={className} {...props} />
-  )
+  return <AlertDialogPrimitive.Action className={className} {...props} />
 }
 
 function AlertDialogCancel({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
-  return (
-    <AlertDialogPrimitive.Cancel data-slot="alert-dialog-cancel" className={className} {...props} />
-  )
+  return <AlertDialogPrimitive.Cancel className={className} {...props} />
 }
 
 export {

@@ -1,3 +1,14 @@
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableBody,
+} from './components/ui/table'
+import { Textarea } from './components/ui/textarea'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import './factory.css'
@@ -321,7 +332,7 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
         <form id="fx-form" className="fxEditor" onSubmit={onSubmit}>
           <div>
             <label htmlFor="fx-title">Change title</label>
-            <input
+            <Input
               id="fx-title"
               value={draft.title}
               maxLength={64}
@@ -331,7 +342,7 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
           </div>
           <div>
             <label htmlFor="fx-goal">Goal</label>
-            <textarea
+            <Textarea
               rows={2}
               id="fx-goal"
               value={draft.goal}
@@ -347,7 +358,7 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
               <div className="fxRow" key={index}>
                 <div>
                   <label htmlFor={`fx-input-${index}`}>Input {index + 1}</label>
-                  <input
+                  <Input
                     id={`fx-input-${index}`}
                     value={example.input}
                     maxLength={32}
@@ -357,7 +368,7 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
                 </div>
                 <div>
                   <label htmlFor={`fx-expected-${index}`}>Expected {index + 1}</label>
-                  <input
+                  <Input
                     id={`fx-expected-${index}`}
                     value={example.expected}
                     maxLength={40}
@@ -365,24 +376,26 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
                     onChange={(e) => setExample(index, 'expected', e.target.value)}
                   />
                 </div>
-                <button
+                <Button
+                  variant="plain"
                   type="button"
                   aria-label={`Remove example ${index + 1}`}
                   disabled={!canWrite || draft.examples.length <= 1}
                   onClick={() => removeExample(index)}
                 >
                   Remove
-                </button>
+                </Button>
               </div>
             ))}
           </div>
-          <button
+          <Button
+            variant="plain"
             type="button"
             onClick={addExample}
             disabled={!canWrite || draft.examples.length >= MAX_EXAMPLES}
           >
             Add example
-          </button>
+          </Button>
 
           {!canWrite && <p>Viewer role: read-only.</p>}
           {errors.length > 0 && (
@@ -412,7 +425,7 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
             {readyPools.length === 0 && <p>No ready pool.</p>}
             {readyPools.map((pool) => (
               <label key={pool.id}>
-                <input
+                <Input
                   type="radio"
                   name="fx-pool"
                   checked={activePool?.id === pool.id}
@@ -430,13 +443,19 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
           )}
 
           <div className="fxActions">
-            <button type="submit" form="fx-form" className="fxPrimary" disabled={!canStart}>
+            <Button
+              variant="default"
+              type="submit"
+              form="fx-form"
+              className="fxPrimary"
+              disabled={!canStart}
+            >
               Start run
-            </button>
+            </Button>
             {readyPools.length === 0 && role === 'owner' && (
-              <button type="button" onClick={link} disabled={busy}>
+              <Button variant="plain" type="button" onClick={link} disabled={busy}>
                 Link sample compute
-              </button>
+              </Button>
             )}
           </div>
           {readyPools.length === 0 && role !== 'owner' && (
@@ -546,60 +565,63 @@ export function AcceptanceReview({ data }: { data: Detail }) {
       ) : brief.examples.length === 0 ? (
         <p>No examples defined.</p>
       ) : (
-        <div
-          className="fxScroll"
-          tabIndex={0}
-          role="region"
-          aria-label="Acceptance example comparison"
-        >
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Input</th>
-                <th scope="col">Expected</th>
-                {branches.map((b) => {
-                  const ab = acceptance.branches.find((x) => x.branch_id === b.id)
-                  return (
-                    <th key={b.id} scope="col">
-                      {b.name}
-                      {ab ? ` (${ab.passed}/${ab.total})` : ' (pending)'}
-                    </th>
-                  )
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {brief.examples.map((ex, i) => (
-                <tr key={i}>
-                  <td>{ex.input}</td>
-                  <td>{ex.expected}</td>
+        <>
+          <small className="fxPan">Scroll across to compare branches →</small>
+          <div
+            className="fxScroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Acceptance example comparison"
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">Input</TableHead>
+                  <TableHead scope="col">Expected</TableHead>
                   {branches.map((b) => {
                     const ab = acceptance.branches.find((x) => x.branch_id === b.id)
-                    const check = ab?.checks.find(
-                      (c) => c.input === ex.input && c.expected === ex.expected,
-                    )
-                    if (!check) {
-                      return (
-                        <td key={b.id} className="fxMiss">
-                          pending
-                        </td>
-                      )
-                    }
-                    const ok =
-                      check.ok === true &&
-                      check.actual === ex.expected &&
-                      check.expected === ex.expected
                     return (
-                      <td key={b.id} className={ok ? 'fxOk' : 'fxMiss'}>
-                        {check.actual} ({ok ? 'pass' : 'fail'})
-                      </td>
+                      <TableHead key={b.id} scope="col">
+                        {b.name}
+                        {ab ? ` (${ab.passed}/${ab.total})` : ' (pending)'}
+                      </TableHead>
                     )
                   })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {brief.examples.map((ex, i) => (
+                  <TableRow key={i}>
+                    <TableCell>{ex.input}</TableCell>
+                    <TableCell>{ex.expected}</TableCell>
+                    {branches.map((b) => {
+                      const ab = acceptance.branches.find((x) => x.branch_id === b.id)
+                      const check = ab?.checks.find(
+                        (c) => c.input === ex.input && c.expected === ex.expected,
+                      )
+                      if (!check) {
+                        return (
+                          <TableCell key={b.id} className="fxMiss">
+                            pending
+                          </TableCell>
+                        )
+                      }
+                      const ok =
+                        check.ok === true &&
+                        check.actual === ex.expected &&
+                        check.expected === ex.expected
+                      return (
+                        <TableCell key={b.id} className={ok ? 'fxOk' : 'fxMiss'}>
+                          {check.actual} ({ok ? 'pass' : 'fail'})
+                        </TableCell>
+                      )
+                    })}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
     </section>
   )

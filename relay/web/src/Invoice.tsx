@@ -1,3 +1,4 @@
+import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useState, type ReactNode } from 'react'
 import { ArrowRight, ClipboardCheck, Cpu, FileText, ReceiptText } from 'lucide-react'
@@ -267,13 +268,13 @@ function Decision({
             Awaiting confirmation. Check the original request without sending another exception.
           </p>
           {can('reconcile') && (
-            <button
+            <Button
               className="outline"
               disabled={busy}
               onClick={() => send({ action: 'reconcile' })}
             >
               Look up receipt
-            </button>
+            </Button>
           )}
         </>
       ) : (
@@ -288,9 +289,14 @@ function Decision({
             <p role="status">The purchase order changed. Resume to recalculate.</p>
           )}
           {advance && (
-            <button className="dark" disabled={busy} onClick={() => send(advance)}>
+            <Button
+              variant="default"
+              className="dark"
+              disabled={busy}
+              onClick={() => send(advance)}
+            >
               Change PO to R2
-            </button>
+            </Button>
           )}
           {job.status === 'paused' && live?.alive && (
             <p>The Python process is waiting. Resume to check the current purchase order.</p>
@@ -299,9 +305,14 @@ function Decision({
             <p role="alert">Worker unavailable. Approval and recording are blocked.</p>
           )}
           {approve && (
-            <button className="dark" disabled={busy} onClick={() => send(approve)}>
+            <Button
+              variant="default"
+              className="dark"
+              disabled={busy}
+              onClick={() => send(approve)}
+            >
               Approve R{version}
-            </button>
+            </Button>
           )}
           {approved && (
             <p>
@@ -318,14 +329,15 @@ function Decision({
                   <NativeSelectOption value="unknown">Drop response · no lookup</NativeSelectOption>
                 </NativeSelect>
               </label>
-              <button
+              <Button
+                variant="default"
                 className="dark"
                 disabled={busy}
                 onClick={() => send({ ...publish, simulate })}
               >
                 <ReceiptText />
                 Record exception
-              </button>
+              </Button>
             </>
           )}
           {approved && version === 1 && can('pause') && (

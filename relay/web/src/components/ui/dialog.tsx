@@ -1,4 +1,5 @@
 // Adapted from shadcn/ui (MIT), radix-nova.
+import { Button } from './button'
 
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
@@ -17,7 +18,7 @@ function DialogPortal({ ...props }: React.ComponentProps<typeof DialogPrimitive.
 }
 
 function DialogClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
+  return <DialogPrimitive.Close {...props} />
 }
 
 function DialogOverlay({
@@ -43,10 +44,10 @@ function DialogContent({
       <DialogPrimitive.Content data-slot="dialog-content" className={className} {...props}>
         {children}
         {showCloseButton && (
-          <DialogPrimitive.Close data-slot="dialog-close" asChild>
-            <button type="button" aria-label="Close">
+          <DialogPrimitive.Close asChild>
+            <Button type="button" size="icon-sm" variant="ghost" aria-label="Close">
               <XIcon aria-hidden="true" />
-            </button>
+            </Button>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>

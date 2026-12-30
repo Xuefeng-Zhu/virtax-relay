@@ -163,7 +163,7 @@ async function test(page) {
   await take('completed')
   await take('mobile', 390)
   await take('narrow', 320)
-  await button('History').click()
+  await page.getByRole('tab', { name: 'History', exact: true }).click()
   await page.getByText('intermission suspended', { exact: true }).waitFor()
   await page.getByRole('link', { name: 'Back to fleet' }).click()
   await button('Open Verify compound durations').waitFor()

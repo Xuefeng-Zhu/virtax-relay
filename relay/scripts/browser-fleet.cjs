@@ -3,7 +3,9 @@ const { chromium } = require('../web/node_modules/playwright')
 const { createHash } = require('node:crypto')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
-const origin = 'http://127.0.0.1:8744'
+const port = process.env.RELAY_TEST_PORT || '8744'
+assert(/^\d{4,5}$/.test(port) && +port >= 1024 && +port <= 65535)
+const origin = 'http://127.0.0.1:' + port
 const shots = process.env.RELAY_CAPTURE_DIR
 async function main() {
   const browser = await chromium.launch({ channel: 'chrome' })
@@ -18,7 +20,7 @@ async function main() {
     await click(name, dialog)
   }
   const wait = async (text, check) => {
-    await page.getByText(text).first().waitFor()
+    await page.getByText(text).filter({ visible: true }).first().waitFor()
     checks.push(check)
   }
   const shot = async (name, width = 1440, height = 900, anchor) => {
@@ -106,14 +108,14 @@ async function main() {
     await click('Inspect candidate-a')
     assert(await button('Select result').isDisabled())
     await click('Inspect candidate-b')
-    await click('Diff')
+    await page.getByRole('tab', { name: 'Diff', exact: true }).click()
     await wait('min(1000', 'recorded patch visible')
     await shot('compare', 1440, 900, '.flLead')
-    await click('Source')
+    await page.getByRole('tab', { name: 'Source', exact: true }).click()
     await wait('def fee(', 'inspect selected source')
-    await click('History')
+    await page.getByRole('tab', { name: 'History', exact: true }).click()
     await wait('CP 03 · candidate-b', 'persisted checkpoint history')
-    await click('Tests')
+    await page.getByRole('tab', { name: 'Tests', exact: true }).click()
     await compareCells(320)
     await compareCells(390)
     await shot('mobile', 390, 844, '.flLead')

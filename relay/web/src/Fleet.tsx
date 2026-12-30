@@ -1,3 +1,5 @@
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import {
   Connection,
@@ -232,7 +234,7 @@ export function QueueForm({
       >
         <label>
           Task
-          <input readOnly value="Duration parser" />
+          <Input readOnly value="Duration parser" />
         </label>
         {destination}
         <p>
@@ -244,7 +246,7 @@ export function QueueForm({
         )}
         <div className="clWizard">
           <label className="clConsent">
-            <input
+            <Input
               aria-label="Confirm native job"
               type="checkbox"
               required
@@ -258,16 +260,21 @@ export function QueueForm({
             </span>
           </label>
         </div>
-        <button className="dark" disabled={!permitted || !confirmed}>
+        <Button
+          type="submit"
+          variant="default"
+          className="dark"
+          disabled={!permitted || !confirmed}
+        >
           <Plus /> Queue job
-        </button>
+        </Button>
       </form>
     )
   }
   const titleField = (
     <label>
       Title
-      <input maxLength={64} required value={title} onChange={(e) => setTitle(e.target.value)} />
+      <Input maxLength={64} required value={title} onChange={(e) => setTitle(e.target.value)} />
     </label>
   )
   const options = (
@@ -298,7 +305,7 @@ export function QueueForm({
         )}
         <label>
           Deadline in seconds
-          <input
+          <Input
             type="number"
             min={60}
             max={3600}
@@ -384,10 +391,10 @@ export function QueueForm({
           </div>
         </details>
       )}
-      <button className="dark" disabled={!valid}>
+      <Button type="submit" variant="default" className="dark" disabled={!valid}>
         <Plus />
         Queue job
-      </button>
+      </Button>
     </form>
   )
 }
@@ -933,10 +940,10 @@ function Dashboard({
         pending={pending}
         footer={
           !!token && (
-            <button className="outline" onClick={lock} aria-label="Sign out">
+            <Button className="outline" onClick={lock} aria-label="Sign out">
               <LogOut />
               <span>Sign out</span>
-            </button>
+            </Button>
           )
         }
         action={
@@ -947,7 +954,8 @@ function Dashboard({
           !readOnly(queue.role) &&
           (!native || !queue.jobs.length) &&
           !panel && (
-            <button
+            <Button
+              variant={hasCompute ? 'default' : 'outline'}
               className={hasCompute ? 'dark' : 'outline'}
               title={hasCompute ? undefined : 'Connect an authorized pool first'}
               disabled={busy || !hasCompute}
@@ -955,7 +963,7 @@ function Dashboard({
             >
               <Plus />
               New job
-            </button>
+            </Button>
           )
         }
       />
@@ -963,17 +971,17 @@ function Dashboard({
         {offline && (
           <div role="alert" className="banner fail">
             {offline}
-            <button className="outline" onClick={() => reload((x) => x + 1)}>
+            <Button className="outline" onClick={() => reload((x) => x + 1)}>
               Retry
-            </button>
+            </Button>
           </div>
         )}
         {error && !creating && !adding && (
           <div role="alert" className="banner fail">
             {error}
-            <button className="outline" onClick={() => report('')}>
+            <Button className="outline" onClick={() => report('')}>
               Dismiss
-            </button>
+            </Button>
           </div>
         )}
         {unknown && (
@@ -984,16 +992,16 @@ function Dashboard({
               : unknown.body.action || 'job creation'}
             {unknown.path && ' on run ' + short(unknown.path.split('/')[1])}. Check history. A retry
             uses the same key.
-            <button
+            <Button
               className="outline"
               disabled={sending || settling || !!offline}
               onClick={() => dispatch(unknown)}
             >
               Retry request
-            </button>
-            <button className="outline" onClick={() => retry(undefined)}>
+            </Button>
+            <Button className="outline" onClick={() => retry(undefined)}>
               Dismiss
-            </button>
+            </Button>
           </div>
         )}
         {adding && ws && (
@@ -1100,9 +1108,11 @@ function Dashboard({
                 <div className="ovNone box">
                   <h1>Run unavailable</h1>
                   <p>This run is missing or outside this workspace.</p>
-                  <a href="#/runs" className="button outline">
-                    View all runs
-                  </a>
+                  <Button asChild>
+                    <a href="#/runs" className="button outline">
+                      View all runs
+                    </a>
+                  </Button>
                 </div>
               ) : (
                 <p role="status" className="ovLoading">
@@ -1373,14 +1383,16 @@ export default function Fleet({
         <p>Use a Relay access token. It stays in this tab’s memory until sign-out or reload.</p>
         <label>
           Access token
-          <input name="access" type="password" autoComplete="off" required autoFocus />
+          <Input name="access" type="password" autoComplete="off" required autoFocus />
         </label>
         {failed && (
           <p className="fail" role="alert">
             Sign in again to open this workspace.
           </p>
         )}
-        <button className="dark">Sign in</button>
+        <Button type="submit" variant="default" className="dark">
+          Sign in
+        </Button>
       </form>
     </main>
   )

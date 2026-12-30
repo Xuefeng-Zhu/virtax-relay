@@ -1,3 +1,6 @@
+import { Badge } from './components/ui/badge'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { ArrowUpRight, ChevronsUp, Clock3, Layers, Play, Timer } from 'lucide-react'
 import { short, time, type Operation, type Run } from './model'
 import type { Detail, Job, Priority } from './jobs'
@@ -18,7 +21,7 @@ export function PriorityField({
       <div>
         {([undefined, 'batch', 'urgent'] as const).map((p) => (
           <label key={p ?? 'standard'}>
-            <input
+            <Input
               type="radio"
               name="schedule"
               value={p ?? 'standard'}
@@ -50,7 +53,7 @@ export function PriorityField({
 
 export function PriorityMark({ priority }: { priority: Priority }) {
   return (
-    <span className={'imTag ' + priority}>
+    <Badge variant={priority === 'urgent' ? 'warning' : 'info'} className={'imTag ' + priority}>
       {priority === 'urgent' ? (
         <>
           <ChevronsUp />
@@ -62,7 +65,7 @@ export function PriorityMark({ priority }: { priority: Priority }) {
           Batch
         </>
       )}
-    </span>
+    </Badge>
   )
 }
 
@@ -151,10 +154,10 @@ export function SweepProgress({
         </div>
       </div>
       {canRequest && (
-        <button disabled={busy} className="dark" onClick={queueUrgent}>
+        <Button variant="default" disabled={busy} className="dark" onClick={queueUrgent}>
           <ChevronsUp />
           Queue urgent job
-        </button>
+        </Button>
       )}
     </section>
   )
@@ -291,10 +294,15 @@ export function ScheduleHistory({
             Marker <code>{short(observation.before.marker)}</code> →{' '}
             <code>{short(observation.after.marker)}</code>
           </p>
-          <button className="link" onClick={() => inspect(observation.wake)} aria-haspopup="dialog">
+          <Button
+            variant="link"
+            className="link"
+            onClick={() => inspect(observation.wake)}
+            aria-haspopup="dialog"
+          >
             <Play />
             Inspect wake
-          </button>
+          </Button>
         </div>
       )}
       {s.digest && (

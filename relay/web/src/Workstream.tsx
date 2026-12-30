@@ -1,7 +1,17 @@
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableCaption,
+  TableBody,
+} from './components/ui/table'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { ReviewDesk } from './ReviewDesk'
 import { reviewLinks, type useWorkIndex } from './WorkIndex'
-import { Button } from './ui'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import './workstream.css'
 import { PathView } from './PathView'
@@ -88,25 +98,25 @@ function ReportView({ report }: { report: Report }) {
           Base <code>{report.proof.base_sha256}</code> · isolated:{' '}
           {report.proof.isolated ? 'yes' : 'no'} · elapsed: {report.proof.elapsed_ms} ms
         </p>
-        <table className="wsTable">
-          <caption>Fork processes</caption>
-          <thead>
-            <tr>
-              <th scope="col">Branch</th>
-              <th scope="col">PID</th>
-              <th scope="col">Sequence</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="wsTable">
+          <TableCaption>Fork processes</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Branch</TableHead>
+              <TableHead scope="col">PID</TableHead>
+              <TableHead scope="col">Sequence</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {report.proof.branches.map((branch, index) => (
-              <tr key={`${branch.name}-${index}`}>
-                <td>{branch.name}</td>
-                <td>{branch.pid}</td>
-                <td>{branch.seq}</td>
-              </tr>
+              <TableRow key={`${branch.name}-${index}`}>
+                <TableCell>{branch.name}</TableCell>
+                <TableCell>{branch.pid}</TableCell>
+                <TableCell>{branch.seq}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </details>
       {report.branches.map((branch) => {
         const passed = branch.attempts.filter((attempt) => attempt.passed).length
@@ -132,33 +142,33 @@ function ReportView({ report }: { report: Report }) {
                     <code>{attempt.diff}</code>
                   </pre>
                 </details>
-                <table className="wsTable">
-                  <caption>Independent Node controller checks</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Group</th>
-                      <th scope="col">Input</th>
-                      <th scope="col">Expected</th>
-                      <th scope="col">Before</th>
-                      <th scope="col">After</th>
-                      <th scope="col">Result</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="wsTable">
+                  <TableCaption>Independent Node controller checks</TableCaption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col">Group</TableHead>
+                      <TableHead scope="col">Input</TableHead>
+                      <TableHead scope="col">Expected</TableHead>
+                      <TableHead scope="col">Before</TableHead>
+                      <TableHead scope="col">After</TableHead>
+                      <TableHead scope="col">Result</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {attempt.checks.map((check, checkIndex) => (
-                      <tr key={`${check.group}-${checkIndex}`}>
-                        <td>{check.group}</td>
-                        <td>{check.input}</td>
-                        <td>{show(check.expected)}</td>
-                        <td>{show(check.before)}</td>
-                        <td>{show(check.after)}</td>
-                        <td data-result={check.passed ? 'pass' : 'fail'}>
+                      <TableRow key={`${check.group}-${checkIndex}`}>
+                        <TableCell>{check.group}</TableCell>
+                        <TableCell>{check.input}</TableCell>
+                        <TableCell>{show(check.expected)}</TableCell>
+                        <TableCell>{show(check.before)}</TableCell>
+                        <TableCell>{show(check.after)}</TableCell>
+                        <TableCell data-result={check.passed ? 'pass' : 'fail'}>
                           {check.passed ? 'PASS' : 'FAIL'}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </details>
             ))}
           </section>
@@ -396,21 +406,21 @@ export function Workstream({
           {examples.map((example, index) => (
             <div className="wsExampleRow" key={index}>
               <label htmlFor={`ws-input-${index}`}>Input {index + 1}</label>
-              <input
+              <Input
                 id={`ws-input-${index}`}
                 value={example.input}
                 onChange={(event) => updateExample(index, { input: event.target.value })}
                 required
               />
               <label htmlFor={`ws-expected-${index}`}>Expected ms</label>
-              <input
+              <Input
                 id={`ws-expected-${index}`}
                 type="number"
                 value={Number.isFinite(example.expected) ? example.expected : ''}
                 onChange={(event) => updateExample(index, { expected: event.target.valueAsNumber })}
                 required
               />
-              <button
+              <Button
                 type="button"
                 className="wsSecondary"
                 disabled={examples.length <= 2}
@@ -418,20 +428,20 @@ export function Workstream({
                 aria-label={`Remove example ${index + 1}`}
               >
                 Remove
-              </button>
+              </Button>
             </div>
           ))}
         </div>
-        <button
+        <Button
           type="button"
           className="wsSecondary"
           disabled={examples.length >= 5}
           onClick={() => setExamples((current) => [...current, { input: '', expected: 0 }])}
         >
           Add example
-        </button>
+        </Button>
         <label className="wsCheck">
-          <input
+          <Input
             type="checkbox"
             checked={repair}
             onChange={(event) => setRepair(event.target.checked)}
@@ -466,17 +476,18 @@ export function Workstream({
               : 'Ask an owner to connect a pool.'
             : 'Simulated grant · Runs use local processes. Saving a spec never starts a run.'}
         </p>
-        <button
+        <Button
+          variant="default"
           className="wsPrimary"
           type="submit"
           disabled={!validSpec || !ready(selectedPool) || (!editing && !environment?.ready)}
         >
           {pending ? 'Saving…' : editing ? 'Save new version' : 'Save spec'}
-        </button>
+        </Button>
         {editing && (
-          <button className="wsSecondary" type="button" onClick={() => setEditing(false)}>
+          <Button className="wsSecondary" type="button" onClick={() => setEditing(false)}>
             Cancel revision
-          </button>
+          </Button>
         )}
       </fieldset>
       {!canEdit && (
@@ -523,31 +534,31 @@ export function Workstream({
                   {version.repair ? 'allowed' : 'disabled'} · approved by{' '}
                   {version.approved_by ?? 'nobody'} · run {version.run_id ?? 'none'}
                 </p>
-                <table className="wsTable">
-                  <caption>Locked examples</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Input</th>
-                      <th scope="col">Expected ms</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="wsTable">
+                  <TableCaption>Locked examples</TableCaption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col">Input</TableHead>
+                      <TableHead scope="col">Expected ms</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {version.examples.map((example, index) => (
-                      <tr key={index}>
-                        <td>{example.input}</td>
-                        <td>{example.expected}</td>
-                      </tr>
+                      <TableRow key={index}>
+                        <TableCell>{example.input}</TableCell>
+                        <TableCell>{example.expected}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
                 {version.stage === 'selected' && (
-                  <button
+                  <Button
                     className="wsSecondary"
                     onClick={() => void download(version)}
                     disabled={pending}
                   >
                     Download v{version.number} draft
-                  </button>
+                  </Button>
                 )}
                 {version.report && <ReportView report={version.report} />}
                 <ol>
@@ -568,6 +579,7 @@ export function Workstream({
     const title = links.find((item) => item.id === stream.id)?.title ?? stream.title
     const downloadButton = (
       <Button
+        variant="default"
         size="lg"
         type="button"
 
@@ -578,7 +590,7 @@ export function Workstream({
       </Button>
     )
     const revise = (
-      <button
+      <Button
         type="button"
         className="wsSecondary"
         onClick={startRevision}
@@ -587,7 +599,7 @@ export function Workstream({
         }
       >
         Revise spec
-      </button>
+      </Button>
     )
     return (
       <ReviewDesk
@@ -637,6 +649,7 @@ export function Workstream({
           latest.stage === 'tested' ? (
             finalCandidates.map((candidate) => (
               <Button
+                variant="default"
                 key={candidate.branch}
                 size="lg"
                 type="button"
@@ -669,7 +682,7 @@ export function Workstream({
             <a href="#/projects">Back to projects</a>
             <a href="#/approvals">All reviews</a>
             {index.error && (
-              <Button variant="quiet" onClick={index.reload}>
+              <Button variant="ghost" onClick={index.reload}>
                 Retry inbox
               </Button>
             )}
@@ -687,7 +700,7 @@ export function Workstream({
             <div className="wsPage">
               <div className="wsNav">
                 <a href="#/projects/workstreams">All workstreams</a>
-                <Button variant="secondary" disabled={pending} onClick={() => void reload()}>
+                <Button variant="outline" disabled={pending} onClick={() => void reload()}>
                   Reload
                 </Button>
                 {latest.stage !== 'blocked' && revise}
@@ -728,9 +741,15 @@ export function Workstream({
           </p>
         </div>
         {isOwner && !readyPools.length && (
-          <button type="button" className="wsPrimary" onClick={link} disabled={busy}>
+          <Button
+            variant="default"
+            type="button"
+            className="wsPrimary"
+            onClick={link}
+            disabled={busy}
+          >
             Connect compute
-          </button>
+          </Button>
         )}
       </header>
       {error && (
@@ -743,9 +762,9 @@ export function Workstream({
           <section className="wsEnvironment" aria-label="Compute environment">
             <strong>Local tools · {environment?.ready ? 'Ready' : 'Checking requirements'}</strong>
             <p>{environment?.reason ?? 'Checking environment…'}</p>
-            <button type="button" className="wsSecondary" onClick={() => void reload()}>
+            <Button type="button" className="wsSecondary" onClick={() => void reload()}>
               Reload
-            </button>
+            </Button>
           </section>
           {items.length > 0 && (
             <section className="wsList">
@@ -775,9 +794,9 @@ export function Workstream({
         <>
           <nav className="wsNav" aria-label="Workstream">
             <a href="#/projects/workstreams">All workstreams</a>
-            <button type="button" className="wsSecondary" onClick={() => void reload()}>
+            <Button type="button" className="wsSecondary" onClick={() => void reload()}>
               Reload
-            </button>
+            </Button>
           </nav>
           {loading && !stream ? (
             <p>Loading workstream…</p>
@@ -791,7 +810,7 @@ export function Workstream({
               </div>
               <PathView v={latest} />
               {!editing && (
-                <button
+                <Button
                   type="button"
                   className="wsSecondary"
                   onClick={startRevision}
@@ -804,7 +823,7 @@ export function Workstream({
                   }
                 >
                   Revise spec
-                </button>
+                </Button>
               )}
               {['running', 'held'].includes(latest.stage) && (
                 <p className="wsHint">Running and held versions cannot be revised.</p>
@@ -816,23 +835,23 @@ export function Workstream({
                   Parse fortnight, fortnights, fn and ftn as 14 days. Keep all existing units and
                   formatting.
                 </p>
-                <table className="wsTable">
-                  <caption>Acceptance examples</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Input</th>
-                      <th scope="col">Expected ms</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="wsTable">
+                  <TableCaption>Acceptance examples</TableCaption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col">Input</TableHead>
+                      <TableHead scope="col">Expected ms</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {latest.examples.map((example, index) => (
-                      <tr key={index}>
-                        <td>{example.input}</td>
-                        <td>{example.expected}</td>
-                      </tr>
+                      <TableRow key={index}>
+                        <TableCell>{example.input}</TableCell>
+                        <TableCell>{example.expected}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
                 <p>
                   Repair limit <strong>{latest.repair ? 'yes, B only once' : 'no'}</strong>.
                   Baseline <code>vercel/ms@1c6264b795492e8fdecbc82cb8802fcfbfc08d26</code>.
@@ -865,7 +884,8 @@ export function Workstream({
                 (!grantOkay && !selection)) && (
                 <section className="wsActions" aria-label="Lifecycle actions">
                   {latest.stage === 'review' && (
-                    <button
+                    <Button
+                      variant="default"
                       type="button"
                       className="wsPrimary"
                       disabled={editing || !isOwner || !grantOkay || busy || pending}
@@ -877,10 +897,11 @@ export function Workstream({
                       }
                     >
                       Approve spec
-                    </button>
+                    </Button>
                   )}
                   {latest.stage === 'approved' && (
-                    <button
+                    <Button
+                      variant="default"
                       type="button"
                       className="wsPrimary"
                       disabled={editing || !canEdit || !grantOkay || busy || pending}
@@ -892,7 +913,7 @@ export function Workstream({
                       }
                     >
                       Run candidates
-                    </button>
+                    </Button>
                   )}
                   {!isOwner && ['review', 'tested'].includes(latest.stage) && (
                     <p className="wsHint">Only the owner can approve and make final selection.</p>

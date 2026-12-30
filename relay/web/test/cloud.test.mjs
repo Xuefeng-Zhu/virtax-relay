@@ -1,3 +1,4 @@
+import { assertButtonDisabled } from './form-assertions.mjs'
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { createElement } from 'react'
@@ -73,14 +74,14 @@ test('inspection is read-only until explicit node selection and consent, and fai
   assert.match(compatible, /Select atlas-cluster-1/)
   assert.match(compatible, /Allow simulated dispatch/)
   assert.doesNotMatch(compatible, /checked=""/)
-  assert.match(compatible, /<button class="dark" disabled/)
+  assertButtonDisabled(compatible, 'Link compute')
   const rejected = inspect({
     checks: [{ label: 'Kernel', detail: 'Requires Linux 6.17', ok: false }],
   })
   assert.match(rejected, /Requires Linux 6.17/)
   assert.match(rejected, /Incompatible host/)
   assert.doesNotMatch(rejected, /checkbox/)
-  assert.match(rejected, /<button class="dark" disabled/)
+  assertButtonDisabled(rejected, 'Link compute')
   assert.match(draw(Checks, { candidate, pool }), /Already linked/)
 })
 
@@ -93,8 +94,8 @@ test('owners manage pools and operator access, other profiles inspect only', () 
   assert.doesNotMatch(inventory('ready'), /Reconnect|Unlink/)
   assert.match(inventory('stale'), /Missed heartbeat/)
   assert.match(inventory('stale'), /Reconnect/)
-  assert.match(inventory('disconnected'), /disabled="">Unlink/)
-  assert.doesNotMatch(inventory('disconnected', 'owner', 0), /disabled="">Unlink/)
+  assertButtonDisabled(inventory('disconnected'), 'Unlink')
+  assertButtonDisabled(inventory('disconnected', 'owner', 0), 'Unlink', false)
   for (const role of ['viewer', 'operator']) {
     const html = inventory('ready', role)
     assert.match(html, /atlas-cluster-1/)
@@ -108,12 +109,9 @@ test('cloud jobs prefer a sole ready pool and existing jobs surface offline plac
   assert.match(form, /aria-label="Compute pool" required/)
   assert.match(form, /value="linux" disabled/)
   assert.match(form, /value="cluster" selected/)
-  assert.doesNotMatch(form, /<button class="dark" disabled/)
+  assertButtonDisabled(form, 'Queue job', false)
   for (const alternatives of [[pools[1]], [pool, { ...pool, id: 'linux' }], []]) {
-    assert.match(
-      draw(QueueForm, { role: 'owner', pools: alternatives }),
-      /<button class="dark" disabled/,
-    )
+    assertButtonDisabled(draw(QueueForm, { role: 'owner', pools: alternatives }), 'Queue job')
   }
   assert.doesNotMatch(draw(QueueForm, { role: 'operator' }), /Compute pool/)
   const placement = {
@@ -190,11 +188,11 @@ test('native consent is explicit and the job form only offers the fixed syntheti
   assert.match(checks, /Allow native dispatch/)
   assert.match(checks, /Cloud charges may apply/)
   assert.doesNotMatch(checks, /checked=""|simulat|no host changes/i)
-  assert.match(checks, /<button class="dark" disabled/)
+  assertButtonDisabled(checks, 'Link compute')
   const form = draw(QueueForm, { native: true, role: 'owner', pools: [nativePool] })
   assert.match(form, /readOnly="" value="Duration parser"/i)
   assert.match(form, /value="linux"/)
-  assert.match(form, /<button class="dark" disabled/)
+  assertButtonDisabled(form, 'Queue job')
   assert.doesNotMatch(form, /invoice|priority|recorded|local fixture|parking fee/i)
 })
 

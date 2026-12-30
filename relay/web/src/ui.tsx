@@ -1,30 +1,16 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRowHeader,
+  TableRow,
+  TableBody,
+} from './components/ui/table'
+import type { ReactNode } from 'react'
+import { Badge } from './components/ui/badge'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import './ui.css'
-
-type ButtonVariant = 'primary' | 'secondary' | 'quiet'
-type ButtonSize = 'sm' | 'md' | 'lg'
-
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant
-  size?: ButtonSize
-}
-
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'primary', size = 'md', className, type = 'button', ...rest },
-  ref,
-) {
-  return (
-    <button
-      ref={ref}
-      type={type}
-      className={['ruiButton', `ruiButton--${variant}`, `ruiButton--${size}`, className]
-        .filter(Boolean)
-        .join(' ')}
-      {...rest}
-    />
-  )
-})
 
 export interface StatusTagProps {
   tone?: 'neutral' | 'positive' | 'warning' | 'danger'
@@ -35,12 +21,10 @@ export interface StatusTagProps {
 
 export function StatusTag({ tone = 'neutral', icon, children, className }: StatusTagProps) {
   return (
-    <span
-      className={['ruiStatusTag', `ruiStatusTag--${tone}`, className].filter(Boolean).join(' ')}
-    >
+    <Badge variant={tone} className={className}>
       {icon}
       {children}
-    </span>
+    </Badge>
   )
 }
 
@@ -87,38 +71,38 @@ export function CheckTable({ headers, rows, label, className, highlight = [] }: 
       role="region"
       aria-label={label}
     >
-      <table>
-        <thead>
-          <tr>
+      <Table>
+        <TableHeader>
+          <TableRow>
             {headers.map((h, i) => (
-              <th key={i} scope="col">
+              <TableHead key={i} scope="col">
                 {h}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((row) => (
-            <tr key={row.key}>
+            <TableRow key={row.key}>
               {row.cells.map((cell, i) =>
                 i === 0 ? (
-                  <th
+                  <TableRowHeader
                     key={i}
                     scope="row"
                     className={highlight.includes(i) ? 'ruiTable__hl' : undefined}
                   >
                     {cell}
-                  </th>
+                  </TableRowHeader>
                 ) : (
-                  <td key={i} className={highlight.includes(i) ? 'ruiTable__hl' : undefined}>
+                  <TableCell key={i} className={highlight.includes(i) ? 'ruiTable__hl' : undefined}>
                     {cell}
-                  </td>
+                  </TableCell>
                 ),
               )}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }

@@ -1,3 +1,6 @@
+import { Badge } from './components/ui/badge'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import './workIndex.css'
 import { StatusTag } from './ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -304,9 +307,9 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
         <div className="wi-error" role="alert">
           <AlertTriangle width={15} height={15} aria-hidden="true" />
           <span>Could not load workstreams.</span>
-          <button type="button" className="wi-retry" onClick={reload}>
+          <Button variant="plain" type="button" className="wi-retry" onClick={reload}>
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
@@ -320,7 +323,7 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
       {showSearch && !error && (
         <div className="wi-search">
           <Search className="wi-search-icon" width={14} height={14} aria-hidden="true" />
-          <input
+          <Input
             type="search"
             className="wi-search-input"
             placeholder="Filter…"
@@ -352,7 +355,7 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
                   <span className="wi-row-title">{row.title}</span>
                   <span className="wi-row-subtitle">{row.subtitle}</span>
                 </span>
-                {row.badge && <span className="wi-badge">{row.badge}</span>}
+                {row.badge && <Badge className="wi-badge">{row.badge}</Badge>}
                 {row.stageLabel && (
                   <StatusTag
                     tone={

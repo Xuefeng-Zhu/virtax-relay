@@ -1,3 +1,7 @@
+import { Badge } from './components/ui/badge'
+import { statusTone } from './status'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { WorkspaceMenu } from './WorkspaceMenu'
 import { PageHeading } from './ui'
@@ -137,7 +141,12 @@ const sampleProfiles = tenants.map((tenant) => ({
 export function ProfileSwitch({ ws, disabled }: { ws: Workspace; disabled: boolean }) {
   return (
     <WorkspaceMenu groups={sampleProfiles} current={ws.profile} disabled={disabled}>
-      <button className="clSwitch" aria-label="Switch workspace" disabled={disabled}>
+      <Button
+        variant="plain"
+        className="clSwitch"
+        aria-label="Switch workspace"
+        disabled={disabled}
+      >
         <span className="clMonogram">
           <Layers aria-hidden />
         </span>
@@ -146,17 +155,17 @@ export function ProfileSwitch({ ws, disabled }: { ws: Workspace; disabled: boole
           <small>{ws.role}</small>
         </span>
         <ChevronDown />
-      </button>
+      </Button>
     </WorkspaceMenu>
   )
 }
 
 function Health({ state }: { state: Pool['status'] }) {
   return (
-    <span className="clHealth" data-state={state} aria-live="polite">
+    <Badge variant={statusTone(state)} className="clHealth" data-state={state} aria-live="polite">
       <i />
       {state === 'interrupted' ? 'Reconnect required' : state}
-    </span>
+    </Badge>
   )
 }
 
@@ -206,9 +215,14 @@ function AddButton({
   secondary = false,
 }: Omit<ComputeProps, 'ws'> & { secondary?: boolean }) {
   return (
-    <button className={secondary ? 'outline' : 'dark'} disabled={busy} onClick={add}>
+    <Button
+      variant={secondary ? 'outline' : 'default'}
+      className={secondary ? 'outline' : 'dark'}
+      disabled={busy}
+      onClick={add}
+    >
       <Plus /> Add compute
-    </button>
+    </Button>
   )
 }
 
@@ -334,13 +348,14 @@ function PoolCard({
   const unavailable =
     status === 'interrupted' ? 'Awaiting grant' : status === 'checking' ? 'Checking' : 'Offline'
   const action = (action: 'stale' | 'disconnect' | 'reconnect' | 'unlink', label: string) => (
-    <button
+    <Button
+      variant={action === 'reconnect' ? 'default' : 'outline'}
       className={action === 'reconnect' ? 'dark' : 'outline'}
       disabled={busy || (action === 'unlink' && pool.active_jobs > 0)}
       onClick={() => change({ resource: 'compute', body: { action, pool_id: id, generation } })}
     >
       {label}
-    </button>
+    </Button>
   )
   return (
     <section aria-label={pool.name} className="box clPool">
@@ -351,9 +366,9 @@ function PoolCard({
         </h2>
         <Health state={status} />
         {status === 'ready' && pool.used >= pool.capacity && (
-          <span className="clHealth" data-state="busy">
+          <Badge variant="info" className="clHealth" data-state="busy">
             Busy · no idle slots
-          </span>
+          </Badge>
         )}
         <small>Generation {generation}</small>
       </div>
@@ -558,7 +573,7 @@ function WorkspaceAccess({
               Revoking access invalidates existing approvals on unfinished jobs in this workspace.
             </p>
           )}
-          <button
+          <Button
             className="outline"
             disabled={busy}
             onClick={() =>
@@ -569,7 +584,7 @@ function WorkspaceAccess({
             }
           >
             {ws.operator_enabled ? 'Revoke operator access' : 'Restore operator access'}
-          </button>
+          </Button>
         </>
       ) : (
         <p className="clHint">Only owners manage compute and access.</p>
@@ -700,9 +715,9 @@ export function Compute({
                     </a>
                   )}
                 </div>
-                <button className="dark" onClick={firstJob}>
+                <Button variant="default" className="dark" onClick={firstJob}>
                   Run first job <ArrowRight />
-                </button>
+                </Button>
               </div>
             </section>
           ) : empty ? (
@@ -878,7 +893,8 @@ export function AddCompute({
             {ws.catalog.map((c) => {
               const linked = ws.pools.some((p) => p.id === c.id && p.status !== 'unlinked')
               return (
-                <button
+                <Button
+                  variant="plain"
                   className="clCandidate"
                   aria-label={'Inspect ' + c.name}
                   key={c.id}
@@ -900,7 +916,7 @@ export function AddCompute({
                     !c.compatible && <small className="clBlocked">Blocked</small>
                   )}
                   <ChevronRight />
-                </button>
+                </Button>
               )
             })}
           </>
@@ -951,9 +967,9 @@ export function Checks({
       <ComputeSteps step={!eligible || checking ? 2 : linked && pool.status === 'ready' ? 4 : 3} />
       <div className="clCheckHead">
         <h2>{candidate.name}</h2>
-        <button className="outline" onClick={back} disabled={busy}>
+        <Button className="outline" onClick={back} disabled={busy}>
           Change target
-        </button>
+        </Button>
       </div>
       <div className="clRead">
         <p>
@@ -969,7 +985,8 @@ export function Checks({
           )}
         </p>
         {refresh && (
-          <button
+          <Button
+            variant="plain"
             disabled={checking}
             onClick={() => {
               select([])
@@ -979,7 +996,7 @@ export function Checks({
             }}
           >
             <RefreshCw /> {checking ? 'Reading…' : 'Refresh report'}
-          </button>
+          </Button>
         )}
       </div>
       <ul className="clChecks">
@@ -1015,7 +1032,7 @@ export function Checks({
             <legend>Select nodes</legend>
             {candidate.nodes.map((n) => (
               <label key={n.id}>
-                <input
+                <Input
                   type="checkbox"
                   aria-label={'Select ' + n.id}
                   disabled={busy || checking}
@@ -1053,7 +1070,7 @@ export function Checks({
             )}
           </div>
           <label className="clConsent">
-            <input
+            <Input
               type="checkbox"
               aria-label={native ? 'Allow native dispatch' : 'Allow simulated dispatch'}
               checked={consent}
@@ -1066,7 +1083,8 @@ export function Checks({
           </label>
         </>
       )}
-      <button
+      <Button
+        variant="default"
         className="dark"
         disabled={!valid}
         onClick={() => {
@@ -1083,7 +1101,7 @@ export function Checks({
         }}
       >
         <Link2 /> Link compute
-      </button>
+      </Button>
     </>
   )
 }

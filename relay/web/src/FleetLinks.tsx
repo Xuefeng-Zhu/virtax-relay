@@ -1,3 +1,7 @@
+import { Badge } from './components/ui/badge'
+import { statusTone } from './status'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -159,11 +163,12 @@ export function usePrivateLinks(visible: boolean) {
 }
 type Links = ReturnType<typeof usePrivateLinks>
 function PeerState({ peer }: { peer?: Peer }) {
-  if (!peer) return <span className="flStatus">Owner access</span>
+  if (!peer) return <Badge className="flStatus">Owner access</Badge>
   const state = peer.snapshot?.stage
   const bad = peer.offline || peer.pending || state === 'blocked'
   return (
-    <span
+    <Badge
+      variant={bad ? 'danger' : state === 'released' || state === 'complete' ? 'positive' : 'info'}
       className={
         'flStatus ' +
         (bad ? 'blocked' : state === 'released' || state === 'complete' ? 'completed' : 'running')
@@ -171,7 +176,7 @@ function PeerState({ peer }: { peer?: Peer }) {
     >
       <i />
       {peer.offline ? 'Offline' : peer.pending ? 'Unconfirmed' : (state ?? 'Checking')}
-    </span>
+    </Badge>
   )
 }
 export function Enrollment({ links, localBatch }: { links: Links; localBatch?: () => void }) {
@@ -190,9 +195,9 @@ export function Enrollment({ links, localBatch }: { links: Links; localBatch?: (
           </div>
         </div>
         {localBatch && (
-          <button className="outline" onClick={localBatch}>
+          <Button className="outline" onClick={localBatch}>
             New batch <ArrowRight />
-          </button>
+          </Button>
         )}
       </section>
       <section className="lnPanel box">
@@ -227,10 +232,10 @@ export function Enrollment({ links, localBatch }: { links: Links; localBatch?: (
               {enabled ? (
                 <PeerState peer={t === 'single' ? undefined : links[t]} />
               ) : (
-                <span className="flStatus">
+                <Badge className="flStatus">
                   <i />
                   Not enabled
-                </span>
+                </Badge>
               )}
               <a
                 href={'#/evidence/' + t}
@@ -239,14 +244,16 @@ export function Enrollment({ links, localBatch }: { links: Links; localBatch?: (
               >
                 <History /> AWS record
               </a>
-              <a
-                href={enabled && t === 'single' ? '/connect/single/#/compute' : '#/compute/' + t}
-                aria-label={(enabled ? 'Open ' : 'Set up ') + targetName[t]}
-                className="button outline"
-              >
-                {enabled ? 'Open' : 'Set up'}
-                <ChevronRight />
-              </a>
+              <Button asChild>
+                <a
+                  href={enabled && t === 'single' ? '/connect/single/#/compute' : '#/compute/' + t}
+                  aria-label={(enabled ? 'Open ' : 'Set up ') + targetName[t]}
+                  className="button outline"
+                >
+                  {enabled ? 'Open' : 'Set up'}
+                  <ChevronRight />
+                </a>
+              </Button>
             </div>
           )
         })}
@@ -408,9 +415,11 @@ function Setup({ target }: { target: Target }) {
               </ul>
             </>
           )}
-          <a href={'#/evidence/' + target} className="button outline">
-            Inspect recorded AWS run <ArrowRight />
-          </a>
+          <Button asChild>
+            <a href={'#/evidence/' + target} className="button outline">
+              Inspect recorded AWS run <ArrowRight />
+            </a>
+          </Button>
         </section>
       </div>
     </div>
@@ -456,7 +465,7 @@ function Consent({ target, peer }: { target: Dedicated; peer: Peer }) {
           {nodes.map((n, i) => (
             <label key={n.id}>
               {pick && (
-                <input
+                <Input
                   type="checkbox"
                   disabled={!valid}
                   checked={checked.includes(n.id)}
@@ -473,7 +482,11 @@ function Consent({ target, peer }: { target: Dedicated; peer: Peer }) {
                   {n.cpu} vCPU · {n.memory_mib.toLocaleString('en-US')} MiB
                 </small>
               </span>
-              {'health' in n && <span className="flStatus">{n.health}</span>}
+              {'health' in n && (
+                <Badge variant={statusTone(n.health)} className="flStatus">
+                  {n.health}
+                </Badge>
+              )}
             </label>
           ))}
           {pair && (
@@ -490,7 +503,7 @@ function Consent({ target, peer }: { target: Dedicated; peer: Peer }) {
             </details>
           )}
           <label className="lnAgree">
-            <input
+            <Input
               type="checkbox"
               key={s.stage}
               disabled={!valid || !ready}
@@ -504,7 +517,8 @@ function Consent({ target, peer }: { target: Dedicated; peer: Peer }) {
                 : 'Run one batch with a scheduled urgent interruption.'}{' '}
             Host charges may apply.
           </label>
-          <button
+          <Button
+            variant="default"
             className="dark"
             disabled={!valid || !ready || !confirm}
             onClick={() => {
@@ -519,7 +533,7 @@ function Consent({ target, peer }: { target: Dedicated; peer: Peer }) {
                 : pair
                   ? 'Run recovery job'
                   : 'Run Intermission'}
-          </button>
+          </Button>
         </section>
         <aside className="box flPanel">
           <h2>
@@ -564,9 +578,9 @@ export function Connection({ target, links, run }: { target: Target; links: Link
             <div role="alert" className="banner fail">
               Private link offline. Actions paused.{' '}
               {s ? 'Showing the last observation.' : 'Check the owner’s tunnel.'}
-              <button className="outline" onClick={peer.reload}>
+              <Button className="outline" onClick={peer.reload}>
                 Retry read
-              </button>
+              </Button>
             </div>
           )}
           {peer.pending && (
@@ -608,7 +622,8 @@ export function Connection({ target, links, run }: { target: Target; links: Link
                 Release this run’s two guest machines, Points and disks. The hosts remain under
                 owner control.
               </p>
-              <button
+              <Button
+                variant="default"
                 className="dark"
                 disabled={busy}
                 onClick={() => {
@@ -617,7 +632,7 @@ export function Connection({ target, links, run }: { target: Target; links: Link
                 }}
               >
                 Confirm release
-              </button>
+              </Button>
             </Modal>
           )}
         </>
@@ -633,10 +648,13 @@ function PriorityRun({ state: s }: { state: PriorityState }) {
       <div className="flLead">
         <div className="flRow">
           <h1>Intermission</h1>
-          <span className={'flStatus ' + (done ? 'completed' : s.stage)}>
+          <Badge
+            variant={done ? 'positive' : statusTone(s.stage)}
+            className={'flStatus ' + (done ? 'completed' : s.stage)}
+          >
             <i />
             {s.stage}
-          </span>
+          </Badge>
         </div>
         <p>{s.worker?.id} · Native Virtax · Cold urgent start · 1 policy slot</p>
       </div>

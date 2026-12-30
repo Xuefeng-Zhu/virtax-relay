@@ -113,42 +113,6 @@
   padding-top: 2px;
 }
 
-/* ---------- buttons ---------- */
-
-.wsPrimary,
-.wsSecondary {
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 7px 14px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.wsPrimary {
-  background: var(--ws-ink); /* dark #191f2a primary action */
-  color: #fff;
-  border-color: var(--ws-ink);
-}
-.wsPrimary:hover:not(:disabled) {
-  border-bottom: 2px solid var(--ws-accent);
-}
-.wsSecondary {
-  background: var(--ws-surface);
-  color: var(--ws-ink);
-  border-color: var(--ws-border-strong);
-}
-.wsSecondary:hover:not(:disabled) {
-  border-color: var(--ws-indigo);
-  color: var(--ws-indigo);
-}
-.wsPrimary:disabled,
-.wsSecondary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 /* ---------- shared blocks ---------- */
 
 .wsError {

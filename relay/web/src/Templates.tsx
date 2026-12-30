@@ -1,3 +1,15 @@
+import { Badge } from './components/ui/badge'
+import { statusTone } from './status'
+import {
+  Table,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableBody,
+} from './components/ui/table'
+import { Input } from './components/ui/input'
+import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -154,7 +166,7 @@ function Editor({
     >
       <label>
         Template name
-        <input
+        <Input
           aria-label="Template name"
           placeholder="stock-check"
           required
@@ -188,7 +200,7 @@ function Editor({
           return (
             <div key={v.kind} className="tmRule">
               <label>
-                <input
+                <Input
                   type="checkbox"
                   checked={v.enabled}
                   onChange={(e) => update({ enabled: e.target.checked })}
@@ -196,7 +208,7 @@ function Editor({
                 {rule.label}
               </label>
               <span>≤</span>
-              <input
+              <Input
                 type="number"
                 inputMode="numeric"
                 min={0}
@@ -214,9 +226,9 @@ function Editor({
         {checks.length === 0 && <small role="alert">Select one or more checks to continue.</small>}
       </fieldset>
       <Scope />
-      <button className="dark" disabled={disabled || !valid}>
+      <Button type="submit" variant="default" className="dark" disabled={disabled || !valid}>
         Save draft <ArrowRight />
-      </button>
+      </Button>
     </form>
   )
 }
@@ -234,9 +246,14 @@ function Review({ version, disabled, post }: { version: Version } & Controls) {
       <Limits checks={version.checks} />
       <Digest label="Template" value={version.digest} />
       <Scope />
-      <button className="dark" disabled={disabled} onClick={() => post('/activate', pin(version))}>
+      <Button
+        variant="default"
+        className="dark"
+        disabled={disabled}
+        onClick={() => post('/activate', pin(version))}
+      >
         <ClipboardCheck /> Activate version
-      </button>
+      </Button>
     </div>
   )
 }
@@ -311,7 +328,7 @@ function Launch({ version, ws, disabled, post }: { version: Version; ws: Workspa
                 ))}
               </NativeSelect>
               {(['ordered', 'received'] as const).map((field) => (
-                <input
+                <Input
                   key={field}
                   type="number"
                   inputMode="numeric"
@@ -323,7 +340,9 @@ function Launch({ version, ws, disabled, post }: { version: Version; ws: Workspa
                   onChange={(e) => edit(i, { [field]: e.target.value })}
                 />
               ))}
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
                 aria-label={'Remove ' + row.sku}
                 className="icon"
@@ -331,18 +350,19 @@ function Launch({ version, ws, disabled, post }: { version: Version; ws: Workspa
                 onClick={() => setItems(items.filter((_, j) => j !== i))}
               >
                 <Trash2 />
-              </button>
+              </Button>
             </div>
           ))}
         </div>
         {next && (
-          <button
+          <Button
+            variant="link"
             className="tmText"
             type="button"
             onClick={() => setItems([...items, { sku: next, ordered: '1', received: '1' }])}
           >
             <Plus /> Add item
-          </button>
+          </Button>
         )}
         {!valid && (
           <p role="alert">
@@ -361,9 +381,14 @@ function Launch({ version, ws, disabled, post }: { version: Version; ws: Workspa
         <Scope />
         <p>Runs pause halfway. Resume for the report.</p>
       </div>
-      <button className="dark" disabled={disabled || !valid || !pool}>
+      <Button
+        type="submit"
+        variant="default"
+        className="dark"
+        disabled={disabled || !valid || !pool}
+      >
         <Play /> Start run
-      </button>
+      </Button>
     </form>
   )
 }
@@ -371,10 +396,10 @@ function Launch({ version, ws, disabled, post }: { version: Version; ws: Workspa
 function Status({ value }: { value: string }) {
   const color = value === 'active' ? 'completed' : value === 'draft' ? 'review' : value
   return (
-    <span className={'flStatus ' + color}>
+    <Badge variant={statusTone(color)} className={'flStatus ' + color}>
       <i />
       {value}
-    </span>
+    </Badge>
   )
 }
 
@@ -412,31 +437,33 @@ function Catalog({
         </div>
         <div className="tmLine">
           {owner && v.status === 'draft' && (
-            <button
+            <Button
+              variant="default"
               className="dark"
               disabled={disabled}
               onClick={() => show({ type: 'review', version: v })}
             >
               <ClipboardCheck /> Review draft
-            </button>
+            </Button>
           )}
           {owner && (v.status === 'draft' || (v.status === 'active' && !draft)) && (
-            <button
+            <Button
               className="outline"
               disabled={disabled}
               onClick={() => show({ type: 'draft', source: v })}
             >
               {v.status === 'draft' ? 'Revise draft' : 'New version'}
-            </button>
+            </Button>
           )}
           {launch && v.status === 'active' && (
-            <button
+            <Button
+              variant="default"
               className="dark"
               disabled={disabled || !ready}
               onClick={() => show({ type: 'launch', version: v })}
             >
               <Play /> Run template
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -450,9 +477,14 @@ function Catalog({
           <p>Review a rule once. Each inventory run keeps the exact version and input you chose.</p>
         </div>
         {owner && (
-          <button className="dark" disabled={disabled} onClick={() => show({ type: 'draft' })}>
+          <Button
+            variant="default"
+            className="dark"
+            disabled={disabled}
+            onClick={() => show({ type: 'draft' })}
+          >
             <Plus /> New template
-          </button>
+          </Button>
         )}
       </div>
       <div className="tmLayout">
@@ -545,39 +577,39 @@ function Inventory({ run }: { run: Run }) {
           {run.completed} / {run.rows.length} processed
         </small>
       </div>
-      <table aria-label="Inventory">
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th>Ordered</th>
-            <th>Received</th>
+      <Table aria-label="Inventory">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Item</TableHead>
+            <TableHead>Ordered</TableHead>
+            <TableHead>Received</TableHead>
             {report && (
               <>
-                <th>Short</th>
-                <th>Over</th>
+                <TableHead>Short</TableHead>
+                <TableHead>Over</TableHead>
               </>
             )}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {run.rows.map((row) => {
             const result = report?.rows.find((x) => x.sku === row.sku)
             return (
-              <tr key={row.sku}>
-                <td>{row.sku}</td>
-                <td>{row.ordered}</td>
-                <td>{row.received}</td>
+              <TableRow key={row.sku}>
+                <TableCell>{row.sku}</TableCell>
+                <TableCell>{row.ordered}</TableCell>
+                <TableCell>{row.received}</TableCell>
                 {report && (
                   <>
-                    <td>{result?.shortage}</td>
-                    <td>{result?.surplus}</td>
+                    <TableCell>{result?.shortage}</TableCell>
+                    <TableCell>{result?.surplus}</TableCell>
                   </>
                 )}
-              </tr>
+              </TableRow>
             )
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       <div className="tmChecks">
         <h2>
           <ClipboardCheck /> Pinned checks · v{run.version}
@@ -678,34 +710,40 @@ function Detail({
           {canRun(ws) && (
             <>
               {cancel && (
-                <button className="outline" disabled={disabled} onClick={() => confirm('cancel')}>
+                <Button
+                  variant="destructive"
+                  className="outline"
+                  disabled={disabled}
+                  onClick={() => confirm('cancel')}
+                >
                   Cancel run
-                </button>
+                </Button>
               )}
               {restore && (
-                <button
+                <Button
                   className="outline"
                   disabled={disabled || !ready}
                   onClick={() => confirm('restore')}
                 >
                   <RotateCcw /> Restore checkpoint
-                </button>
+                </Button>
               )}
               {resume && (
-                <button
+                <Button
+                  variant="default"
                   className="dark"
                   disabled={disabled || !ready}
                   onClick={() => act('resume')}
                 >
                   <Play /> Resume
-                </button>
+                </Button>
               )}
             </>
           )}
           {run.artifact_hash && run.status === 'completed' && (
-            <button className="dark" disabled={disabled} onClick={download}>
+            <Button variant="default" className="dark" disabled={disabled} onClick={download}>
               <Download /> Download report
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -1034,9 +1072,14 @@ function WorkspaceTemplates({ ws, offline, runId, token, lock }: Page) {
                 '. A new generation will pause with the same inputs and deadline. Download any current report first.'
               : 'The run will stop. Cancelled runs cannot be resumed.'}
           </p>
-          <button className="dark" disabled={disabled} onClick={() => act(action)}>
+          <Button
+            variant="default"
+            className="dark"
+            disabled={disabled}
+            onClick={() => act(action)}
+          >
             {restore ? 'Confirm restore' : 'Confirm cancellation'}
-          </button>
+          </Button>
         </div>
       )
     }
@@ -1055,9 +1098,9 @@ function WorkspaceTemplates({ ws, offline, runId, token, lock }: Page) {
         </p>
       )}
       {loadError && (
-        <button className="outline" onClick={() => reload((i) => i + 1)}>
+        <Button className="outline" onClick={() => reload((i) => i + 1)}>
           <RefreshCw /> Refresh
-        </button>
+        </Button>
       )}
     </>
   )
@@ -1068,13 +1111,13 @@ function WorkspaceTemplates({ ws, offline, runId, token, lock }: Page) {
         <div className="tmError" role="alert">
           Outcome unknown. Check the version or run history before submitting another request. Relay
           did not retry.
-          <button
+          <Button
             disabled={offline || !!loadError || uncertain !== 'observed'}
             className="outline"
             onClick={() => setUncertain(null)}
           >
             I checked the history
-          </button>
+          </Button>
         </div>
       )}
       {run ? (

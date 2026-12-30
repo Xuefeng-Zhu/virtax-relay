@@ -227,28 +227,6 @@ a.clPlacement:hover,
 .clNode a:hover {
   text-decoration: underline;
 }
-.clHealth {
-  color: #586371;
-  border-radius: 5px;
-  background: #eef1f5;
-  font-weight: 580;
-  padding: 4px 8px;
-  font-size: 12px;
-  gap: 6px;
-}
-.clHealth[data-state='ready'] {
-  color: #076449;
-  background: #e2f6ee;
-}
-.clHealth[data-state='offline'] {
-  color: #9a321f;
-  background: #fff0eb;
-}
-.clHealth[data-state='interrupted'],
-.clHealth[data-state='stale'] {
-  color: #8f500a;
-  background: #fff0d8;
-}
 .clHealth i {
   width: 6px;
   height: 6px;
