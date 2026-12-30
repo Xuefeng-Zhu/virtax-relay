@@ -1,21 +1,23 @@
 # Virtax Relay
 
-**Give an agent a change request and decide what passes.** Pin a public GitHub file, choose an English UI string and set acceptance rules. Relay shows the original, each proposed change and why each check passed or failed. You can allow one correction. Download the verified patch and a reviewable PR draft without giving Relay write access to GitHub.
+**Give an agent a requirement and a test it has to pass.** Relay runs your examples against the actual change, sends failures back for an optional correction, and keeps the drafts for review. Download a verified patch and a local PR draft without giving Relay GitHub write access.
 
-**Inspect the real downloads offline** from this directory. The first command needs Python 3.10+ and Git. The parser example also needs Node.js 24. Neither command calls a model.
+**Try the recorded code repair offline.** A parser passed all 49 existing upstream tests but missed one new shorthand. Compare the failing and corrected drafts with Python 3.10+, Git and Node.js 24. These commands use no model or network. The public text example only needs Python and Git.
 
 ```sh
+python3 -m scripts.verify_code_repair examples/ms-repair/draft.zip
 python3 -m scripts.verify_catalog examples/catalog/draft.zip
 python3 -m scripts.verify_repository examples/ms/draft.zip
 ```
 
 | Workflow | What actually ran | Review |
 | --- | --- | --- |
+| **vercel/ms with test feedback** | Vibe 5 Flash added fortnight parsing. The first patch passed 48/56 checks. After eight failures for the extra alias, the second passed 56/56. Offline replay also probes 20 cases. | [Both code drafts](examples/ms-repair/draft.zip) · [Reproduce](docs/code-repair.md) |
 | **Connect repository** | The VS Code extension description missed the requested phrase and ran 90 characters over the limit. With that feedback, Vibe 5 Flash produced an 83-character revision that passed all four checks. | [Both attempts](examples/catalog/draft.zip) · [Connect a public file](docs/catalog.md) |
-| **vercel/ms exercise** | The agent changed a pinned JavaScript parser. The verifier replays 42 checks and runs ten additional probes. | [Parser draft](examples/ms/draft.zip) · [Reproduce](docs/public-repository.md) |
+| **vercel/ms with one draft** | The agent changed a pinned JavaScript parser. The verifier replays 42 checks and runs ten additional probes. | [Parser draft](examples/ms/draft.zip) · [Reproduce](docs/public-repository.md) |
 | **Timers / Parking** | Compare two fixed local patches against your own examples. No account or model is required. | [Start locally](#first-run) |
 
-Both public workflows use a local controller and simulated compute grants. Live generation needs a trusted Vibe Pro setup and explicit terminal approval. The offline checks can verify artifacts and behavior. They cannot authenticate a model call or bill. The [private Virtax workflow](docs/fleet-links.md) and [recorded native trials](#what-survives-an-interruption) are separate.
+Public workflows use a local controller and simulated compute grants. Live generation needs a trusted Vibe Pro setup and explicit terminal approval. The offline checks can verify artifacts and behavior. They cannot authenticate a model call or bill. The [private Virtax workflow](docs/fleet-links.md) and [recorded native trials](#what-survives-an-interruption) are separate.
 
 ## First run
 

@@ -34,11 +34,14 @@ type Result = {
   passed: boolean
   agent: Agent
 }
+type CodeAttempt = Result & { number: number }
+type RepairResult = { attempts: CodeAttempt[]; passed: boolean }
 type RunDetail = {
   id: string
   status: string
   body: {
     kind?: string
+    max_attempts?: number
     repo: string
     revision: string
     request: string
@@ -47,7 +50,7 @@ type RunDetail = {
     pool_generation: number
   }
   created_at: string
-  result: Result | null
+  result: Result | RepairResult | null
   note: string
 }
 
@@ -71,6 +74,7 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 const REQUEST_RE = /^[A-Za-z0-9 ,.-]+$/
+const CODE_EXAMPLE_RE = /^-?[0-9]{1,3}(?:\.[0-9]{1,2})? ?(?:fortnights?|fn|ftn|fnt|fnite)$/i
 const EXAMPLE_RE = /^-?[0-9]{1,3}(?:\.[0-9]{1,2})? ?(?:fortnights?|fn)$/i
 const MAX_EXPECTED = 2_000_000_000_000
 
@@ -78,14 +82,14 @@ function requestError(v: string): string | null {
   if (v.length < 20 || v.length > 200) return 'Requirement must be 20-200 characters.'
   if (!REQUEST_RE.test(v)) return 'Only ASCII letters, digits, spaces, comma, period, hyphen.'
   if (!v.toLowerCase().includes('fortnight')) return 'Requirement must include "fortnight".'
-  if (!/(^|[^A-Za-z])fn([^A-Za-z]|$)/i.test(v))
-    return 'Requirement must include the shorthand "fn".'
+  if (!/\bfn\b/i.test(v)) return 'Requirement must include "fn" as a separate word.'
   if (v.split(' ').some((w) => w.length > 18)) return 'No word may exceed 18 characters.'
   return null
 }
 
-function exampleError(input: string, expected: string): string | null {
-  if (!EXAMPLE_RE.test(input.trim())) return 'Input must look like "2 fortnights" or "0.5fn".'
+function exampleError(input: string, expected: string, attemptCap: number): string | null {
+  if (!(attemptCap > 0 ? CODE_EXAMPLE_RE : EXAMPLE_RE).test(input.trim()))
+    return 'Input must look like "2 fortnights" or "0.5fn".'
   if (!/^-?\d+$/.test(expected.trim())) return 'Expected must be an integer (milliseconds).'
   if (Math.abs(Number(expected.trim())) > MAX_EXPECTED) return 'Expected exceeds +/-2000000000000.'
   return null
@@ -111,6 +115,8 @@ export function Repository(props: {
   const [detail, setDetail] = useState<RunDetail | null>(null)
   const [detailError, setDetailError] = useState<string | null>(null)
 
+  const [attemptCap, setAttemptCap] = useState<number>(0)
+  const [viewed, setViewed] = useState<number | null>(null)
   const [request, setRequest] = useState(DEFAULT_REQUEST)
   const [examples, setExamples] = useState<ExampleDraft[]>(DEFAULT_EXAMPLES)
   const [repo, setRepo] = useState('')
@@ -233,13 +239,27 @@ export function Repository(props: {
 
   const prepareRun = async () => {
     setFormError(null)
-    const reqErr = requestError(request)
+    const reqErr = requestError(request.trim())
     if (reqErr) return setFormError(reqErr)
     if (examples.length < 2 || examples.length > 5)
       return setFormError('Provide between 2 and 5 examples.')
+    if (attemptCap > 0) {
+      const extras = new Set(
+        examples
+          .map((ex) => ex.input.trim().toLowerCase())
+          .map((s) => s.match(/(ftn|fnt|fnite)$/)?.[1])
+          .filter((a): a is string => Boolean(a)),
+      )
+      if (extras.size > 1) {
+        setFormError(
+          'Examples may introduce at most one extra shorthand alias from ftn, fnt, fnite.',
+        )
+        return
+      }
+    }
     const seen = new Set<string>()
     for (const ex of examples) {
-      const err = exampleError(ex.input, ex.expected)
+      const err = exampleError(ex.input, ex.expected, attemptCap)
       if (err) return setFormError(`"${ex.input || 'example'}": ${err}`)
       const key = ex.input.trim().toLowerCase()
       if (seen.has(key)) return setFormError(`Duplicate example input "${ex.input.trim()}".`)
@@ -258,6 +278,7 @@ export function Repository(props: {
         idemRef.current = `relay.ui1:${tenant}:owner:${crypto.randomUUID()}`
       }
       const body = {
+        ...(attemptCap > 0 ? { kind: 'code', max_attempts: attemptCap } : {}),
         repo,
         revision,
         request: request.trim(),
@@ -364,7 +385,26 @@ export function Repository(props: {
 
   if (rid) {
     const r = detail
-    const result = r?.result ?? null
+    const attempts: CodeAttempt[] =
+      r == null || r.result == null
+        ? []
+        : 'attempts' in r.result
+          ? r.result.attempts
+          : [{ ...(r.result as Result), number: 1 }]
+    const latest: CodeAttempt | null =
+      attempts.length > 0 ? (attempts[attempts.length - 1] ?? null) : null
+    const result: CodeAttempt | null =
+      viewed == null ? latest : (attempts.find((a) => a.number === viewed) ?? latest)
+    const cap = r?.body.max_attempts ?? 1
+    const selected = result
+    const selectedFailed = selected ? selected.checks.filter((c) => !c.passed) : []
+    const viewingOlder = selected != null && latest != null && selected.number !== latest.number
+    const selectedNote =
+      selected == null
+        ? 'No draft selected yet.'
+        : viewingOlder && latest != null && r?.status === 'verified'
+          ? `Viewing draft #${selected.number} (${selected.passed ? 'passed' : 'failed'}). Export uses verified draft #${latest.number}.`
+          : `Inspecting draft #${selected.number} — ${selected.passed ? 'passed' : 'failed'}.`
     const passed = result ? result.checks.filter((c) => c.passed).length : 0
     return (
       <div className="prx-root">
@@ -394,6 +434,81 @@ export function Repository(props: {
                 {r.note && <p className="prx-note">{r.note}</p>}
               </section>
 
+              {r.body.kind === 'code' && (
+                <section className="prx-repair" aria-label="Repair attempts">
+                  <p className="prx-repair-status">
+                    {attempts.length} of {cap} drafts recorded
+                  </p>
+                  {r.status === 'awaiting_agent' && (
+                    <p className="prx-hint">
+                      Confirm up to {cap} Vibe sessions in the terminal. No requests have been sent.
+                    </p>
+                  )}
+                  {attempts.length === 0 ? (
+                    <p className="prx-hint">
+                      {r.status === 'awaiting_agent' || r.status === 'running'
+                        ? 'Drafts will appear here as the run produces them.'
+                        : 'No drafts were recorded for this run.'}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="prx-repair-list" role="group" aria-label="Draft selector">
+                        {attempts.map((a) => {
+                          const failed = a.checks.filter((c) => !c.passed).length
+                          const active = (viewed ?? latest?.number) === a.number
+                          return (
+                            <button
+                              key={a.number}
+                              type="button"
+                              className={
+                                'prx-review-button ' + (a.passed ? 'prx-pass' : 'prx-fail')
+                              }
+                              aria-pressed={active}
+                              onClick={() => {
+                                setViewed(a.number)
+                                setTab('checks')
+                              }}
+                            >
+                              #{a.number} {a.passed ? 'passed' : 'failed'} ·{' '}
+                              {a.checks.length - failed}/{a.checks.length} checks ·{' '}
+                              {a.agent.elapsed_ms} ms
+                            </button>
+                          )
+                        })}
+                      </div>
+                      {viewingOlder && latest != null && (
+                        <button
+                          type="button"
+                          className="prx-review-button"
+                          onClick={() => setViewed(null)}
+                        >
+                          Follow latest (#{latest.number ?? '?'})
+                        </button>
+                      )}
+                      <p className="prx-repair-selected">{selectedNote}</p>
+                      {selected != null && !selected.passed && (
+                        <>
+                          <ul className="prx-repair-failures">
+                            {selectedFailed.slice(0, 4).map((c, i) => (
+                              <li key={i}>
+                                input {c.input} · expected{' '}
+                                {c.expected == null ? 'undefined' : String(c.expected)} · actual{' '}
+                                {c.after == null ? 'undefined' : String(c.after)}
+                              </li>
+                            ))}
+                            {selectedFailed.length > 4 && (
+                              <li>…and {selectedFailed.length - 4} more</li>
+                            )}
+                          </ul>
+                          {r.status !== 'verified' && (
+                            <p className="prx-hint">Only a verified draft can be exported.</p>
+                          )}
+                        </>
+                      )}
+                    </>
+                  )}
+                </section>
+              )}
               <section className="prx-card">
                 <h2 className="prx-label">Run</h2>
                 <dl className="prx-meta">
@@ -424,7 +539,7 @@ export function Repository(props: {
                     <dd className="prx-mono">{result?.agent.model ?? '—'}</dd>
                   </div>
                   <div className="prx-meta-item">
-                    <dt>Elapsed</dt>
+                    <dt>Draft time</dt>
                     <dd className="prx-mono">
                       {result ? `${(result.agent.elapsed_ms / 1000).toFixed(1)} s elapsed` : '—'}
                     </dd>
@@ -495,7 +610,12 @@ export function Repository(props: {
                     </pre>
                   )}
                   {tab === 'checks' && (
-                    <div className="prx-table-wrap">
+                    <div
+                      className="prx-table-wrap"
+                      role="region"
+                      aria-label="Check results"
+                      tabIndex={0}
+                    >
                       <table className="prx-table">
                         <thead>
                           <tr>
@@ -569,7 +689,8 @@ export function Repository(props: {
         )}
 
         <footer className="prx-foot">
-          Local checks &middot; actual cloud agent &middot; simulated pool &middot; never pushes
+          Local checks &middot; cloud generation requires approval &middot; simulated pool &middot;
+          never pushes
         </footer>
       </div>
     )
@@ -597,6 +718,7 @@ export function Repository(props: {
                   value={repo}
                   onChange={(e) => {
                     setRepo(e.target.value)
+                    setConsent(false)
                     setRevision('')
                   }}
                 >
@@ -610,7 +732,10 @@ export function Repository(props: {
                   className="prx-select"
                   value={revision}
                   disabled={!repo}
-                  onChange={(e) => setRevision(e.target.value)}
+                  onChange={(e) => {
+                    setRevision(e.target.value)
+                    setConsent(false)
+                  }}
                 >
                   <option value="">Select a revision…</option>
                   {repo && <option value={PIN}>{SHORT_PIN} (MIT license)</option>}
@@ -634,6 +759,34 @@ export function Repository(props: {
               </span>
             </label>
 
+            <div className="prx-field">
+              <label className="prx-label" htmlFor="prx-attempt-cap">
+                Test feedback
+              </label>
+              <select
+                id="prx-attempt-cap"
+                className="prx-select"
+                value={attemptCap}
+                disabled={posting}
+                onChange={(e) => {
+                  setAttemptCap(Number(e.target.value))
+                  setConsent(false)
+                  setFormError(null)
+                }}
+              >
+                <option value={0}>One draft with examples</option>
+                <option value={1}>Withhold examples, no repairs</option>
+                <option value={2}>Allow one repair</option>
+                <option value={3}>Allow up to two repairs</option>
+              </select>
+              {attemptCap > 0 && (
+                <p className="prx-hint">
+                  Keep examples out of the first prompt. Add one optional alias (ftn, fnt or fnite).
+                  For example, 2ftn should give 2419200000 ms. Stop at {attemptCap} Vibe sessions or
+                  sooner on a pass, repeat or error.
+                </p>
+              )}
+            </div>
             <div className="prx-field">
               <span className="prx-label">Examples</span>
               {examples.map((ex, i) => (
@@ -731,11 +884,15 @@ export function Repository(props: {
                 onChange={(e) => setConsent(e.target.checked)}
               />
               <span>
-                Mistral Vibe Pro receives your public request, examples, and pinned source. Do not
-                enter private data. No GitHub writes; nothing is pushed.
+                {attemptCap === 0
+                  ? 'One Vibe Pro session receives the source, request and examples.'
+                  : `Up to ${attemptCap} Vibe Pro sessions. First draft uses the request and source. Repairs use the last draft and failing inputs with expected and actual results.`}{' '}
+                Cloud model · Public data only · Simulated pool · No GitHub writes.
               </span>
             </label>
-            <p className="prx-hint">Enabled means one run per launch.</p>
+            <p className="prx-hint">
+              One run per controller launch. Each draft uses one Vibe session with up to 8 turns.
+            </p>
             {!owner && (
               <p className="prx-hint">Disclosure requires an owner profile (e.g. atlas-owner).</p>
             )}
@@ -788,7 +945,8 @@ export function Repository(props: {
       </div>
 
       <footer className="prx-foot">
-        Local checks &middot; actual cloud agent &middot; simulated pool &middot; never pushes
+        Local checks &middot; cloud generation requires approval &middot; simulated pool &middot;
+        never pushes
       </footer>
     </div>
   )

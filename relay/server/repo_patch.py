@@ -101,7 +101,7 @@ def _without_one_final_newline(text: str) -> str:
     return text[:-1] if text.endswith("\n") else text
 
 
-def _new_names(token: str) -> set[str]:
+def _new_names(token: str, alias: str | None = None) -> set[str]:
     if re.fullmatch(r"[a-z]+\??", token) is None:
         raise ValueError("Invalid regular-expression alternative")
     if token.endswith("?"):
@@ -111,12 +111,18 @@ def _new_names(token: str) -> set[str]:
         names = {stem[:-1], stem}
     else:
         names = {token}
-    if not names <= {"fortnight", "fortnights", "fn"}:
-        raise ValueError("Alternative is outside the fortnight/fn boundary")
+    supported = {"fortnight", "fortnights", "fn"}
+    extras = {"ftn", "fnt", "fnite"}
+    if alias is not None:
+        if alias not in extras:
+            raise ValueError(f"unsupported alias: {alias!r}")
+        supported = supported | {alias}
+    if not names <= supported:
+        raise ValueError(f"unexpected names: {sorted(names - supported)}")
     return names
 
 
-def _validate_candidate(base_text: str, source: str) -> None:
+def _validate_candidate(base_text: str, source: str, alias: str | None = None) -> None:
     if type(source) is not str:
         raise ValueError("Candidate source must be text")
     if len(source) > 8192:
@@ -140,7 +146,7 @@ def _validate_candidate(base_text: str, source: str) -> None:
 
     old_parts = _UNIT_GROUP.split("|")
     new_parts = candidate_group.split("|")
-    if len(new_parts) > len(old_parts) + 3:
+    if len(new_parts) > len(old_parts) + 3 + (1 if alias is not None else 0):
         raise ValueError("Too many regex alternatives")
     if len(new_parts) != len(set(new_parts)):
         raise ValueError("Duplicate regex alternatives")
@@ -155,7 +161,7 @@ def _validate_candidate(base_text: str, source: str) -> None:
     start, stop = removals[0]
     added_names: set[str] = set()
     for token in new_parts[start:stop]:
-        added_names.update(_new_names(token))
+        added_names.update(_new_names(token, alias))
     if not added_names:
         raise ValueError("No new alternatives")
 
@@ -280,7 +286,7 @@ def _execute(source: str, tests: list[dict[str, Any]]) -> list[int | str | None]
     return values
 
 
-def _test_suite(body: dict[str, Any]) -> list[dict[str, Any]]:
+def _test_suite(body: dict[str, Any], alias: str | None = None) -> list[dict[str, Any]]:
     tests: list[dict[str, Any]] = []
 
     def add(
@@ -333,15 +339,33 @@ def _test_suite(body: dict[str, Any]) -> list[dict[str, Any]]:
     ]:
         add("Regression", str(value), short, "format")
         add("Regression", str(value), long_text, "format", True)
+    if alias is not None:
+        if alias not in {"ftn", "fnt", "fnite"}:
+            raise ValueError(f"unsupported alias: {alias!r}")
+        unit_ms = 1209600000
+        mixed = "".join(ch.upper() if i % 2 else ch.lower() for i, ch in enumerate(alias))
+        add("Independent", "1 " + alias, unit_ms)
+        add("Independent", "1" + mixed, unit_ms)
+        add("Independent", "1 " + alias.upper(), unit_ms)
+        add("Independent", "1.5" + alias, 1814400000)
+        add("Independent", "-1.5" + alias, -1814400000)
+        add("Independent", "-2" + alias, -2419200000)
+        add("Independent", "0" + alias, 0)
+        add("Independent", "1" + alias + "s", None)
+        for other in sorted({"ftn", "fnt", "fnite"} - {alias}):
+            add("Independent", "1" + other, None)
+        add("Independent", "1fk", None)
+        add("Independent", alias, None)
+        add("Independent", "1.5" + alias + "junk", None)
     return tests
 
 
-def assess(body: dict[str, Any], source: str) -> dict[str, Any]:
+def assess(body: dict[str, Any], source: str, *, alias: str | None = None) -> dict[str, Any]:
     """Validate and independently execute a candidate against the pinned base."""
     _validate_body(body)
     base_text = base()
-    _validate_candidate(base_text, source)
-    tests = _test_suite(body)
+    _validate_candidate(base_text, source, alias)
+    tests = _test_suite(body, alias)
     before_values = _execute(base_text, tests)
     after_values = _execute(source, tests)
     checks = []

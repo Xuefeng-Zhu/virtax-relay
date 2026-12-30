@@ -45,6 +45,19 @@ async function verify(origin, page) {
   await role('textbox', 'Input 3').fill('3fn')
   await role('textbox', 'Expected 3').fill('3628800000')
   await noRun()
+  const feedback = role('combobox', 'Test feedback')
+  assert.equal(await feedback.inputValue(), '0')
+  assert.equal(await feedback.locator('option').count(), 4)
+  await feedback.focus()
+  // Type-ahead selects the named option without opening a platform-specific native menu.
+  await page.keyboard.type('Allow up', { delay: 45 })
+  assert.equal(await feedback.inputValue(), '3')
+  await role('textbox', 'Input 3').fill('2ftn')
+  await role('textbox', 'Expected 3').fill('2419200000')
+  assert.match(await page.locator('.prx-checkbox').innerText(), /Up to 3 Vibe Pro sessions/)
+  await feedback.selectOption('2')
+  await noRun()
+  assert.match(await page.locator('.prx-checkbox').innerText(), /Up to 2 Vibe Pro sessions/)
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     await page.evaluate(() => document.fonts.ready)
@@ -52,6 +65,8 @@ async function verify(origin, page) {
     const label = await page.locator('.prx-checkbox span').first().boundingBox()
     assert(label.width > 100 && label.height < 220)
   }
+  await feedback.selectOption('0')
+  assert.match(await page.locator('.prx-checkbox').innerText(), /One Vibe Pro session/)
   await page.goBack()
   await role('heading', 'Software projects').waitFor()
   await page.goForward()
@@ -67,7 +82,7 @@ async function verify(origin, page) {
   assert.deepEqual(blocked, [])
   assert.deepEqual(errors, [])
   console.log(
-    'PASS default-off, keyboard, pin selection, editing, 3 widths, back/forward, reload, 4 profiles, only loopback GETs',
+    'PASS default-off, feedback limits, alias, keyboard, pin selection, editing, 3 widths, back/forward, reload, 4 profiles, only loopback GETs',
   )
 }
 ;(async () => {

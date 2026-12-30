@@ -17,9 +17,17 @@ from typing import Literal
 
 from fastapi import HTTPException, Response
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, Field, StrictBool, StrictInt, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    field_validator,
+    model_validator,
+)
 
-from . import catalog_checks, catalog_flow, compute
+from . import catalog_checks, catalog_flow, code_repair, compute
 from .access import Access
 from .catalog_flow import CatalogBrief
 from .controller import Conflict
@@ -96,6 +104,25 @@ class Brief(BaseModel):
         return v
 
 
+class CodeBrief(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    kind: Literal["code"]
+    max_attempts: StrictInt = Field(ge=1, le=3)
+    examples: list[Example]
+    request: str
+    repo: str
+    revision: str
+    pool_id: Literal["linux", "cluster"]
+    consent: StrictBool
+    pool_generation: StrictInt = Field(ge=1, lt=2**31)
+
+    @model_validator(mode="after")
+    def _check_repair(self) -> "CodeBrief":
+        code_repair.validate(self.model_dump())
+        return self
+
+
 class Coordinator:
     def __init__(self, database) -> None:
         self.database = database
@@ -132,7 +159,7 @@ class Coordinator:
         if self.enabled:
             threading.Thread(target=self._daemon, args=(stop,), name="repository", daemon=True).start()
 
-    def submit(self, body: Brief, key: str, actor) -> str:
+    def submit(self, body: Brief | CodeBrief | CatalogBrief, key: str, actor) -> str:
         if actor.role != "owner":
             raise HTTPException(status_code=403, detail="owner role required")
         key = str(key)
@@ -218,9 +245,10 @@ class Coordinator:
             if cur.rowcount != 1:
                 raise Conflict("run left awaiting state")
             body = row["body"]
-        if isinstance(body, dict) and body.get("kind") == "catalog":
+        if body.get("kind") in {"catalog", "code"}:
+            iterate = code_repair.iterate if body["kind"] == "code" else catalog_flow.iterate
             try:
-                status, result, note = catalog_flow.iterate(self.database, rid, body)
+                status, result, note = iterate(self.database, rid, body)
             except Exception:
                 return self._finish(rid, "held", None, "unexpected error; no retry")
             return self._finish(rid, status, result, note)
@@ -251,7 +279,7 @@ class Coordinator:
             if stale:
                 status, result, note = "held", None, "pool generation changed"
 
-            if status == "held" and row["body"].get("kind") == "catalog":
+            if status == "held" and row["body"].get("kind") in {"catalog", "code"}:
                 previous_attempts = (row["result"] or {}).get("attempts", [])
                 failed_attempts = [
                     attempt for attempt in previous_attempts if attempt.get("passed") is False
@@ -301,6 +329,11 @@ class Coordinator:
                         )
                 else:
                     print(f"[repository] examples={body.get('examples')!r}", flush=True)
+                    if body.get("kind") == "code":
+                        print(
+                            f"[repository] up to {body['max_attempts']} Vibe sessions (up to 8 turns each). First draft sees public source and request only. Corrections receive the previous file and failed cases including expected and actual values. Stop on pass, repeat or uncertainty.",
+                            flush=True,
+                        )
                 print(
                     f"[{row['tenant']}] pin repo={body.get('repo')!r}"
                     f" revision={body.get('revision')!r}"
@@ -374,7 +407,10 @@ def install_repository(app, database, Actor, Key):
         if row["status"] != "verified" or row["result"] is None:
             raise Conflict("no verified result attached to this run")
         try:
-            payload = (catalog_checks.bundle if row["body"].get("kind") == "catalog" else bundle)(
+            export = {"catalog": catalog_checks.bundle, "code": code_repair.bundle}.get(
+                row["body"].get("kind"), bundle
+            )
+            payload = export(
                 {
                     "id": row["id"],
                     "status": row["status"],
@@ -391,7 +427,7 @@ def install_repository(app, database, Actor, Key):
         )
 
     @app.post("/api/repository")
-    def post_run(body: Brief | CatalogBrief, key: Key, actor: Actor):
+    def post_run(body: Brief | CodeBrief | CatalogBrief, key: Key, actor: Actor):
         if isinstance(body, CatalogBrief):
             body = body.hydrate(database, actor)
         return {"id": coordinator.submit(body, key, actor)}

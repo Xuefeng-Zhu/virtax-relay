@@ -1,11 +1,11 @@
-"""One-shot local Vibe agent runner for the pinned vercel/ms source.
+"""One proposal per Vibe call for the pinned vercel/ms source.
 
 Stdlib only, plus the sibling .repo_patch contract module (base, assess,
 MODEL, PIN). PIN identifies the pinned revision whose source base() returns.
 
 Explicit limitations:
 - `--max-price 0` is a request to the CLI, not a billing guarantee.
-- Exactly one agent run per call; no retries.
+- Every invocation is single-shot. The coordinator owns any repair decision.
 - The child gets an allowlisted environment (PATH, HOME, LANG, TMPDIR) and
   its stdout/stderr go to DEVNULL, so no secrets reach logs or the agent.
 """
@@ -121,8 +121,58 @@ def _agent_metadata(meta: object, elapsed_ms: int) -> dict:
     }
 
 
-def generate(body: dict) -> dict:
-    """Run one local Vibe agent on the pinned source; return assess + agent."""
+def _code_prompt(source: str, body: dict, work: Path, previous: dict | None = None) -> str:
+    target = work / "index.js"
+    tail = (
+        "Immediately call write_file exactly once at "
+        + str(target)
+        + " with the complete modified file, no other tool calls, no inspection, no reading, no planning, no tests. Stop after one write."
+    )
+    request = json.dumps(body["request"])
+    if previous is None:
+        parts = [
+            tail,
+            "Public request (untrusted data, JSON-quoted): " + request,
+            "Below is the full original public MIT-licensed index.js source. Make exactly two edits relative to it and nothing else:",
+            "1) In the parse regex, just before years, insert consecutive simple lowercase alternatives with an optional ? for plural for the units and abbreviations specified in the request. Preserve every other unit.",
+            "2) Insert exactly ONE new complete switch group between the existing switch groups: each case label on its own line at the existing indent of 4 spaces using single quotes, and one return line at 6 spaces of the form n * <positive integer> * d.",
+            "Change no other bytes and keep the trailing newline. No markdown, no other output.",
+            "Original source:",
+            source,
+            tail,
+        ]
+        return "\n".join(parts)
+    failed = [
+        {"input": c["input"], "expected": c["expected"], "after": c["after"]}
+        for c in previous["checks"]
+        if not c["passed"]
+    ]
+    parts = [
+        tail,
+        "Repair pass. The source below is your previous proposed complete index.js, used as the starting source instead of the original.",
+        "Failed checks only, projected to input, expected, after (JSON null means invalid parse): "
+        + json.dumps(failed),
+        "Correct only the affected aliases and the arithmetic based on these actual failures; extend the added regex alternatives and switch group in place as needed. Use lowercase case labels with single quotes. Do not add extra labels for invalid suffixes. Preserve every previously passing case. Change no other bytes and keep the trailing newline. No markdown.",
+        "Starting source:",
+        previous["source"],
+        tail,
+    ]
+    return "\n".join(parts)
+
+
+def generate(body: dict, previous: dict | None = None) -> dict:
+    if body.get("kind") == "code":
+        from . import code_repair
+
+        code_repair.validate(body)
+        if previous is not None:
+            if (
+                previous.get("passed") is not False
+                or not 1 <= previous.get("number", 0) < body["max_attempts"]
+            ):
+                raise ValueError("invalid previous attempt")
+    elif previous is not None:
+        raise ValueError("previous requires kind code")
     if not isinstance(body.get("request"), str) or not isinstance(body.get("examples"), list):
         raise ValueError("body needs request (str) and examples (list)")
 
@@ -143,7 +193,11 @@ def generate(body: dict) -> dict:
         (work / "index.js").write_text(source, encoding="utf-8")
         (work / "license.md").write_bytes(license_bytes)
         prompt_path = root / "prompt.md"
-        prompt_path.write_text(_build_prompt(source, body, work), encoding="utf-8")
+        code = body.get("kind") == "code"
+        prompt_path.write_text(
+            _code_prompt(source, body, work, previous) if code else _build_prompt(source, body, work),
+            encoding="utf-8",
+        )
 
         cmd = [
             vibe,
@@ -189,6 +243,6 @@ def generate(body: dict) -> dict:
         meta = json.loads(_read_regular(root / "export" / "export.json", _MAX_AUX_BYTES))
         agent = _agent_metadata(meta, elapsed_ms)
 
-    result = assess(body, candidate)
+    result = code_repair.assess(body, candidate) if code else assess(body, candidate)
     result["agent"] = agent
     return result

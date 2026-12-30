@@ -2,6 +2,8 @@
 
 A maintainer wants a duration parser to accept fortnights without breaking existing callers. The controller fixes the baseline, the operator decides what can leave the machine, and the reviewer gets a portable patch. No GitHub installation or repository write permission is required.
 
+This page describes **One draft with examples**, the default. For a held-out example and automatic corrections, see [Test feedback](code-repair.md). The two modes have separate offline verifiers.
+
 ## Inspect the saved result
 
 Run `python3 -m scripts.verify_repository examples/ms/draft.zip` from the Relay directory with Python 3.10+, Git and Node 24. No pip install or network is necessary. Open `PR.md` inside the ZIP. The download also contains `change.patch`, `index.js`, the MIT notice and `evidence.json`. Review it before using it anywhere.
