@@ -106,7 +106,7 @@ const out = (name) => path.join(dir, name)
     check(!events.some((e) => e[1].endsWith('/run')), 'No automatic execution after approval')
     await click('Run candidates')
     await p.locator('.wsError').waitFor()
-    check(await role('Download PR draft').isDisabled(), 'All failures block download')
+    check((await role('Download PR draft').count()) === 0, 'All failures block download')
     check((await p.locator('.wsAttempt').count()) === 2, 'No repair when disallowed')
     await shot('05-blocked')
     await click('Revise spec')
@@ -126,11 +126,56 @@ const out = (name) => path.join(dir, name)
       !(await p.getByRole('button', { name: /^Select branch A/ }).count()),
       'Failed branch has no selection',
     )
-    check(await role('Download PR draft').isDisabled(), 'Tested needs selection')
-    await shot('07-compare', 1440, '.wsReport')
-    await shot('07-compare', 390, '.wsReport')
-    await shot('07-compare', 320, '.wsReport')
+    check((await role('Download PR draft').count()) === 0, 'Tested needs selection')
+    await shot('07-compare', 1440)
+    const table = p.getByRole('region', { name: 'Acceptance checks table' })
+    check((await table.locator('tbody tr').count()) === 3, 'Requested cases first')
+    await click('View all 56')
+    check((await table.locator('tbody tr').count()) === 56, 'All checks are inspectable')
+    await click('Show examples only')
+    const tab = role('Review', 'tab')
+    await tab.focus()
+    await p.keyboard.press('ArrowRight')
+    await p.locator('.rdChangeDiff').first().waitFor()
+    check((await p.locator('.rdChangeDiff').count()) === 3, 'Changes includes failed attempts')
+    await p.keyboard.press('ArrowRight')
+    await p.locator('.wsTimeline').waitFor()
+    await p.keyboard.press('Home')
+    await table.waitFor()
+    await click('Search reviews')
+    const search = p.getByRole('searchbox', { name: 'Search reviews' })
+    await search.fill('absent-item')
+    await p.getByText('No matching reviews.').waitFor()
+    await search.press('Escape')
+    check((await p.locator('.rdReviewTitle').count()) >= 1, 'Escape clears filter')
+    await shot('07-compare', 390)
+    await click('Open workspace navigation')
+    await role('Reviews', 'link').waitFor()
+    await p.keyboard.press('Escape')
+    check(
+      await role('Open workspace navigation').evaluate((el) => el === document.activeElement),
+      'Escape restores mobile menu focus',
+    )
+    await shot('07-compare', 320)
     await p.setViewportSize(size(1440))
+    for (const profile of ['atlas-operator', 'atlas-viewer']) {
+      await p.goto(url.replace('atlas-owner', profile))
+      await select.waitFor()
+      check(await select.isDisabled(), profile + ' cannot select a workstream result')
+    }
+    await p.goto(
+      url
+        .replace('atlas-owner', 'cedar-owner')
+        .replace('#/projects/workstreams/' + id, '#/approvals'),
+    )
+    await p.getByText('Nothing waiting for review').waitFor()
+    check(
+      !(await p.locator('a[href="#/projects/workstreams/' + id + '"]').count()),
+      'Cedar inbox excludes Atlas',
+    )
+    await p.goto(url)
+    await select.waitFor()
+    await p.locator('.rdHistory > summary').click()
     await p.locator('.wsProof summary').first().click()
     await shot('08-fork', 1440, '.wsProof')
     await p.locator('.wsAttempt > summary').nth(1).click()
@@ -142,11 +187,11 @@ const out = (name) => path.join(dir, name)
     await select.click()
     await p.waitForFunction(
       () =>
-        !!document.querySelector('.wsSelection button:not(:disabled)') &&
-        document.querySelector('.wsSelection').innerText.includes('Selected'),
+        !!document.querySelector('.rxDownload button:not(:disabled)') &&
+        document.querySelector('.rxDownload').innerText.includes('Selected'),
     )
-    await shot('11-selected', 1440, '.wsSelection')
-    await shot('11-selected', 390, '.wsSelection')
+    await shot('11-selected', 1440, '.rxDownload')
+    await shot('11-selected', 390, '.rxDownload')
     const dl = async (name) => {
       const d = p.waitForEvent('download')
       await click('Download PR draft')
@@ -155,6 +200,7 @@ const out = (name) => path.join(dir, name)
     await dl('draft.zip')
     await p.reload()
     await role('Download PR draft').waitFor()
+    await p.locator('.rdHistory > summary').click()
     const graph = await p.locator('.wsPath').innerText()
     check(
       graph.includes('3 / 3 evaluations') &&
@@ -175,15 +221,21 @@ const out = (name) => path.join(dir, name)
     await shot('12-history', 1440, '.wsHistory')
     const marker = await p.locator('.wsHistory .wsAttempt').count()
     check(marker === 2, 'Both failed attempts retained in history')
-    for (const tab of ['Runs', 'Approvals', 'Compute']) {
+    for (const tab of ['Tasks', 'Reviews', 'Compute']) {
       await click(tab, 'link')
-      const summary = p
-        .locator('summary')
-        .filter({ hasText: /Workstream (runs|grants)|Spec & result reviews/ })
-        .first()
-      await summary.waitFor()
-      await summary.click()
-      const jump = p.locator('a[href="#/projects/workstreams/' + id + '"]').first()
+      const listing = p.locator('.wi-section')
+      await listing.waitFor()
+      const expected = {
+        Tasks: 'Workstreams',
+        Reviews: 'Spec & result reviews',
+        Compute: 'Workstream grants',
+      }
+      check(
+        (await listing.getAttribute('aria-label')) === expected[tab],
+        tab + ' index shows workstreams',
+      )
+      await shot('14-' + tab.toLowerCase())
+      const jump = listing.locator('a[href="#/projects/workstreams/' + id + '"]').first()
       await jump.click()
       await role('Download PR draft').waitFor()
       check(p.url() === url, tab + ' returns to correct run')

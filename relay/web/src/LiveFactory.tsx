@@ -1,3 +1,4 @@
+import { CheckTable, CheckMark, Button } from './ui'
 import { useState, useEffect, useRef } from 'react'
 import {
   Check,
@@ -45,7 +46,10 @@ type State = {
   terminated: boolean
   report?: {
     point: string
-    proof: { branches: { name: string; marker: string; sha256: string; seq: number }[]; marker: string }
+    proof: {
+      branches: { name: string; marker: string; sha256: string; seq: number }[]
+      marker: string
+    }
     branches: { name: Branch; attempts: Candidate[] }[]
   }
 }
@@ -225,8 +229,8 @@ function Point({ s }: { s: State }) {
           })}
         </div>
         <p>
-          Host timings to SDK phase confirmation. The cold control starts from a separate copy of the
-          same frozen disk.
+          Host timings to SDK phase confirmation. The cold control starts from a separate copy of
+          the same frozen disk.
         </p>
       </section>
       {proof ? (
@@ -290,7 +294,15 @@ function Point({ s }: { s: State }) {
   )
 }
 
-function Acceptance({ s, choose, busy }: { s: State; choose: (name: Branch) => void; busy: boolean }) {
+function Acceptance({
+  s,
+  choose,
+  busy,
+}: {
+  s: State
+  choose: (name: Branch) => void
+  busy: boolean
+}) {
   const [all, toggle] = useState(false)
   const [a, b] = s.report!.branches.map((x) => x.attempts[0])
   return (
@@ -309,33 +321,34 @@ function Acceptance({ s, choose, busy }: { s: State; choose: (name: Branch) => v
           Tested on the AWS host using the files read back from each VM. Rechecked on the local
           controller.
         </p>
-        <table>
-          <thead>
-            <tr>
-              <th>Input</th>
-              <th>Expected</th>
-              <th>Branch A</th>
-              <th>Branch B</th>
-            </tr>
-          </thead>
-          <tbody>
-            {a.checks.map((r, i) =>
-              all || r.group === 'Requested' ? (
-                <tr key={i}>
-                  <td>
-                    <code>{r.input}</code>
-                  </td>
-                  <td>{fmt(r.expected)}</td>
-                  {[r, b.checks[i]].map((x, j) => (
-                    <td key={j} className={x.passed ? 'lf-ok' : 'lf-no'}>
-                      {fmt(x.after)}
-                    </td>
-                  ))}
-                </tr>
-              ) : null,
-            )}
-          </tbody>
-        </table>
+        <CheckTable
+          label="Independent Node tests"
+          headers={['Input', 'Expected', 'Branch A', 'Branch B']}
+          highlight={[a, b].flatMap((candidate, i) => (candidate.passed ? [i + 2] : []))}
+          rows={a.checks.flatMap((r, i) =>
+            all || r.group === 'Requested'
+              ? [
+                  {
+                    key: String(i),
+                    cells: [
+                      r.input,
+                      fmt(r.expected),
+                      ...[r, b.checks[i]].map((x) =>
+                        x &&
+                        x.input === r.input &&
+                        x.group === r.group &&
+                        x.expected === r.expected ? (
+                          <CheckMark passed={x.passed} label={fmt(x.after)} />
+                        ) : (
+                          'Unavailable'
+                        ),
+                      ),
+                    ],
+                  },
+                ]
+              : [],
+          )}
+        />
       </section>
       <section className="lf-choices">
         {[a, b].map((c, i) => (
@@ -346,15 +359,17 @@ function Acceptance({ s, choose, busy }: { s: State; choose: (name: Branch) => v
             </h2>
             <code>{c.sha256.slice(0, 12)}</code>
             {s.selected ? (
-              <b>{s.selected.branch === lanes[i] ? 'Selected' : c.passed ? 'Unselected' : 'Blocked'}</b>
+              <b>
+                {s.selected.branch === lanes[i] ? 'Selected' : c.passed ? 'Unselected' : 'Blocked'}
+              </b>
             ) : (
-              <button
-                className={c.passed ? 'dark' : 'outline'}
+              <Button
+                variant={c.passed ? 'primary' : 'secondary'}
                 disabled={busy || !c.passed}
                 onClick={() => choose(lanes[i])}
               >
                 {c.passed ? 'Select branch ' + lanes[i] : 'Blocked'}
-              </button>
+              </Button>
             )}
           </div>
         ))}
@@ -646,8 +661,8 @@ export default function LiveFactory() {
                   )}
                   {stage === 'approved' && (
                     <p className="lf-hint">
-                      Vibe runs on the controller. Only the pinned public parser and task briefs go to
-                      the model.
+                      Vibe runs on the controller. Only the pinned public parser and task briefs go
+                      to the model.
                     </p>
                   )}
                   {stage === 'prepared' && (
@@ -660,9 +675,13 @@ export default function LiveFactory() {
                       Allow one native run on this host. AWS charges apply.
                     </label>
                   )}
-                  {stage === 'held' && <p className="lf-no">Unconfirmed outcome. No automatic retry.</p>}
+                  {stage === 'held' && (
+                    <p className="lf-no">Unconfirmed outcome. No automatic retry.</p>
+                  )}
                   {stage === 'tested' && (
-                    <p className="lf-hint">Select a passing branch to prepare the local PR draft.</p>
+                    <p className="lf-hint">
+                      Select a passing branch to prepare the local PR draft.
+                    </p>
                   )}
                   {cta[stage] && (
                     <button

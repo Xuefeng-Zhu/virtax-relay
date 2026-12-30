@@ -1,3 +1,5 @@
+import { PageHeading, EmptyState } from './ui'
+import type { ReactNode } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -325,7 +327,13 @@ function Summary({
   queue,
   observations,
   library,
-}: Omit<SummaryProps, 'open'> & { library: TemplateRun[] }) {
+  workPending = 0,
+  workUnavailable = false,
+}: Omit<SummaryProps, 'open'> & {
+  library: TemplateRun[]
+  workPending?: number
+  workUnavailable?: boolean
+}) {
   const c = queue.capacity
   const native = queue.workspace?.simulated === false
   const trial = native ? queue.jobs[0] : undefined
@@ -343,7 +351,9 @@ function Summary({
   const kinds = inbox.map((j) => nextStep(j, observations[j.id]).kind)
   const count = (kind: Note['kind']) => kinds.filter((k) => k === kind).length
   const unknown = count('hold')
+  const decisions = inbox.length + workPending
   const counts = [
+    workPending && workPending + (workPending === 1 ? ' workstream' : ' workstreams'),
     count('approval') + ' awaiting approval',
     unknown + ' held outcome' + (unknown === 1 ? '' : 's'),
     count('selection') && count('selection') + ' to compare',
@@ -372,7 +382,7 @@ function Summary({
               {trial ? 'View run' : 'View worker'} <ArrowRight />
             </a>
           </>
-        ) : !inbox.length && waiting ? (
+        ) : !decisions && waiting ? (
           <>
             <div>
               <h2>Waiting for compute</h2>
@@ -385,7 +395,7 @@ function Summary({
               Check connection <ArrowRight />
             </a>
           </>
-        ) : !inbox.length && attention ? (
+        ) : !decisions && attention ? (
           <>
             <div>
               <h2>Inventory run {attention.status}</h2>
@@ -402,9 +412,15 @@ function Summary({
           <>
             <div>
               <h2>
-                {inbox.length
-                  ? inbox.length + ' run' + (inbox.length === 1 ? ' needs' : 's need') + ' review'
-                  : 'No pending decisions'}
+                {decisions
+                  ? decisions +
+                    ' ' +
+                    (workPending ? 'item' : 'run') +
+                    (decisions === 1 ? ' needs' : 's need') +
+                    ' review'
+                  : workUnavailable
+                    ? 'Checking workstream decisions'
+                    : 'No pending decisions'}
               </h2>
               <p>
                 {counts.map((value) => (
@@ -593,7 +609,17 @@ function RunRow({
 }
 
 export type SearchView = { key: FilterKey; query: string }
+type WithWork = {
+  work?: ReactNode
+  hasWork?: boolean
+  workPending?: number
+  workUnavailable?: boolean
+}
 export function Overview({
+  work,
+  hasWork,
+  workPending,
+  workUnavailable,
   queue,
   observations,
   open,
@@ -605,16 +631,17 @@ export function Overview({
   mode = 'overview',
   templates: recent = [],
   templatesUnavailable = false,
-}: SummaryProps & {
-  mode?: 'runs' | 'overview'
-  templates?: TemplateRun[]
-  templatesUnavailable?: boolean
-  busy: boolean
-  start: (task: FleetTask) => void
-  add: () => void
-  view: SearchView
-  filter: (v: SearchView) => void
-}) {
+}: SummaryProps &
+  WithWork & {
+    mode?: 'runs' | 'overview'
+    templates?: TemplateRun[]
+    templatesUnavailable?: boolean
+    busy: boolean
+    start: (task: FleetTask) => void
+    add: () => void
+    view: SearchView
+    filter: (v: SearchView) => void
+  }) {
   const overview = mode === 'overview'
   const ws = queue.workspace
   const simulated = ws?.simulated === true
@@ -639,7 +666,9 @@ export function Overview({
     <>
       <div className="ovTitle ovRunTitle">
         <div>
-          <h1>{overview ? 'Fleet overview' : 'Runs'}</h1>
+          <h1>
+            {simulated ? (overview ? 'Home' : 'Tasks') : overview ? 'Fleet overview' : 'Runs'}
+          </h1>
           <p>
             {ws ? tenantName[ws.tenant] : queue.tenant} workspace <span>·</span> {queue.role}{' '}
             <span>·</span>{' '}
@@ -648,7 +677,7 @@ export function Overview({
               : ws?.simulated === false
                 ? 'Single worker · Duration parser only'
                 : simulated && !missing
-                  ? 'Built-in runs and the latest 50 inventory runs'
+                  ? 'Workstreams, built-in runs and the latest 50 inventory runs'
                   : 'Built-in runs'}
           </p>
         </div>
@@ -658,9 +687,16 @@ export function Overview({
           </a>
         )}
       </div>
+      {work}
       {overview && (
         <>
-          <Summary queue={queue} observations={observations} library={library} />
+          <Summary
+            workPending={workPending}
+            workUnavailable={workUnavailable}
+            queue={queue}
+            observations={observations}
+            library={library}
+          />
           {ws && <PoolSummary ws={ws} busy={busy} add={add} />}
         </>
       )}
@@ -672,7 +708,7 @@ export function Overview({
           </a>
         </p>
       )}
-      {!entries.length ? (
+      {!entries.length && hasWork ? null : !entries.length ? (
         !overview ? (
           <section className="box ovNone">
             <Layers />
@@ -810,7 +846,7 @@ const sections = [
   { title: 'Choose a result', kinds: ['selection'], Icon: FileCode2 },
   { title: 'Approved · awaiting action', kinds: ['approved'], Icon: Check },
 ]
-export function InboxView({ queue, observations, open }: SummaryProps) {
+export function InboxView({ queue, observations, open, work, hasWork }: SummaryProps & WithWork) {
   // Only a receipt from this list can establish an accepted effect. The
   // originating approval and exact binding are read inside the linked run.
   const confirmed = queue.jobs.filter((job) => filters.receipts(job)).sort(newest)
@@ -820,25 +856,34 @@ export function InboxView({ queue, observations, open }: SummaryProps) {
     .map((job) => ({ job, note: nextStep(job, observations[job.id]) }))
   return (
     <>
-      <div className="ovTitle">
-        <h1>Approval inbox</h1>
-        <p>
-          Open a run to check the exact revision and policy.{' '}
-          {operates(queue.role)
-            ? 'Approval and submission are separate steps.'
-            : queue.workspace
-              ? 'Owners and operators can act.'
-              : 'Only operators can act.'}
-        </p>
-      </div>
-      {pending.length === 0 && (
-        <div className="box ovNone">
-          <Inbox />
-          <h2>Nothing waiting for review</h2>
-          <a href="#/fleet" className="outline button">
-            Back to fleet
-          </a>
-        </div>
+      <PageHeading
+        className="ovTitle"
+        title={queue.workspace?.simulated ? 'Reviews' : 'Approval inbox'}
+        description={
+          <>
+            {' '}
+            {queue.workspace?.simulated
+              ? 'Owners review specs and choose passing patches. '
+              : 'Open a run to check the exact revision and policy. '}
+            {operates(queue.role)
+              ? 'Approval and submission are separate steps.'
+              : queue.workspace
+                ? 'Owners and operators can act.'
+                : 'Only operators can act.'}
+          </>
+        }
+      />
+      {work}
+      {!hasWork && pending.length === 0 && (
+        <EmptyState
+          icon={<Inbox />}
+          title="Nothing waiting for review"
+          action={
+            <a href="#/fleet" className="outline button">
+              Back to fleet
+            </a>
+          }
+        />
       )}
       {sections.map(({ title, kinds, Icon }) => {
         const rows = pending.filter(({ note }) => kinds.includes(note.kind))

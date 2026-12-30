@@ -29,7 +29,7 @@ async function exercise(origin, page) {
   })
   await page.goto(origin)
   await enter('link', 'Open projects')
-  await enter('link', 'Connect repository')
+  await enter('link', 'Connect GitHub')
   const catalog = '/?profile=atlas-owner#/projects/catalog'
   await page.waitForURL(origin + catalog)
   const connect = role('button', 'Connect repository')

@@ -13,7 +13,7 @@ import {
   Timer,
   X,
 } from 'lucide-react'
-import { ComputeStack } from './ComputeStack'
+import { LandingReview } from './LandingReview'
 import './landing.css'
 
 const sample = '/?profile=atlas-owner#/fleet'
@@ -176,7 +176,6 @@ export function LandingPage() {
             </div>
             <h1 id="landing-title">
               Define the fix.
-              <br />
               <span>Verify the result.</span>
             </h1>
             <p>
@@ -190,11 +189,10 @@ export function LandingPage() {
               <a href="#/compute/single">Set up a VM</a>
             </div>
             <div className="lpHint">
-              Try preset fixes offline or review a public repo with Vibe Pro.{' '}
-              <a href={sample}>Try sample</a>
+              Start with recorded proposals. No GitHub writes. <a href={sample}>Try sample</a>
             </div>
           </div>
-          <ComputeStack />
+          <LandingReview />
         </section>
         <section className="lpSteps" id="how-it-works" tabIndex={-1} aria-label="How it works">
           {steps.map(({ title, Icon, text }) => (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import './factory.css'
-import { ArrowUpRight, GitBranch, FolderGit2, Link2 } from 'lucide-react'
+import { ProjectStudio } from './ProjectStudio'
 import type { BookmarkRow } from './GitHubPicker'
 import type { Queue, FactoryRequest, Detail } from './jobs'
 import type { Pool, Profile } from './workspace'
@@ -303,76 +303,20 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
   }
 
   return (
-    <div className="fxPage">
-      <header className="fxHeader">
-        <div>
-          <h1>Software projects</h1>
-          <p>Save GitHub revisions for review or try an isolated coding task.</p>
-        </div>
-        <a
-          className="button dark fxConnect"
-          href="#/projects/catalog"
-          aria-label="Connect repository"
-        >
-          <Link2 size={16} />
-          Connect GitHub
-        </a>
-      </header>
-      {pinsUnavailable && <p role="alert">Saved repositories could not be loaded.</p>}
-      {pins.length > 0 && (
-        <section className="fxPins">
-          <h2>
-            <FolderGit2 size={18} />
-            Saved GitHub revisions
-          </h2>
-          {pins.map((p) => (
-            <a
-              key={JSON.stringify(p)}
-              href={'https://github.com/' + p.repo + '/tree/' + p.revision}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <strong>{p.repo}</strong>
-              <span>
-                <GitBranch size={14} />
-                {p.branch}
-              </span>
-              <code>{p.revision.slice(0, 10)}</code>
-              <ArrowUpRight size={15} />
-            </a>
-          ))}
-        </section>
-      )}
-      <div className="fxDemos">
-        <div>
-          <h2>Sample tasks</h2>
-          <p>Local exercises use preset changes or recorded proposals.</p>
-        </div>
-        <nav aria-label="Sample projects">
-          <a href="#/projects/workstreams">Workstreams</a>
-          <a href="#/projects/repo" aria-label="Public repository · vercel/ms exercise">
-            vercel/ms exercise
-          </a>
-        </nav>
-        <div className="fxProjects" role="group" aria-label="Project">
-          {PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={p.id === projectId}
-              onClick={() => {
-                setProjectId(p.id)
-                try {
-                  sessionStorage.setItem(`factory-project:${profile}`, p.id)
-                } catch {}
-              }}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
+    <ProjectStudio
+      pins={pins}
+      pinsUnavailable={pinsUnavailable}
+      presets={PRESETS}
+      current={projectId}
+      choose={(id) => {
+        const project = PRESETS.find((p) => p.id === id)
+        if (!project) return
+        setProjectId(project.id)
+        try {
+          sessionStorage.setItem(`factory-project:${profile}`, project.id)
+        } catch {}
+      }}
+    >
       <div className="fxGrid">
         <form id="fx-form" className="fxEditor" onSubmit={onSubmit}>
           <div>
@@ -516,7 +460,7 @@ export function Projects({ queue, profile, busy, link, send }: ProjectsProps) {
           </div>
         </aside>
       </div>
-    </div>
+    </ProjectStudio>
   )
 }
 

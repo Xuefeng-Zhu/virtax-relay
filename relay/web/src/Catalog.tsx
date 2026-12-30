@@ -476,7 +476,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
 
   if (rid)
     return (
-      <main className="catx">
+      <section className="catx">
         <nav className="catx-breadcrumb" aria-label="Breadcrumb">
           <a href="#/projects">Projects</a>
           <span>/</span>
@@ -704,11 +704,11 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
             </div>
           </>
         )}
-      </main>
+      </section>
     )
 
   return (
-    <main className="catx">
+    <section className="catx">
       <nav className="catx-breadcrumb" aria-label="Breadcrumb">
         <a href="#/projects">Projects</a>
         <span>/</span>
@@ -1178,6 +1178,6 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
           </ul>
         )}
       </section>
-    </main>
+    </section>
   )
 }

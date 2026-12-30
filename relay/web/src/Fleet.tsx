@@ -17,27 +17,14 @@ import {
   rememberInterruption,
 } from './nativeGrant'
 import { Workstream } from './Workstream'
-import { LineLinks } from './LineLinks'
+import { useWorkIndex, WorkIndex } from './WorkIndex'
+import { RelayRail } from './RelayRail'
 import { Catalog } from './Catalog'
 import { Repository } from './Repository'
 import { Projects } from './Factory'
 import type { FactoryRequest } from './jobs'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import {
-  Archive,
-  ArrowLeft,
-  ArrowRight,
-  ClipboardList,
-  FolderGit2,
-  Inbox,
-  LayoutDashboard,
-  ListTree,
-  Settings,
-  LoaderCircle,
-  LogOut,
-  Plus,
-  Server,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, LoaderCircle, LogOut, Plus, Server } from 'lucide-react'
 import { Rejected, Unauthorized, accessHeaders, downloadFile, short, type Command } from './model'
 import './style.css'
 import './fleet.css'
@@ -415,17 +402,25 @@ export function workspaceKey(queue: Pick<Queue, 'tenant' | 'role'>) {
   return 'relay.ui1:' + queue.tenant + ':' + queue.role + ':'
 }
 
-const overview = { key: 'fleet', label: 'Overview', Icon: LayoutDashboard }
-const runs = { key: 'runs', label: 'Runs', Icon: ListTree }
-const projects = { key: 'projects', label: 'Projects', Icon: FolderGit2 }
+const overview = { key: 'fleet', label: 'Home' }
+const runs = { key: 'runs', label: 'Tasks' }
+const projects = { key: 'projects', label: 'Projects' }
 const compute = { key: 'compute', label: 'Compute', Icon: Server }
-const templates = { key: 'templates', label: 'Templates', Icon: ClipboardList }
+const templates = { key: 'templates', label: 'Templates' }
 const reviews = [
-  { key: 'approvals', label: 'Approvals', Icon: Inbox },
-  { key: 'evidence', label: 'Evidence', Icon: Archive },
+  { key: 'approvals', label: 'Reviews' },
+  { key: 'evidence', label: 'Evidence' },
 ]
 const cloudPages = [overview, runs, compute, ...reviews]
-const samplePages = [overview, projects, runs, templates, compute, ...reviews]
+const samplePages = [
+  overview,
+  projects,
+  runs,
+  templates,
+  compute,
+  ...reviews,
+  { key: 'settings', label: 'Settings' },
+]
 const nativePages = [overview, runs, compute]
 const pageTitles: Record<string, string> = {
   projects: 'Projects',
@@ -582,8 +577,17 @@ function Dashboard({
   }, [renew, lock])
   useEffect(() => {
     document.title =
-      (selected?.job.manifest.title || (id ? 'Run detail' : pageTitles[page])) + ' · Relay'
-  }, [page, id, selected?.job.manifest.title])
+      (selected?.job.manifest.title ||
+        (id
+          ? 'Run detail'
+          : screen.lineId
+            ? 'Workstream review'
+            : profile && !native && page === 'approvals'
+              ? 'Reviews'
+              : profile && !native && page === 'runs'
+                ? 'Tasks'
+                : pageTitles[page])) + ' · Relay'
+  }, [page, id, selected?.job.manifest.title, profile, native, screen.lineId])
 
   const visible = queue?.jobs.find((j) => j.id === id)
   // Independent panels render immediately. Move focus once before paint,
@@ -592,7 +596,16 @@ function Dashboard({
     const independent = panel || page === 'evidence' || (page === 'compute' && !profile)
     if (!independent && loaded !== (id || page)) return
     const path =
-      page + id + (screen.templateId || '') + receipt + (panel?.target || '') + (panel?.run || '')
+      page +
+      id +
+      (screen.lineId ||
+        screen.catalogId ||
+        screen.repoId ||
+        (screen.line ? 'workstreams' : screen.catalog ? 'catalog' : screen.repo ? 'repo' : '')) +
+      (screen.templateId || '') +
+      receipt +
+      (panel?.target || '') +
+      (panel?.run || '')
     if (path === previous.current) return
     previous.current = path
     main.current?.focus({ preventScroll: true })
@@ -602,7 +615,7 @@ function Dashboard({
       record.querySelector('summary')?.focus({ preventScroll: true })
       record.scrollIntoView({ block: 'center' })
     } else window.scrollTo(0, 0)
-  }, [loaded, page, id, receipt, selected, panel, profile, screen.templateId])
+  }, [loaded, page, id, receipt, selected, panel, profile, screen])
 
   useEffect(() => {
     if (sending) return
@@ -820,104 +833,87 @@ function Dashboard({
     setBatch(false)
     create(true)
   }
-  const pending = queue?.jobs.filter(needsReview).length
+  const index = useWorkIndex(
+    ws?.simulated && !native ? profile : undefined,
+    page + id + (screen.lineId ?? ''),
+  )
+  const pending = (queue?.jobs.filter(needsReview).length ?? 0) + index.pending
+  const work = (view: 'fleet' | 'runs' | 'compute' | 'approvals') =>
+    ws?.simulated && !native ? <WorkIndex key={profile + view} index={index} view={view} /> : null
   const awaitingHistory = showLibrary && library === undefined && !offline
   const machines = !!id && page === 'compute'
   const activePage = screen.templateId || (id && page === 'fleet') ? 'runs' : page
   return (
-    <div className={profile ? 'fleet clApp' : 'fleet lnApp'}>
-      <header className="wkHeader">
-        <div className="flWrap wkBar">
-          <a href="#/fleet" className="brand" aria-label="Fleet" title="Fleet overview">
-            <img src="/symbol.svg" alt="" />
-            <span>Relay</span>
-            <b>Fleet</b>
-          </a>
-          {ws && !native && <ProfileSwitch ws={ws} disabled={sending || settling || !!unknown} />}
-          {native && singleBase() && (
+    <div className={profile ? 'fleet clApp rxWorkspace' : 'fleet lnApp rxWorkspace'}>
+      <RelayRail
+        active={screen.lineId ? 'approvals' : activePage}
+        pages={native ? nativePages : profile ? samplePages : cloudPages}
+        mode={
+          native
+            ? offline
+              ? 'Private link offline'
+              : 'Private Virtax'
+            : page === 'evidence'
+              ? panel
+                ? 'Recorded AWS'
+                : 'Recorded trials'
+              : panel || (!profile && page === 'compute')
+                ? panel && panel.target !== 'single' && links.enabled.includes(panel.target)
+                  ? links[panel.target].offline
+                    ? 'Link offline'
+                    : 'Private link'
+                  : links.enabled.length
+                    ? 'Owner links'
+                    : 'Local emulator'
+                : profile
+                  ? 'Local simulation'
+                  : selected && isInvoice(selected)
+                    ? 'Local Python'
+                    : 'Local emulator'
+        }
+        workspace={
+          ws && !native && <ProfileSwitch ws={ws} disabled={sending || settling || !!unknown} />
+        }
+        role={queue?.role}
+        back={
+          native &&
+          singleBase() && (
             <a className="lnReturn" href="/#/compute">
               <ArrowLeft /> All compute
             </a>
-          )}
-          <span className="mode">
-            <i />
-            {native
-              ? offline
-                ? 'Private link offline'
-                : 'Private Virtax'
-              : page === 'evidence'
-                ? panel
-                  ? 'Recorded AWS'
-                  : 'Recorded trials'
-                : panel || (!profile && page === 'compute')
-                  ? panel && panel.target !== 'single' && links.enabled.includes(panel.target)
-                    ? links[panel.target].offline
-                      ? 'Link offline'
-                      : 'Private link'
-                    : links.enabled.length
-                      ? 'Owner links'
-                      : 'Local emulator'
-                  : profile
-                    ? 'Local simulation'
-                    : selected && isInvoice(selected)
-                      ? 'Local Python'
-                      : 'Local emulator'}
-          </span>
-          {ws?.simulated && !native && (
-            <a
-              className="wkSettings"
-              title="Workspace settings"
-              aria-label="Settings"
-              aria-current={page === 'settings' ? 'page' : undefined}
-              href="#/settings"
-            >
-              <Settings />
-            </a>
-          )}
-          {token && (
+          )
+        }
+        settings={!!ws?.simulated && !native}
+        pending={pending}
+        footer={
+          !!token && (
             <button className="outline" onClick={lock} aria-label="Sign out">
               <LogOut />
               <span>Sign out</span>
             </button>
-          )}
-          {page !== 'templates' &&
-            page !== 'settings' &&
-            page !== 'projects' &&
-            queue &&
-            !readOnly(queue.role) &&
-            (!native || !queue.jobs.length) &&
-            !panel && (
-              <button
-                className={hasCompute ? 'dark' : 'outline'}
-                title={hasCompute ? undefined : 'Connect an authorized pool first'}
-                disabled={busy || !hasCompute}
-                onClick={() => start()}
-              >
-                <Plus />
-                New job
-              </button>
-            )}
-        </div>
-        <nav className="flWrap ovLinks wkTabs" aria-label="Workspace">
-          {(native ? nativePages : profile ? samplePages : cloudPages).map(
-            ({ key, label, Icon }) => (
-              <a
-                key={key}
-                aria-label={label}
-                aria-current={activePage === key ? 'page' : undefined}
-                href={'#/' + key}
-              >
-                <Icon />
-                {label}
-                {key === 'approvals' && !!pending && (
-                  <span aria-label={pending + ' for review'}>{pending}</span>
-                )}
-              </a>
-            ),
-          )}
-        </nav>
-      </header>
-      <main className="flWrap" ref={main} tabIndex={-1}>
+          )
+        }
+        action={
+          page !== 'templates' &&
+          page !== 'settings' &&
+          page !== 'projects' &&
+          queue &&
+          !readOnly(queue.role) &&
+          (!native || !queue.jobs.length) &&
+          !panel && (
+            <button
+              className={hasCompute ? 'dark' : 'outline'}
+              title={hasCompute ? undefined : 'Connect an authorized pool first'}
+              disabled={busy || !hasCompute}
+              onClick={() => start()}
+            >
+              <Plus />
+              New job
+            </button>
+          )
+        }
+      />
+      <main className={screen.lineId ? 'flWrap rxLine' : 'flWrap'} ref={main} tabIndex={-1}>
         {offline && (
           <div role="alert" className="banner fail">
             {offline}
@@ -965,14 +961,6 @@ function Dashboard({
             error={offline || error}
           />
         )}
-        {!id &&
-          !panel &&
-          profile &&
-          !native &&
-          ws?.simulated &&
-          (page === 'runs' || page === 'approvals' || page === 'compute') && (
-            <LineLinks key={profile + page} profile={profile} view={page} />
-          )}
         {panel && recording ? (
           <NativeRecords key={panel.target} target={panel.target} />
         ) : panel ? (
@@ -1079,30 +1067,44 @@ function Dashboard({
           ) : page === 'settings' && ws?.simulated && !native ? (
             <WorkspaceSettings ws={ws} busy={busy} change={change} />
           ) : page === 'compute' && ws ? (
-            <Compute
-              ws={ws}
-              jobs={queue.jobs}
-              templates={library ?? undefined}
-              historyUnavailable={showLibrary && (library === null || !!offline)}
-              historyLoading={awaitingHistory}
-              busy={busy}
-              add={add}
-              change={change}
-              firstJob={
-                hasCompute &&
-                !busy &&
-                operates(queue.role) &&
-                !queue.jobs.length &&
-                (!showLibrary || library?.length === 0)
-                  ? () => start('duration')
-                  : undefined
-              }
-            />
+            <>
+              <Compute
+                ws={ws}
+                jobs={queue.jobs}
+                templates={library ?? undefined}
+                historyUnavailable={showLibrary && (library === null || !!offline)}
+                historyLoading={awaitingHistory}
+                busy={busy}
+                add={add}
+                change={change}
+                firstJob={
+                  !index.items.length &&
+                  hasCompute &&
+                  !busy &&
+                  operates(queue.role) &&
+                  !queue.jobs.length &&
+                  (!showLibrary || library?.length === 0)
+                    ? () => start('duration')
+                    : undefined
+                }
+              />
+              {work('compute')}
+            </>
           ) : page === 'projects' && ws?.simulated && profile && !native ? (
             screen.line ? (
               <Workstream
                 key={profile + screen.lineId}
                 rid={screen.lineId}
+                index={index}
+                jobReviews={queue.jobs
+                  .filter((job) => needsReview(job) || job.status === 'completed')
+                  .map((job) => ({
+                    id: job.id,
+                    title: job.manifest.title,
+                    subtitle: job.manifest.artifact + ' · ' + short(job.id),
+                    href: '#/approvals/' + job.id,
+                    done: job.status === 'completed' && !needsReview(job),
+                  }))}
                 profile={profile}
                 link={add}
                 pools={ws.pools}
@@ -1146,13 +1148,22 @@ function Dashboard({
               offline={!!offline || busy}
             />
           ) : page === 'approvals' ? (
-            <InboxView queue={queue} observations={observations} open={open} />
+            <InboxView
+              work={work('approvals')}
+              hasWork={index.pending > 0 || index.error || index.loading}
+              queue={queue}
+              observations={observations}
+              open={open}
+            />
           ) : awaitingHistory && !queue.jobs.length ? (
             <p role="status" className="ovLoading">
               <LoaderCircle className="spin" /> Loading run history…
             </p>
           ) : page === 'fleet' &&
             !queue.jobs.length &&
+            !index.items.length &&
+            !index.error &&
+            !index.loading &&
             (!showLibrary || library?.length === 0) &&
             ws ? (
             <WorkspaceStart
@@ -1181,6 +1192,10 @@ function Dashboard({
                 </p>
               )}
               <Overview
+                workPending={index.pending}
+                workUnavailable={index.loading || index.error}
+                work={work(page === 'runs' ? 'runs' : 'fleet')}
+                hasWork={index.items.length > 0}
                 mode={page === 'runs' ? 'runs' : 'overview'}
                 templates={showLibrary ? (library ?? undefined) : undefined}
                 templatesUnavailable={showLibrary && (library === null || !!offline)}

@@ -1,0 +1,809 @@
+/* relaySystem.css — product-wide final design pass. Loads after existing app CSS. */
+
+/* ---------- Shared tokens ---------- */
+.fleet.rxWorkspace,
+.wsPage,
+.catx,
+.prx-root,
+.lf,
+.fleet.lnApp,
+.lp {
+  --rs-canvas: #ffffff;
+  --rs-panel: #f5f7fa;
+  --rs-rule: #e2e6ed;
+  --rs-ink: #191e28;
+  --rs-muted: #606a7b;
+  --rs-accent: #ff5729;
+  --rs-peach: #fff2eb;
+  --rs-mint: #1f7a4d;
+  --rs-mint-bg: #e8f5ee;
+  --rs-red: #c0392b;
+  --rs-red-bg: #fdecea;
+  --rs-radius: 10px;
+  color: var(--rs-ink);
+  font-family: 'Geist', sans-serif;
+}
+
+/* ---------- Fleet workspace pages ---------- */
+.fleet.rxWorkspace > main.flWrap {
+  color: var(--rs-ink);
+}
+
+.fleet.rxWorkspace .ovTitle {
+  margin: 0 0 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rs-rule);
+}
+.fleet.rxWorkspace .ovTitle h1 {
+  font-size: 34px;
+  line-height: 1.15;
+  font-weight: 670;
+  letter-spacing: -0.02em;
+  color: var(--rs-ink);
+}
+.fleet.rxWorkspace .ovTitle p {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--rs-muted);
+}
+.fleet.rxWorkspace :where(.ovTitle, .clPool, .clFirst, .wkIdentity, .tm) h2 {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--rs-ink);
+}
+
+.fleet.rxWorkspace .box {
+  background: var(--rs-canvas);
+  border: 1px solid var(--rs-rule);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+/* Lists, tables, rows */
+.fleet.rxWorkspace .ovList,
+.fleet.rxWorkspace .ovInbox,
+.fleet.rxWorkspace .ovHistory {
+  border-color: var(--rs-rule);
+}
+.fleet.rxWorkspace .ovList th,
+.fleet.rxWorkspace .ovInbox th,
+.fleet.rxWorkspace .ovHistory th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--rs-muted);
+  border-bottom: 1px solid var(--rs-rule);
+  background: var(--rs-panel);
+}
+.fleet.rxWorkspace .ovList td,
+.fleet.rxWorkspace .ovInbox td,
+.fleet.rxWorkspace .ovHistory td {
+  padding: 12px 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--rs-rule);
+  color: var(--rs-ink);
+}
+.fleet.rxWorkspace .ovRows > *,
+.fleet.rxWorkspace .ovCols > * {
+  border-color: var(--rs-rule);
+}
+.fleet.rxWorkspace .ovName {
+  font-weight: 600;
+  color: var(--rs-ink);
+}
+.fleet.rxWorkspace .ovControls,
+.fleet.rxWorkspace .ovSearch,
+.fleet.rxWorkspace .ovSelect {
+  color: var(--rs-muted);
+  font-size: 14px;
+}
+.fleet.rxWorkspace .ovSearch input,
+.fleet.rxWorkspace .ovSelect select {
+  background: var(--rs-canvas);
+  border: 1px solid var(--rs-rule);
+  border-radius: 8px;
+  color: var(--rs-ink);
+  font: inherit;
+  min-height: 36px;
+}
+.fleet.rxWorkspace .ovSelect select {
+  background-color: var(--rs-peach);
+}
+
+/* Panels */
+.fleet.rxWorkspace .flPanel,
+.fleet.rxWorkspace .clPool,
+.fleet.rxWorkspace .clAccess,
+.fleet.rxWorkspace .clNode,
+.fleet.rxWorkspace .wkIdentity {
+  background: var(--rs-canvas);
+  border: 1px solid var(--rs-rule);
+  border-radius: var(--rs-radius);
+  box-shadow: none;
+}
+.fleet.rxWorkspace .tm,
+.fleet.rxWorkspace .tmForm {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--rs-ink);
+}
+.fleet.rxWorkspace .tmForm input,
+.fleet.rxWorkspace .tmForm select,
+.fleet.rxWorkspace .tmForm textarea {
+  background: var(--rs-canvas);
+  border: 1px solid var(--rs-rule);
+  border-radius: 8px;
+  color: var(--rs-ink);
+  font: inherit;
+}
+
+/* Buttons */
+.fleet.rxWorkspace button.dark,
+.fleet.rxWorkspace .dark {
+  background: var(--rs-ink);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 8px;
+  min-height: 42px;
+  border: none;
+}
+.fleet.rxWorkspace button.outline,
+.fleet.rxWorkspace .outline {
+  background: transparent;
+  color: var(--rs-ink);
+  border: 1px solid var(--rs-rule);
+  border-radius: 8px;
+  min-height: 42px;
+  font-weight: 600;
+}
+.fleet.rxWorkspace button.outline:hover,
+.fleet.rxWorkspace .outline:hover {
+  border-color: var(--rs-muted);
+  background: var(--rs-panel);
+}
+
+/* Focus ring preserved */
+.fleet.rxWorkspace :focus-visible,
+.wsPage :focus-visible,
+.catx :focus-visible,
+.prx-root :focus-visible,
+.lf :focus-visible,
+.fleet.lnApp :focus-visible,
+.lp :focus-visible {
+  outline: 2px solid var(--rs-accent);
+  outline-offset: 2px;
+}
+
+/* Semantic states */
+.fleet.rxWorkspace .success,
+.fleet.rxWorkspace [data-state='success'] {
+  color: var(--rs-mint);
+  background: var(--rs-mint-bg);
+}
+.fleet.rxWorkspace .failure,
+.fleet.rxWorkspace [data-state='failure'] {
+  color: var(--rs-red);
+  background: var(--rs-red-bg);
+}
+
+/* Code stays dark, mono */
+.fleet.rxWorkspace :where(.ovList, .tm, .clPool) :is(pre, code) {
+  font-family: Plex, monospace;
+  font-size: 13px;
+}
+
+/* Modal/dialog */
+.fleet.rxWorkspace .modal {
+  background: var(--rs-canvas);
+  border: 1px solid var(--rs-rule);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(25, 30, 40, 0.12);
+  color: var(--rs-ink);
+}
+.fleet.rxWorkspace .modal form {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.fleet.rxWorkspace .modal input,
+.fleet.rxWorkspace .modal select,
+.fleet.rxWorkspace .modal textarea {
+  background: var(--rs-canvas);
+  border: 1px solid var(--rs-rule);
+  border-radius: 8px;
+  color: var(--rs-ink);
+  font: inherit;
+  min-height: 36px;
+}
+.fleet.rxWorkspace .modal h2 {
+  font-size: 21px;
+  font-weight: 600;
+}
+
+/* ---------- Workstream specification (.wsPage) ---------- */
+.wsPage {
+  --ws-canvas: #ffffff;
+  --ws-indigo: #39445b;
+  --ws-surface: #ffffff;
+  --ws-muted: #606a7b;
+  --ws-border: #e2e6ed;
+  --ws-ink: #191e28;
+  --ws-mono: Plex, monospace;
+  background: var(--ws-canvas);
+  color: var(--ws-ink);
+  font-family: 'Geist', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  padding-left: 0;
+  padding-right: 0;
+}
+.wsPage .wsHeader > div h1 {
+  font-size: 34px;
+  font-weight: 670;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ws-ink);
+}
+.wsPage .wsHeader > div p {
+  font-size: 16px;
+  color: var(--ws-muted);
+  margin-top: 6px;
+}
+.wsPage .wsForm {
+  background: var(--ws-surface);
+  border: 1px solid var(--ws-border);
+  border-radius: var(--rs-radius);
+  padding: 20px;
+}
+.wsPage .wsFields {
+  gap: 14px;
+}
+.wsPage .wsFields label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ws-muted);
+}
+.wsPage .wsFields input,
+.wsPage .wsFields select,
+.wsPage .wsFields textarea {
+  background: var(--ws-canvas);
+  border: 1px solid var(--ws-border);
+  border-radius: 8px;
+  color: var(--ws-ink);
+  font: inherit;
+  min-height: 36px;
+}
+.wsPage .wsExampleRow {
+  font-size: 14px;
+  color: var(--ws-muted);
+}
+.wsPage .wsReview,
+.wsPage .wsEnvironment {
+  background: var(--rs-panel);
+  border: 1px solid var(--ws-border);
+  border-radius: var(--rs-radius);
+  padding: 16px 20px;
+}
+.wsPage .wsActions {
+  gap: 10px;
+  margin-top: 20px;
+}
+.wsPage .wsPrimary {
+  background: var(--ws-ink);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 8px;
+  min-height: 42px;
+  border: none;
+}
+.wsPage .wsSecondary {
+  background: transparent;
+  color: var(--ws-ink);
+  border: 1px solid var(--ws-border);
+  border-radius: 8px;
+  min-height: 42px;
+  font-weight: 600;
+}
+.wsPage .wsHistory .wsTable {
+  border-color: var(--ws-border);
+  font-size: 14px;
+}
+.wsPage .wsHistory .wsTable th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ws-muted);
+  background: var(--rs-panel);
+  border-bottom: 1px solid var(--ws-border);
+}
+.wsPage .wsHistory .wsTable td {
+  border-bottom: 1px solid var(--ws-border);
+  padding: 10px 12px;
+}
+.wsPage .wsTimeline {
+  border-left: 1px solid var(--ws-border);
+  padding-left: 16px;
+  color: var(--ws-muted);
+  font-size: 14px;
+}
+
+/* Compact nested variant inside history tab/drawer */
+.rxHistory .wsPage {
+  font-size: 14px;
+  padding: 12px 0;
+}
+.rxHistory .wsPage .wsHeader > div h1 {
+  font-size: 24px;
+}
+.rxHistory .wsPage .wsForm {
+  padding: 14px;
+}
+.rxHistory .wsPage .wsPrimary,
+.rxHistory .wsPage .wsSecondary {
+  min-height: 36px;
+}
+
+/* ---------- Public repo picker (.catx + .ghp) ---------- */
+.catx {
+  background: var(--rs-canvas);
+  color: var(--rs-ink);
+  font-family: 'Geist', sans-serif;
+}
+.catx .catx-heading {
+  font-size: 34px;
+  font-weight: 670;
+  letter-spacing: -0.02em;
+  color: var(--rs-ink);
+}
+.catx .catx-panel {
+  background: var(--rs-canvas);
+  border: 1px solid var(--rs-rule);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.catx .catx-button {
+  background: var(--rs-ink);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 8px;
+  min-height: 42px;
+  border: none;
+}
+.catx .catx-button.catx-secondary {
+  background: transparent;
+  color: var(--rs-ink);
+  border: 1px solid var(--rs-rule);
+}
+.catx .catx-note {
+  background: var(--rs-panel);
+  border: 1px solid var(--rs-rule);
+  border-radius: var(--rs-radius);
+  color: var(--rs-muted);
+  font-size: 14px;
+}
+.catx .catx-link {
+  color: #a7340b;
+  text-decoration: none;
+}
+.catx .catx-link:hover {
+  text-decoration: underline;
+}
+.catx .catx-side {
+  border-color: var(--rs-rule);
+}
+.catx .catx-main {
+  color: var(--rs-ink);
+}
+
+.catx .ghp .ghp-head {
+  border-bottom: 1px solid var(--rs-rule);
+  padding-bottom: 12px;
+}
+.catx .ghp .ghp-title {
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--rs-ink);
+}
+.catx .ghp .ghp-modes button {
+  border: 1px solid var(--rs-rule);
+  border-radius: 8px;
+  background: var(--rs-canvas);
+  color: var(--rs-muted);
+  font: inherit;
+  min-height: 36px;
+}
+.catx .ghp .ghp-modes button[aria-pressed='true'],
+.catx .ghp .ghp-modes button.active {
+  background: var(--rs-peach);
+  border-color: #a7340b;
+  color: var(--rs-ink);
+  font-weight: 600;
+}
+.catx .ghp .ghp-input,
+.catx .ghp .ghp-select {
+  background: var(--rs-canvas);
+  border: 1px solid var(--rs-rule);
+  border-radius: 8px;
+  color: var(--rs-ink);
+  font: inherit;
+  min-height: 36px;
+}
+.catx .ghp .ghp-btn {
+  background: var(--rs-ink);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 8px;
+  min-height: 42px;
+  border: none;
+}
+.catx .ghp .ghp-btn.ghp-btn-accent {
+  background: var(--rs-accent);
+  color: #ffffff;
+}
+.catx .ghp .ghp-repo {
+  border: 1px solid var(--rs-rule);
+  border-radius: var(--rs-radius);
+  padding: 12px 14px;
+  font-size: 15px;
+}
+.catx .ghp .ghp-repo:hover {
+  background: var(--rs-panel);
+}
+
+/* ---------- Private repo picker (.prx) ---------- */
+.prx-root {
+  background: var(--rs-canvas);
+  color: var(--rs-ink);
+  font-family: 'Geist', sans-serif;
+}
+.prx-root .prx-card {
+  background: var(--rs-canvas);
+  border: 1px solid var(--rs-rule);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.prx-root .prx-header {
+  border-bottom: 1px solid var(--rs-rule);
+  padding-bottom: 14px;
+}
+.prx-root .prx-title {
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--rs-ink);
+}
+.prx-root .prx-tabs button {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--rs-muted);
+  font: inherit;
+  min-height: 36px;
+  border-radius: 0;
+}
+.prx-root .prx-tabs button[aria-selected='true'],
+.prx-root .prx-tabs button.active {
+  color: var(--rs-ink);
+  font-weight: 600;
+  border-bottom-color: #a7340b;
+}
+.prx-root .prx-input,
+.prx-root .prx-select,
+.prx-root .prx-textarea {
+  background: var(--rs-canvas);
+  border: 1px solid var(--rs-rule);
+  border-radius: 8px;
+  color: var(--rs-ink);
+  font: inherit;
+  min-height: 36px;
+}
+.prx-root .prx-btn-primary {
+  background: var(--rs-ink);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 8px;
+  min-height: 42px;
+  border: none;
+}
+
+/* ---------- Live factory (.lf) ---------- */
+.lf {
+  background: var(--rs-canvas);
+  color: var(--rs-ink);
+  font-family: 'Geist', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.lf .lf-brief {
+  background: var(--rs-panel);
+  border: 1px solid var(--rs-rule);
+  border-radius: var(--rs-radius);
+  padding: 16px 20px;
+}
+.lf .lf-request {
+  font-size: 16px;
+  color: var(--rs-ink);
+}
+.lf .lf-body {
+  color: var(--rs-ink);
+}
+.lf .lf-hint {
+  color: var(--rs-muted);
+  font-size: 14px;
+}
+.lf .lf-tabs button {
+  background: transparent;
+  border: 1px solid var(--rs-rule);
+  border-radius: 8px;
+  color: var(--rs-muted);
+  font: inherit;
+  min-height: 36px;
+}
+.lf .lf-tabs button[aria-current='step'],
+.lf .lf-tabs button.active {
+  background: var(--rs-peach);
+  border-color: #a7340b;
+  color: var(--rs-ink);
+  font-weight: 600;
+}
+.lf .lf-log {
+  font-family: Plex, monospace;
+  font-size: 13px;
+  border: 1px solid var(--rs-rule);
+  border-radius: var(--rs-radius);
+}
+.lf .lf-status {
+  font-size: 14px;
+  font-weight: 600;
+}
+.lf .lf-status[data-state='ok'],
+.lf .lf-status.ok {
+  color: var(--rs-mint);
+}
+.lf .lf-status[data-state='error'],
+.lf .lf-status.error {
+  color: var(--rs-red);
+}
+.lf .lf-steps {
+  color: var(--rs-muted);
+  font-size: 14px;
+}
+/* Dark graph pane untouched: .lf graph/code surfaces keep their own colors. */
+
+/* ---------- First-use (.fleet.lnApp) ---------- */
+.fleet.lnApp {
+  background: var(--rs-canvas);
+  color: var(--rs-ink);
+  font-family: 'Geist', sans-serif;
+}
+.fleet.lnApp .fuHome {
+  color: var(--rs-ink);
+}
+.fleet.lnApp .fuNav {
+  border-color: var(--rs-rule);
+}
+.fleet.lnApp .fuNav a {
+  color: var(--rs-muted);
+  font-size: 15px;
+}
+.fleet.lnApp .fuNav a:hover {
+  color: var(--rs-ink);
+}
+.fleet.lnApp .fuOptions,
+.fleet.lnApp .fuAlternatives {
+  background: var(--rs-canvas);
+  border: 1px solid var(--rs-rule);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.fleet.lnApp .clDirectory {
+  border-color: var(--rs-rule);
+  font-size: 15px;
+}
+.fleet.lnApp .clDirectory a {
+  color: var(--rs-ink);
+}
+
+/* ---------- Landing (.lp) ---------- */
+.lp {
+  background: var(--rs-canvas);
+  color: var(--rs-ink);
+  font-family: 'Geist', sans-serif;
+}
+.lp .lpHeader {
+  border-bottom: 1px solid var(--rs-rule);
+}
+.lp .lpBrand {
+  font-weight: 670;
+  letter-spacing: -0.01em;
+  color: var(--rs-ink);
+}
+.lp .lpActions {
+  gap: 10px;
+}
+.lp .lpPrimary {
+  background: var(--rs-ink);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 8px;
+  min-height: 42px;
+  border: none;
+}
+.lp .lpSteps {
+  color: var(--rs-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.lp .lpChoices {
+  gap: 12px;
+}
+.lp .lpFoot {
+  border-top: 1px solid var(--rs-rule);
+  color: var(--rs-muted);
+  font-size: 14px;
+}
+
+/* ---------- Responsive 320–740px ---------- */
+@media (max-width: 740px) {
+  .fleet.rxWorkspace .ovTitle h1,
+  .wsPage .wsHeader > div h1,
+  .catx .catx-heading {
+    font-size: 26px;
+  }
+  .fleet.rxWorkspace :where(.ovTitle, .clPool, .clFirst, .wkIdentity, .tm) h2,
+  .prx-root .prx-title,
+  .catx .ghp .ghp-title {
+    font-size: 18px;
+  }
+  .fleet.rxWorkspace .ovTitle p,
+  .wsPage .wsHeader > div p,
+  .lp .lpCopy p {
+    font-size: 15px;
+  }
+  .fleet.rxWorkspace .ovList td,
+  .fleet.rxWorkspace .ovInbox td,
+  .fleet.rxWorkspace .ovHistory td {
+    padding: 10px 10px;
+    font-size: 14px;
+  }
+  .wsPage .wsForm {
+    padding: 14px;
+  }
+  .fleet.rxWorkspace button.dark,
+  .fleet.rxWorkspace .dark,
+  .fleet.rxWorkspace button.outline,
+  .fleet.rxWorkspace .outline,
+  .wsPage .wsPrimary,
+  .wsPage .wsSecondary,
+  .catx .catx-button,
+  .catx .ghp .ghp-btn,
+  .prx-root .prx-btn-primary,
+  .lp .lpPrimary {
+    min-height: 44px;
+  }
+}
+.fleet.rxWorkspace main.flWrap:focus {
+  outline: none;
+}
+.fleet.rxWorkspace .ovTitle {
+  padding-top: 0;
+}
+.fleet.rxWorkspace main.flWrap:has(> .ovTitle, > .fuStart) {
+  padding-top: 30px;
+}
+.fleet.rxWorkspace .ovTitle.clTitle {
+  align-items: center;
+}
+.fleet.rxWorkspace .ovTitle.ruiHeading {
+  align-items: center;
+}
+.fleet.rxWorkspace .wsPage .wsFields input[type='checkbox'] {
+  min-height: 16px;
+  accent-color: #191e28;
+}
+.wsPage .wsHeader {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.wsPage .wsHeader > a {
+  flex: 1 0 100%;
+  font-weight: 500;
+  width: fit-content;
+  flex-grow: 0;
+}
+.wsPage .wsHeader > div {
+  flex: 1 0 70%;
+}
+.wsPage .wsEnvironment {
+  background: white;
+}
+.fleet.rxWorkspace .wsPage .wsActions {
+  padding: 0;
+  border: 0;
+  margin-block: 18px;
+}
+.fleet.rxWorkspace .wsPage .wsTable td {
+  font-size: 14px;
+}
+@media (max-width: 740px) {
+  .fleet.rxWorkspace > .flWrap:not(.rxLine) {
+    padding-top: 18px;
+  }
+  .fleet.rxWorkspace .wsPage .wsHeader > div {
+    flex-basis: 100%;
+  }
+  .fleet.rxWorkspace .wsPage .wsTable td {
+    font-size: 12px;
+  }
+}
+.fleet.rxWorkspace .prx-root {
+  padding: 28px 0 48px;
+}
+.fleet.rxWorkspace .prx-root .prx-title {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 670;
+  letter-spacing: -0.03em;
+}
+.fleet.rxWorkspace .prx-back {
+  color: #4d5d74;
+}
+.fleet.rxWorkspace .catx {
+  padding-inline: 0;
+}
+.fleet.rxWorkspace .wsPage .wsHeader > a {
+  margin-bottom: 2px;
+}
+.fleet.rxWorkspace .wsPage .wsHeader {
+  gap: 10px;
+}
+.wsPage .wsList a {
+  display: inline-block;
+  max-width: 100%;
+  padding-block: 7px;
+}
+.wsPage .wsList ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.fleet.rxWorkspace .wsPage .wsReview .wsTable :is(td, th) {
+  height: 42px;
+  padding: 8px 12px;
+}
+.fleet.rxWorkspace .wsPage .wsReview h3 {
+  font-size: 19px;
+  text-transform: none;
+  color: #191e28;
+  letter-spacing: -0.02em;
+}
+.lf .ruiTable tbody :is(th, td) {
+  font-size: 14px;
+}
+.lf .ruiTable th {
+  text-transform: none;
+  letter-spacing: 0;
+}
+@media (max-width: 740px) {
+  .fleet.rxWorkspace main.flWrap:has(> .ovTitle, > .fuStart) {
+    padding-top: 18px;
+  }
+  .fleet.rxWorkspace .ovTitle.clTitle {
+    gap: 12px;
+  }
+  .fleet.rxWorkspace .prx-root {
+    padding-top: 0;
+  }
+  .fleet.rxWorkspace .wsPage .wsHeader {
+    gap: 8px;
+  }
+  .fleet.rxWorkspace .rxStudio,
+  .fleet.rxWorkspace .catx,
+  .fleet.rxWorkspace main > .wsPage {
+    padding-top: 5px;
+  }
+  .fleet.rxWorkspace main.rxLine > .wsPage {
+    padding-top: 20px;
+  }
+}

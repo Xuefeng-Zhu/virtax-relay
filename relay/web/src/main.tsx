@@ -38,6 +38,7 @@ import { describe, Inspector, Result, Sidebar, type DialogKind } from './Panels'
 import './style.css'
 import Fleet from './Fleet'
 import LiveFactory from './LiveFactory'
+import './relaySystem.css'
 
 function SignIn({
   error,

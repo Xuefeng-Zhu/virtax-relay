@@ -1,9 +1,10 @@
+import { PageHeading } from './ui'
 import { useState } from 'react'
 import {
   ArrowRight,
   CheckCircle2,
   ChevronRight,
-  ChevronsUpDown,
+  ChevronDown,
   CircleX,
   Eye,
   HardDrive,
@@ -134,14 +135,14 @@ export function ProfileSwitch({ ws, disabled }: { ws: Workspace; disabled: boole
         onClick={() => toggle(true)}
         disabled={disabled}
       >
-        <span className="clMonogram" data-tenant={ws.tenant}>
-          {tenantName[ws.tenant][0]}
+        <span className="clMonogram">
+          <Layers aria-hidden />
         </span>
         <span>
           {tenantName[ws.tenant]}
           <small>{ws.role}</small>
         </span>
-        <ChevronsUpDown />
+        <ChevronDown />
       </button>
       {show && !disabled && (
         <Modal title="Switch workspace" close={() => toggle(false)}>
@@ -665,18 +666,19 @@ export function Compute({
   const canAdd = owner && (ws.simulated || (empty && !jobs.length))
   return (
     <>
-      <div className="ovTitle clTitle">
-        <div>
-          <h1>Compute</h1>
-          <p>
+      <PageHeading
+        className="ovTitle clTitle"
+        title="Compute"
+        description={
+          <>
             {tenantName[ws.tenant]} ·{' '}
             {ws.simulated
               ? 'Simulated hosts, compatibility and heartbeats. No cloud connections.'
               : 'Private Virtax · One dedicated server'}
-          </p>
-        </div>
-        {canAdd && !empty && <AddButton busy={busy} add={add} secondary />}
-      </div>
+          </>
+        }
+        actions={canAdd && !empty && <AddButton busy={busy} add={add} secondary />}
+      />
       <div className="clGrid">
         <div className="clStack">
           {canStart ? (

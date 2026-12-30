@@ -3,7 +3,9 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { chromium } = require('../web/node_modules/playwright')
-const base = 'http://127.0.0.1:8744'
+const port = process.argv[2] ?? '8744'
+assert(/^\d{4,5}$/.test(port))
+const base = 'http://127.0.0.1:' + port
 const shots = process.env.RELAY_CAPTURE_DIR
 async function run() {
   const browser = await chromium.launch({ channel: 'chrome' })
@@ -92,7 +94,10 @@ async function run() {
   }
   const home = async () => {
     await link('Fleet').click()
-    await role('heading', Object.keys(ids).length ? 'Fleet overview' : 'Choose your compute').waitFor()
+    await role(
+      'heading',
+      Object.keys(ids).length ? 'Fleet overview' : 'Choose your compute',
+    ).waitFor()
   }
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (msg) => {
@@ -140,7 +145,7 @@ async function run() {
     assert.equal(await dialog.getByLabel('Task').inputValue(), 'invoice')
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
-    await press(link('Approvals'))
+    await press(link('Reviews'))
     await see('Nothing waiting for review')
     await page.goBack()
     await see('Choose a first job')
@@ -231,7 +236,7 @@ async function run() {
     await see('1 awaiting approval')
     await see('Reapprove R2')
     await take('film/overview')
-    await link('Approvals').click()
+    await link('Reviews').click()
     await see('Prior approval stale')
     await take('film/approvals')
     await click('Review ' + fee)
@@ -308,7 +313,8 @@ async function run() {
     assert.equal(await page.getByLabel('Run filter').inputValue(), 'paused')
     await page.getByLabel('Run filter').selectOption('all')
     check('Desktop filter and search, mobile filter, selected row and browser Back retain state')
-    await press(link('Approvals'))
+    await press(button('Open workspace navigation'))
+    await press(link('Reviews'))
     await see('Prior approval stale')
     await see('Gen 2 · Policy v1')
     assert.equal(await page.locator('.ovInbox button').count(), 4)
@@ -357,7 +363,7 @@ async function run() {
       'Keyboard approval on mobile, one exact R2 receipt, direct link survives cleanup and reload',
     )
     await page.setViewportSize(desktop)
-    await link('Approvals').click()
+    await link('Reviews').click()
     await press(button('Review ' + fee))
     await press(button('Approve exact revision'))
     await button('Publish to test CI').waitFor()
@@ -403,7 +409,7 @@ async function run() {
       },
       { times: 1 },
     )
-    await link('Approvals').click()
+    await link('Reviews').click()
     await role('heading', 'Open the job queue').waitFor()
     assert.equal(await button('New job').count(), 0)
     assert.equal(posts.length, beforeRotation)

@@ -1,3 +1,6 @@
+import { ReviewDesk } from './ReviewDesk'
+import { reviewLinks, type useWorkIndex } from './WorkIndex'
+import { Button } from './ui'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import './workstream.css'
 import { PathView } from './PathView'
@@ -170,7 +173,11 @@ export function Workstream({
   link,
   busy,
   rid,
+  index,
+  jobReviews,
 }: {
+  index: ReturnType<typeof useWorkIndex>
+  jobReviews: ReturnType<typeof reviewLinks>
   profile: string
   pools: readonly Pool[]
   link: () => void
@@ -272,6 +279,8 @@ export function Workstream({
     try {
       const next = await request<Stream>(path, 'POST', body)
       setStream(next)
+      index.reload()
+      if (next.versions.at(-1)?.report) window.scrollTo(0, 0)
       return next
     } catch (cause) {
       setError(errorText(cause))
@@ -285,6 +294,7 @@ export function Workstream({
     return ready(pool) && pool.generation === version.pool_generation
   }
   const startRevision = () => {
+    window.scrollTo(0, 0)
     if (!latest) return
     setExamples(latest.examples.map((example) => ({ ...example })))
     setRepair(latest.repair)
@@ -322,8 +332,10 @@ export function Workstream({
             digest: latest.digest,
           })
         : await post('/api/workstreams', body)
-    if (next && editing) setEditing(false)
-    else if (next) window.location.hash = `#/projects/workstreams/${next.id}`
+    if (next && editing) {
+      setEditing(false)
+      window.scrollTo(0, 0)
+    } else if (next) window.location.hash = `#/projects/workstreams/${next.id}`
   }
   const download = async (version = latest) => {
     if (!stream || !version || version.stage !== 'selected') return
@@ -470,15 +482,244 @@ export function Workstream({
     </form>
   )
 
+  const timeline = latest && (
+    <section className="wsTimeline">
+      <h3>Recorded timeline</h3>
+      {latest.events.length ? (
+        <ol>
+          {latest.events.map((event, index) => (
+            <li key={`${event.at}-${index}`}>
+              <time dateTime={event.at}>{new Date(event.at).toLocaleTimeString()}</time> ·{' '}
+              {event.kind.replaceAll('_', ' ')} {event.branch}
+              {event.attempt}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>No events recorded.</p>
+      )}
+    </section>
+  )
+  const history = stream && (
+    <>
+      {stream.versions.length > 1 && (
+        <details className="wsHistory">
+          <summary>Previous versions (read-only)</summary>
+          {stream.versions
+            .slice(0, -1)
+            .reverse()
+            .map((version) => (
+              <details className="wsVersion" key={version.number}>
+                <summary>
+                  Version {version.number} · {version.stage} · <code>{version.digest}</code>
+                </summary>
+                <p>
+                  Grant {version.pool_id} generation {version.pool_generation} · repair{' '}
+                  {version.repair ? 'allowed' : 'disabled'} · approved by{' '}
+                  {version.approved_by ?? 'nobody'} · run {version.run_id ?? 'none'}
+                </p>
+                <table className="wsTable">
+                  <caption>Locked examples</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Input</th>
+                      <th scope="col">Expected ms</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {version.examples.map((example, index) => (
+                      <tr key={index}>
+                        <td>{example.input}</td>
+                        <td>{example.expected}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {version.stage === 'selected' && (
+                  <button
+                    className="wsSecondary"
+                    onClick={() => void download(version)}
+                    disabled={pending}
+                  >
+                    Download v{version.number} draft
+                  </button>
+                )}
+                {version.report && <ReportView report={version.report} />}
+                <ol>
+                  {version.events.map((event, index) => (
+                    <li key={`${event.at}-${index}`}>
+                      {event.at} · {event.kind}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            ))}
+        </details>
+      )}
+    </>
+  )
+  if (stream && latest?.report && !editing) {
+    const links = reviewLinks([stream, ...index.items.filter((item) => item.id !== stream.id)])
+    const title = links.find((item) => item.id === stream.id)?.title ?? stream.title
+    const downloadButton = (
+      <Button
+        size="lg"
+        type="button"
+
+        disabled={!downloadReady || busy || pending}
+        onClick={() => void download()}
+      >
+        Download PR draft
+      </Button>
+    )
+    const revise = (
+      <button
+        type="button"
+        className="wsSecondary"
+        onClick={startRevision}
+        disabled={
+          !canEdit || busy || pending || latest.stage === 'running' || latest.stage === 'held'
+        }
+      >
+        Revise spec
+      </button>
+    )
+    return (
+      <ReviewDesk
+        key={stream.id + latest.number}
+        items={[...links, ...jobReviews]}
+        current={stream.id}
+        title={title}
+        repo="vercel/ms"
+        file="index.js"
+        description="Parse fortnight, fn and ftn without changing existing units."
+        mode="Local replay"
+        branches={latest.report.branches}
+        examples={latest.examples}
+        selected={downloadReady ? selection?.branch : undefined}
+        notice={
+          error ||
+          latest.stage === 'blocked' ||
+          (!selection && (!isOwner || !grantOkay)) ||
+          (selection && !downloadReady) ? (
+            <>
+              {error && (
+                <p className="wsError" role="alert">
+                  {error}
+                </p>
+              )}
+              {latest.stage === 'blocked' && (
+                <p className="wsError">
+                  Neither candidate passed. Revise the spec to try another run.
+                </p>
+              )}
+              {!isOwner && !selection && <p>Only the owner can select a passing result.</p>}
+              {!grantOkay && !selection && (
+                <p>
+                  The approved pool generation is unavailable. Check compute and revise the spec for
+                  a new grant.
+                </p>
+              )}
+              {selection && !downloadReady && (
+                <p role="alert">
+                  The selected digest does not match a passing candidate. Export is locked.
+                </p>
+              )}
+            </>
+          ) : null
+        }
+        actions={
+          latest.stage === 'tested' ? (
+            finalCandidates.map((candidate) => (
+              <Button
+                key={candidate.branch}
+                size="lg"
+                type="button"
+
+                disabled={editing || !isOwner || !grantOkay || busy || pending}
+                onClick={() =>
+                  void post(`/api/workstreams/${stream.id}/select`, {
+                    version: latest.number,
+                    digest: latest.digest,
+                    branch: candidate.branch,
+                    sha256: candidate.attempt.sha256,
+                  })
+                }
+                aria-label={`Select branch ${candidate.branch} candidate ${candidate.attempt.sha256}`}
+              >
+                Select {candidate.branch}
+              </Button>
+            ))
+          ) : selection ? (
+            <div className="rxDownload">
+              <span className="ruiSrOnly">Selected {selection.branch}</span>
+              {downloadButton}
+            </div>
+          ) : (
+            revise
+          )
+        }
+        inboxFooter={
+          <div className="rxReviewLinks">
+            <a href="#/projects">Back to projects</a>
+            <a href="#/approvals">All reviews</a>
+            {index.error && (
+              <Button variant="quiet" onClick={index.reload}>
+                Retry inbox
+              </Button>
+            )}
+          </div>
+        }
+        activity={
+          <div className="wsPage rxActivity">
+            <PathView v={latest} />
+            {timeline}
+            {history}
+          </div>
+        }
+        history={
+          <div className="rxHistory">
+            <div className="wsPage">
+              <div className="wsNav">
+                <a href="#/projects/workstreams">All workstreams</a>
+                <Button variant="secondary" disabled={pending} onClick={() => void reload()}>
+                  Reload
+                </Button>
+                {latest.stage !== 'blocked' && revise}
+              </div>
+              <p>
+                Spec v{latest.number} · Approved by {latest.approved_by ?? 'nobody'} ·{' '}
+                {latest.pool_id} generation {latest.pool_generation} ·{' '}
+                {grantOkay ? 'Ready and exact' : 'unavailable or out of date'}
+              </p>
+              <p>Recorded Vibe 5 Flash proposals · Local processes only · No GitHub writes</p>
+              <p>
+                Spec SHA-256 <code>{latest.digest}</code>
+              </p>
+              {selection && (
+                <p>
+                  Selected {selection.branch} · <code>{selection.sha256}</code>
+                </p>
+              )}
+              <PathView v={latest} />
+              <ReportView report={latest.report} />
+              {timeline}
+              {history}
+            </div>
+          </div>
+        }
+      />
+    )
+  }
   return (
     <div className="wsPage" data-request-id={rid} aria-busy={busy || pending}>
       <header className="wsHeader">
         <a href="#/projects">Back to projects</a>
         <div>
-          <h1>Parse fortnight durations</h1>
+          <h1>Support fortnight units</h1>
           <p>
-            vercel/ms · Recorded Vibe 5 Flash proposals · Local execution · No new model calls or
-            GitHub writes
+            vercel/ms · Replay recorded Vibe 5 Flash proposals locally. No new model calls or GitHub
+            writes.
           </p>
         </div>
         {isOwner && !readyPools.length && (
@@ -513,7 +754,8 @@ export function Workstream({
                   {items.map((item) => (
                     <li key={item.id}>
                       <a href={`#/projects/workstreams/${item.id}`}>
-                        <strong>{item.title}</strong> · {item.id} · v{item.version} ·{' '}
+                        <strong>Support fortnight units</strong> ·{' '}
+                        <code>{item.id.slice(3, 11)}</code> · v{item.version} ·{' '}
                         {item.versions[item.versions.length - 1]?.stage ?? 'unknown'}
                       </a>
                     </li>
@@ -657,142 +899,18 @@ export function Workstream({
                   )}
                 </section>
               )}
-              {latest.report ? (
-                <ReportView report={latest.report} />
-              ) : latest.stage !== 'review' && latest.stage !== 'approved' ? (
-                <p role="status">
-                  {latest.stage === 'held'
-                    ? 'Outcome unknown. Review the ledger before continuing.'
-                    : 'Waiting for the isolated candidate checks.'}
-                </p>
-              ) : null}
-              {latest.stage === 'blocked' && (
-                <p className="wsError">
-                  No candidate passed. Review the failed cases and revise the spec before another
-                  run.
-                </p>
-              )}
-              {latest.report && (
-                <section className="wsSelection">
-                  <h3>Review decision</h3>
-                  {latest.stage === 'tested' && finalCandidates.length === 0 && (
-                    <p>No latest branch candidate passed; selection is locked.</p>
-                  )}
-                  {latest.stage === 'tested' &&
-                    finalCandidates.map((candidate) => (
-                      <div className="wsCandidate" key={candidate.branch}>
-                        <code>
-                          {candidate.branch} · {candidate.attempt.sha256}
-                        </code>
-                        <button
-                          type="button"
-                          className="wsPrimary"
-                          disabled={editing || !isOwner || !grantOkay || busy || pending}
-                          onClick={() =>
-                            void post(`/api/workstreams/${stream.id}/select`, {
-                              version: latest.number,
-                              digest: latest.digest,
-                              branch: candidate.branch,
-                              sha256: candidate.attempt.sha256,
-                            })
-                          }
-                          aria-label={`Select branch ${candidate.branch} candidate ${candidate.attempt.sha256}`}
-                        >
-                          Select {candidate.branch}
-                        </button>
-                      </div>
-                    ))}
-                  {selection && (
-                    <p>
-                      Selected <strong>{selection.branch}</strong> at{' '}
-                      <code>{selection.sha256}</code>.
-                    </p>
-                  )}
-                  {selection && !downloadReady && (
-                    <p className="wsError">
-                      The selected digest is not a passing latest candidate; draft remains locked.
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    className="wsPrimary"
-                    disabled={!downloadReady || busy || pending}
-                    onClick={() => void download()}
-                  >
-                    Download PR draft
-                  </button>
-                </section>
-              )}
-              <section className="wsTimeline">
-                <h3>Recorded timeline</h3>
-                {latest.events.length ? (
-                  <ol>
-                    {latest.events.map((event, index) => (
-                      <li key={`${event.at}-${index}`}>
-                        <time dateTime={event.at}>{new Date(event.at).toLocaleTimeString()}</time> ·{' '}
-                        {event.kind.replaceAll('_', ' ')} {event.branch}
-                        {event.attempt}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p>No events recorded.</p>
+              {!latest.report &&
+                latest.stage !== 'review' &&
+                latest.stage !== 'approved' &&
+                !editing && (
+                  <p role="status">
+                    {latest.stage === 'held'
+                      ? 'Outcome unknown. Review the ledger before continuing.'
+                      : 'Waiting for the isolated candidate checks.'}
+                  </p>
                 )}
-              </section>
-              {stream.versions.length > 1 && (
-                <details className="wsHistory">
-                  <summary>Previous versions (read-only)</summary>
-                  {stream.versions
-                    .slice(0, -1)
-                    .reverse()
-                    .map((version) => (
-                      <details className="wsVersion" key={version.number}>
-                        <summary>
-                          Version {version.number} · {version.stage} · <code>{version.digest}</code>
-                        </summary>
-                        <p>
-                          Grant {version.pool_id} generation {version.pool_generation} · repair{' '}
-                          {version.repair ? 'allowed' : 'disabled'} · approved by{' '}
-                          {version.approved_by ?? 'nobody'} · run {version.run_id ?? 'none'}
-                        </p>
-                        <table className="wsTable">
-                          <caption>Locked examples</caption>
-                          <thead>
-                            <tr>
-                              <th scope="col">Input</th>
-                              <th scope="col">Expected ms</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {version.examples.map((example, index) => (
-                              <tr key={index}>
-                                <td>{example.input}</td>
-                                <td>{example.expected}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                        {version.stage === 'selected' && (
-                          <button
-                            className="wsSecondary"
-                            onClick={() => void download(version)}
-                            disabled={pending}
-                          >
-                            Download v{version.number} draft
-                          </button>
-                        )}
-                        {version.report && <ReportView report={version.report} />}
-                        <ol>
-                          {version.events.map((event, index) => (
-                            <li key={`${event.at}-${index}`}>
-                              {event.at} · {event.kind}
-                            </li>
-                          ))}
-                        </ol>
-                      </details>
-                    ))}
-                </details>
-              )}
+              {timeline}
+              {history}
             </>
           )}
         </>

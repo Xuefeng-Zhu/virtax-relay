@@ -12,6 +12,7 @@ after(() => vite.close())
 const { InboxView, Overview } = await vite.ssrLoadModule('/src/Overview.tsx')
 const { sampleView } = await vite.ssrLoadModule('/src/nativeGrant.ts')
 const { route } = await vite.ssrLoadModule('/src/Fleet.tsx')
+const { reviewLinks } = await vite.ssrLoadModule('/src/WorkIndex.tsx')
 const { WorkspaceSettings, Compute } = await vite.ssrLoadModule('/src/Cloud.tsx')
 
 const pool = { id: 'cluster', name: 'Atlas cluster', generation: 1, status: 'ready' }
@@ -57,9 +58,49 @@ const draw = (jobs, overrides = {}) =>
     }),
   )
 
+test('Home counts workstream decisions even with an empty job queue', () => {
+  const view = { templates: [], mode: 'overview', hasWork: true }
+  const one = draw([], { ...view, workPending: 1 })
+  assert.match(one, /1 item needs review/)
+  assert.doesNotMatch(one, /No pending decisions/)
+  assert.match(draw([], { ...view, workPending: 2 }), /2 items need review/)
+  assert.doesNotMatch(draw([], { ...view, workUnavailable: true }), /No pending decisions/)
+})
+
+test('The rail lists the current spec once and separates selections from pending reviews', () => {
+  const entry = (id, stage, selection = null) => ({
+    id,
+    title: 'Parse fortnight durations',
+    version: 2,
+    versions: [
+      { number: 2, stage, selection },
+      { number: 1, stage: 'review' },
+    ],
+  })
+  const links = reviewLinks([
+    entry('ws_done', 'selected', { branch: 'B', sha256: 'a'.repeat(64) }),
+    entry('ws_new', 'review'),
+    entry('ws_run', 'running'),
+    entry('ws_test', 'tested'),
+    entry('ws_hold', 'held'),
+    entry('ws_stop', 'blocked'),
+    entry('ws_bad', 'selected'),
+  ])
+  assert.deepEqual(
+    links.filter((l) => !l.done).map((l) => l.id),
+    ['ws_new', 'ws_test', 'ws_hold', 'ws_stop'],
+  )
+  assert.deepEqual(
+    links.filter((l) => l.done).map((l) => l.id),
+    ['ws_done'],
+  )
+  assert.equal(new Set(links.map((l) => l.subtitle)).size, links.length)
+  for (const link of links) assert.equal(link.href, '#/projects/workstreams/' + link.id)
+})
+
 test('Runs orders by creation and links a pinned inventory run to its own detail without an approval', () => {
   const html = draw([closed])
-  assert.match(html, /<h1>Runs<\/h1>/)
+  assert.match(html, /<h1>Tasks<\/h1>/)
   assert.doesNotMatch(html, /Operations summary|href="#\/approvals"/)
   assert.match(html, /latest 50 inventory runs/)
   assert.match(html, /office-stock · v1.*Review checkpoint.*Repair parser/)
@@ -85,7 +126,7 @@ test('Overview prioritizes holds and offers full history without changing built-
   ]
   const hold = { ...closed, id: 'held', unresolved: true, status: 'cancelled', receipt_id: null }
   const html = draw([...jobs, hold], { mode: 'overview' })
-  assert.match(html, /Fleet overview/)
+  assert.match(html, /<h1>Home<\/h1>/)
   assert.match(html, /href="#\/runs"/)
   assert.match(html, /0 \/ 2 in use/)
   assert.match(html, /1 active template run/)

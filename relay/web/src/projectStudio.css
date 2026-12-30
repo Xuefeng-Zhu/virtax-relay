@@ -1,0 +1,597 @@
+.fleet .fxPage.rxStudio,
+.fxPage.rxStudio {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 28px 0 48px;
+  background: #ffffff;
+  color: #191e28;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.rxStudio .rxHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e2e6ed;
+}
+
+.rxStudio .rxHeaderText {
+  min-width: 0;
+}
+
+.rxStudio .rxHeader h1 {
+  display: block;
+  margin: 0;
+  font-size: 35px;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-align: left;
+  color: #191e28;
+}
+
+.rxStudio .rxSubtle {
+  margin: 6px 0 0;
+  color: #606a7b;
+  font-size: 15px;
+}
+
+.rxStudio .rxConnect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #191e28;
+  border-radius: 8px;
+  background: #191e28;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.rxStudio .rxConnect:hover {
+  background: #2b3240;
+  border-color: #2b3240;
+  color: #ffffff;
+}
+
+.rxStudio .rxAlert {
+  margin: 18px 0 0;
+  padding: 11px 14px;
+  background: #fff3ee;
+  border: 1px solid #e2e6ed;
+  border-left: 3px solid #ff5729;
+  border-radius: 8px;
+  color: #191e28;
+  font-size: 14px;
+}
+
+.rxStudio .rxSection {
+  margin-top: 26px;
+}
+
+.rxStudio .rxSection h2 {
+  display: block;
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  text-align: left;
+  color: #191e28;
+}
+
+.rxStudio .rxList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid #e2e6ed;
+}
+
+.rxStudio .rxRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 6px;
+  border-bottom: 1px solid #e2e6ed;
+}
+
+.rxStudio .rxRow:hover {
+  background: #fafbfd;
+}
+
+.rxStudio .rxRowIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #fff3ee;
+  color: #ff5729;
+}
+
+.rxStudio .rxRowBody {
+  min-width: 0;
+}
+
+.rxStudio .rxRowLink {
+  color: #191e28;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rxStudio .rxRowLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+
+.rxStudio .rxRowLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rxStudio .rxRowText {
+  margin: 3px 0 0;
+  color: #606a7b;
+  font-size: 14px;
+}
+
+.rxStudio .rxRowMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 7px;
+}
+
+.rxStudio .rxMono {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: #606a7b;
+  overflow-wrap: anywhere;
+}
+
+.rxStudio .rxTag {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #606a7b;
+  padding: 2px 8px;
+  border: 1px solid #e2e6ed;
+  border-radius: 6px;
+  background: #f7f9fb;
+  white-space: nowrap;
+}
+
+.rxStudio .rxChevron {
+  color: #606a7b;
+  flex: none;
+}
+
+.rxStudio .rxPinRow {
+  border-bottom: 1px solid #e2e6ed;
+}
+
+.rxStudio .rxPinLink {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 11px 6px;
+  color: #191e28;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.rxStudio a.rxPinLink:hover {
+  background: #fafbfd;
+}
+
+.rxStudio .rxPinRepo {
+  color: #191e28;
+  font-size: 13px;
+}
+
+.rxStudio .rxPinBranch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #606a7b;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.rxStudio .rxPinHash {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: #191e28;
+  background: #f7f9fb;
+  border: 1px solid #e2e6ed;
+  border-radius: 6px;
+  padding: 1px 7px;
+}
+
+.rxStudio .rxPinExternal {
+  color: #606a7b;
+  margin-left: auto;
+  flex: none;
+}
+
+.rxStudio .rxPinStatic {
+  cursor: default;
+}
+
+.rxStudio .rxTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid #e2e6ed;
+}
+
+.rxStudio .rxTab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  margin-bottom: -1px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  color: #606a7b;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.rxStudio .rxTab:hover {
+  color: #191e28;
+  background: #f7f9fb;
+}
+
+.rxStudio .rxTab[aria-pressed='true'] {
+  color: #191e28;
+  border-bottom-color: #ff5729;
+  background: #fff3ee;
+}
+
+.rxStudio .rxNote {
+  margin: 10px 0 0;
+  color: #606a7b;
+  font-size: 13px;
+}
+
+.rxStudio .rxEditorRegion {
+  margin-top: 28px;
+}
+
+.rxStudio .fxGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 32%);
+  gap: 36px;
+  align-items: start;
+}
+
+.rxStudio .fxEditor {
+  min-width: 0;
+}
+
+.rxStudio .fxEditor form > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.rxStudio .fxEditor label {
+  font-size: 13px;
+  font-weight: 550;
+  color: #191e28;
+}
+
+.rxStudio .fxEditor input,
+.rxStudio .fxEditor textarea {
+  font: inherit;
+  font-size: 14px;
+  color: #191e28;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  background: #ffffff;
+  border: 1px solid #e2e6ed;
+  border-radius: 8px;
+}
+
+.rxStudio .fxEditor textarea {
+  min-height: 96px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.rxStudio .fxEditor h2 {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-align: left;
+  color: #191e28;
+}
+
+.rxStudio .fxEditor p {
+  margin: 0 0 14px;
+  color: #606a7b;
+  font-size: 14px;
+}
+
+.rxStudio .fxExamples {
+  margin-top: 18px;
+}
+
+.rxStudio .fxExamples > .fxRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.rxStudio .fxExamples .fxRow label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1 1 130px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #606a7b;
+}
+
+.rxStudio .fxExamples .fxRow input {
+  min-height: 36px;
+}
+
+.rxStudio .fxEditor button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #e2e6ed;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #191e28;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.rxStudio .fxEditor button:hover {
+  background: #f7f9fb;
+}
+
+.rxStudio .fxError {
+  margin: 10px 0 0;
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rxStudio .fxPlan {
+  min-width: 0;
+  background: #f6f8fb;
+  border: 1px solid #e2e6ed;
+  border-radius: 12px;
+  padding: 20px;
+  font-size: 14px;
+}
+
+.rxStudio .fxPlan h2 {
+  display: block;
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-align: left;
+  color: #191e28;
+}
+
+.rxStudio .fxPlan p {
+  margin: 0 0 12px;
+  color: #606a7b;
+  font-size: 13px;
+}
+
+.rxStudio .fxPlan ol {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  color: #606a7b;
+  font-size: 13px;
+}
+
+.rxStudio .fxPlan ol li {
+  margin-bottom: 6px;
+}
+
+.rxStudio .fxPlan fieldset {
+  margin: 0 0 14px;
+  padding: 10px 12px 12px;
+  border: 1px solid #e2e6ed;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.rxStudio .fxPlan legend {
+  padding: 0 6px;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #606a7b;
+}
+
+.rxStudio .fxPlan fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 14px;
+  color: #191e28;
+  cursor: pointer;
+}
+
+.rxStudio .fxPlan input[type='radio'] {
+  accent-color: #ff5729;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+}
+
+.rxStudio .fxActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.rxStudio .fxActions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid #e2e6ed;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #191e28;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rxStudio .fxActions button:hover {
+  background: #eef1f6;
+}
+
+.rxStudio .fxActions .fxPrimary {
+  background: #191e28;
+  border-color: #191e28;
+  color: #ffffff;
+}
+
+.rxStudio .fxActions .fxPrimary:hover {
+  background: #2b3240;
+  border-color: #2b3240;
+  color: #ffffff;
+}
+
+.rxStudio .fxRecent {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  border-top: 1px solid #e2e6ed;
+}
+
+.rxStudio .fxRecent li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e2e6ed;
+  font-size: 13px;
+  color: #606a7b;
+}
+
+.rxStudio a:focus-visible,
+.rxStudio button:focus-visible,
+.rxStudio input:focus-visible,
+.rxStudio textarea:focus-visible,
+.rxStudio select:focus-visible {
+  outline: 2px solid #ff5729;
+  outline-offset: 2px;
+}
+
+@media (max-width: 940px) {
+  .rxStudio .fxGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .fleet .fxPage.rxStudio,
+  .fxPage.rxStudio {
+    padding: 20px 0 36px;
+  }
+
+  .rxStudio .rxHeader {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rxStudio .rxHeader h1 {
+    font-size: 28px;
+  }
+
+  .rxStudio .rxConnect {
+    align-self: flex-start;
+  }
+
+  .rxStudio .rxSection h2 {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 400px) {
+  .rxStudio .rxHeader h1 {
+    font-size: 24px;
+  }
+
+  .rxStudio .rxRow {
+    gap: 10px;
+    padding: 12px 2px;
+  }
+
+  .rxStudio .rxRowIcon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .rxStudio .rxTab {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .rxStudio .fxPlan {
+    padding: 16px;
+  }
+}
+.rxStudio .fxPlan ol li,
+.rxStudio .fxPlan code,
+.rxStudio .fxActions button:not(.fxPrimary):disabled {
+  color: #455367;
+}
+.rxStudio .fxPlan li::marker {
+  color: #b4411c;
+}
+.rxStudio .fxPlan code {
+  font-family: Plex, monospace;
+}

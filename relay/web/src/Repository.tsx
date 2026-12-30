@@ -421,7 +421,7 @@ export function Repository(props: {
 
         {r && (
           <div className="prx-columns">
-            <main className="prx-main">
+            <section className="prx-main">
               <section className={`prx-status prx-status--${r.status}`}>
                 <span className="prx-label">Status</span>
                 <strong className="prx-status-text">{STATUS_LABEL[r.status] ?? r.status}</strong>
@@ -644,7 +644,7 @@ export function Repository(props: {
                   )}
                 </section>
               )}
-            </main>
+            </section>
 
             <aside className="prx-side">
               <section className="prx-card">
@@ -707,7 +707,7 @@ export function Repository(props: {
       </header>
 
       <div className="prx-columns">
-        <main className="prx-main">
+        <section className="prx-main">
           <section className="prx-card">
             <h2 className="prx-label">Configure</h2>
             <div className="prx-grid">
@@ -923,7 +923,7 @@ export function Repository(props: {
               </div>
             )}
           </section>
-        </main>
+        </section>
 
         <aside className="prx-side">
           <section className="prx-card">

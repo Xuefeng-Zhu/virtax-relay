@@ -96,6 +96,28 @@ test('the landing page guides visitors without contacting a worker', { skip }, a
     assert.equal(await row.locator('[data-pass=true]').count(), state.passed)
   }
   const chosen = run.branches.find((b) => b.id === run.selected.branch_id)
+  const preview = page.locator('.lr-card')
+  const samples = preview.locator('tbody tr')
+  assert.equal(await samples.count(), 3)
+  for (const row of await samples.all()) {
+    const input = await row.locator('th').textContent()
+    const values = await row.locator('td').allTextContents()
+    for (const [i, name] of ['candidate-a', 'candidate-b'].entries()) {
+      const branch = run.branches.find((b) => b.name === name)
+      const check = branch.state.tests.find((t) => t.input === input)
+      assert.equal(values[0], String(check.expected))
+      assert.equal(values[i + 1], check.passed ? 'Passed' : 'Failed')
+    }
+  }
+  const outcome = preview.getByRole('tab', { name: 'Outcome' })
+  await outcome.click()
+  assert((await preview.innerText()).includes(chosen.state.sha256.slice(0, 12)))
+  await outcome.press('ArrowLeft')
+  await preview.getByRole('table').waitFor()
+  assert.equal(
+    await preview.getByRole('tab', { name: 'Checks' }).getAttribute('aria-selected'),
+    'true',
+  )
   const selected = await page.locator('.lpSelected').innerText()
   assert(selected.includes(chosen.name) && selected.includes(chosen.state.sha256.slice(0, 12)))
   const { source, restored, final } = record('byoc-pair/report')
