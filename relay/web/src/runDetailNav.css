@@ -1,0 +1,116 @@
+/* Jump to the existing run evidence without replacing the URL or branch. */
+.jdRunNav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  margin-top: -6px;
+}
+.jdRunNav button {
+  min-height: 40px;
+  padding: 0 13px;
+  font-weight: 550;
+  color: #4d586b;
+  border-radius: 6px 6px 0 0;
+}
+.jdRunNav button:first-child {
+  margin-left: -10px;
+}
+.jdRunNav button:hover,
+.jdRunNav button:focus-visible {
+  color: #1c2636;
+  background: white;
+  box-shadow: inset 0 -2px var(--accent);
+}
+.flWork section[tabindex='-1'] {
+  scroll-margin-block-start: 18px;
+}
+.flWork section[tabindex='-1']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.flWork .jdOrigin {
+  gap: 4px;
+  font-size: 12px;
+}
+.jdOrigin .lucide {
+  width: 12px;
+  height: 12px;
+}
+dialog:has(.jdAudit) {
+  width: min(610px, 94vw);
+}
+.jdAudit {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.jdAudit h2 {
+  margin-bottom: 10px;
+  justify-content: space-between;
+}
+.jdAudit h2 small {
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.jdAudit p {
+  font-size: 13px;
+  padding: 12px 14px;
+  background: #f4f6fa;
+  border-radius: 9px;
+  margin: 12px 0 20px;
+}
+.jdAudit details + h2 {
+  margin-top: 22px;
+}
+.jdAudit details {
+  border-top: 1px solid var(--line);
+  padding: 0;
+}
+.jdAudit summary {
+  font-size: 13px;
+  padding: 12px 0;
+}
+.jdAudit summary b {
+  margin-left: 16px;
+  display: inline-block;
+}
+.jdAudit summary b::first-letter {
+  text-transform: uppercase;
+}
+.jdAudit summary span {
+  color: var(--sub);
+  float: right;
+}
+.jdAudit dl > div {
+  grid-template-columns: 112px minmax(0, 1fr);
+  padding-block: 6px;
+}
+.jdAudit dd {
+  white-space: normal;
+}
+@media (max-width: 540px) {
+  .jdRunNav {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .jdRunNav button {
+    flex: 1;
+    padding-inline: 2px;
+    font-size: 12px;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 48px;
+  }
+  .jdRunNav button:first-child {
+    margin-left: 0;
+  }
+  .jdAudit dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .jdAudit summary span {
+    display: block;
+    float: none;
+    margin-left: 14px;
+  }
+}

@@ -1,0 +1,151 @@
+1
+00:00:00,000 --> 00:00:05,000
+We woke a Python coding agent, then restored its Point in a second VM.
+
+2
+00:00:05,000 --> 00:00:10,000
+A cold boot kept the session file but lost the 32 bytes in the open pipe.
+
+3
+00:00:10,000 --> 00:00:15,000
+DeepSeek added the daily cap. The restored agent tested all 1,441 inputs.
+
+4
+00:00:15,000 --> 00:00:20,000
+In the local replay, the original branch wakes with its first patch intact.
+
+5
+00:00:20,000 --> 00:00:24,000
+Compare the two full-day charges in cents.
+
+6
+00:00:24,000 --> 00:00:27,000
+The operator selects the verified file.
+
+7
+00:00:27,000 --> 00:00:33,000
+Now compare a local Python restart with a native Virtax restore on AWS.
+
+8
+00:00:33,000 --> 00:00:39,000
+The files match. Only the Point restores the memory marker and revision.
+
+9
+00:00:39,000 --> 00:00:44,000
+We revoked mock reporting, then restored an older checkpoint.
+
+10
+00:00:44,000 --> 00:00:47,000
+The current policy still denied the report.
+
+11
+00:00:47,000 --> 00:00:51,000
+An uncertain delivery held the last budget unit for review.
+
+12
+00:00:51,000 --> 00:00:56,000
+One job still needs a receipt check, even after cancellation.
+
+13
+00:00:56,000 --> 00:01:01,000
+In Approvals, open the parking job to compare its two branches.
+
+14
+00:01:01,000 --> 00:01:06,000
+For the parking fee, both fixes started from the same checkpoint.
+
+15
+00:01:06,000 --> 00:01:11,000
+The diff shows how the code limits the fee to 1,000 cents.
+
+16
+00:01:11,000 --> 00:01:16,000
+We simulated worker loss. Candidate B passed again after recovery.
+
+17
+00:01:16,000 --> 00:01:21,000
+CI accepted the file. Relay found the receipt by lookup.
+
+18
+00:01:21,000 --> 00:01:26,000
+In Evidence, compare the recorded native restore with a cold boot.
+
+19
+00:01:26,000 --> 00:01:31,000
+Open a trial to download its raw log and offline verifier.
+
+20
+00:01:31,000 --> 00:01:35,000
+In a separate test, we dropped the reply after CI committed to SQLite.
+
+21
+00:01:35,000 --> 00:01:38,000
+Then we revoked access and killed Relay.
+
+22
+00:01:38,000 --> 00:01:42,000
+Relay looked up the effect ID and imported the receipt into PostgreSQL.
+
+23
+00:01:42,000 --> 00:01:46,000
+Restoring the branch left one acceptance and one charge.
+
+24
+00:01:46,000 --> 00:01:51,000
+We approved a $25 exception for twelve cartons billed against ten.
+
+25
+00:01:51,000 --> 00:01:56,000
+While the local Python process waited, the purchase order changed.
+
+26
+00:01:56,000 --> 00:02:01,000
+The new order covers twelve cartons but lowers the price of tape.
+
+27
+00:02:01,000 --> 00:02:06,000
+The same process now finds a $6 difference instead of $25.
+
+28
+00:02:06,000 --> 00:02:11,000
+The API denied the old request. We approved the revised exception.
+
+29
+00:02:11,000 --> 00:02:16,000
+After a lost reply, Relay found the original receipt by lookup.
+
+30
+00:02:16,000 --> 00:02:21,000
+In a separate test, we killed Relay while Virtax was starting a machine.
+
+31
+00:02:21,000 --> 00:02:26,000
+PostgreSQL kept the allocation. Relay finished the same request.
+
+32
+00:02:26,000 --> 00:02:30,000
+Two private TCP connections shared one live move.
+
+33
+00:02:30,000 --> 00:02:35,000
+The independent receiver returned 295 more replies on the same socket.
+
+34
+00:02:35,000 --> 00:02:39,000
+The guest timed out waiting for the destination worker’s listener.
+
+35
+00:02:39,000 --> 00:02:42,000
+Keep the source worker online.
+
+36
+00:02:42,000 --> 00:02:46,000
+Next, we stopped a worker abruptly. Its last edit was outside the Point.
+
+37
+00:02:46,000 --> 00:02:50,000
+A replacement restored revision one. We had to redo the edit.
+
+38
+00:02:50,000 --> 00:02:55,000
+Verify the AWS run offline, then try the job queue locally.

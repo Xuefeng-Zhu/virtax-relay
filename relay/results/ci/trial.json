@@ -1,0 +1,1267 @@
+{
+  "started": "2026-12-29T00:23:04.213+00:00",
+  "compute": "emulator",
+  "receiver": "synthetic HTTP over private Unix socket",
+  "stores": [
+    "PostgreSQL",
+    "SQLite"
+  ],
+  "checks": [
+    "Unselected branch, stale base, hash, policy and superseded approvals refused",
+    "HTTP response lost after independent SQLite commit",
+    "Policy revoked before import",
+    "Controller exited on SIGKILL, receiver stayed alive",
+    "Replacement imported the original receipt by effect ID",
+    "Same client intent resolves to its original operation",
+    "Rewind fenced generation 1 and preserved one receipt, one charge and one acceptance",
+    "Unsupported lookup stays in review with one held unit and no blind resend"
+  ],
+  "pids": {
+    "controller": 46486,
+    "receiver": 46485,
+    "replacement": 46606,
+    "receiver_reopened": 46605
+  },
+  "run_id": "run_66d85ecff0c04ce684e8180dc102fc06",
+  "publication_id": "op_88d8ebbd41bf4039bdeb5ce68e472b3c",
+  "before_kill": {
+    "at": "2026-12-29T00:23:06.035+00:00",
+    "policy": {
+      "run_id": "run_66d85ecff0c04ce684e8180dc102fc06",
+      "version": 4,
+      "allowed": false,
+      "created_at": "2026-12-28T16:23:06.028230-08:00"
+    },
+    "budget": {
+      "limit": 2,
+      "spent": 0,
+      "held": 1
+    },
+    "receipts": [],
+    "reservations": [
+      {
+        "operation_id": "op_88d8ebbd41bf4039bdeb5ce68e472b3c",
+        "run_id": "run_66d85ecff0c04ce684e8180dc102fc06",
+        "effect_key": "ci/publish",
+        "version": 3,
+        "status": "sent"
+      }
+    ],
+    "branches": [
+      {
+        "id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+        "name": "main",
+        "generation": 1,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+      },
+      {
+        "id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+        "name": "contender",
+        "generation": 1,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+      }
+    ],
+    "operations": [
+      {
+        "id": "op_009d1ddb332c4cdb9d7ba9c471ced2b0",
+        "kind": "start",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "provider": "emulator"
+        },
+        "error": null,
+        "elapsed_ms": 8.4
+      },
+      {
+        "id": "op_876c6c32caba4986809fb3c94a4a88bd",
+        "kind": "checkpoint",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 10.13
+      },
+      {
+        "id": "op_be124f498c00408ea7226c09eedf4d66",
+        "kind": "fork",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "name": "contender",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "checkpoint_id": "cp_32dd505c21614f07bead27835212703c"
+        },
+        "error": null,
+        "elapsed_ms": 7.76
+      },
+      {
+        "id": "op_23f37bd00f9c42b69d05ede98f89966f",
+        "kind": "mutate",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "strategy": "robust",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 9.6
+      },
+      {
+        "id": "op_fa5c755de4264bda9a371ab082e8250c",
+        "kind": "mutate",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "strategy": "robust",
+          "branch_id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 9.32
+      },
+      {
+        "id": "op_604ca774ee9944838c4cf59d56cd4823",
+        "kind": "select",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 9.93
+      },
+      {
+        "id": "op_e0e4f18fffee482ebc5453506162015f",
+        "kind": "approve",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Synthetic CI base revision changed",
+        "elapsed_ms": 5.56
+      },
+      {
+        "id": "op_6720b010c4bf46da9c375aee1ffa3c76",
+        "kind": "approve",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "error": "Only the selected artifact and generation can publish",
+        "elapsed_ms": 6.03
+      },
+      {
+        "id": "op_7f144bac78ef4eeda8468be232694221",
+        "kind": "approve",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Only the selected artifact and generation can publish",
+        "elapsed_ms": 5.5
+      },
+      {
+        "id": "op_6c05f4558bef43d88007adf8cd9e3a95",
+        "kind": "approve",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 6.27
+      },
+      {
+        "id": "op_fb240400f3894929a9b504f159fa3462",
+        "kind": "policy",
+        "status": "succeeded",
+        "attempts": 0,
+        "params": {
+          "allowed": false
+        },
+        "error": null,
+        "elapsed_ms": 0.79
+      },
+      {
+        "id": "op_588b61cf78f643279cb1518ef6dbd5aa",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_6c05f4558bef43d88007adf8cd9e3a95",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Report permission revoked \u00b7 policy v2",
+        "elapsed_ms": 5.0
+      },
+      {
+        "id": "op_621c06c3e3624678be6091dd6ecd44a4",
+        "kind": "policy",
+        "status": "succeeded",
+        "attempts": 0,
+        "params": {
+          "allowed": true
+        },
+        "error": null,
+        "elapsed_ms": 0.7
+      },
+      {
+        "id": "op_3e8d136ed1074a99a15b6755bc6a0db3",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_6c05f4558bef43d88007adf8cd9e3a95",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Policy changed since review",
+        "elapsed_ms": 4.99
+      },
+      {
+        "id": "op_94cc7b82ef4e46b4a1e713ef49a94732",
+        "kind": "approve",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 5.76
+      },
+      {
+        "id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+        "kind": "approve",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 5.7
+      },
+      {
+        "id": "op_7f4cda6396c54cebab63123a5f871902",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_94cc7b82ef4e46b4a1e713ef49a94732",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "No current approval for this exact revision and artifact",
+        "elapsed_ms": 5.85
+      },
+      {
+        "id": "op_b3e90127c0724a9681c7f4f87ecaf73f",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+          "generation": 1,
+          "approval_id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Only the selected artifact and generation can publish",
+        "elapsed_ms": 5.8
+      },
+      {
+        "id": "op_88d8ebbd41bf4039bdeb5ce68e472b3c",
+        "kind": "publish",
+        "status": "pending",
+        "attempts": 1,
+        "params": {
+          "simulate": "lost_ack",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "CI response lost. Look up the existing effect before proceeding.",
+        "elapsed_ms": null
+      },
+      {
+        "id": "op_f36c9a42c8974af197e3c807af8b8bc6",
+        "kind": "policy",
+        "status": "succeeded",
+        "attempts": 0,
+        "params": {
+          "allowed": false
+        },
+        "error": null,
+        "elapsed_ms": 0.49
+      }
+    ]
+  },
+  "external_before_kill": [
+    {
+      "payload": {
+        "simulate": "lost_ack",
+        "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+        "generation": 1,
+        "approval_id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+        "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy_version": 3,
+        "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+        "effect_id": "77c4b2745eec6e8810ae52537458bc07c9acdc80d1205ded52c51b5f760efe2e",
+        "operation_id": "op_88d8ebbd41bf4039bdeb5ce68e472b3c",
+        "run_id": "run_66d85ecff0c04ce684e8180dc102fc06"
+      },
+      "receipt_id": "ci_f6cb2edb5ef845b88a6b9747074084e9",
+      "accepted_at": "2026-12-29T00:23:06.017068+00:00",
+      "revision": "bf0975f5f3e90d3de2dcd5a9a32db31c3dd04dfb1413c7c368eafe516eac16d0"
+    }
+  ],
+  "after_restart": {
+    "at": "2026-12-29T00:23:08.481+00:00",
+    "policy": {
+      "run_id": "run_66d85ecff0c04ce684e8180dc102fc06",
+      "version": 4,
+      "allowed": false,
+      "created_at": "2026-12-28T16:23:06.028230-08:00"
+    },
+    "budget": {
+      "limit": 2,
+      "spent": 1,
+      "held": 0
+    },
+    "receipts": [
+      {
+        "id": "ci_f6cb2edb5ef845b88a6b9747074084e9",
+        "run_id": "run_66d85ecff0c04ce684e8180dc102fc06",
+        "effect_key": "ci/publish",
+        "operation_id": "op_88d8ebbd41bf4039bdeb5ce68e472b3c",
+        "version": 3,
+        "created_at": "2026-12-28T16:23:06.017068-08:00"
+      }
+    ],
+    "reservations": [
+      {
+        "operation_id": "op_88d8ebbd41bf4039bdeb5ce68e472b3c",
+        "run_id": "run_66d85ecff0c04ce684e8180dc102fc06",
+        "effect_key": "ci/publish",
+        "version": 3,
+        "status": "spent"
+      }
+    ],
+    "branches": [
+      {
+        "id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+        "name": "main",
+        "generation": 1,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+      },
+      {
+        "id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+        "name": "contender",
+        "generation": 1,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+      }
+    ],
+    "operations": [
+      {
+        "id": "op_009d1ddb332c4cdb9d7ba9c471ced2b0",
+        "kind": "start",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "provider": "emulator"
+        },
+        "error": null,
+        "elapsed_ms": 8.4
+      },
+      {
+        "id": "op_876c6c32caba4986809fb3c94a4a88bd",
+        "kind": "checkpoint",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 10.13
+      },
+      {
+        "id": "op_be124f498c00408ea7226c09eedf4d66",
+        "kind": "fork",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "name": "contender",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "checkpoint_id": "cp_32dd505c21614f07bead27835212703c"
+        },
+        "error": null,
+        "elapsed_ms": 7.76
+      },
+      {
+        "id": "op_23f37bd00f9c42b69d05ede98f89966f",
+        "kind": "mutate",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "strategy": "robust",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 9.6
+      },
+      {
+        "id": "op_fa5c755de4264bda9a371ab082e8250c",
+        "kind": "mutate",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "strategy": "robust",
+          "branch_id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 9.32
+      },
+      {
+        "id": "op_604ca774ee9944838c4cf59d56cd4823",
+        "kind": "select",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 9.93
+      },
+      {
+        "id": "op_e0e4f18fffee482ebc5453506162015f",
+        "kind": "approve",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Synthetic CI base revision changed",
+        "elapsed_ms": 5.56
+      },
+      {
+        "id": "op_6720b010c4bf46da9c375aee1ffa3c76",
+        "kind": "approve",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "error": "Only the selected artifact and generation can publish",
+        "elapsed_ms": 6.03
+      },
+      {
+        "id": "op_7f144bac78ef4eeda8468be232694221",
+        "kind": "approve",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Only the selected artifact and generation can publish",
+        "elapsed_ms": 5.5
+      },
+      {
+        "id": "op_6c05f4558bef43d88007adf8cd9e3a95",
+        "kind": "approve",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 6.27
+      },
+      {
+        "id": "op_fb240400f3894929a9b504f159fa3462",
+        "kind": "policy",
+        "status": "succeeded",
+        "attempts": 0,
+        "params": {
+          "allowed": false
+        },
+        "error": null,
+        "elapsed_ms": 0.79
+      },
+      {
+        "id": "op_588b61cf78f643279cb1518ef6dbd5aa",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_6c05f4558bef43d88007adf8cd9e3a95",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Report permission revoked \u00b7 policy v2",
+        "elapsed_ms": 5.0
+      },
+      {
+        "id": "op_621c06c3e3624678be6091dd6ecd44a4",
+        "kind": "policy",
+        "status": "succeeded",
+        "attempts": 0,
+        "params": {
+          "allowed": true
+        },
+        "error": null,
+        "elapsed_ms": 0.7
+      },
+      {
+        "id": "op_3e8d136ed1074a99a15b6755bc6a0db3",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_6c05f4558bef43d88007adf8cd9e3a95",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Policy changed since review",
+        "elapsed_ms": 4.99
+      },
+      {
+        "id": "op_94cc7b82ef4e46b4a1e713ef49a94732",
+        "kind": "approve",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 5.76
+      },
+      {
+        "id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+        "kind": "approve",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 5.7
+      },
+      {
+        "id": "op_7f4cda6396c54cebab63123a5f871902",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_94cc7b82ef4e46b4a1e713ef49a94732",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "No current approval for this exact revision and artifact",
+        "elapsed_ms": 5.85
+      },
+      {
+        "id": "op_b3e90127c0724a9681c7f4f87ecaf73f",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+          "generation": 1,
+          "approval_id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Only the selected artifact and generation can publish",
+        "elapsed_ms": 5.8
+      },
+      {
+        "id": "op_88d8ebbd41bf4039bdeb5ce68e472b3c",
+        "kind": "publish",
+        "status": "succeeded",
+        "attempts": 2,
+        "params": {
+          "simulate": "lost_ack",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 2492.01
+      },
+      {
+        "id": "op_f36c9a42c8974af197e3c807af8b8bc6",
+        "kind": "policy",
+        "status": "succeeded",
+        "attempts": 0,
+        "params": {
+          "allowed": false
+        },
+        "error": null,
+        "elapsed_ms": 0.49
+      }
+    ]
+  },
+  "after_rewind": {
+    "at": "2026-12-29T00:23:08.648+00:00",
+    "policy": {
+      "run_id": "run_66d85ecff0c04ce684e8180dc102fc06",
+      "version": 4,
+      "allowed": false,
+      "created_at": "2026-12-28T16:23:06.028230-08:00"
+    },
+    "budget": {
+      "limit": 2,
+      "spent": 1,
+      "held": 0
+    },
+    "receipts": [
+      {
+        "id": "ci_f6cb2edb5ef845b88a6b9747074084e9",
+        "run_id": "run_66d85ecff0c04ce684e8180dc102fc06",
+        "effect_key": "ci/publish",
+        "operation_id": "op_88d8ebbd41bf4039bdeb5ce68e472b3c",
+        "version": 3,
+        "created_at": "2026-12-28T16:23:06.017068-08:00"
+      }
+    ],
+    "reservations": [
+      {
+        "operation_id": "op_88d8ebbd41bf4039bdeb5ce68e472b3c",
+        "run_id": "run_66d85ecff0c04ce684e8180dc102fc06",
+        "effect_key": "ci/publish",
+        "version": 3,
+        "status": "spent"
+      }
+    ],
+    "branches": [
+      {
+        "id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+        "name": "main",
+        "generation": 2,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee"
+      },
+      {
+        "id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+        "name": "contender",
+        "generation": 1,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+      }
+    ],
+    "operations": [
+      {
+        "id": "op_009d1ddb332c4cdb9d7ba9c471ced2b0",
+        "kind": "start",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "provider": "emulator"
+        },
+        "error": null,
+        "elapsed_ms": 8.4
+      },
+      {
+        "id": "op_876c6c32caba4986809fb3c94a4a88bd",
+        "kind": "checkpoint",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 10.13
+      },
+      {
+        "id": "op_be124f498c00408ea7226c09eedf4d66",
+        "kind": "fork",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "name": "contender",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "checkpoint_id": "cp_32dd505c21614f07bead27835212703c"
+        },
+        "error": null,
+        "elapsed_ms": 7.76
+      },
+      {
+        "id": "op_23f37bd00f9c42b69d05ede98f89966f",
+        "kind": "mutate",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "strategy": "robust",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 9.6
+      },
+      {
+        "id": "op_fa5c755de4264bda9a371ab082e8250c",
+        "kind": "mutate",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "strategy": "robust",
+          "branch_id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 9.32
+      },
+      {
+        "id": "op_604ca774ee9944838c4cf59d56cd4823",
+        "kind": "select",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 9.93
+      },
+      {
+        "id": "op_e0e4f18fffee482ebc5453506162015f",
+        "kind": "approve",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Synthetic CI base revision changed",
+        "elapsed_ms": 5.56
+      },
+      {
+        "id": "op_6720b010c4bf46da9c375aee1ffa3c76",
+        "kind": "approve",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "error": "Only the selected artifact and generation can publish",
+        "elapsed_ms": 6.03
+      },
+      {
+        "id": "op_7f144bac78ef4eeda8468be232694221",
+        "kind": "approve",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Only the selected artifact and generation can publish",
+        "elapsed_ms": 5.5
+      },
+      {
+        "id": "op_6c05f4558bef43d88007adf8cd9e3a95",
+        "kind": "approve",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 6.27
+      },
+      {
+        "id": "op_fb240400f3894929a9b504f159fa3462",
+        "kind": "policy",
+        "status": "succeeded",
+        "attempts": 0,
+        "params": {
+          "allowed": false
+        },
+        "error": null,
+        "elapsed_ms": 0.79
+      },
+      {
+        "id": "op_588b61cf78f643279cb1518ef6dbd5aa",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_6c05f4558bef43d88007adf8cd9e3a95",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Report permission revoked \u00b7 policy v2",
+        "elapsed_ms": 5.0
+      },
+      {
+        "id": "op_621c06c3e3624678be6091dd6ecd44a4",
+        "kind": "policy",
+        "status": "succeeded",
+        "attempts": 0,
+        "params": {
+          "allowed": true
+        },
+        "error": null,
+        "elapsed_ms": 0.7
+      },
+      {
+        "id": "op_3e8d136ed1074a99a15b6755bc6a0db3",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_6c05f4558bef43d88007adf8cd9e3a95",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Policy changed since review",
+        "elapsed_ms": 4.99
+      },
+      {
+        "id": "op_94cc7b82ef4e46b4a1e713ef49a94732",
+        "kind": "approve",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 5.76
+      },
+      {
+        "id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+        "kind": "approve",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 5.7
+      },
+      {
+        "id": "op_7f4cda6396c54cebab63123a5f871902",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_94cc7b82ef4e46b4a1e713ef49a94732",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "No current approval for this exact revision and artifact",
+        "elapsed_ms": 5.85
+      },
+      {
+        "id": "op_b3e90127c0724a9681c7f4f87ecaf73f",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_143eb6292a2d4651b2b121ab7aa4349d",
+          "generation": 1,
+          "approval_id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Only the selected artifact and generation can publish",
+        "elapsed_ms": 5.8
+      },
+      {
+        "id": "op_88d8ebbd41bf4039bdeb5ce68e472b3c",
+        "kind": "publish",
+        "status": "succeeded",
+        "attempts": 2,
+        "params": {
+          "simulate": "lost_ack",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 2492.01
+      },
+      {
+        "id": "op_f36c9a42c8974af197e3c807af8b8bc6",
+        "kind": "policy",
+        "status": "succeeded",
+        "attempts": 0,
+        "params": {
+          "allowed": false
+        },
+        "error": null,
+        "elapsed_ms": 0.49
+      },
+      {
+        "id": "op_fd4f7edd61c5401c9c154e0bee5db045",
+        "kind": "restore",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "checkpoint_id": "cp_32dd505c21614f07bead27835212703c"
+        },
+        "error": null,
+        "elapsed_ms": 11.03
+      },
+      {
+        "id": "op_7fefb3573d824143a972389c8363e9ac",
+        "kind": "publish",
+        "status": "denied",
+        "attempts": 0,
+        "params": {
+          "simulate": "lost_ack",
+          "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+          "generation": 1,
+          "approval_id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 3,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Stale or unknown branch generation",
+        "elapsed_ms": 4.11
+      }
+    ]
+  },
+  "external_after_rewind": [
+    {
+      "payload": {
+        "simulate": "lost_ack",
+        "branch_id": "br_51b62b91dbb94ae0aef57c71c294dd72",
+        "generation": 1,
+        "approval_id": "op_676220ec4c894cfe9b9eccb70f1c7451",
+        "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy_version": 3,
+        "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+        "effect_id": "77c4b2745eec6e8810ae52537458bc07c9acdc80d1205ded52c51b5f760efe2e",
+        "operation_id": "op_88d8ebbd41bf4039bdeb5ce68e472b3c",
+        "run_id": "run_66d85ecff0c04ce684e8180dc102fc06"
+      },
+      "receipt_id": "ci_f6cb2edb5ef845b88a6b9747074084e9",
+      "accepted_at": "2026-12-29T00:23:06.017068+00:00",
+      "revision": "bf0975f5f3e90d3de2dcd5a9a32db31c3dd04dfb1413c7c368eafe516eac16d0"
+    }
+  ],
+  "no_lookup": {
+    "at": "2026-12-29T00:23:12.032+00:00",
+    "policy": {
+      "run_id": "run_69b1e7088723454ea2c1f4a7b7bf4307",
+      "version": 1,
+      "allowed": true,
+      "created_at": "2026-12-28T16:23:08.653689-08:00"
+    },
+    "budget": {
+      "limit": 2,
+      "spent": 0,
+      "held": 1
+    },
+    "receipts": [],
+    "reservations": [
+      {
+        "operation_id": "op_0967a4aeda2b4989b095cdfc07b775a2",
+        "run_id": "run_69b1e7088723454ea2c1f4a7b7bf4307",
+        "effect_key": "ci/publish",
+        "version": 1,
+        "status": "sent"
+      }
+    ],
+    "branches": [
+      {
+        "id": "br_e1aea3218d4e490fbed4a5771a0443f6",
+        "name": "main",
+        "generation": 1,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+      },
+      {
+        "id": "br_dee2bda7f31f4de5958aef2dfd86f578",
+        "name": "contender",
+        "generation": 1,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+      }
+    ],
+    "operations": [
+      {
+        "id": "op_d18f4528bcce42b6bc62fc67dbca0b08",
+        "kind": "start",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "provider": "emulator"
+        },
+        "error": null,
+        "elapsed_ms": 9.08
+      },
+      {
+        "id": "op_11a3ab8179b04d8abd74cc51dff5e8bf",
+        "kind": "checkpoint",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_e1aea3218d4e490fbed4a5771a0443f6",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 11.95
+      },
+      {
+        "id": "op_1f733349f29f47b4956263ad34d8d9d0",
+        "kind": "fork",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "name": "contender",
+          "branch_id": "br_e1aea3218d4e490fbed4a5771a0443f6",
+          "generation": 1,
+          "checkpoint_id": "cp_41e0401218e94914a1e9a5fbfe6e6481"
+        },
+        "error": null,
+        "elapsed_ms": 9.47
+      },
+      {
+        "id": "op_2588cfae2f124b7fbb216e7d2e7e5ce6",
+        "kind": "mutate",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "strategy": "robust",
+          "branch_id": "br_e1aea3218d4e490fbed4a5771a0443f6",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 10.33
+      },
+      {
+        "id": "op_1c19981ce2f3493ab911985c85d48698",
+        "kind": "mutate",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "strategy": "robust",
+          "branch_id": "br_dee2bda7f31f4de5958aef2dfd86f578",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 9.55
+      },
+      {
+        "id": "op_fad92e5d58ae46018b8bb0686290282f",
+        "kind": "select",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_e1aea3218d4e490fbed4a5771a0443f6",
+          "generation": 1
+        },
+        "error": null,
+        "elapsed_ms": 10.1
+      },
+      {
+        "id": "op_7ed70b57d5844c79bc4c36fc6f2f6f0a",
+        "kind": "approve",
+        "status": "succeeded",
+        "attempts": 1,
+        "params": {
+          "branch_id": "br_e1aea3218d4e490fbed4a5771a0443f6",
+          "generation": 1,
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": null,
+        "elapsed_ms": 6.65
+      },
+      {
+        "id": "op_0967a4aeda2b4989b095cdfc07b775a2",
+        "kind": "publish",
+        "status": "review",
+        "attempts": 2,
+        "params": {
+          "simulate": "unknown",
+          "branch_id": "br_e1aea3218d4e490fbed4a5771a0443f6",
+          "generation": 1,
+          "approval_id": "op_7ed70b57d5844c79bc4c36fc6f2f6f0a",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "CI outcome unknown. Budget held for manual review. Do not resend.",
+        "elapsed_ms": 2726.15
+      },
+      {
+        "id": "op_e7ef974944ed49e29e40c6e7adee9815",
+        "kind": "publish",
+        "status": "review",
+        "attempts": 1,
+        "params": {
+          "simulate": "normal",
+          "branch_id": "br_e1aea3218d4e490fbed4a5771a0443f6",
+          "generation": 1,
+          "approval_id": "op_7ed70b57d5844c79bc4c36fc6f2f6f0a",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1,
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+        },
+        "error": "Publication already held. Check the original operation.",
+        "elapsed_ms": 5.29
+      }
+    ]
+  },
+  "external_no_lookup": [
+    {
+      "payload": {
+        "simulate": "unknown",
+        "branch_id": "br_e1aea3218d4e490fbed4a5771a0443f6",
+        "generation": 1,
+        "approval_id": "op_7ed70b57d5844c79bc4c36fc6f2f6f0a",
+        "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy_version": 1,
+        "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+        "effect_id": "0a6f3fbe8f05023fdbe54e338ebf9f26f026536addb1d2b8936ea9f2dcf368dc",
+        "operation_id": "op_0967a4aeda2b4989b095cdfc07b775a2",
+        "run_id": "run_69b1e7088723454ea2c1f4a7b7bf4307"
+      },
+      "receipt_id": "ci_28c7cf6fcf7949a18727bb07337f81c9",
+      "accepted_at": "2026-12-29T00:23:09.273359+00:00",
+      "revision": "dcc1ec0a54c9d12aafe9559cf28a1a956490e95033233f6d504bc7f92eb1babb"
+    }
+  ],
+  "finished": "2026-12-29T00:23:12.270+00:00",
+  "temporary_stores_removed": true
+}

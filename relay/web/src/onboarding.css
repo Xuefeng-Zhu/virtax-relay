@@ -1,0 +1,410 @@
+.vmTitle,
+.vmSnippet > div,
+.vmPanel footer,
+.vmSteps dl > div,
+.vmLoad,
+.vmActions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.vmTitle {
+  flex-wrap: wrap;
+  margin: 2px 0 22px;
+}
+.vmSetup p {
+  line-height: 1.55;
+  color: #526076;
+}
+.vmTitle p {
+  margin-top: 6px;
+}
+.vmSetup a:not(.button),
+.vmSetupLink,
+.vmPanel summary {
+  color: #354eb8;
+  font-weight: 540;
+  font-size: 13px;
+}
+.vmSetup a:not(.button):hover,
+.vmSetupLink:hover,
+.vmPanel summary:hover {
+  text-decoration: underline;
+}
+.vmSetup a svg {
+  vertical-align: -3px;
+  margin-inline: 3px;
+}
+.vmLayout {
+  display: grid;
+  grid-template-columns: minmax(248px, 26%) minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+}
+.vmSteps {
+  color: #fff;
+  background: #191f2d;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.vmSteps h2 {
+  padding: 21px 23px;
+  border-bottom: 1px solid #333d50;
+}
+.vmSteps ol {
+  padding: 10px 0;
+  list-style: none;
+  margin: 0;
+}
+.vmSteps button {
+  color: #f8f9ff;
+  white-space: normal;
+  width: 100%;
+  padding: 15px 21px;
+  gap: 14px;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 14px;
+  border-left: 3px solid transparent;
+}
+.vmSteps button:focus-visible {
+  outline-offset: -4px;
+}
+.vmSteps button:hover {
+  background: #232b3c;
+}
+.vmSteps button[aria-current] {
+  background: #2b3446;
+  border-color: #ff6636;
+}
+.vmSteps button > span:first-child {
+  font:
+    500 13px Plex,
+    monospace;
+  color: #e0e5f5;
+  border: 1px solid #576480;
+  border-radius: 50%;
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.vmSteps button[aria-current] > span:first-child {
+  background: #fff;
+  border-color: #fff;
+  color: #1b2232;
+}
+.vmSteps small {
+  display: block;
+  color: #afbbcf;
+  margin-top: 4px;
+  font-weight: 440;
+}
+.vmSteps dl {
+  border-top: 1px solid #364053;
+  padding: 14px 24px;
+  font-size: 13px;
+}
+.vmSteps dl > div {
+  padding: 5px 0;
+  border: 0;
+}
+.vmSteps dd {
+  color: white;
+  font: 500 13px Geist;
+  text-transform: capitalize;
+}
+.vmSteps dt {
+  color: #c2cde0;
+}
+.vmNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 13px;
+  padding: 15px 5px;
+}
+.vmNote svg {
+  margin-top: 2px;
+}
+.vmPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 26px 30px 20px;
+  min-width: 0;
+}
+.vmPanel header {
+  background: transparent;
+  border: 0;
+}
+.vmPanel header > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #566479;
+}
+.vmPanel h2 {
+  font-size: 22px;
+  letter-spacing: -0.7px;
+  margin-top: 7px;
+  outline: none;
+  scroll-margin: 25px;
+}
+.vmPanel h3 {
+  margin: 0;
+  font-weight: 610;
+  font-size: 15px;
+  letter-spacing: -0.25px;
+}
+.vmOptions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.vmOptions button {
+  border: 1px solid #d6dce6;
+  border-radius: 9px;
+  min-height: 46px;
+  padding: 8px 14px;
+  gap: 10px;
+  justify-content: flex-start;
+  font-size: 14px;
+  white-space: normal;
+}
+.vmOptions i {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid #97a3b9;
+  background: white;
+}
+.vmOptions button[aria-pressed='true'] {
+  background: #f2f5fc;
+  border-color: #5064c3;
+  color: #253b99;
+}
+.vmOptions button[aria-pressed='true'] i {
+  border: 4.5px solid #354eb8;
+}
+.vmChecks {
+  font-size: 13px;
+}
+.vmChecks > div {
+  display: grid;
+  grid-template-columns: 18px minmax(110px, 24%) 1fr;
+  gap: 9px;
+  padding: 9px 0;
+  align-items: baseline;
+  border-bottom: 1px solid #e9ecf2;
+  color: #4a5870;
+}
+.vmChecks b {
+  font-weight: 560;
+  color: #212b3c;
+}
+.vmChecks i {
+  border: 1.5px solid #9ba8bd;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-left: 3px;
+}
+.vmChecks svg {
+  align-self: start;
+  color: #087657;
+}
+.vmChecks [data-ok='false'] svg,
+.vmChecks p,
+.vmMessage {
+  color: #a53e1a;
+}
+.vmMessage {
+  font-size: 13px;
+}
+.vmMessage:empty {
+  display: none;
+}
+.vmMessage[data-pass='true'] {
+  color: #067354;
+}
+.vmSnippet {
+  background: #f3f5f9;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.vmSnippet > div {
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 3px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: #465269;
+  font-weight: 550;
+}
+.vmSnippet button {
+  margin-left: auto;
+  color: #364eaf;
+  min-height: 33px;
+}
+.vmSnippet button:hover {
+  text-decoration: underline;
+}
+.vmSnippet pre {
+  padding: 13px 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.vmSnippet code {
+  font-size: 13px;
+  color: #1c2943;
+}
+.vmPanel details {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.vmPanel summary {
+  cursor: pointer;
+  min-height: 29px;
+  line-height: 29px;
+}
+.vmPanel details p,
+.vmRun p {
+  margin: 7px 0;
+}
+.vmPanel details .vmSnippet {
+  margin-top: 12px;
+}
+.vmPanel footer {
+  border-top: 1px solid var(--line);
+  padding: 18px 0 0;
+}
+.vmLoad,
+.vmActions {
+  justify-content: flex-start;
+}
+.vmLoad p {
+  font-size: 13px;
+}
+.vmProbe {
+  background: #f2f5f9;
+  border: 1px solid #e3e8ef;
+  border-radius: 10px;
+  padding: 18px;
+}
+.vmProbe h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vmProbe p {
+  margin: 7px 0 12px;
+}
+.vmProbe strong {
+  display: block;
+  font-weight: 580;
+  color: #00674d;
+}
+.vmProbe[data-error='true'] h3 {
+  color: #a33c1e;
+}
+.vmActions {
+  flex-wrap: wrap;
+}
+.vmActions .button {
+  margin-top: 0;
+}
+@media (max-width: 800px) {
+  .vmLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .vmSteps h2,
+  .vmSteps small,
+  .vmSteps dl,
+  .vmNote {
+    display: none;
+  }
+  .vmSteps ol {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 0;
+  }
+  .vmSteps button {
+    padding: 10px 4px;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+    text-align: center;
+    flex-direction: column;
+    font-size: 12px;
+    gap: 6px;
+    height: 100%;
+    justify-content: flex-start;
+  }
+  .vmSteps button > span:first-child {
+    height: 23px;
+    width: 23px;
+    font-size: 11px;
+  }
+  .vmPanel {
+    gap: 13px;
+    padding: 17px 16px;
+  }
+  .vmTitle {
+    gap: 8px;
+    margin-bottom: 15px;
+  }
+  .vmTitle h1 {
+    font-size: 25px;
+  }
+  .vmPanel h2 {
+    font-size: 19px;
+  }
+  .vmOptions {
+    gap: 7px;
+  }
+  .vmOptions button {
+    padding: 8px;
+    gap: 6px;
+    text-align: left;
+    font-size: 13px;
+  }
+  .vmChecks > div {
+    grid-template-columns: 16px 1fr;
+    gap: 4px 6px;
+  }
+  .vmChecks > div > div {
+    grid-column: 2;
+  }
+  .vmLoad,
+  .vmActions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+  }
+  .vmPanel footer {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .vmPanel footer button {
+    flex-grow: 1;
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .vmSnippet code {
+    font-size: 12px;
+  }
+  .vmSnippet > div {
+    padding: 2px 9px;
+    flex-wrap: wrap;
+  }
+  .vmProbe {
+    padding: 14px;
+  }
+}

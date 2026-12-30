@@ -1,0 +1,517 @@
+{
+  "started_utc": "2026-12-29T00:27:45.297126+00:00",
+  "admission": {
+    "concurrent_per_checkout": 1,
+    "max_samples": 10,
+    "wall_seconds": 30,
+    "max_output_bytes": 65536
+  },
+  "recorded_sources": {
+    "aws/trial.json": {
+      "bytes": 55476,
+      "sha256": "ff11d56896ce3228281bd059b4337666a51e8dc8055923a509d734c092067f80"
+    },
+    "aws/run.json": {
+      "bytes": 66245,
+      "sha256": "845e5486fa77984bfb6730476178dbb67b8c538e1ff6c7211ef482048ad59775"
+    },
+    "aws/run-after.json": {
+      "bytes": 66245,
+      "sha256": "845e5486fa77984bfb6730476178dbb67b8c538e1ff6c7211ef482048ad59775"
+    },
+    "aws/ec2.json": {
+      "bytes": 1003,
+      "sha256": "b8aad80275b7674b9817cafdd30ccfd28b9431cf6c2f529eedef8bf51814ea51"
+    },
+    "resident/trial.json": {
+      "bytes": 12358,
+      "sha256": "05a6ceec94ea3ed177ed987cb98479a90349bb50733c4195d504e3c977706965"
+    }
+  },
+  "recorded_virtax": {
+    "workload": "duration.py",
+    "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+    "started": "2026-12-28T22:38:11.435+00:00",
+    "host": "c7i.2xlarge",
+    "cpu": {
+      "CoreCount": 4,
+      "ThreadsPerCore": 2,
+      "NestedVirtualization": "enabled"
+    },
+    "root_volume_gib": 80,
+    "image": "docker.io/library/python:3.12-slim",
+    "architecture": "x86-64",
+    "scope": "One recorded run. Operation creation through controller completion includes queue and guest checks.",
+    "operations": {
+      "start": {
+        "count": 1,
+        "samples_ms": [
+          8386.61
+        ],
+        "median_ms": 8386.61,
+        "operation_ids": [
+          "op_1571d9118189410f88b5aa1de0352ec4"
+        ],
+        "client_observed_ms": [
+          8601.48
+        ]
+      },
+      "checkpoint": {
+        "count": 2,
+        "samples_ms": [
+          1750.14,
+          1510.08
+        ],
+        "median_ms": 1630.11,
+        "operation_ids": [
+          "op_e048806a8da049c888ded674e326ccea",
+          "op_0d62087455c44685a573bf9e4d6ffce3"
+        ],
+        "client_observed_ms": [
+          1847.19,
+          1611.97
+        ]
+      },
+      "fork": {
+        "count": 2,
+        "samples_ms": [
+          749.29,
+          784.62
+        ],
+        "median_ms": 766.955,
+        "operation_ids": [
+          "op_2ee3f860ba7840e8ba601eb60a3a7217",
+          "op_735d60e43dae4b48973e0ac76309bde3"
+        ],
+        "client_observed_ms": [
+          790.28,
+          801.36
+        ]
+      },
+      "restore": {
+        "count": 2,
+        "samples_ms": [
+          777.38,
+          747.4
+        ],
+        "median_ms": 762.39,
+        "operation_ids": [
+          "op_4fe7a77ba451447c84067f166034e975",
+          "op_5f28e1c624ee4d2ab682e6353e049963"
+        ],
+        "client_observed_ms": [
+          809.14,
+          816.75
+        ]
+      }
+    },
+    "artifacts": {
+      "baseline": {
+        "bytes": 280,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "passed": 3,
+        "total": 8
+      },
+      "quick": {
+        "bytes": 287,
+        "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+        "passed": 6,
+        "total": 8
+      },
+      "robust": {
+        "bytes": 513,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+        "passed": 8,
+        "total": 8
+      }
+    },
+    "from_point_comparisons": [
+      {
+        "operation_id": "op_2ee3f860ba7840e8ba601eb60a3a7217",
+        "kind": "fork",
+        "checkpoint_id": "cp_d3eecabb712e4a18915a8b977e44a3a9",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "exact_state": true
+      },
+      {
+        "operation_id": "op_735d60e43dae4b48973e0ac76309bde3",
+        "kind": "fork",
+        "checkpoint_id": "cp_d3eecabb712e4a18915a8b977e44a3a9",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "exact_state": true
+      },
+      {
+        "operation_id": "op_4fe7a77ba451447c84067f166034e975",
+        "kind": "restore",
+        "checkpoint_id": "cp_d3eecabb712e4a18915a8b977e44a3a9",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "exact_state": true
+      },
+      {
+        "operation_id": "op_5f28e1c624ee4d2ab682e6353e049963",
+        "kind": "restore",
+        "checkpoint_id": "cp_ed27c6f2dfdc432f8f0a5ed10610f689",
+        "progress": 2,
+        "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+        "exact_state": true
+      }
+    ],
+    "resources": {
+      "machines": 5,
+      "points": 2,
+      "boot_disks": 5,
+      "destroyed": 7,
+      "snapshot_bytes": null,
+      "transfer_bytes": null
+    }
+  },
+  "recorded_resident": {
+    "verified": true,
+    "backend": "local",
+    "live": true,
+    "trial": "baa635a47f98bfa4a970bb0bdbe59d23",
+    "model": "sybil/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "model_calls": {
+      "base": 1,
+      "cap": 1
+    },
+    "pipe_proofs": 2,
+    "cold_restart_preserved_pipe": false,
+    "sha256": "7caf6b4344bd48ac8bc361d186a7ed9d9ca2dd8751c66c0015f41d14fafab5d8",
+    "passed": 9,
+    "total": 9,
+    "workload": "fee.py",
+    "started": "2026-12-29T00:15:23.230878+00:00",
+    "completion_ms": 11148.155,
+    "elapsed_including_cleanup_ms": 11155.378,
+    "source_bytes": 81,
+    "model_request_to_result": {
+      "count": 2,
+      "samples_ms": [
+        5507.698,
+        5134.56
+      ],
+      "median_ms": 5321.129
+    },
+    "tokens": null,
+    "scope": "Recorded coding trial with model requests and a separate cold control."
+  },
+  "measured_python": {
+    "workload": "duration.py",
+    "workload_sha256": "f935c3d8baf3a85434c19a282c199159e199a3775fca67b07beb8b46dd3203b6",
+    "system": "Darwin",
+    "architecture": "arm64",
+    "python": "3.13.13",
+    "scope": "Python subprocess start through first status reply. Same file survives. Marker and progress reset.",
+    "elapsed_ms": 2484.441,
+    "child_user_cpu_ms": 1860.339,
+    "child_system_cpu_ms": 522.327,
+    "operations": {
+      "cold_start": {
+        "count": 5,
+        "samples_ms": [
+          79.38,
+          128.334,
+          117.468,
+          70.316,
+          129.26
+        ],
+        "median_ms": 117.468
+      },
+      "restart": {
+        "count": 5,
+        "samples_ms": [
+          128.718,
+          108.214,
+          114.276,
+          84.146,
+          141.136
+        ],
+        "median_ms": 114.276
+      },
+      "regenerate": {
+        "count": 5,
+        "samples_ms": [
+          96.225,
+          57.957,
+          61.876,
+          68.737,
+          63.288
+        ],
+        "median_ms": 63.288
+      }
+    },
+    "samples": [
+      {
+        "checks": {
+          "same_process_preserved": true,
+          "disk_preserved": true,
+          "marker_changed": true,
+          "progress_reset": true
+        },
+        "steps": {
+          "cold_start": {
+            "elapsed_ms": 79.38,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "marker": "4b42066eeb5b6f475f9d80bd8d27428d",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "patch": {
+            "elapsed_ms": 72.906,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "4b42066eeb5b6f475f9d80bd8d27428d",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "same_process": {
+            "elapsed_ms": 69.529,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "4b42066eeb5b6f475f9d80bd8d27428d",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "restart": {
+            "elapsed_ms": 128.718,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "b20b29ea2184742d427479ab4ee35f07",
+            "progress": 1,
+            "strategy": "quick"
+          },
+          "reset": {
+            "elapsed_ms": 64.97,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "marker": "b20b29ea2184742d427479ab4ee35f07",
+            "progress": 2,
+            "strategy": "baseline"
+          },
+          "regenerate": {
+            "elapsed_ms": 96.225,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "b20b29ea2184742d427479ab4ee35f07",
+            "progress": 3,
+            "strategy": "quick"
+          }
+        }
+      },
+      {
+        "checks": {
+          "same_process_preserved": true,
+          "disk_preserved": true,
+          "marker_changed": true,
+          "progress_reset": true
+        },
+        "steps": {
+          "cold_start": {
+            "elapsed_ms": 128.334,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "marker": "40dbe9ff48d281712dc5f879f36698ce",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "patch": {
+            "elapsed_ms": 54.89,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "40dbe9ff48d281712dc5f879f36698ce",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "same_process": {
+            "elapsed_ms": 53.122,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "40dbe9ff48d281712dc5f879f36698ce",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "restart": {
+            "elapsed_ms": 108.214,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "7ecc2f567e7729bf647daca92253b232",
+            "progress": 1,
+            "strategy": "quick"
+          },
+          "reset": {
+            "elapsed_ms": 64.885,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "marker": "7ecc2f567e7729bf647daca92253b232",
+            "progress": 2,
+            "strategy": "baseline"
+          },
+          "regenerate": {
+            "elapsed_ms": 57.957,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "7ecc2f567e7729bf647daca92253b232",
+            "progress": 3,
+            "strategy": "quick"
+          }
+        }
+      },
+      {
+        "checks": {
+          "same_process_preserved": true,
+          "disk_preserved": true,
+          "marker_changed": true,
+          "progress_reset": true
+        },
+        "steps": {
+          "cold_start": {
+            "elapsed_ms": 117.468,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "marker": "491a2f44fa8d89ef62b25cdb73a0159e",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "patch": {
+            "elapsed_ms": 55.059,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "491a2f44fa8d89ef62b25cdb73a0159e",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "same_process": {
+            "elapsed_ms": 54.431,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "491a2f44fa8d89ef62b25cdb73a0159e",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "restart": {
+            "elapsed_ms": 114.276,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "d7f8eee8d94204b16a4eb496f184aace",
+            "progress": 1,
+            "strategy": "quick"
+          },
+          "reset": {
+            "elapsed_ms": 64.073,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "marker": "d7f8eee8d94204b16a4eb496f184aace",
+            "progress": 2,
+            "strategy": "baseline"
+          },
+          "regenerate": {
+            "elapsed_ms": 61.876,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "d7f8eee8d94204b16a4eb496f184aace",
+            "progress": 3,
+            "strategy": "quick"
+          }
+        }
+      },
+      {
+        "checks": {
+          "same_process_preserved": true,
+          "disk_preserved": true,
+          "marker_changed": true,
+          "progress_reset": true
+        },
+        "steps": {
+          "cold_start": {
+            "elapsed_ms": 70.316,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "marker": "6f7c3346ddfb0366e4d794d2829e27a1",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "patch": {
+            "elapsed_ms": 74.445,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "6f7c3346ddfb0366e4d794d2829e27a1",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "same_process": {
+            "elapsed_ms": 86.185,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "6f7c3346ddfb0366e4d794d2829e27a1",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "restart": {
+            "elapsed_ms": 84.146,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "d4b679359cfd81ba18558aca0d653128",
+            "progress": 1,
+            "strategy": "quick"
+          },
+          "reset": {
+            "elapsed_ms": 84.017,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "marker": "d4b679359cfd81ba18558aca0d653128",
+            "progress": 2,
+            "strategy": "baseline"
+          },
+          "regenerate": {
+            "elapsed_ms": 68.737,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "d4b679359cfd81ba18558aca0d653128",
+            "progress": 3,
+            "strategy": "quick"
+          }
+        }
+      },
+      {
+        "checks": {
+          "same_process_preserved": true,
+          "disk_preserved": true,
+          "marker_changed": true,
+          "progress_reset": true
+        },
+        "steps": {
+          "cold_start": {
+            "elapsed_ms": 129.26,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "marker": "793ba1ded55a3cd76eb4270c8e34ee90",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "patch": {
+            "elapsed_ms": 71.997,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "793ba1ded55a3cd76eb4270c8e34ee90",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "same_process": {
+            "elapsed_ms": 72.93,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "793ba1ded55a3cd76eb4270c8e34ee90",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "restart": {
+            "elapsed_ms": 141.136,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "1c6912ff0e01bdf88f4f47514cafe422",
+            "progress": 1,
+            "strategy": "quick"
+          },
+          "reset": {
+            "elapsed_ms": 65.409,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "marker": "1c6912ff0e01bdf88f4f47514cafe422",
+            "progress": 2,
+            "strategy": "baseline"
+          },
+          "regenerate": {
+            "elapsed_ms": 63.288,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "marker": "1c6912ff0e01bdf88f4f47514cafe422",
+            "progress": 3,
+            "strategy": "quick"
+          }
+        }
+      }
+    ]
+  },
+  "limitations": [
+    "The single fresh VM start uses image-based boot. Cache state was not controlled.",
+    "Fork and restore require a previously captured Point. Capture time is reported separately.",
+    "VM and local Python clocks cover different operations on different hosts. No cross-host speedup.",
+    "The fee trial is separate. Token usage, savings, snapshot bytes and transfer bytes were not observed.",
+    "Archive checks establish internal consistency only. No cloud or model call is made by this command."
+  ]
+}

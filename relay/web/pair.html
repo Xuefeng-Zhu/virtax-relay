@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="same-origin" />
+    <link rel="icon" href="data:," />
+    <title>Worker recovery · Relay</title>
+    <style>
+      :root {
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Arial,
+          sans-serif;
+        color: #181e28;
+        background: #f6f7f9;
+        --line: #e0e4eb;
+        --muted: #58667a;
+        --ink: #181e28;
+        --accent: #ff5729;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body,
+      h1,
+      h2,
+      p,
+      ol,
+      dl,
+      dd,
+      fieldset {
+        margin: 0;
+        padding: 0;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--line);
+      }
+      main,
+      .bar {
+        max-width: 1216px;
+        margin: auto;
+        padding: 0 28px;
+      }
+      .bar,
+      .row,
+      .brand,
+      .inline,
+      .actions,
+      .herohead {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .row,
+      .herohead {
+        justify-content: space-between;
+      }
+      .bar {
+        height: 68px;
+        gap: 24px;
+      }
+      .brand {
+        font-size: 23px;
+        font-weight: 700;
+        letter-spacing: -1px;
+        gap: 8px;
+      }
+      .brand svg {
+        width: 33px;
+        height: 33px;
+      }
+      .tab {
+        border-bottom: 2px solid var(--accent);
+        height: 100%;
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+      }
+      .spacer {
+        flex: 1;
+      }
+      main {
+        padding-top: 31px;
+        padding-bottom: 40px;
+      }
+      h1 {
+        font-size: 31px;
+        letter-spacing: -1.1px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 17px;
+        letter-spacing: -0.35px;
+      }
+      p,
+      .muted,
+      small,
+      dt {
+        color: var(--muted);
+      }
+      .intro {
+        margin: 6px 0 21px;
+      }
+      small,
+      .micro,
+      dt {
+        font-size: 12px;
+      }
+      code,
+      time,
+      .value {
+        font:
+          12px/1.5 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      .hero {
+        background: var(--ink);
+        color: white;
+        padding: 20px 24px 23px;
+        border-radius: 14px;
+      }
+      .hero p,
+      .hero small {
+        color: #c3cee0;
+      }
+      .herohead {
+        margin-bottom: 18px;
+      }
+      .herohead h2 {
+        font-size: 19px;
+      }
+      .route {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 30px;
+        position: relative;
+      }
+      .station {
+        position: relative;
+        border-top: 1px solid #49546a;
+        padding: 13px 0 0;
+      }
+      .station:before {
+        content: '';
+        position: absolute;
+        top: -5px;
+        left: 0;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #8795ae;
+        box-shadow: 0 0 0 4px var(--ink);
+      }
+      .station[data-lit='true']:before {
+        background: #64dfb6;
+      }
+      .station[data-lit='dead']:before {
+        background: #ffa475;
+      }
+      .station b {
+        display: block;
+        font-size: 16px;
+        margin-bottom: 3px;
+      }
+      .station code {
+        color: #b8d9ff;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(310px, 35%);
+        gap: 19px;
+        margin-top: 19px;
+        align-items: start;
+      }
+      .panel {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 20px;
+      }
+      .panel:not([hidden]) + .panel {
+        margin-top: 18px;
+      }
+      .block {
+        padding: 15px 0;
+        border-top: 1px solid var(--line);
+        margin-top: 14px;
+      }
+      .block + .block {
+        margin: 0;
+      }
+      .badge {
+        background: #edf0f5;
+        color: #4c5e76;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        line-height: 1.25;
+        font-weight: 600;
+        padding: 6px 9px;
+        border-radius: 7px;
+      }
+      .badge:before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        flex: none;
+        background: currentColor;
+        border-radius: 50%;
+      }
+      [data-tone='good'] {
+        color: #036346;
+        background: #e2f6ec;
+      }
+      [data-tone='wait'] {
+        color: #8b5006;
+        background: #fff2d7;
+      }
+      [data-tone='bad'] {
+        color: #ad2f24;
+        background: #ffedeb;
+      }
+      .alert {
+        border: 1px solid #edc2b6;
+        background: #fff4ee;
+        color: #962818;
+        padding: 14px 16px;
+        border-radius: 9px;
+        margin-bottom: 18px;
+      }
+      fieldset {
+        border: 0;
+        min-width: 0;
+      }
+      label {
+        display: flex;
+        gap: 12px;
+        cursor: pointer;
+        align-items: flex-start;
+      }
+      input[type='checkbox'] {
+        width: 18px;
+        height: 18px;
+        margin: 2px 0 0;
+        accent-color: var(--ink);
+        flex: none;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        background: var(--ink);
+        color: white;
+        border: 1px solid var(--ink);
+        padding: 11px 17px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button:hover:enabled {
+        background: #364055;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.45;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #2871ca;
+        outline-offset: 3px;
+      }
+      .actions {
+        margin-top: 17px;
+        flex-wrap: wrap;
+      }
+      .actions button {
+        flex: 1;
+      }
+      .checks {
+        list-style: none;
+      }
+      .checks li {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .checks li:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+      .checks p,
+      .compact {
+        font-size: 13px;
+      }
+      .history {
+        list-style: none;
+        max-height: 365px;
+        overflow: auto;
+        margin-top: 8px;
+      }
+      .history li {
+        display: flex;
+        gap: 14px;
+        padding: 9px 0;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+      }
+      time {
+        min-width: 64px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 18px;
+        margin-top: 14px;
+      }
+      dd {
+        font-weight: 600;
+        font-size: 16px;
+        margin-top: 1px;
+      }
+      .matrix {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: left;
+        font-size: 13px;
+        margin-top: 12px;
+      }
+      td,
+      th {
+        padding: 10px 6px;
+        border-top: 1px solid var(--line);
+      }
+      th {
+        font-weight: 500;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      summary {
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 11px 0;
+      }
+      details {
+        margin-top: 6px;
+      }
+      details code {
+        display: block;
+        margin: 3px 0 10px;
+      }
+      .subtle {
+        background: #f4f6f9;
+        padding: 13px 15px;
+        border-radius: 8px;
+        margin-top: 12px;
+      }
+      .foot {
+        font-size: 12px;
+        margin-top: 18px;
+        max-width: 92ch;
+      }
+      .ellipsis {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      @media (max-width: 860px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .bar {
+          gap: 14px;
+        }
+        .bar,
+        .row {
+          flex-wrap: wrap;
+        }
+        .route {
+          gap: 17px;
+        }
+        .matrix code {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 610px) {
+        main,
+        .bar {
+          padding-left: 14px;
+          padding-right: 14px;
+        }
+        main {
+          padding-top: 20px;
+        }
+        h1 {
+          font-size: 25px;
+        }
+        .owner,
+        .tab {
+          display: none;
+        }
+        .bar {
+          height: 57px;
+        }
+        .hero,
+        .panel {
+          padding: 15px;
+        }
+        .herohead {
+          align-items: flex-start;
+          flex-wrap: wrap;
+          margin-bottom: 14px;
+        }
+        .route {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        .station {
+          border-left: 1px solid #49546a;
+          border-top: 0;
+          padding: 0 0 14px 17px;
+          margin-left: 5px;
+        }
+        .station:last-child {
+          padding-bottom: 0;
+          border-color: transparent;
+        }
+        .station:before {
+          left: -5px;
+          top: 7px;
+        }
+        .station b {
+          font-size: 15px;
+          margin-bottom: 0;
+        }
+        .station p {
+          font-size: 13px;
+        }
+        .matrix thead {
+          display: none;
+        }
+        .matrix tr {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 5px;
+          border-top: 1px solid var(--line);
+          padding: 10px 0;
+        }
+        td {
+          padding: 0;
+          border: 0;
+          min-width: 0;
+        }
+        td[data-label]:before {
+          content: attr(data-label) ' ';
+          display: block;
+          color: var(--muted);
+          font-size: 11px;
+        }
+        td:first-child {
+          grid-column: 1/-1;
+          font-weight: 600;
+        }
+        .inline {
+          flex-wrap: wrap;
+        }
+        .grid {
+          gap: 14px;
+          margin-top: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="#ff5729" />
+            <path
+              d="M6 19H16L23 11H29M6 25H17L24 17H30M6 13H13L18 8"
+              stroke="white"
+              stroke-width="3.2"
+              stroke-linejoin="round"
+            /></svg
+          >Relay
+        </div>
+        <span class="tab">Compute</span>
+        <span class="spacer"></span>
+        <span class="owner muted">Atlas · Owner</span>
+        <span id="connection" class="badge" role="status">Disconnected</span>
+      </div>
+    </header>
+    <main>
+      <div class="row">
+        <h1>Worker recovery</h1>
+        <span class="muted micro" id="meta">AWS · Virtax · Two-worker trial</span>
+      </div>
+      <p class="intro">
+        One synthetic coding task. Automatic recovery from the latest verified shared Point.
+      </p>
+      <div id="alert" class="alert" role="alert" hidden></div>
+      <section class="hero" aria-label="Recovery path">
+        <div class="herohead">
+          <h2 id="title" role="status">Waiting for the private link</h2>
+          <code id="runid" class="ellipsis">Duration parser</code>
+        </div>
+        <div class="route">
+          <div class="station" id="source">
+            <b>Source · worker-1</b>
+            <p id="sourceNote">Awaiting health check</p>
+            <code id="sourceVM"></code>
+          </div>
+          <div class="station" id="point">
+            <b>Shared Point</b>
+            <p id="pointNote">Awaiting inventory</p>
+            <code id="pointID"></code>
+          </div>
+          <div class="station" id="target">
+            <b>Recovery · worker-0</b>
+            <p id="targetNote">Awaiting health check</p>
+            <code id="targetVM"></code>
+          </div>
+        </div>
+      </section>
+      <div id="body" class="grid" hidden>
+        <div>
+          <section class="panel" id="setup">
+            <h2>Link the two workers</h2>
+            <p class="intro compact">
+              Select both nodes on this dedicated installation. The control and shared storage stay
+              on worker-0.
+            </p>
+            <p class="compact" id="storage"></p>
+            <fieldset id="selection" aria-label="Choose workers">
+              <label class="block"
+                ><input type="checkbox" id="sourceConsent" aria-label="Select worker-1" /><span
+                  ><b>worker-1</b> · Source<br /><small id="sourceMeta"></small></span
+                ><span class="spacer"></span><span class="badge" id="sourceHealth"></span
+              ></label>
+              <label class="block"
+                ><input type="checkbox" id="targetConsent" aria-label="Select worker-0" /><span
+                  ><b>worker-0</b> · Recovery target<br /><small id="targetMeta"></small></span
+                ><span class="spacer"></span><span class="badge" id="targetHealth"></span
+              ></label>
+              <label class="block"
+                ><input type="checkbox" id="consent" aria-label="Allow recovery trial" /><span
+                  >Allow Relay to use both workers for one synthetic job. The test supervisor will
+                  stop the source EC2 instance. AWS usage applies.</span
+                ></label
+              >
+            </fieldset>
+            <div class="actions">
+              <button type="button" id="link" disabled>Link workers</button>
+            </div>
+          </section>
+          <section class="panel" id="runPanel" hidden>
+            <h2>Duration parser</h2>
+            <p class="intro compact">
+              Save two Points, then make another edit. When Virtax reports the source dead, Relay
+              should fence the old generation and restore the latest verified Point on worker-0.
+            </p>
+            <p class="subtle compact">
+              Fixed Python task · Real VMs · No model calls or external effects
+            </p>
+            <div class="actions"><button type="button" id="run" disabled>Run task</button></div>
+          </section>
+          <section class="panel" id="evidence" hidden>
+            <div class="row">
+              <h2>Guest state</h2>
+              <span id="match" class="badge">Awaiting verification</span>
+            </div>
+            <table class="matrix" aria-label="Recorded observations">
+              <thead>
+                <tr>
+                  <th>Observation</th>
+                  <th>Revision</th>
+                  <th>Tests</th>
+                  <th>Marker</th>
+                  <th>SHA-256</th>
+                </tr>
+              </thead>
+              <tbody id="observations"></tbody>
+            </table>
+            <p class="subtle compact" id="explanation"></p>
+            <details>
+              <summary>Inspect markers and file hashes</summary>
+              <div id="digests"></div>
+            </details>
+          </section>
+          <section class="panel" id="events" hidden>
+            <div class="row">
+              <h2>Run history</h2>
+              <small>Latest first</small>
+            </div>
+            <ol id="history" class="history" tabindex="0" aria-label="Worker events"></ol>
+          </section>
+        </div>
+        <aside>
+          <section class="panel" id="rules">
+            <h2>What the trial checks</h2>
+            <ol class="checks">
+              <li>
+                <b>1 · Shared readiness</b>
+                <p>A capture request alone cannot qualify a Point for recovery.</p>
+              </li>
+              <li>
+                <b>2 · Automatic recovery</b>
+                <p>The surviving controller chooses the Point and launches a replacement VM.</p>
+              </li>
+              <li>
+                <b>3 · Verified progress</b>
+                <p>Check the restored marker, file and tests before applying another edit.</p>
+              </li>
+            </ol>
+          </section>
+          <section class="panel" id="metrics" hidden>
+            <h2>Recovery details</h2>
+            <dl class="facts">
+              <div>
+                <dt>Last source health</dt>
+                <dd id="health1">—</dd>
+              </div>
+              <div>
+                <dt>Last target health</dt>
+                <dd id="health0">—</dd>
+              </div>
+              <div>
+                <dt>Generation</dt>
+                <dd id="generation">—</dd>
+              </div>
+              <div>
+                <dt>Edits rewound</dt>
+                <dd id="gap">—</dd>
+              </div>
+              <div>
+                <dt>Dead to verified</dt>
+                <dd id="elapsed">—</dd>
+              </div>
+              <div>
+                <dt>Final tests</dt>
+                <dd id="tests">—</dd>
+              </div>
+            </dl>
+            <p id="actionNote" class="subtle compact" role="status"></p>
+            <p id="wait" class="micro"></p>
+            <div class="actions" id="releasePanel" hidden>
+              <button id="release" type="button" disabled>Release resources</button>
+            </div>
+          </section>
+          <p class="foot">
+            The recovery target also hosts the control and storage services. This trial covers loss
+            of worker-1 only. Work after the last ready Point can be lost.
+          </p>
+        </aside>
+      </div>
+    </main>
+    <script>
+      'use strict'
+      const $ = (id) => document.getElementById(id)
+      const text = (id, value) => {
+        const v = String(value ?? '—')
+        if ($(id).textContent !== v) $(id).textContent = v
+      }
+      const show = (id, yes) => {
+        $(id).hidden = !yes
+      }
+      const badge = (id, label, tone = '') => {
+        text(id, label)
+        $(id).dataset.tone = tone
+      }
+      const el = (type, label) => {
+        const item = document.createElement(type)
+        item.textContent = label
+        return item
+      }
+      const score = (item) => (item ? item.passed + '/' + item.total : '—')
+      const titles = {
+        inventory: 'Choose a recovery path',
+        linked: 'Ready for one task',
+        queued: 'Waiting for dispatch',
+        running: 'Running on worker-1',
+        capturing: 'Checking Point readiness',
+        armed: 'Watching for source failure',
+        dead: 'Source reported dead',
+        fenced: 'Old generation fenced',
+        restoring: 'Restoring on worker-0',
+        verified: 'Restored guest verified',
+        complete: 'Replay completed on worker-0',
+        rejoined: 'Source rejoined',
+        releasing: 'Releasing test resources',
+        released: 'Trial resources released',
+        blocked: 'Review required',
+      }
+      const commands = {
+        link: { nodes: ['worker-1', 'worker-0'] },
+        run: { task: 'duration' },
+        release: {},
+      }
+      const allowed = { inventory: 'link', linked: 'run', rejoined: 'release' }
+      const stages = Object.keys(titles)
+      let current,
+        online = false,
+        writing = false,
+        uncertain = '',
+        postError = '',
+        sequence = 0,
+        timer
+      function controls() {
+        const s = current?.stage
+        const active = online && !writing && !uncertain
+        const healthy = current?.nodes.every((w) => w.health === 'alive')
+        $('selection').disabled = !active || !healthy
+        const consent = ['sourceConsent', 'targetConsent', 'consent'].every((id) => $(id).checked)
+        $('link').disabled = !(s === 'inventory' && active && healthy && consent)
+        $('run').disabled = !(s === 'linked' && active && healthy)
+        $('release').disabled = !(s === 'rejoined' && active && healthy)
+        badge('connection', online ? 'Private link' : 'Disconnected', online ? 'good' : 'wait')
+        const message = [
+          online
+            ? ''
+            : 'Worker link offline. Actions paused. Retrying reads only.' +
+              (current ? ' Showing the last recorded state.' : ''),
+          uncertain
+            ? 'The last request has no confirmed reply. Waiting for the controller record.'
+            : '',
+          postError,
+          current?.stage === 'blocked'
+            ? current.error || 'Inspect the controller before continuing.'
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' ')
+        text('alert', message)
+        show('alert', message)
+      }
+
+      let clockStage, clockStart
+      function observe(s) {
+        if (clockStage !== s.stage) {
+          clockStage = s.stage
+          clockStart = performance.now()
+        }
+        text(
+          'wait',
+          ['armed', 'complete', 'queued', 'releasing'].includes(s.stage)
+            ? 'Observed in browser for ' +
+                Math.floor((performance.now() - clockStart) / 1000) +
+                ' s'
+            : '',
+        )
+        text('meta', 'AWS · Virtax ' + s.version + ' · Two-worker trial')
+        if (s.pool_bytes > 0)
+          text(
+            'storage',
+            'At inspection, ' +
+              (s.pool_bytes / 2 ** 30).toFixed(1) +
+              ' GiB available in the shared pool.',
+          )
+        const ready = s.points.filter((p) => p.ready === true)
+        const saved = ready.find((p) => p.id === s.chosen) || ready.at(-1)
+        const match =
+          saved &&
+          s.chosen === saved.id &&
+          s.restored &&
+          ['marker', 'progress', 'sha256', 'passed', 'total'].every(
+            (k) => saved[k] != null && s.restored[k] === saved[k],
+          )
+        const delta = s.restored && s.source ? s.source.progress - s.restored.progress : null
+        const dead = s.events.find((e) => e.kind === 'dead')
+        const verified = s.events.find((e) => e.kind === 'verified')
+        text('title', titles[s.stage])
+        text('runid', s.run_id || 'Duration parser')
+        for (const [role, id] of [
+          ['source', 'worker-1'],
+          ['target', 'worker-0'],
+        ]) {
+          const w = s.nodes.find((n) => n.id === id)
+          const health = w.health
+          const available = health === 'alive'
+          const guest = role === 'source' ? s.source : s.restored
+          badge(role + 'Health', health, available ? 'good' : health === 'dead' ? 'bad' : 'wait')
+          text(role + 'Meta', w.cpu + ' vCPU · ' + w.memory_mib.toLocaleString('en-US') + ' MiB')
+          text(
+            role + 'Note',
+            role === 'target' && s.final
+              ? 'Rev ' +
+                  guest.progress +
+                  ' → ' +
+                  s.final.progress +
+                  ' · ' +
+                  score(s.final) +
+                  ' after replay'
+              : guest
+                ? 'Rev ' + guest.progress + ' · ' + score(guest) + ' tests'
+                : health,
+          )
+          text(role + 'VM', guest?.machine_id || '')
+          text('health' + id.at(-1), health)
+          $(role).dataset.lit = health === 'dead' ? 'dead' : String(available)
+        }
+        text(
+          'pointNote',
+          s.points.length
+            ? ready.length +
+                ' of ' +
+                s.points.length +
+                ' shared-ready' +
+                (saved ? ' · Rev ' + saved.progress : '')
+            : 'No capture recorded',
+        )
+        text('pointID', saved?.id || '')
+        $('point').dataset.lit = String(!!saved)
+        show('body', true)
+        show('setup', s.stage === 'inventory')
+        show('runPanel', s.stage === 'linked')
+        const pending = s.stage === 'inventory' || s.stage === 'linked'
+        show('rules', pending)
+        show('metrics', !pending)
+        show('evidence', !pending)
+        show('events', !pending && s.events.length)
+        show('releasePanel', s.stage === 'rejoined')
+        if (pending) return
+        text('generation', s.generation)
+        text('gap', delta)
+        text(
+          'elapsed',
+          verified && dead && verified.ms >= dead.ms
+            ? ((verified.ms - dead.ms) / 1000).toFixed(3) + ' s'
+            : null,
+        )
+        text('tests', score(s.final))
+        const notes = {
+          armed:
+            'Waiting for the cluster to report the source dead. Relay will handle recovery automatically.',
+          restoring: 'The controller is creating a replacement from the selected Point.',
+          complete: 'The replacement finished. Waiting for the source to rejoin before cleanup.',
+          rejoined:
+            'Release this run’s VMs, disks and Points. The AWS instances have separate cleanup.',
+          released: 'This run is closed. AWS cleanup is checked separately.',
+          blocked: 'Automatic work stopped. Inspect the last event before taking action.',
+        }
+        text(
+          'actionNote',
+          notes[s.stage] ||
+            'The controller runs this task automatically. No browser action is required.',
+        )
+        if (s.restored)
+          badge('match', match ? 'Point state matched' : 'State mismatch', match ? 'good' : 'bad')
+        else badge('match', 'Awaiting verification')
+        let note = 'Waiting for a verified shared Point.'
+        if (saved)
+          note =
+            'Latest shared revision ' +
+            saved.progress +
+            '. Later edits need to be replayed after loss.'
+        if (s.restored && s.source)
+          note =
+            'Revision ' +
+            s.source.progress +
+            ' → ' +
+            s.restored.progress +
+            ' on recovery.' +
+            (s.final
+              ? ' Replay reached revision ' +
+                s.final.progress +
+                '. ' +
+                (s.final.sha256 === s.source.sha256
+                  ? 'The file hash matches the last source edit.'
+                  : 'The file hash changed.')
+              : ' Waiting for the next edit.')
+        text('explanation', note)
+        const rows = [
+          ...s.points.map((p, i) => [
+            'Point ' + (i + 1) + (p.ready ? ' · Ready' : ' · Pending'),
+            p,
+          ]),
+          ['Last source', s.source],
+          ['Restored', s.restored],
+          ['After replay', s.final],
+        ].filter(([, v]) => v)
+        $('observations').replaceChildren()
+        $('digests').replaceChildren()
+        for (const [label, item] of rows) {
+          const row = el('tr', '')
+          row.append(el('td', label))
+          for (const [name, value] of [
+            ['Revision', item.progress],
+            ['Tests', score(item)],
+            ['Marker', item.marker?.slice(0, 8)],
+            ['SHA-256', item.sha256?.slice(0, 10)],
+          ]) {
+            const cell = el('td', '')
+            cell.dataset.label = name
+            cell.append(el('code', value ?? '—'))
+            row.append(cell)
+          }
+          $('observations').append(row)
+          $('digests').append(
+            el('b', label),
+            el(
+              'code',
+              [item.id || item.machine_id, item.marker, item.sha256].filter(Boolean).join(' · '),
+            ),
+          )
+        }
+        $('history').replaceChildren(
+          ...s.events
+            .slice()
+            .reverse()
+            .map((e) => {
+              const li = el('li', '')
+              li.append(
+                el('time', '+' + (e.ms / 1000).toFixed(2) + ' s'),
+                el('span', e.detail || e.kind.replaceAll('_', ' ')),
+              )
+              return li
+            }),
+        )
+      }
+      async function refresh(action) {
+        if (writing) return
+        if (action && (allowed[current?.stage] !== action || $(action).disabled)) return
+        const turn = ++sequence
+        clearTimeout(timer)
+        if (action) {
+          writing = true
+          postError = ''
+          controls()
+        }
+        const headers = { 'X-Relay-Profile': 'atlas-owner' }
+        try {
+          if (action) {
+            headers['Content-Type'] = 'application/json'
+            headers['Idempotency-Key'] = crypto.randomUUID()
+          }
+          const reply = await fetch('/api/' + (action || 'state'), {
+            method: action ? 'POST' : 'GET',
+            headers,
+            cache: 'no-store',
+            mode: 'same-origin',
+            credentials: 'omit',
+            redirect: 'error',
+            signal: AbortSignal.timeout(14000),
+            body: action ? JSON.stringify(commands[action]) : undefined,
+          })
+          const s = await reply.json()
+          if (turn !== sequence) return
+          if (!reply.ok) {
+            if (action && reply.status >= 400 && reply.status < 500 && reply.status !== 408) {
+              postError =
+                typeof s.detail === 'string' ? s.detail : 'The controller declined the request.'
+              return
+            }
+            throw Error()
+          }
+          if (
+            !stages.includes(s.stage) ||
+            s.version !== '0.1.25' ||
+            s.nodes.length !== 2 ||
+            !commands.link.nodes.every((id) => s.nodes.some((n) => n.id === id)) ||
+            !Array.isArray(s.points) ||
+            !Array.isArray(s.events) ||
+            (current?.run_id && current.run_id !== s.run_id)
+          )
+            throw Error()
+          if (uncertain && s.stage !== uncertain) uncertain = ''
+          current = s
+          online = true
+          observe(s)
+          document.documentElement.dataset.stage = s.stage
+        } catch {
+          if (turn !== sequence) return
+          online = false
+          if (action) uncertain = current.stage
+        } finally {
+          if (turn === sequence) {
+            writing = false
+            controls()
+            if (current?.stage !== 'released') timer = setTimeout(refresh, online ? 800 : 1800)
+          }
+        }
+      }
+      for (const id of Object.keys(commands)) $(id).addEventListener('click', () => refresh(id))
+      $('selection').addEventListener('change', controls)
+      refresh()
+    </script>
+  </body>
+</html>

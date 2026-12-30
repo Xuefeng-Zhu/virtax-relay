@@ -1,0 +1,62 @@
+
+> test
+> node --test test/*.test.mjs
+
+✔ recovery navigates to the actual source Point rather than the discarded edit (34.553709ms)
+✔ pending or conflicting ownership never counts as a ready Point (1.154708ms)
+✔ history retains old observations after removal and rejects unmatched restoration evidence (0.158583ms)
+✔ receipt links display the original binding on both paths, including post-cleanup lookup (3.381833ms)
+✔ queue form restricts model sources and presents supported task defaults (14.957334ms)
+✔ the queue is visible before machine creation and actions follow server permissions (42.104333ms)
+✔ the inspector prioritizes a passing candidate and retains observed failing values (28.159708ms)
+✔ publication requires the pinned generation, hash, policy, budget and current HEAD (43.4005ms)
+✔ an unresolved CI effect offers lookup and remains visible after revocation and cleanup (11.7215ms)
+✔ the recovery observation exposes the original replay gap and source-drain limit (5.096792ms)
+✔ same-origin submissions use the original key across retries and surface capacity rejection (2.596125ms)
+✔ only valid run and receipt paths identify a job, including inbox back links (0.165458ms)
+✔ a hold outranks active reviews after cancellation, but a pending send is not yet a manual hold (0.232125ms)
+✔ a stored receipt never conceals blocked resource cleanup in the inbox (1.158583ms)
+✔ a current selection needs exact approval again if the base or policy changes (0.165875ms)
+✔ visibility and counts use returned jobs and capacity, including the tenant slot cap (5.096791ms)
+✔ browser intents are tied to the observed role and tenant and fit the API key limit (0.533792ms)
+✔ invoice is operator-only at creation and opens inside Fleet with its own evidence (49.4245ms)
+✔ only the paused R1 worker can request the independent fixed change (14.133084ms)
+✔ resume keeps the process evidence and demands a fresh approval for the recomputed result (14.845542ms)
+✔ guard against missing or stale evidence, exhausted budget, status and permission drift (72.136666ms)
+✔ an ambiguous external result remains lookup-only, including after cancellation (5.33475ms)
+✔ inbox binds the R2 decision to the newly calculated exception, even if R1 was approved (0.410416ms)
+✔ only current exact revision approvals expose the local test publish action (15.229ms)
+✔ approval requires a reachable base and explicit reapproval after target drift (8.003208ms)
+✔ only an operator can check the first sent publication after rewind and revocation (82.75825ms)
+✔ an unrelated or unsent reservation never offers a lookup or blind retry (5.662667ms)
+✔ the ledger receipt resolves a historical review and displays the original binding (2.676083ms)
+✔ a publication can recover directly, but operation results alone do not prove a receipt (2.334333ms)
+✔ blocked recovery and empty legacy setup remain distinct (0.947ms)
+✔ Evidence separates real Virtax and local records with keyboard-accessible details and files (1.127792ms)
+✔ the file and PID control and elapsed times agree with the original memory challenges (83.869542ms)
+✔ network, recovery and accounting summaries match separate trials (5.767875ms)
+✔ production emits only the linked allowlist, byte-for-byte, without writing a build (307.50175ms)
+✔ development serves matching reads only and cannot fetch project files by path (3.165625ms)
+✔ observations stay historical after changes on this or another branch (11.647583ms)
+✔ latest review restore hides previous success even with matching candidate fields (1.909959ms)
+✔ latest failed restore hides previous success even with matching candidate fields (1.588375ms)
+✔ latest denied restore hides previous success even with matching candidate fields (63.882ms)
+✔ latest pending restore hides previous success even with matching candidate fields (8.945584ms)
+✔ latest running restore hides previous success even with matching candidate fields (10.694167ms)
+✔ latest queued restore hides previous success even with matching candidate fields (5.61575ms)
+✔ incomplete records and differences cannot pass (18.166917ms)
+✔ inconsistent policy, receipt, or budget data is never reported as fact (32.579875ms)
+✔ requests attach tokens only to an explicit same-origin authorization header (7.717459ms)
+✔ only a 401 requests sign-in and reflected tokens are suppressed (2.503458ms)
+✔ scoped retries never touch browser storage and cannot pick up legacy requests (1.07475ms)
+✔ scoped exports and result files download with separate correct names (3.053834ms)
+✔ fee runs show real range evidence and role-appropriate controls (149.735667ms)
+✔ patch editor uses one bounded expression and selection uses the task filename (5.6885ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 50
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1868.254833

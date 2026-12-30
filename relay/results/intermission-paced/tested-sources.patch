@@ -1,0 +1,340 @@
+--- scripts/intermission_native.py
++++ scripts/intermission_native.py
+@@ -14,14 +14,7 @@
+ import virtax
+ 
+ from scripts.intermission_native_guest import CUT, LOW, MIB, TOTAL, URGENT
+-from scripts.intermission_native_sdk import (
+-    PACED_SOURCE,
+-    SDK,
+-    SOURCE,
+-    WINDOW_SOURCE,
+-    TestHost,
+-    check_host,
+-)
++from scripts.intermission_native_sdk import PACED_SOURCE, SDK, SOURCE, TestHost, check_host
+ from scripts.resident_native import deadline, poll, require
+ from server.intermission_policy import Candidate, Resources, choose_victim
+ from server.provider import Pending, ReviewRequired
+@@ -69,19 +62,6 @@
+     )
+     for variant in variants
+ )
+-WINDOW = tuple(
+-    f"{variant}{block:02}"
+-    for block, variants in enumerate(
+-        (
+-            ("meter", "plain", "near", "edge"),
+-            ("plain", "edge", "meter", "near"),
+-            ("edge", "near", "plain", "meter"),
+-            ("near", "meter", "edge", "plain"),
+-        ),
+-        1,
+-    )
+-    for variant in variants
+-)
+ # The fixed 1 MiB urgent fixture. These are also recomputed independently offline.
+ URGENT_INPUT = hashlib.sha256(hashlib.shake_256(b"intermission/urgent/0").digest(MIB)).hexdigest()
+ URGENT_OUTPUT = "7035f727a9533762b2a70e4bbe1c27ee9cc82ae68955c2cb0baeb711a5532c27"
+@@ -129,21 +109,6 @@
+                 "work_not_observed",
+             )
+     return r
+-
+-
+-def window_poll_seconds(role, prior, target, elapsed, marked):
+-    """Busy phases use sparse reads. Never gate demand on Point readiness."""
+-    if role == "urgent":
+-        return 0.006
+-    if prior == target:  # Full memory proof after wake, without new compression.
+-        return 0.045 if elapsed < 0.48 else 0.009
+-    if target == TOTAL:
+-        return 0.2 if elapsed < 4.25 else 0.022
+-    if elapsed < 1.25 and not marked:
+-        return 0.1
+-    # A tighter bound than the reference's 40 ms for both the milestone
+-    # and the complete 96 MiB reply. No delay is added after a full reply.
+-    return 0.016
+ 
+ 
+ def challenge(host, previous, target, *, fast=False, on_progress=None):
+@@ -221,7 +186,6 @@
+     if fast:
+         # A lost rename reply may already mean success. Only repeat observations.
+         background = previous["role"] == "low"
+-        started = time.monotonic() if item.get("window") else None
+         with deadline(60 if background else 10):
+             while True:
+                 try:
+@@ -230,18 +194,7 @@
+                 except (Pending, virtax.Unavailable):
+                     # Avoid tight reads on the same single vCPU as the compressor.
+                     busy = background and target > previous["processed_mib"]
+-                    if started is None:
+-                        time.sleep(0.04 if busy else 0.01)
+-                    else:
+-                        time.sleep(
+-                            window_poll_seconds(
+-                                previous["role"],
+-                                previous["processed_mib"],
+-                                target,
+-                                time.monotonic() - started,
+-                                seen,
+-                            )
+-                        )
++                    time.sleep(0.04 if busy else 0.01)
+     else:
+         report = poll(observe, 60)
+     if previous["role"] == "urgent":
+@@ -260,8 +213,6 @@
+ def fresh(host, item, job, report):
+     record = check_report(report, host.trial, job, 0)
+     details = {"transport": "sdk_fs"} if "progress_mark" in item else {}
+-    if item.get("window"):
+-        details.update(startup="python_no_site", polling="bounded_backoff")
+     host._event("initial", item, machine_id=item["machine_id"], report=record, **details)
+     return record
+ 
+@@ -303,7 +254,7 @@
+ 
+ def arm(host, seed, name):
+     balanced = name in BALANCED
+-    paced = name in PACED or name in WINDOW
++    paced = name in PACED
+     condition = name[:-2] if balanced or paced else None
+     direct = paced or condition == "both"
+     overlap = name in OVERLAP or condition in ("early", "both")
+@@ -326,10 +277,10 @@
+ 
+     def on_progress():
+         nonlocal base
+-        if condition in ("mid", "late", "near", "edge"):
++        if condition in ("mid", "late"):
+             base = host.preserve_base(low)
+ 
+-    marked = condition in ("meter", "mid", "late", "plain", "near", "edge")
++    marked = condition in ("meter", "mid", "late")
+     before, _ = challenge(host, ready, CUT, fast=direct, on_progress=on_progress if marked else None)
+     occupied = host.snapshot("at_barrier", low["machine_id"])
+     arrival = time.monotonic_ns()
+@@ -451,23 +402,19 @@
+     overlap=False,
+     balanced=False,
+     paced=False,
+-    window=False,
+ ):
+     require(
+-        sum([compare_standby, stability, throughput, overlap, balanced, paced, window]) <= 1,
+-        "conflicting_modes",
++        sum([compare_standby, stability, throughput, overlap, balanced, paced]) <= 1, "conflicting_modes"
+     )
+     order = COMPARISON if compare_standby else ARMS
+     metadata = {}
+-    if paced or window:
+-        order = WINDOW if window else PACED
++    if paced:
++        order = PACED
+         metadata = dict(
+-            profile="gp3-500-window" if window else "gp3-500-paced",
++            profile="gp3-500-paced",
+             result_target_ms=BALANCED_TARGET_MS,
+             paced_guest_sha256=hashlib.sha256(PACED_SOURCE.encode()).hexdigest(),
+         )
+-        if window:
+-            metadata["window_guest_sha256"] = hashlib.sha256(WINDOW_SOURCE.encode()).hexdigest()
+     elif balanced:
+         order = BALANCED
+         metadata = dict(profile="gp3-500-balanced", result_target_ms=BALANCED_TARGET_MS)
+@@ -516,11 +463,6 @@
+     run.add_argument("--confirm-installation", required=True)
+     run.add_argument("--output", type=Path, required=True)
+     modes = run.add_mutually_exclusive_group()
+-    modes.add_argument(
+-        "--window",
+-        action="store_true",
+-        help="16 matched runs with prior and current on-demand controls and 82/84 MiB Point triggers",
+-    )
+     modes.add_argument(
+         "--paced",
+         action="store_true",
+@@ -592,7 +534,6 @@
+                             overlap=args.overlap,
+                             balanced=args.balanced,
+                             paced=args.paced,
+-                            window=args.window,
+                         )
+                     response.update(arms=metrics)
+             finally:
+--- scripts/intermission_native_guest.py
++++ scripts/intermission_native_guest.py
+@@ -9,7 +9,6 @@
+ from pathlib import Path
+ 
+ MIB = 1 << 20
+-SLICE = 256 << 10
+ LOW = 192
+ URGENT = 1
+ CUT = LOW // 2
+@@ -94,19 +93,12 @@
+         start = time.monotonic_ns()
+         old = self.done
+         while self.done < target:
+-            # Bound transient output buffers while preserving the original
+-            # resident input, zlib stream and MiB progress boundaries.
+-            block = memoryview(self.blocks[self.done % self.size])
+-            width = SLICE if self.role == "low" else MIB
+-            for offset in range(0, MIB, width):
+-                data = self.encoder.compress(block[offset : offset + width])
+-                self.output.update(data)
+-                self.output_bytes += len(data)
++            data = self.encoder.compress(self.blocks[self.done % self.size])
+             self.done += 1
+             if self.done == self.limit:
+-                data = self.encoder.flush()
+-                self.output.update(data)
+-                self.output_bytes += len(data)
++                data += self.encoder.flush()
++            self.output.update(data)
++            self.output_bytes += len(data)
+             if memory_digest is not None and self.done == mark:
+                 # This atomic publication counts toward work time. Continue immediately.
+                 publish(
+@@ -147,7 +139,7 @@
+ 
+ def serve(trial, role, mark=0):
+     mark = int(mark)
+-    if mark not in (0, 82, 84) or (mark and role != "low"):
++    if mark not in (0, 64, 72) or (mark and role != "low"):
+         raise ValueError("invalid progress mark")
+     folder = Path("/tmp/intermission")
+     prepare_mailbox(folder, trial, role)
+@@ -164,7 +156,7 @@
+         try:
+             request = inbox.read_bytes()
+         except FileNotFoundError:
+-            time.sleep(0.002)
++            time.sleep(0.01)
+             continue
+         inbox.unlink()
+         publish(job.advance(json.loads(request), mark=mark, publish=publish))
+--- scripts/intermission_native_sdk.py
++++ scripts/intermission_native_sdk.py
+@@ -22,13 +22,8 @@
+ SDK = "0.1.25"
+ SOURCE = (Path(__file__).resolve().parents[1] / "results/intermission-balanced/guest-v1.py").read_text()
+ V1_DIGEST = "ec8617006d080dabf6321f6ccc390eda47f8fd7f38b6bc6ba03281a87a0166b6"
+-PACED_SOURCE = (
+-    Path(__file__).resolve().parents[1] / "results/intermission-paced/guest-v2.py"
+-).read_text()
+-V2_DIGEST = "61c337e00780feea2145c9ab803ab43fff19aa0f533d5cbb223ef42af1520759"
+-WINDOW_SOURCE = Path(guest.__file__).read_text()
+-WINDOW_VARIANTS = frozenset({"plain", "near", "edge"})
+-MARKS = {"meter": 64, "mid": 64, "late": 72, "plain": 84, "near": 82, "edge": 84}
++PACED_SOURCE = Path(guest.__file__).read_text()
++MARKS = {"meter": 64, "mid": 64, "late": 72}
+ STATUS = "/tmp/intermission/status.json"
+ MEMORY = (
+     "memory_total",
+@@ -97,10 +92,7 @@
+         check_host()
+         require(hashlib.sha256(SOURCE.encode()).hexdigest() == V1_DIGEST, "changed_reference_guest")
+         require(0 < len(PACED_SOURCE.encode()) <= 65536 and "\0" not in PACED_SOURCE, "invalid_guest")
+-        require(hashlib.sha256(PACED_SOURCE.encode()).hexdigest() == V2_DIGEST, "changed_paced_guest")
+         _check_public(PACED_SOURCE)
+-        require(0 < len(WINDOW_SOURCE.encode()) <= 65536 and "\0" not in WINDOW_SOURCE, "invalid_guest")
+-        _check_public(WINDOW_SOURCE)
+         super().__init__(SOURCE, "intermission-" + uuid4().hex, journal)
+         self.worker = None
+         self.baseline = None
+@@ -114,10 +106,10 @@
+         vm = _running(self._machine())
+         role = self.active["role"]
+         urgent = re.fullmatch(
+-            r"(?:(?:fast|io|pc)(?:0[1-9]|1[0-2])|(?:base|early|direct|both|meter|mid|late|plain|near|edge)0[1-4])-urgent",
++            r"(?:(?:fast|io|pc)(?:0[1-9]|1[0-2])|(?:base|early|direct|both|meter|mid|late)0[1-4])-urgent",
+             role,
+         )
+-        low = re.fullmatch(r"(?:direct|both|meter|mid|late|plain|near|edge)0[1-4]-low", role)
++        low = re.fullmatch(r"(?:direct|both|meter|mid|late)0[1-4]-low", role)
+         require(urgent or low, "wrong_mailbox")
+         return vm.id, bool(low)
+ 
+@@ -353,20 +345,11 @@
+ 
+     def boot(self, item, job):
+         require(job in ("urgent", "low"), "unexpected_workload")
+-        paced = re.fullmatch(r"(meter|mid|late|plain|near|edge)0[1-4]-" + job, item["role"])
++        paced = re.fullmatch(r"(meter|mid|late)0[1-4]-" + job, item["role"])
+         args = ["-u", "-c", self.source, self.trial, job]
+         if paced:
+             item["progress_mark"] = MARKS[paced[1]] if job == "low" else 0
+-            window = paced[1] in WINDOW_VARIANTS
+-            item["window"] = window
+-            args = [
+-                "-uS" if window else "-u",
+-                "-c",
+-                WINDOW_SOURCE if window else PACED_SOURCE,
+-                self.trial,
+-                job,
+-                str(item["progress_mark"]),
+-            ]
++            args = ["-u", "-c", PACED_SOURCE, self.trial, job, str(item["progress_mark"])]
+         self.snapshot("before_" + job)
+         disk = _ready(self._get(item, "disk"))
+         require("machine_id" not in item and "pending" not in item, "duplicate_launch")
+@@ -394,7 +377,7 @@
+                         vm = _running(self._machine())
+                         break
+                     except (Pending, virtax.Unavailable):
+-                        time.sleep(0.01 if window else 0.02)
++                        time.sleep(0.02)
+         else:
+             vm = poll(lambda: _running(self._machine()), 60)
+         item["placed_ns"] = time.monotonic_ns()
+@@ -408,12 +391,11 @@
+         )
+         self.snapshot(job + "_placed", vm.id)
+         if paced:
+-            return self.initial_fs(job, window=window)
++            return self.initial_fs(job)
+         return self.read()
+ 
+-    def initial_fs(self, job, *, window=False):
++    def initial_fs(self, job):
+         """Only an unpublished status file or a transient boot state can be retried."""
+-        start = time.monotonic()
+         with deadline(15):
+             while True:
+                 try:
+@@ -429,20 +411,13 @@
+                         raise
+                 except (Pending, virtax.Unavailable):
+                     pass
+-                if window and job == "low":
+-                    # Reading while the 192 MiB resident input is being generated
+-                    # competes with the single vCPU. Tighten near first publication.
+-                    time.sleep(0.12 if time.monotonic() - start < 1.25 else 0.016)
+-                else:
+-                    time.sleep(0.04 if job == "low" else 0.01)
++                time.sleep(0.04 if job == "low" else 0.01)
+ 
+     def preserve_base(self, low):
+         """Request one owned Point. The original process continues on the same VM."""
+         require(
+             self.active is low
+-            and re.fullmatch(
+-                r"(?:pc(?:0[1-9]|1[0-2])|(?:both|early|mid|late|near|edge)0[1-4])-low", low["role"]
+-            ),
++            and re.fullmatch(r"(?:pc(?:0[1-9]|1[0-2])|(?:both|early|mid|late)0[1-4])-low", low["role"]),
+             "wrong_base",
+         )
+         with deadline(10):
+@@ -557,7 +532,7 @@
+         self.active = item
+         self._event("power_intent", item, action=action, machine_id=vm.id)
+         measure = action == "hibernate" and re.fullmatch(
+-            r"(?:(?:io|pc)(?:0[1-9]|1[0-2])|(?:base|early|direct|both|meter|mid|late|plain|near|edge)0[1-4])-low",
++            r"(?:(?:io|pc)(?:0[1-9]|1[0-2])|(?:base|early|direct|both|meter|mid|late)0[1-4])-low",
+             item["role"],
+         )
+         io = {"io_before": device_counters()} if measure else {}

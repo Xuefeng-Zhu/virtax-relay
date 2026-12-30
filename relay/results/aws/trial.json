@@ -1,0 +1,1871 @@
+{
+  "started_at": "2026-12-28T22:38:11.435+00:00",
+  "requested_provider": "virtax",
+  "effect_service": "mock",
+  "steps": [
+    {
+      "kind": "start",
+      "branch": null,
+      "started_at": "2026-12-28T22:38:11.447+00:00",
+      "request": {
+        "provider": "virtax"
+      },
+      "idempotency_key": "e45f9330-1b81-4af0-934b-c1d697ce5f46",
+      "operation_id": "op_1571d9118189410f88b5aa1de0352ec4",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": {
+        "disk_id": "dsk_116cefe23ba1b12aba13",
+        "machine_id": "mch_9c0747be72c923c7eba2",
+        "disk_intent": true,
+        "machine_requested": true
+      },
+      "error": null,
+      "observed_at": "2026-12-28T22:38:20.049+00:00",
+      "observed_ms": 8601.48,
+      "elapsed_ms": 8386.61,
+      "created_at": "2026-12-28T22:38:11.452658+00:00",
+      "finished_at": "2026-12-28T22:38:19.839269+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": [],
+      "image": "docker.io/library/python:3.12-slim",
+      "architecture": "x86-64"
+    },
+    {
+      "kind": "inspect",
+      "branch": "main",
+      "started_at": "2026-12-28T22:38:20.049+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_9f51496a64d84d61b8aecf49515fcbfb",
+        "generation": 1
+      },
+      "idempotency_key": "1d46016e-0dfa-4728-9c24-b8f881a710b1",
+      "operation_id": "op_cbfb1c68b83d4022928ebd928ffa2946",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:21.106+00:00",
+      "observed_ms": 1055.97,
+      "elapsed_ms": 784.22,
+      "created_at": "2026-12-28T22:38:20.055046+00:00",
+      "finished_at": "2026-12-28T22:38:20.839261+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": [],
+      "machine_id": "mch_9c0747be72c923c7eba2",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "strategy": "baseline",
+        "passed": 3,
+        "total": 8
+      }
+    },
+    {
+      "kind": "checkpoint",
+      "branch": "main",
+      "started_at": "2026-12-28T22:38:21.106+00:00",
+      "request": {
+        "kind": "checkpoint",
+        "branch_id": "br_9f51496a64d84d61b8aecf49515fcbfb",
+        "generation": 1
+      },
+      "idempotency_key": "2eb8ea07-1660-4ba2-9536-e849feb3075c",
+      "operation_id": "op_e048806a8da049c888ded674e326ccea",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": {
+        "point_id": "pnt_abb26fee01a6d3d6d8aa"
+      },
+      "error": null,
+      "observed_at": "2026-12-28T22:38:22.954+00:00",
+      "observed_ms": 1847.19,
+      "elapsed_ms": 1750.14,
+      "created_at": "2026-12-28T22:38:21.111866+00:00",
+      "finished_at": "2026-12-28T22:38:22.862001+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": []
+    },
+    {
+      "kind": "fork",
+      "branch": "main",
+      "started_at": "2026-12-28T22:38:22.955+00:00",
+      "request": {
+        "kind": "fork",
+        "checkpoint_id": "cp_d3eecabb712e4a18915a8b977e44a3a9",
+        "name": "quick-fix",
+        "branch_id": "br_9f51496a64d84d61b8aecf49515fcbfb",
+        "generation": 1
+      },
+      "idempotency_key": "19cf9fcd-26e4-460a-819a-260c74ccf672",
+      "operation_id": "op_2ee3f860ba7840e8ba601eb60a3a7217",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": {
+        "disk_id": "dsk_44fca09534e67552c080",
+        "machine_id": "mch_f13fe2865057a07b5219",
+        "disk_intent": true,
+        "machine_requested": true
+      },
+      "error": null,
+      "observed_at": "2026-12-28T22:38:23.745+00:00",
+      "observed_ms": 790.28,
+      "elapsed_ms": 749.29,
+      "created_at": "2026-12-28T22:38:22.959349+00:00",
+      "finished_at": "2026-12-28T22:38:23.708639+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": []
+    },
+    {
+      "kind": "inspect",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:23.746+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 1
+      },
+      "idempotency_key": "111a9537-5dd8-4a7c-847c-e1a0a415162b",
+      "operation_id": "op_9326de1fa04243b89a96e84f276cf1c3",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:24.544+00:00",
+      "observed_ms": 797.45,
+      "elapsed_ms": 733.33,
+      "created_at": "2026-12-28T22:38:23.750673+00:00",
+      "finished_at": "2026-12-28T22:38:24.484000+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": [],
+      "machine_id": "mch_f13fe2865057a07b5219",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "strategy": "baseline",
+        "passed": 3,
+        "total": 8
+      }
+    },
+    {
+      "kind": "fork",
+      "branch": "main",
+      "started_at": "2026-12-28T22:38:24.545+00:00",
+      "request": {
+        "kind": "fork",
+        "checkpoint_id": "cp_d3eecabb712e4a18915a8b977e44a3a9",
+        "name": "full-fix",
+        "branch_id": "br_9f51496a64d84d61b8aecf49515fcbfb",
+        "generation": 1
+      },
+      "idempotency_key": "d1a97dc7-fbdf-41ce-88b3-64b8458328bb",
+      "operation_id": "op_735d60e43dae4b48973e0ac76309bde3",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": {
+        "disk_id": "dsk_de4f56d00266a29816f3",
+        "machine_id": "mch_9f391b00b0b30c802c92",
+        "disk_intent": true,
+        "machine_requested": true
+      },
+      "error": null,
+      "observed_at": "2026-12-28T22:38:25.347+00:00",
+      "observed_ms": 801.36,
+      "elapsed_ms": 784.62,
+      "created_at": "2026-12-28T22:38:24.551667+00:00",
+      "finished_at": "2026-12-28T22:38:25.336285+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": []
+    },
+    {
+      "kind": "inspect",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:25.347+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "dd294cdb-93a8-41de-b4e9-bdc41f6ed4ab",
+      "operation_id": "op_2feaaf672fd243b6aca57c2a273130c7",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:26.151+00:00",
+      "observed_ms": 803.47,
+      "elapsed_ms": 744.02,
+      "created_at": "2026-12-28T22:38:25.352068+00:00",
+      "finished_at": "2026-12-28T22:38:26.096091+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": [],
+      "machine_id": "mch_9f391b00b0b30c802c92",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "strategy": "baseline",
+        "passed": 3,
+        "total": 8
+      }
+    },
+    {
+      "kind": "mutate",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:26.152+00:00",
+      "request": {
+        "kind": "mutate",
+        "strategy": "quick",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 1
+      },
+      "idempotency_key": "a63ad503-3845-4889-9abf-bee96033d083",
+      "operation_id": "op_ba261cb5286b4895ba1dc40fcf5dc2ab",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:26.954+00:00",
+      "observed_ms": 801.19,
+      "elapsed_ms": 770.7,
+      "created_at": "2026-12-28T22:38:26.157833+00:00",
+      "finished_at": "2026-12-28T22:38:26.928533+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": []
+    },
+    {
+      "kind": "inspect",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:26.955+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 1
+      },
+      "idempotency_key": "169790d6-9f02-440c-8198-948fc6ae8b35",
+      "operation_id": "op_06fa50df89cc4e64b9fd9453941788e7",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:27.757+00:00",
+      "observed_ms": 801.48,
+      "elapsed_ms": 785.38,
+      "created_at": "2026-12-28T22:38:26.960585+00:00",
+      "finished_at": "2026-12-28T22:38:27.745960+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": [],
+      "machine_id": "mch_f13fe2865057a07b5219",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 2,
+        "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+        "strategy": "quick",
+        "passed": 6,
+        "total": 8
+      }
+    },
+    {
+      "kind": "checkpoint",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:27.758+00:00",
+      "request": {
+        "kind": "checkpoint",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 1
+      },
+      "idempotency_key": "9ccab2ba-1645-4040-9ef9-de96b316c174",
+      "operation_id": "op_0d62087455c44685a573bf9e4d6ffce3",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": {
+        "point_id": "pnt_7db763b1d3840b7ad166"
+      },
+      "error": null,
+      "observed_at": "2026-12-28T22:38:29.370+00:00",
+      "observed_ms": 1611.97,
+      "elapsed_ms": 1510.08,
+      "created_at": "2026-12-28T22:38:27.763279+00:00",
+      "finished_at": "2026-12-28T22:38:29.273358+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": []
+    },
+    {
+      "kind": "inspect",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:29.371+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "7de4c91f-4d12-4e41-bc1e-49463b1ab20f",
+      "operation_id": "op_faf6cf77ff214a658ecac59d4ac5c0fe",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:30.177+00:00",
+      "observed_ms": 805.06,
+      "elapsed_ms": 741.7,
+      "created_at": "2026-12-28T22:38:29.377852+00:00",
+      "finished_at": "2026-12-28T22:38:30.119552+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": [],
+      "machine_id": "mch_9f391b00b0b30c802c92",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "strategy": "baseline",
+        "passed": 3,
+        "total": 8
+      }
+    },
+    {
+      "kind": "mutate",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:30.177+00:00",
+      "request": {
+        "kind": "mutate",
+        "strategy": "robust",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "d16e35d2-0517-4538-aa13-905ec9ddb64e",
+      "operation_id": "op_caa1b744da5e4d20b6112625823846a9",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:30.980+00:00",
+      "observed_ms": 802.06,
+      "elapsed_ms": 769.66,
+      "created_at": "2026-12-28T22:38:30.183050+00:00",
+      "finished_at": "2026-12-28T22:38:30.952706+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": []
+    },
+    {
+      "kind": "inspect",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:30.981+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "33bfab3b-f7b6-4e75-97a7-bde5a22743e5",
+      "operation_id": "op_f1e45f4778ad4262a28c390aaeaa70c3",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:31.782+00:00",
+      "observed_ms": 800.75,
+      "elapsed_ms": 785.72,
+      "created_at": "2026-12-28T22:38:30.986528+00:00",
+      "finished_at": "2026-12-28T22:38:31.772245+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": [],
+      "machine_id": "mch_9f391b00b0b30c802c92",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 2,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+        "strategy": "robust",
+        "passed": 8,
+        "total": 8
+      }
+    },
+    {
+      "kind": "inspect",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:31.783+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 1
+      },
+      "idempotency_key": "c7977405-fe76-43d4-92af-109e404ee335",
+      "operation_id": "op_a919b1e65adc4184838f8bfdc83502b9",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:32.580+00:00",
+      "observed_ms": 796.62,
+      "elapsed_ms": 779.19,
+      "created_at": "2026-12-28T22:38:31.788483+00:00",
+      "finished_at": "2026-12-28T22:38:32.567670+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_ids": [],
+      "machine_id": "mch_f13fe2865057a07b5219",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 2,
+        "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+        "strategy": "quick",
+        "passed": 6,
+        "total": 8
+      }
+    },
+    {
+      "kind": "effect",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:32.581+00:00",
+      "request": {
+        "kind": "effect",
+        "effect_key": "publish-001",
+        "simulate": "lost_ack",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 1
+      },
+      "idempotency_key": "da19b589-b42e-4f0b-8940-3e0375793345",
+      "operation_id": "op_2340277905ee4838b4a4ffa42c8287ef",
+      "status": "succeeded",
+      "attempts": 2,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:35.505+00:00",
+      "observed_ms": 2922.57,
+      "elapsed_ms": 2649.18,
+      "created_at": "2026-12-28T22:38:32.586378+00:00",
+      "finished_at": "2026-12-28T22:38:35.235561+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "outcome": {
+        "reused": false,
+        "version": 1,
+        "effect_key": "publish-001",
+        "receipt_id": "rcpt_39843c626d8042979a82ac07d4735b6e"
+      }
+    },
+    {
+      "kind": "effect",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:35.506+00:00",
+      "request": {
+        "kind": "effect",
+        "effect_key": "publish-001",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "d4bcafee-ae7e-4e03-b090-9cab9ac8a091",
+      "operation_id": "op_58e65b77934042f1bd49fca05949cc89",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:35.786+00:00",
+      "observed_ms": 279.33,
+      "elapsed_ms": 13.17,
+      "created_at": "2026-12-28T22:38:35.511782+00:00",
+      "finished_at": "2026-12-28T22:38:35.524954+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "outcome": {
+        "reused": true,
+        "version": 1,
+        "effect_key": "publish-001",
+        "receipt_id": "rcpt_39843c626d8042979a82ac07d4735b6e"
+      }
+    },
+    {
+      "kind": "hibernate",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:35.787+00:00",
+      "request": {
+        "kind": "hibernate",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "d3e7c9ae-e879-4faa-88f3-6e4fb412b9ea",
+      "operation_id": "op_45057e55438b46ee882a115f131ac175",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:37.386+00:00",
+      "observed_ms": 1597.82,
+      "elapsed_ms": 1550.05,
+      "created_at": "2026-12-28T22:38:35.793483+00:00",
+      "finished_at": "2026-12-28T22:38:37.343536+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "machine_id": "mch_9f391b00b0b30c802c92",
+      "worker_id": null,
+      "phase": "hibernated",
+      "authority": {
+        "allowed": true,
+        "policy_version": 1,
+        "budget": {
+          "held": 0,
+          "limit": 2,
+          "spent": 1
+        },
+        "receipt_count": 1
+      }
+    },
+    {
+      "kind": "effect",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:37.387+00:00",
+      "request": {
+        "kind": "effect",
+        "effect_key": "asleep",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "c3175859-ab17-4520-af73-9501da2b6e8c",
+      "operation_id": "op_5048862fc5794ce6adab5c60123d788c",
+      "status": "denied",
+      "attempts": 0,
+      "allocation": null,
+      "error": "Effect requires a running branch",
+      "observed_at": "2026-12-28T22:38:37.669+00:00",
+      "observed_ms": 281.38,
+      "elapsed_ms": 5.38,
+      "created_at": "2026-12-28T22:38:37.392325+00:00",
+      "finished_at": "2026-12-28T22:38:37.397700+00:00",
+      "policy_version": 1,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "outcome": "Effect requires a running branch"
+    },
+    {
+      "kind": "policy",
+      "branch": null,
+      "started_at": "2026-12-28T22:38:37.670+00:00",
+      "request": {
+        "kind": "policy",
+        "allowed": false
+      },
+      "idempotency_key": "b8880edb-87ea-45c4-8a75-d34e74388837",
+      "operation_id": "op_d9e2d9a30dbd40e18130d5b8a4a81191",
+      "status": "succeeded",
+      "attempts": 0,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:37.690+00:00",
+      "observed_ms": 18.75,
+      "elapsed_ms": 1.39,
+      "created_at": "2026-12-28T22:38:37.677152+00:00",
+      "finished_at": "2026-12-28T22:38:37.678537+00:00",
+      "policy_version": 2,
+      "allowed": false,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ]
+    },
+    {
+      "kind": "wake",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:37.691+00:00",
+      "request": {
+        "kind": "wake",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "0464cf62-3cd4-412d-9e45-aa1c191a4e25",
+      "operation_id": "op_8c36f4bf8d754cd794cdd69c250a533c",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:38.494+00:00",
+      "observed_ms": 802.52,
+      "elapsed_ms": 774.93,
+      "created_at": "2026-12-28T22:38:37.695655+00:00",
+      "finished_at": "2026-12-28T22:38:38.470588+00:00",
+      "policy_version": 2,
+      "allowed": false,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "machine_id": "mch_9f391b00b0b30c802c92",
+      "worker_id": "worker-0",
+      "phase": "running",
+      "authority": {
+        "allowed": false,
+        "policy_version": 2,
+        "budget": {
+          "held": 0,
+          "limit": 2,
+          "spent": 1
+        },
+        "receipt_count": 1
+      }
+    },
+    {
+      "kind": "inspect",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:38.495+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "cc6e8ffc-1404-4b0b-8836-e196123f529b",
+      "operation_id": "op_c14c35889e97440b9a6494f323394f04",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:39.307+00:00",
+      "observed_ms": 810.29,
+      "elapsed_ms": 738.88,
+      "created_at": "2026-12-28T22:38:38.500642+00:00",
+      "finished_at": "2026-12-28T22:38:39.239525+00:00",
+      "policy_version": 2,
+      "allowed": false,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "machine_id": "mch_9f391b00b0b30c802c92",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 2,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+        "strategy": "robust",
+        "passed": 8,
+        "total": 8
+      }
+    },
+    {
+      "kind": "effect",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:39.308+00:00",
+      "request": {
+        "kind": "effect",
+        "effect_key": "awake",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "034f7eeb-0e84-4457-86ea-35b7fce5dd45",
+      "operation_id": "op_ba746abfcd894e8c8553e49a46a866f3",
+      "status": "denied",
+      "attempts": 1,
+      "allocation": null,
+      "error": "Report permission revoked · policy v2",
+      "observed_at": "2026-12-28T22:38:39.589+00:00",
+      "observed_ms": 280.12,
+      "elapsed_ms": 8.23,
+      "created_at": "2026-12-28T22:38:39.313405+00:00",
+      "finished_at": "2026-12-28T22:38:39.321639+00:00",
+      "policy_version": 2,
+      "allowed": false,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "outcome": "Report permission revoked · policy v2"
+    },
+    {
+      "kind": "restore",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:39.590+00:00",
+      "request": {
+        "kind": "restore",
+        "checkpoint_id": "cp_d3eecabb712e4a18915a8b977e44a3a9",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 1
+      },
+      "idempotency_key": "36b5e06b-16ba-4ba2-bfe7-8d51dc3a0077",
+      "operation_id": "op_4fe7a77ba451447c84067f166034e975",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": {
+        "disk_id": "dsk_5d5fc19372cc5eb5bf91",
+        "machine_id": "mch_c38c5596f08ee189d039",
+        "disk_intent": true,
+        "machine_requested": true
+      },
+      "error": null,
+      "observed_at": "2026-12-28T22:38:40.400+00:00",
+      "observed_ms": 809.14,
+      "elapsed_ms": 777.38,
+      "created_at": "2026-12-28T22:38:39.597210+00:00",
+      "finished_at": "2026-12-28T22:38:40.374588+00:00",
+      "policy_version": 2,
+      "allowed": false,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "authority": {
+        "allowed": false,
+        "policy_version": 2,
+        "budget": {
+          "held": 0,
+          "limit": 2,
+          "spent": 1
+        },
+        "receipt_count": 1
+      }
+    },
+    {
+      "kind": "inspect",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:40.401+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 2
+      },
+      "idempotency_key": "49d3ad9e-47f3-40d2-97f5-8d3929a7a48b",
+      "operation_id": "op_9d2742d3e299497285cedf7e62de3524",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:41.213+00:00",
+      "observed_ms": 810.19,
+      "elapsed_ms": 739.33,
+      "created_at": "2026-12-28T22:38:40.408559+00:00",
+      "finished_at": "2026-12-28T22:38:41.147891+00:00",
+      "policy_version": 2,
+      "allowed": false,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "machine_id": "mch_c38c5596f08ee189d039",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "strategy": "baseline",
+        "passed": 3,
+        "total": 8
+      }
+    },
+    {
+      "kind": "inspect",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:41.214+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "09177e0a-c00c-4e00-ab7e-c253440214f3",
+      "operation_id": "op_ca2839d714cf44e3ac63861735c03502",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:42.022+00:00",
+      "observed_ms": 806.58,
+      "elapsed_ms": 787.2,
+      "created_at": "2026-12-28T22:38:41.220250+00:00",
+      "finished_at": "2026-12-28T22:38:42.007452+00:00",
+      "policy_version": 2,
+      "allowed": false,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "machine_id": "mch_9f391b00b0b30c802c92",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 2,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+        "strategy": "robust",
+        "passed": 8,
+        "total": 8
+      }
+    },
+    {
+      "kind": "effect",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:42.023+00:00",
+      "request": {
+        "kind": "effect",
+        "effect_key": "publish-002",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 2
+      },
+      "idempotency_key": "455ec9f7-af67-4d12-9dd5-d5629fd7ce95",
+      "operation_id": "op_74ba3412c30447b5896f7a502b2c63fa",
+      "status": "denied",
+      "attempts": 1,
+      "allocation": null,
+      "error": "Report permission revoked · policy v2",
+      "observed_at": "2026-12-28T22:38:42.308+00:00",
+      "observed_ms": 283.64,
+      "elapsed_ms": 7.52,
+      "created_at": "2026-12-28T22:38:42.028364+00:00",
+      "finished_at": "2026-12-28T22:38:42.035881+00:00",
+      "policy_version": 2,
+      "allowed": false,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "outcome": "Report permission revoked · policy v2"
+    },
+    {
+      "kind": "restore",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:42.309+00:00",
+      "request": {
+        "kind": "restore",
+        "checkpoint_id": "cp_ed27c6f2dfdc432f8f0a5ed10610f689",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 2
+      },
+      "idempotency_key": "618180e9-37f4-4b8d-9bf1-075249b768e2",
+      "operation_id": "op_5f28e1c624ee4d2ab682e6353e049963",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": {
+        "disk_id": "dsk_ca22af8c7b4ec3cf74b3",
+        "machine_id": "mch_3570236409081e2bb3a5",
+        "disk_intent": true,
+        "machine_requested": true
+      },
+      "error": null,
+      "observed_at": "2026-12-28T22:38:43.127+00:00",
+      "observed_ms": 816.75,
+      "elapsed_ms": 747.4,
+      "created_at": "2026-12-28T22:38:42.314622+00:00",
+      "finished_at": "2026-12-28T22:38:43.062024+00:00",
+      "policy_version": 2,
+      "allowed": false,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "authority": {
+        "allowed": false,
+        "policy_version": 2,
+        "budget": {
+          "held": 0,
+          "limit": 2,
+          "spent": 1
+        },
+        "receipt_count": 1
+      }
+    },
+    {
+      "kind": "inspect",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:43.128+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 3
+      },
+      "idempotency_key": "e0f22c0c-23f3-4d53-b4d3-07898640e007",
+      "operation_id": "op_4435f99b18764152bf1379d4e45f6ffc",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:43.945+00:00",
+      "observed_ms": 815.65,
+      "elapsed_ms": 739.58,
+      "created_at": "2026-12-28T22:38:43.135106+00:00",
+      "finished_at": "2026-12-28T22:38:43.874687+00:00",
+      "policy_version": 2,
+      "allowed": false,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "machine_id": "mch_3570236409081e2bb3a5",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 2,
+        "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+        "strategy": "quick",
+        "passed": 6,
+        "total": 8
+      }
+    },
+    {
+      "kind": "inspect",
+      "branch": "main",
+      "started_at": "2026-12-28T22:38:43.947+00:00",
+      "request": {
+        "kind": "inspect",
+        "branch_id": "br_9f51496a64d84d61b8aecf49515fcbfb",
+        "generation": 1
+      },
+      "idempotency_key": "5e4b3ce0-6121-4e10-b08c-ec5a4d80f0f5",
+      "operation_id": "op_ea3f681e999d41a9b9f00dcd2886bfdc",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:44.755+00:00",
+      "observed_ms": 807.66,
+      "elapsed_ms": 757.19,
+      "created_at": "2026-12-28T22:38:43.952086+00:00",
+      "finished_at": "2026-12-28T22:38:44.709277+00:00",
+      "policy_version": 2,
+      "allowed": false,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "machine_id": "mch_9c0747be72c923c7eba2",
+      "worker_id": "worker-0",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "strategy": "baseline",
+        "passed": 3,
+        "total": 8
+      }
+    },
+    {
+      "kind": "policy",
+      "branch": null,
+      "started_at": "2026-12-28T22:38:44.757+00:00",
+      "request": {
+        "kind": "policy",
+        "allowed": true
+      },
+      "idempotency_key": "faa98207-c8e1-43d4-9cfd-3fd46a5e56d9",
+      "operation_id": "op_b0abcc9617c04e0485582f4169c3e6f6",
+      "status": "succeeded",
+      "attempts": 0,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:44.776+00:00",
+      "observed_ms": 17.88,
+      "elapsed_ms": 0.83,
+      "created_at": "2026-12-28T22:38:44.762994+00:00",
+      "finished_at": "2026-12-28T22:38:44.763819+00:00",
+      "policy_version": 3,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ]
+    },
+    {
+      "kind": "effect",
+      "branch": "quick-fix",
+      "started_at": "2026-12-28T22:38:44.777+00:00",
+      "request": {
+        "kind": "effect",
+        "effect_key": "publish-003",
+        "simulate": "unknown",
+        "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+        "generation": 3
+      },
+      "idempotency_key": "c6f53682-992a-4240-a2df-7003cb4881de",
+      "operation_id": "op_164c081cf2af4f7a9cc67564a0179911",
+      "status": "review",
+      "attempts": 1,
+      "allocation": null,
+      "error": "Delivery uncertain. One unit held for manual review. Do not resend.",
+      "observed_at": "2026-12-28T22:38:45.059+00:00",
+      "observed_ms": 280.44,
+      "elapsed_ms": 14.03,
+      "created_at": "2026-12-28T22:38:44.782903+00:00",
+      "finished_at": "2026-12-28T22:38:44.796930+00:00",
+      "policy_version": 3,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 1
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "outcome": "Delivery uncertain. One unit held for manual review. Do not resend."
+    },
+    {
+      "kind": "effect",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:45.060+00:00",
+      "request": {
+        "kind": "effect",
+        "effect_key": "publish-004",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "15452b07-1248-402a-afc3-f9598e239bba",
+      "operation_id": "op_a180bf15e6594d4f9ec51a00c76d4fa6",
+      "status": "denied",
+      "attempts": 1,
+      "allocation": null,
+      "error": "Shared run budget exhausted",
+      "observed_at": "2026-12-28T22:38:45.347+00:00",
+      "observed_ms": 285.49,
+      "elapsed_ms": 9.24,
+      "created_at": "2026-12-28T22:38:45.066419+00:00",
+      "finished_at": "2026-12-28T22:38:45.075656+00:00",
+      "policy_version": 3,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 1
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ],
+      "outcome": "Shared run budget exhausted"
+    },
+    {
+      "kind": "select",
+      "branch": "full-fix",
+      "started_at": "2026-12-28T22:38:45.349+00:00",
+      "request": {
+        "kind": "select",
+        "branch_id": "br_7c251e4444604fd59a737b6273763091",
+        "generation": 1
+      },
+      "idempotency_key": "f63970f1-c86f-4f8e-92c9-eddd74229386",
+      "operation_id": "op_59331068e8f643748e1af4ec45ed41c1",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:46.168+00:00",
+      "observed_ms": 818.06,
+      "elapsed_ms": 743.07,
+      "created_at": "2026-12-28T22:38:45.355479+00:00",
+      "finished_at": "2026-12-28T22:38:46.098550+00:00",
+      "policy_version": 3,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 1
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ]
+    },
+    {
+      "kind": "destroy",
+      "branch": null,
+      "started_at": "2026-12-28T22:38:46.183+00:00",
+      "request": {
+        "kind": "destroy",
+        "resource_id": "mch_3570236409081e2bb3a5"
+      },
+      "idempotency_key": "59f8b264-8c17-4ee9-9eb2-023c4530a3fc",
+      "operation_id": "op_ae86ab16ae3944e2969164d263cba166",
+      "status": "succeeded",
+      "attempts": 2,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:50.465+00:00",
+      "observed_ms": 4279.97,
+      "elapsed_ms": 4103.95,
+      "created_at": "2026-12-28T22:38:46.189350+00:00",
+      "finished_at": "2026-12-28T22:38:50.293297+00:00",
+      "policy_version": 3,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 1
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ]
+    },
+    {
+      "kind": "destroy",
+      "branch": null,
+      "started_at": "2026-12-28T22:38:50.466+00:00",
+      "request": {
+        "kind": "destroy",
+        "resource_id": "mch_9c0747be72c923c7eba2"
+      },
+      "idempotency_key": "9a23a312-cf14-4f04-8e1c-eeec60439f02",
+      "operation_id": "op_972dd7459c0e4047b1df053fa29a3fa4",
+      "status": "succeeded",
+      "attempts": 2,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:54.743+00:00",
+      "observed_ms": 4275.54,
+      "elapsed_ms": 4118.47,
+      "created_at": "2026-12-28T22:38:50.473100+00:00",
+      "finished_at": "2026-12-28T22:38:54.591565+00:00",
+      "policy_version": 3,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 1
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ]
+    },
+    {
+      "kind": "destroy",
+      "branch": null,
+      "started_at": "2026-12-28T22:38:54.745+00:00",
+      "request": {
+        "kind": "destroy",
+        "resource_id": "mch_9f391b00b0b30c802c92"
+      },
+      "idempotency_key": "b975bc69-fee6-4684-9615-393c5778f6ed",
+      "operation_id": "op_cd18cbbbfdc7457bbc838aa6be4b6e48",
+      "status": "succeeded",
+      "attempts": 2,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:38:59.015+00:00",
+      "observed_ms": 4269.22,
+      "elapsed_ms": 4106.71,
+      "created_at": "2026-12-28T22:38:54.752817+00:00",
+      "finished_at": "2026-12-28T22:38:58.859525+00:00",
+      "policy_version": 3,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 1
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ]
+    },
+    {
+      "kind": "destroy",
+      "branch": null,
+      "started_at": "2026-12-28T22:38:59.017+00:00",
+      "request": {
+        "kind": "destroy",
+        "resource_id": "mch_c38c5596f08ee189d039"
+      },
+      "idempotency_key": "2e2a7f2e-2d57-48bd-9912-a4157885d77c",
+      "operation_id": "op_ba5f3ce1d98d4e128ad5e671b04d2b7d",
+      "status": "succeeded",
+      "attempts": 2,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:39:03.292+00:00",
+      "observed_ms": 4273.57,
+      "elapsed_ms": 4113.87,
+      "created_at": "2026-12-28T22:38:59.023773+00:00",
+      "finished_at": "2026-12-28T22:39:03.137647+00:00",
+      "policy_version": 3,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 1
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ]
+    },
+    {
+      "kind": "destroy",
+      "branch": null,
+      "started_at": "2026-12-28T22:39:03.294+00:00",
+      "request": {
+        "kind": "destroy",
+        "resource_id": "mch_f13fe2865057a07b5219"
+      },
+      "idempotency_key": "e836c218-39d2-4fdf-b630-24866f9a0546",
+      "operation_id": "op_6a09f66d832d4359a47311c0210abbe5",
+      "status": "succeeded",
+      "attempts": 2,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:39:07.575+00:00",
+      "observed_ms": 4279.68,
+      "elapsed_ms": 4109.6,
+      "created_at": "2026-12-28T22:39:03.299608+00:00",
+      "finished_at": "2026-12-28T22:39:07.409205+00:00",
+      "policy_version": 3,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 1
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ]
+    },
+    {
+      "kind": "destroy",
+      "branch": null,
+      "started_at": "2026-12-28T22:39:07.576+00:00",
+      "request": {
+        "kind": "destroy",
+        "resource_id": "pnt_7db763b1d3840b7ad166"
+      },
+      "idempotency_key": "7586b59d-761f-44fc-9129-39ce9292046e",
+      "operation_id": "op_c9360ef47e1e4d74910fa44679a59b86",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:39:08.398+00:00",
+      "observed_ms": 819.97,
+      "elapsed_ms": 743.07,
+      "created_at": "2026-12-28T22:39:07.583009+00:00",
+      "finished_at": "2026-12-28T22:39:08.326081+00:00",
+      "policy_version": 3,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 1
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ]
+    },
+    {
+      "kind": "destroy",
+      "branch": null,
+      "started_at": "2026-12-28T22:39:08.399+00:00",
+      "request": {
+        "kind": "destroy",
+        "resource_id": "pnt_abb26fee01a6d3d6d8aa"
+      },
+      "idempotency_key": "fa7f4310-71ac-4904-8c22-2a4f81cd1d15",
+      "operation_id": "op_783db5f8ce124d6dab52edfcf991a155",
+      "status": "succeeded",
+      "attempts": 1,
+      "allocation": null,
+      "error": null,
+      "observed_at": "2026-12-28T22:39:09.218+00:00",
+      "observed_ms": 816.9,
+      "elapsed_ms": 740.0,
+      "created_at": "2026-12-28T22:39:08.406931+00:00",
+      "finished_at": "2026-12-28T22:39:09.146933+00:00",
+      "policy_version": 3,
+      "allowed": true,
+      "budget": {
+        "limit": 2,
+        "spent": 1,
+        "held": 1
+      },
+      "receipt_ids": [
+        "rcpt_39843c626d8042979a82ac07d4735b6e"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "Controller matches requested provider",
+      "passed": true
+    },
+    {
+      "name": "Baseline reproduced",
+      "passed": true
+    },
+    {
+      "name": "Point records main state",
+      "passed": true
+    },
+    {
+      "name": "quick-fix inherits marker, progress and file",
+      "passed": true
+    },
+    {
+      "name": "full-fix inherits marker, progress and file",
+      "passed": true
+    },
+    {
+      "name": "Three distinct machines",
+      "passed": true
+    },
+    {
+      "name": "Partial solution",
+      "passed": true
+    },
+    {
+      "name": "Point records quick-fix state",
+      "passed": true
+    },
+    {
+      "name": "Isolation 1 · quick edit leaves sibling intact",
+      "passed": true
+    },
+    {
+      "name": "Complete solution",
+      "passed": true
+    },
+    {
+      "name": "Isolation 2 · full edit leaves quick fix intact",
+      "passed": true
+    },
+    {
+      "name": "Lost acknowledgement resolved",
+      "passed": true
+    },
+    {
+      "name": "Duplicate across branches charged once",
+      "passed": true
+    },
+    {
+      "name": "Hibernation confirmed without worker placement",
+      "passed": true
+    },
+    {
+      "name": "No new spend while asleep",
+      "passed": true
+    },
+    {
+      "name": "Wake keeps machine and generation",
+      "passed": true
+    },
+    {
+      "name": "Wake preserves marker, progress and winning file",
+      "passed": true
+    },
+    {
+      "name": "Wake enforces revocation committed during sleep",
+      "passed": true
+    },
+    {
+      "name": "New generation on a replacement machine",
+      "passed": true
+    },
+    {
+      "name": "Restore observes current policy and ledger",
+      "passed": true
+    },
+    {
+      "name": "Restored marker, progress and file match Point",
+      "passed": true
+    },
+    {
+      "name": "Isolation 3 · restore preserves winning sibling",
+      "passed": true
+    },
+    {
+      "name": "Revocation and spend survive rewind",
+      "passed": true
+    },
+    {
+      "name": "Patched Point restores progress 2 without a new edit",
+      "passed": true
+    },
+    {
+      "name": "Isolation 4 · resuming patched Point leaves parent intact",
+      "passed": true
+    },
+    {
+      "name": "Unknown outcome holds one unit for review",
+      "passed": true
+    },
+    {
+      "name": "Both branches share one budget",
+      "passed": true
+    },
+    {
+      "name": "Downloaded the tested artifact",
+      "passed": true
+    },
+    {
+      "name": "Every resource belongs to this experiment",
+      "passed": true
+    },
+    {
+      "name": "Run resources released",
+      "passed": true
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "cp_d3eecabb712e4a18915a8b977e44a3a9",
+      "branch_id": "br_9f51496a64d84d61b8aecf49515fcbfb",
+      "point_id": "pnt_abb26fee01a6d3d6d8aa",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "strategy": "baseline",
+        "passed": 3,
+        "total": 8
+      }
+    },
+    {
+      "id": "cp_ed27c6f2dfdc432f8f0a5ed10610f689",
+      "branch_id": "br_d906f76de31740189821ab01f31cff9d",
+      "point_id": "pnt_7db763b1d3840b7ad166",
+      "state": {
+        "marker": "39bad1dd0de176b25f88f3afa52405f3",
+        "progress": 2,
+        "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+        "strategy": "quick",
+        "passed": 6,
+        "total": 8
+      }
+    }
+  ],
+  "artifacts": {
+    "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee": {
+      "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+      "tests": [
+        {
+          "name": "Whole seconds",
+          "input": "7s",
+          "actual": 7000,
+          "passed": true,
+          "expected": 7000
+        },
+        {
+          "name": "Whole minutes",
+          "input": "2m",
+          "actual": 120000,
+          "passed": true,
+          "expected": 120000
+        },
+        {
+          "name": "Milliseconds",
+          "input": "250ms",
+          "actual": 15000000,
+          "passed": false,
+          "expected": 250
+        },
+        {
+          "name": "Padded milliseconds",
+          "input": "005ms",
+          "actual": 300000,
+          "passed": false,
+          "expected": 5
+        },
+        {
+          "name": "Minutes and seconds",
+          "input": "1m30s",
+          "actual": 60000,
+          "passed": false,
+          "expected": 90000
+        },
+        {
+          "name": "All four units",
+          "input": "1h2m3s4ms",
+          "actual": 3600000,
+          "passed": false,
+          "expected": 3723004
+        },
+        {
+          "name": "Reject trailing text",
+          "input": "5soops",
+          "actual": 5000,
+          "passed": false,
+          "expected": "ValueError"
+        },
+        {
+          "name": "Reject missing unit",
+          "input": "12",
+          "actual": "ValueError",
+          "passed": true,
+          "expected": "ValueError"
+        }
+      ]
+    },
+    "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2": {
+      "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+      "tests": [
+        {
+          "name": "Whole seconds",
+          "input": "7s",
+          "actual": 7000,
+          "passed": true,
+          "expected": 7000
+        },
+        {
+          "name": "Whole minutes",
+          "input": "2m",
+          "actual": 120000,
+          "passed": true,
+          "expected": 120000
+        },
+        {
+          "name": "Milliseconds",
+          "input": "250ms",
+          "actual": 250,
+          "passed": true,
+          "expected": 250
+        },
+        {
+          "name": "Padded milliseconds",
+          "input": "005ms",
+          "actual": 5,
+          "passed": true,
+          "expected": 5
+        },
+        {
+          "name": "Minutes and seconds",
+          "input": "1m30s",
+          "actual": "ValueError",
+          "passed": false,
+          "expected": 90000
+        },
+        {
+          "name": "All four units",
+          "input": "1h2m3s4ms",
+          "actual": "ValueError",
+          "passed": false,
+          "expected": 3723004
+        },
+        {
+          "name": "Reject trailing text",
+          "input": "5soops",
+          "actual": "ValueError",
+          "passed": true,
+          "expected": "ValueError"
+        },
+        {
+          "name": "Reject missing unit",
+          "input": "12",
+          "actual": "ValueError",
+          "passed": true,
+          "expected": "ValueError"
+        }
+      ]
+    },
+    "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b": {
+      "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n    position = total = 0\n    while position < len(text):\n        match = token.match(text, position)\n        if not match:\n            raise ValueError(\"invalid duration\")\n        number, unit = match.groups()\n        total += int(number) * _MS[unit]\n        position = match.end()\n    if position == 0:\n        raise ValueError(\"invalid duration\")\n    return total\n",
+      "tests": [
+        {
+          "name": "Whole seconds",
+          "input": "7s",
+          "actual": 7000,
+          "passed": true,
+          "expected": 7000
+        },
+        {
+          "name": "Whole minutes",
+          "input": "2m",
+          "actual": 120000,
+          "passed": true,
+          "expected": 120000
+        },
+        {
+          "name": "Milliseconds",
+          "input": "250ms",
+          "actual": 250,
+          "passed": true,
+          "expected": 250
+        },
+        {
+          "name": "Padded milliseconds",
+          "input": "005ms",
+          "actual": 5,
+          "passed": true,
+          "expected": 5
+        },
+        {
+          "name": "Minutes and seconds",
+          "input": "1m30s",
+          "actual": 90000,
+          "passed": true,
+          "expected": 90000
+        },
+        {
+          "name": "All four units",
+          "input": "1h2m3s4ms",
+          "actual": 3723004,
+          "passed": true,
+          "expected": 3723004
+        },
+        {
+          "name": "Reject trailing text",
+          "input": "5soops",
+          "actual": "ValueError",
+          "passed": true,
+          "expected": "ValueError"
+        },
+        {
+          "name": "Reject missing unit",
+          "input": "12",
+          "actual": "ValueError",
+          "passed": true,
+          "expected": "ValueError"
+        }
+      ]
+    }
+  },
+  "passed": true,
+  "provider": "virtax",
+  "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+  "resources": [
+    {
+      "id": "mch_3570236409081e2bb3a5",
+      "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+      "operation_id": "op_5f28e1c624ee4d2ab682e6353e049963",
+      "kind": "machine",
+      "disk_id": "dsk_ca22af8c7b4ec3cf74b3",
+      "destroyed": true,
+      "removing": false
+    },
+    {
+      "id": "mch_9c0747be72c923c7eba2",
+      "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+      "operation_id": "op_1571d9118189410f88b5aa1de0352ec4",
+      "kind": "machine",
+      "disk_id": "dsk_116cefe23ba1b12aba13",
+      "destroyed": true,
+      "removing": false
+    },
+    {
+      "id": "mch_9f391b00b0b30c802c92",
+      "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+      "operation_id": "op_735d60e43dae4b48973e0ac76309bde3",
+      "kind": "machine",
+      "disk_id": "dsk_de4f56d00266a29816f3",
+      "destroyed": true,
+      "removing": false
+    },
+    {
+      "id": "mch_c38c5596f08ee189d039",
+      "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+      "operation_id": "op_4fe7a77ba451447c84067f166034e975",
+      "kind": "machine",
+      "disk_id": "dsk_5d5fc19372cc5eb5bf91",
+      "destroyed": true,
+      "removing": false
+    },
+    {
+      "id": "mch_f13fe2865057a07b5219",
+      "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+      "operation_id": "op_2ee3f860ba7840e8ba601eb60a3a7217",
+      "kind": "machine",
+      "disk_id": "dsk_44fca09534e67552c080",
+      "destroyed": true,
+      "removing": false
+    },
+    {
+      "id": "pnt_7db763b1d3840b7ad166",
+      "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+      "operation_id": "op_0d62087455c44685a573bf9e4d6ffce3",
+      "kind": "point",
+      "disk_id": null,
+      "destroyed": true,
+      "removing": false
+    },
+    {
+      "id": "pnt_abb26fee01a6d3d6d8aa",
+      "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+      "operation_id": "op_e048806a8da049c888ded674e326ccea",
+      "kind": "point",
+      "disk_id": null,
+      "destroyed": true,
+      "removing": false
+    }
+  ],
+  "reservations": [
+    {
+      "operation_id": "op_164c081cf2af4f7a9cc67564a0179911",
+      "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+      "effect_key": "publish-003",
+      "version": 3,
+      "status": "sent"
+    },
+    {
+      "operation_id": "op_2340277905ee4838b4a4ffa42c8287ef",
+      "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+      "effect_key": "publish-001",
+      "version": 1,
+      "status": "spent"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "rcpt_39843c626d8042979a82ac07d4735b6e",
+      "run_id": "run_5adfa77d49e347778de3a7f775e0c5a9",
+      "effect_key": "publish-001",
+      "operation_id": "op_2340277905ee4838b4a4ffa42c8287ef",
+      "version": 1,
+      "created_at": "2026-12-28T22:38:32.599802+00:00"
+    }
+  ],
+  "selected_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+  "download_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+  "ended_at": "2026-12-28T22:39:09.219+00:00"
+}

@@ -1,0 +1,24 @@
+Host 0
+7.0.0-1021-aws
+12
+virtax-storage active
+virtax-worker active
+virtax_host           294912  0
+2026-12-28T23:30:56.078422Z  INFO virtax_pool: a path of the pool volume nsid=1 path=[private-control]:4420 state=optim
+Host 1
+7.0.0-1021-aws
+12
+virtax-storage active
+virtax-worker active
+virtax_host           294912  0
+2026-12-28T23:37:26.946863Z  INFO virtax_pool: a path of the pool volume nsid=1 path=[private-control]:4420 state=optim
+virtax-install: target release 0.1.25 (the host module built on each worker from virtax-host-dkms_0.1.25_all.deb)
+  virtax-node[worker]: the host module DKMS built for kernel 7.0.0-1021-aws is loaded: ABI 2, source 1649edb3aa66dd989aed241039be77e383dd38503a2d026cf7c710ce197e30bb
+  joined worker 'worker-0' to cluster
+  worker 'worker-0' is healthy and ready
+  virtax-node[worker]: the host module DKMS built for kernel 7.0.0-1021-aws is loaded: ABI 2, source 1649edb3aa66dd989aed241039be77e383dd38503a2d026cf7c710ce197e30bb
+  joined worker 'worker-1' to cluster
+  worker 'worker-1' is healthy and ready
+Virtax 0.1.25 is up!
+  control nodes: 1
+  joined learners: 2

@@ -1,0 +1,137 @@
+"""Standalone OCI command. Only public responses and requests touch the mailbox."""
+
+import hashlib
+import json
+import os
+import sys
+import time
+import zlib
+from pathlib import Path
+
+MIB = 1 << 20
+LOW = 192
+URGENT = 1
+CUT = LOW // 2
+TOTAL = LOW * 2
+
+
+def rss_bytes():
+    return next(
+        int(row.split()[1]) * 1024
+        for row in Path("/proc/self/status").read_text().splitlines()
+        if row.startswith("VmRSS:")
+    )
+
+
+class Compressor:
+    """One deterministic stream, including live zlib and digest state across the barrier."""
+
+    def __init__(self, trial, role):
+        self.trial, self.role = trial, role
+        self.size = LOW if role == "low" else URGENT
+        self.limit = TOTAL if role == "low" else URGENT
+        self.blocks = [
+            hashlib.shake_256(f"intermission/{role}/{i}".encode()).digest(MIB) for i in range(self.size)
+        ]
+        self.encoder = zlib.compressobj(level=1)
+        self.output = hashlib.sha256()
+        self.incarnation = os.urandom(16).hex()
+        self.hops = [os.urandom(32)]
+        for _ in range(8):
+            self.hops.append(hashlib.sha256(self.hops[-1]).digest())
+        self.done = self.seq = self.output_bytes = self.work_ns = 0
+
+    def report(self, nonce=""):
+        proof = self.hops[-1]
+        # Re-read every retained page on each challenge, including after wake.
+        memory = hashlib.sha256()
+        for block in self.blocks:
+            memory.update(block)
+        memory_digest = memory.digest()
+        answer = hashlib.sha256(bytes.fromhex(nonce) + proof + memory_digest + self.output.digest())
+        return dict(
+            trial=self.trial,
+            role=self.role,
+            pid=os.getpid(),
+            incarnation=self.incarnation,
+            seq=self.seq,
+            nonce=nonce,
+            proof=proof.hex(),
+            answer=answer.hexdigest(),
+            rss_bytes=rss_bytes(),
+            input_mib=len(self.blocks),
+            input_sha256=memory.hexdigest(),
+            processed_mib=self.done,
+            work_ns=self.work_ns,
+            output_bytes=self.output_bytes,
+            output_sha256=self.output.hexdigest(),
+        )
+
+    def advance(self, message):
+        target = message["target"]
+        if (
+            message["trial"] != self.trial
+            or message["incarnation"] != self.incarnation
+            or message["seq"] != self.seq + 1
+            or len(bytes.fromhex(message["nonce"])) != 16
+            or not self.done <= target <= self.limit
+            or len(self.hops) <= 1
+        ):
+            raise ValueError("unexpected command")
+        start = time.monotonic_ns()
+        old = self.done
+        while self.done < target:
+            data = self.encoder.compress(self.blocks[self.done % self.size])
+            self.done += 1
+            if self.done == self.limit:
+                data += self.encoder.flush()
+            self.output.update(data)
+            self.output_bytes += len(data)
+        if self.done != old:
+            self.work_ns += time.monotonic_ns() - start
+        self.seq += 1
+        self.hops.pop()
+        return self.report(message["nonce"])
+
+
+def prepare_mailbox(folder, trial, role):
+    # An OCI cold start can reuse the boot disk. Only replace our own last
+    # public report. An unconsumed request or foreign directory is ambiguous.
+    folder.mkdir(mode=0o700, exist_ok=True)
+    if folder.is_symlink() or folder.stat().st_uid != os.getuid() or folder.stat().st_mode & 0o077:
+        raise ValueError("unsafe mailbox")
+    status = folder / "status.json"
+    entries = list(folder.iterdir())
+    if entries:
+        if entries != [status] or status.is_symlink() or not status.is_file():
+            raise ValueError("unexpected mailbox contents")
+        prior = json.loads(status.read_bytes())
+        if (prior.get("trial"), prior.get("role")) != (trial, role):
+            raise ValueError("foreign mailbox")
+        status.unlink()
+
+
+def serve(trial, role):
+    folder = Path("/tmp/intermission")
+    prepare_mailbox(folder, trial, role)
+    inbox = folder / "input.json"
+
+    def publish(report):
+        tmp = folder / ".new"
+        tmp.write_text(json.dumps(report))
+        tmp.replace(folder / "status.json")
+
+    job = Compressor(trial, role)
+    publish(job.report())
+    while True:
+        try:
+            request = inbox.read_bytes()
+        except FileNotFoundError:
+            time.sleep(0.01)
+            continue
+        inbox.unlink()
+        publish(job.advance(json.loads(request)))
+
+
+if __name__ == "__main__":
+    serve(*sys.argv[1:])

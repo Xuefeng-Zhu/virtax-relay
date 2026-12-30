@@ -1,0 +1,95 @@
+1
+00:00:00,000 --> 00:00:05,000
+We woke a Python coding agent, then restored its Point in a second VM.
+
+2
+00:00:05,000 --> 00:00:10,000
+A cold boot kept the session file but lost the 32 bytes in the open pipe.
+
+3
+00:00:10,000 --> 00:00:15,000
+DeepSeek added the daily cap. The restored agent tested all 1,441 inputs.
+
+4
+00:00:15,000 --> 00:00:20,000
+In the local replay, the original branch wakes with its first patch intact.
+
+5
+00:00:20,000 --> 00:00:24,000
+Compare the two full-day charges in cents.
+
+6
+00:00:24,000 --> 00:00:27,000
+The operator selects the verified file.
+
+7
+00:00:27,000 --> 00:00:33,000
+Now compare a local Python restart with a native Virtax restore on AWS.
+
+8
+00:00:33,000 --> 00:00:39,000
+The files match. Only the Point restores the memory marker and revision.
+
+9
+00:00:39,000 --> 00:00:44,000
+We revoked mock reporting, then restored an older checkpoint.
+
+10
+00:00:44,000 --> 00:00:47,000
+The current policy still denied the report.
+
+11
+00:00:47,000 --> 00:00:51,000
+An uncertain delivery held the last budget unit for review.
+
+12
+00:00:51,000 --> 00:00:55,000
+A separate CI service committed to SQLite. We dropped its HTTP response.
+
+13
+00:00:55,000 --> 00:00:58,000
+Then we revoked access and killed Relay.
+
+14
+00:00:58,000 --> 00:01:02,000
+Relay looked up the effect ID and imported the receipt into PostgreSQL.
+
+15
+00:01:02,000 --> 00:01:06,000
+Restoring the branch left one acceptance and one charge.
+
+16
+00:01:06,000 --> 00:01:11,000
+In a separate test, we killed Relay while Virtax was starting a machine.
+
+17
+00:01:11,000 --> 00:01:16,000
+PostgreSQL kept the allocation. Relay finished the same request.
+
+18
+00:01:16,000 --> 00:01:20,000
+Two private TCP connections shared one live move.
+
+19
+00:01:20,000 --> 00:01:25,000
+The independent receiver returned 295 more replies on the same socket.
+
+20
+00:01:25,000 --> 00:01:29,000
+The guest timed out waiting for the destination worker’s listener.
+
+21
+00:01:29,000 --> 00:01:32,000
+Keep the source worker online.
+
+22
+00:01:32,000 --> 00:01:36,000
+Next, we stopped a worker abruptly. Its last edit was outside the Point.
+
+23
+00:01:36,000 --> 00:01:40,000
+A replacement restored revision one. We had to redo the edit.
+
+24
+00:01:40,000 --> 00:01:45,000
+Verify the AWS run offline, then try a delayed CI request locally.

@@ -1,0 +1,17 @@
+{
+  "run": "http://127.0.0.1:8755/#run_fe1ed4be654241988fd5c13c06065817",
+  "provider": "emulator",
+  "faults": "Playwright response injection",
+  "browser": "159.0.8154.113",
+  "started_at": "2026-12-29T03:33:27.676Z",
+  "ended_at": "2026-12-29T03:33:32.946Z",
+  "checks": [
+    "Ambiguous start survives reload without automatic replay",
+    "Explicit retry gets the original run with the same key",
+    "An identical new start has a fresh key and run",
+    "A policy change can complete during a pending fork",
+    "Open operation details refresh to the terminal state",
+    "Policy update preserves fork focus",
+    "A late snapshot cannot overwrite the refreshed policy"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "launch_utc": "2026-12-28T22:34:40+00:00",
+  "region": "us-east-1",
+  "zone": "us-east-1a",
+  "instance_type": "c7i.2xlarge",
+  "ami": "ami-0864a011ed449f3f0",
+  "image_name": "ubuntu/images/hvm-ssd-gp3/ubuntu-resolute-26.04-amd64-server-20261218",
+  "cpu": {
+    "CoreCount": 4,
+    "ThreadsPerCore": 2,
+    "NestedVirtualization": "enabled"
+  },
+  "root_volume": {
+    "Size": 80,
+    "Encrypted": true,
+    "VolumeType": "gp3",
+    "Iops": 3000,
+    "Throughput": 125
+  },
+  "delete_on_termination": true,
+  "verified_ssh_host_key": true,
+  "ssh_source_prefix": 32,
+  "termination_requested_utc": "2026-12-28T22:41:22.587357+00:00",
+  "termination_observed_utc": "2026-12-28T22:41:27Z",
+  "state": "terminated",
+  "cleanup_verified_utc": "2026-12-28T22:42:16+00:00",
+  "tagged_remaining": {
+    "volumes": 0,
+    "security-groups": 0,
+    "key-pairs": 0,
+    "network-interfaces": 0,
+    "nonterminated": 0
+  },
+  "remaining_by_original_id": {
+    "volumes": 0,
+    "network-interfaces": 0
+  }
+}

@@ -1,0 +1,1249 @@
+import {
+  Connection,
+  Enrollment,
+  Highlights,
+  LinkedRuns,
+  extension,
+  usePrivateLinks,
+} from './FleetLinks'
+import { NativeRecords } from './NativeRecords'
+import { StartPage, Welcome, WorkspaceStart } from './FirstUse'
+import { singleBase } from './links'
+import {
+  interruptedGeneration,
+  nativeView,
+  sampleView,
+  readyGeneration,
+  rememberInterruption,
+} from './nativeGrant'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  Archive,
+  ArrowLeft,
+  ArrowRight,
+  ClipboardList,
+  Inbox,
+  LayoutDashboard,
+  ListTree,
+  Settings,
+  LoaderCircle,
+  LogOut,
+  Plus,
+  Server,
+} from 'lucide-react'
+import { Rejected, Unauthorized, accessHeaders, downloadFile, short, type Command } from './model'
+import './style.css'
+import './fleet.css'
+import Templates, { readLibrary, type TemplateRun } from './Templates'
+import './workspaceShell.css'
+import { BranchMachines, JobView } from './JobDetail'
+import { PriorityField, sweepName } from './Intermission'
+import {
+  FirstRun,
+  Overview,
+  InboxView,
+  needsReview,
+  type Observations,
+  type SearchView,
+} from './Overview'
+import Records from './Records'
+import {
+  AddCompute,
+  Compute,
+  Directory,
+  PlacementBanner,
+  PoolSelect,
+  ProfileSwitch,
+  WorkspaceSettings,
+} from './Cloud'
+import {
+  matchesProfile,
+  operates,
+  readOnly,
+  readProfile,
+  readyPool,
+  type Change,
+  type Pool,
+  type Profile,
+  type Workspace,
+} from './workspace'
+import {
+  Modal,
+  isInvoice,
+  taskName,
+  type Intent,
+  type Controls,
+  type Queue,
+  type JobResponse,
+  type FleetTask,
+  type Priority,
+} from './jobs'
+export type { Detail } from './jobs'
+export { JobView, publicationPlan, suggested } from './JobDetail'
+
+export async function jobsAPI<T>(
+  path: string,
+  token: string,
+  intent?: Intent,
+  signal?: AbortSignal,
+  profile?: Profile,
+  native = false,
+): Promise<T> {
+  const headers = accessHeaders(token, profile)
+  if (intent) {
+    headers['Content-Type'] = 'application/json'
+    headers['Idempotency-Key'] = intent.key
+  }
+  const url = intent?.resource ? '/api/workspace/' + intent.resource : '/api/jobs' + path
+  const response = await fetch(singleBase() + url, {
+    method: intent ? 'POST' : 'GET',
+    body: intent && JSON.stringify(intent.body),
+    headers,
+    signal,
+    mode: 'same-origin',
+    credentials: 'omit',
+    redirect: 'error',
+    cache: 'no-store',
+    referrerPolicy: native ? 'same-origin' : 'no-referrer',
+  })
+  if (response.status === 401) throw new Unauthorized()
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    const detail = typeof data?.detail === 'string' ? data.detail : data?.detail?.[0]?.msg
+    const message =
+      typeof detail === 'string' && !(token && detail.includes(token))
+        ? detail
+        : 'Request failed (' + response.status + ')'
+    if (response.status >= 400 && response.status < 500 && response.status !== 408)
+      throw new Rejected(message)
+    throw new Error(message)
+  }
+  return response.json()
+}
+
+// The controller fences dispatch on missed browser heartbeats. Reads are
+// deliberately separate: polling history must never refresh a grant.
+export async function pulse(signal: AbortSignal) {
+  const response = await fetch(singleBase() + '/api/link/pulse', {
+    method: 'POST',
+    headers: { ...accessHeaders('', 'atlas-owner'), 'Content-Type': 'application/json' },
+    body: '{}',
+    signal,
+    mode: 'same-origin',
+    credentials: 'omit',
+    redirect: 'error',
+    cache: 'no-store',
+    referrerPolicy: 'same-origin',
+  })
+  if (response.status === 401 || response.status === 403) throw new Unauthorized()
+  // A long SDK operation can hold the host lock. The worker answered, but
+  // this pulse did not renew the lease. Never exempt a worker identity conflict.
+  if (response.status === 409) {
+    const body = await response.json().catch(() => null)
+    if (body?.detail === 'Browser heartbeat expired while waiting') return 'busy'
+  }
+  if (!response.ok) throw new Error('Worker link offline')
+  return 'accepted'
+}
+
+export function QueueForm({
+  role,
+  busy,
+  send,
+  initial,
+  urgent = false,
+  batch = false,
+  pools,
+  native = false,
+}: Controls & {
+  role: Queue['role']
+  initial?: FleetTask
+  urgent?: boolean
+  batch?: boolean
+  pools?: Pool[]
+  native?: boolean
+}) {
+  // Default once when the dialog opens. A poll can invalidate this grant,
+  // but it must never switch the user's destination or adopt a new grant.
+  const [selection, setSelection] = useState<Pick<Pool, 'id' | 'generation'> | undefined>(() => {
+    const ready = pools?.filter(readyPool)
+    if (ready?.length !== 1) return
+    const [{ id, generation }] = ready
+    return { id, generation }
+  })
+  const [confirmed, confirm] = useState(false)
+  const [deadline, setDeadline] = useState('900')
+  const target = pools?.find(
+    (p) => p.id === selection?.id && p.generation === selection.generation && readyPool(p),
+  )
+  const placed = !pools || !!target
+  const destination = pools && (
+    <>
+      <PoolSelect
+        native={native}
+        pools={pools}
+        value={target?.id ?? ''}
+        change={(id) => {
+          const pool = pools.find((p) => p.id === id && readyPool(p))
+          setSelection(pool && { id: pool.id, generation: pool.generation })
+          confirm(false)
+        }}
+      />
+      {selection && !target && (
+        <p className="fail" role="alert">
+          The selected pool or permission changed. Check Compute or choose a ready pool again.
+        </p>
+      )}
+    </>
+  )
+  const [task, setTask] = useState<FleetTask>(role === 'agent' ? 'fee' : (initial ?? 'duration'))
+  const eligible = operates(role) && task === 'duration'
+  const [choice, choose] = useState<Priority | undefined>(
+    eligible && urgent ? 'urgent' : eligible && batch ? 'batch' : undefined,
+  )
+  const priority = eligible ? choice : undefined
+  const [title, setTitle] = useState(priority ? sweepName[priority] : taskName[task])
+  function configure(next: FleetTask, nextPriority?: Priority) {
+    if (title === (priority ? sweepName[priority] : taskName[task]))
+      setTitle(nextPriority ? sweepName[nextPriority] : taskName[next])
+    choose(nextPriority)
+    setTask(next)
+  }
+  if (native) {
+    const permitted =
+      !busy &&
+      role === 'owner' &&
+      target?.id === 'linux' &&
+      target.active_jobs === 0 &&
+      target.nodes.length === 1 &&
+      target.nodes[0].id === 'worker-0'
+    if (confirmed && !permitted) confirm(false)
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (permitted && confirmed)
+            send({
+              title: 'Duration parser',
+              task: 'duration',
+              model: 'fixture',
+              budget: 1,
+              deadline_seconds: 600,
+              pool_id: target.id,
+              pool_generation: target.generation,
+            })
+        }}
+      >
+        <label>
+          Task
+          <input readOnly value="Duration parser" />
+        </label>
+        {destination}
+        <p>
+          Up to 3 VMs and 3 Points · 10 minute job deadline. Compare two fixes and download one
+          tested file. This synthetic task makes no model calls or external writes.
+        </p>
+        {target && target.active_jobs > 0 && (
+          <p role="status">This worker already has a job. Open the existing run in Fleet.</p>
+        )}
+        <div className="clWizard">
+          <label className="clConsent">
+            <input
+              aria-label="Confirm native job"
+              type="checkbox"
+              required
+              checked={confirmed}
+              disabled={!permitted}
+              onChange={(e) => confirm(e.target.checked)}
+            />
+            <span>
+              Run on my <b>worker-0</b>. Cloud charges may apply. The job deadline does not shut
+              down the host.
+            </span>
+          </label>
+        </div>
+        <button className="dark" disabled={!permitted || !confirmed}>
+          <Plus /> Queue job
+        </button>
+      </form>
+    )
+  }
+  const titleField = (
+    <label>
+      Title
+      <input maxLength={64} required value={title} onChange={(e) => setTitle(e.target.value)} />
+    </label>
+  )
+  const options = (
+    <>
+      <label>
+        Model
+        <select name="model" key={task} defaultValue={task === 'fee' ? 'recorded' : 'fixture'}>
+          <option value="fixture">Local fixture</option>
+          {task === 'fee' && <option value="recorded">Recorded model replay</option>}
+        </select>
+      </label>
+      {eligible && <PriorityField value={priority} change={(p) => configure(task, p)} />}
+      <div className={priority ? undefined : 'flPair'}>
+        {!priority && (
+          <label>
+            Effect budget
+            <select name="budget" defaultValue={2}>
+              <option value={1}>1 unit</option>
+              <option value={2}>2 units</option>
+            </select>
+          </label>
+        )}
+        <label>
+          Deadline in seconds
+          <input
+            type="number"
+            min={60}
+            max={3600}
+            name="deadline"
+            required
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+          />
+        </label>
+      </div>
+    </>
+  )
+  const valid = !busy && title.trim() && placed && !readOnly(role)
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        const data = new FormData(e.currentTarget)
+        if (valid)
+          send({
+            ...(target && { pool_id: target.id, pool_generation: target.generation }),
+            title: title.trim(),
+            task,
+            model: String(data.get('model')),
+            budget: priority ? 1 : Number(data.get('budget')),
+            deadline_seconds: Number(deadline),
+            ...(priority && { priority }),
+          })
+      }}
+    >
+      {pools && (
+        <div className="wkChoice">
+          <p>
+            Each job creates one run. Choose a built-in task below or open a reviewed template to
+            enter inventory data.
+          </p>
+          <a className="wkText" href="#/templates">
+            Inventory templates <ArrowRight />
+          </a>
+        </div>
+      )}
+      {!pools && titleField}
+      <label>
+        Task
+        <select
+          aria-label="Task"
+          value={task}
+          onChange={(e) => configure(e.target.value as FleetTask)}
+        >
+          {role !== 'agent' && <option value="duration">Duration parser · duration.py</option>}
+          <option value="fee">Parking fee · fee.py</option>
+          {role !== 'agent' && <option value="invoice">Invoice reconciliation</option>}
+        </select>
+      </label>
+      {destination}
+      {!pools && options}
+      <p>
+        {pools && (
+          <>
+            <b>1 simulated slot · {deadline || '—'} s deadline</b>
+            {target && target.used >= target.capacity && ' · Waiting for a free node'}
+            <br />
+          </>
+        )}
+        {priority
+          ? priority === 'batch'
+            ? 'Run 16 test batches on one emulated machine. An urgent job can interrupt the sweep. Relay resumes it automatically.'
+            : 'Run 2 test batches. Relay can interrupt a longer sweep if the remaining wait exceeds the cost of sleeping and waking it.'
+          : task === 'invoice'
+            ? 'Local simulation · no payments. A local Python process compares synthetic records. Pause it, change the purchase order, then resume to check the new exception.'
+            : 'Relay checkpoints the starting code and tests two branches. You choose which file to keep. The local emulator makes no live model calls.'}
+      </p>
+      {pools && (
+        <details className="box clGuide">
+          <summary>Advanced options</summary>
+          <div className="clNodeBody clStack">
+            {titleField}
+            {options}
+          </div>
+        </details>
+      )}
+      <button className="dark" disabled={!valid}>
+        <Plus />
+        Queue job
+      </button>
+    </form>
+  )
+}
+
+export function route(hash: string, cloud = false, native = false) {
+  const machine = cloud && /^#\/compute\/(run_[a-f0-9]{32})$/.exec(hash)
+  if (machine) return { page: 'compute', id: machine[1], receipt: false }
+  if (cloud && hash === '#/compute') return { page: 'compute', id: '', receipt: false }
+  if (hash === '#/runs') return { page: 'runs', id: '', receipt: false }
+  const match = /^#\/(fleet|runs|approvals)\/(run_[0-9a-f]{32})(\/receipt)?$/.exec(hash)
+  if (native) {
+    if (match && match[1] !== 'approvals') return { page: match[1], id: match[2], receipt: false }
+    return { page: 'fleet', id: '', receipt: false }
+  }
+  if (match) return { page: match[1], id: match[2], receipt: !!match[3] }
+  return {
+    page: hash === '#/approvals' ? 'approvals' : hash === '#/evidence' ? 'evidence' : 'fleet',
+    id: '',
+    receipt: false,
+  }
+}
+
+export function workspaceKey(queue: Pick<Queue, 'tenant' | 'role'>) {
+  return 'relay.ui1:' + queue.tenant + ':' + queue.role + ':'
+}
+
+const overview = { key: 'fleet', label: 'Overview', Icon: LayoutDashboard }
+const runs = { key: 'runs', label: 'Runs', Icon: ListTree }
+const compute = { key: 'compute', label: 'Compute', Icon: Server }
+const templates = { key: 'templates', label: 'Templates', Icon: ClipboardList }
+const reviews = [
+  { key: 'approvals', label: 'Approvals', Icon: Inbox },
+  { key: 'evidence', label: 'Evidence', Icon: Archive },
+]
+const cloudPages = [overview, runs, compute, ...reviews]
+const samplePages = [overview, runs, templates, compute, ...reviews]
+const nativePages = [overview, runs, compute]
+const pageTitles: Record<string, string> = {
+  approvals: 'Approval inbox',
+  evidence: 'Evidence',
+  compute: 'Compute',
+  templates: 'Templates',
+  settings: 'Workspace settings',
+  runs: 'Runs',
+  fleet: 'Fleet overview',
+}
+
+function Dashboard({
+  token,
+  lock,
+  profile,
+  native = false,
+}: {
+  token: string
+  lock: () => void
+  profile?: Profile
+  native?: boolean
+}) {
+  const [snapshot, setQueue] = useState<Queue>()
+  const [readAt, setReadAt] = useState<number>()
+  const workspace = useRef('')
+  const [loaded, setLoaded] = useState('')
+  function currentScreen() {
+    const view = !profile ? extension(location.hash) : undefined
+    const screen = route(location.hash, !!profile || location.hash === '#/compute', native)
+    const template =
+      profile && !native ? /^#\/templates(?:\/(tr_[a-f0-9]{32}))?$/.exec(location.hash) : null
+    return {
+      ...screen,
+      page: template
+        ? 'templates'
+        : profile && !native && location.hash === '#/settings'
+          ? 'settings'
+          : (view?.page ?? screen.page),
+      templateId: template?.[1],
+      view,
+    }
+  }
+  const [screen, navigate] = useState(currentScreen)
+  const { view: panel } = screen
+  const links = usePrivateLinks(!profile && !token)
+  const recording = screen.page === 'evidence'
+  const { page, id, receipt } = screen
+  const [library, setLibrary] = useState<TemplateRun[] | null>()
+  const [observations, observe] = useState<Observations>({})
+  const [view, filter] = useState<SearchView>({ query: '', key: 'all' })
+  const main = useRef<HTMLElement>(null)
+  const previous = useRef('')
+  const [initial, preset] = useState<FleetTask>()
+  const [urgent, setUrgent] = useState(false)
+  const [batch, setBatch] = useState(false)
+  const [refresh, reload] = useState(0)
+  const [creating, create] = useState(false)
+  const [adding, showAdd] = useState(false)
+  const [pollError, disconnect] = useState('')
+  const [waitingOn, setWaitingOn] = useState(0)
+  const [interrupted, setInterrupted] = useState(() => (native ? interruptedGeneration() : 0))
+  const grant = native ? snapshot?.workspace?.pools.find((p) => p.id === 'linux') : undefined
+  const current = readyGeneration(grant)
+  const renew = current > interrupted ? current : 0
+  const checking = !!renew && waitingOn === renew
+  function interrupt() {
+    if (!renew) return
+    rememberInterruption(renew)
+    setInterrupted(renew)
+  }
+  const offline =
+    native && pollError
+      ? 'Worker link offline. Showing the last known state. Actions paused while Relay retries.'
+      : pollError
+  const queue =
+    snapshot &&
+    (native
+      ? nativeView(snapshot, !!offline, interrupted, checking)
+      : sampleView(snapshot, !!offline))
+  const [error, report] = useState('')
+  const [sending, submit] = useState(false)
+  const [settling, settle] = useState(false)
+  const [unknown, retry] = useState<Intent>()
+  const inflight = useRef(false)
+  const controller = useRef<AbortController | null>(null)
+  const busy = sending || settling || !!unknown || !!offline || checking
+  const selected = id && loaded === id ? observations[id] : undefined
+  const ws = profile && queue?.workspace
+  const interruptedGrant = ws?.pools.some((p) => p.status === 'interrupted')
+  const hasCompute = (!ws || ws.pools.some(readyPool)) && (!native || queue?.jobs.length === 0)
+  function add() {
+    report('')
+    showAdd(true)
+  }
+  function open(next: string, showReceipt = false) {
+    const from = page === 'approvals' || page === 'runs' ? page : 'fleet'
+    location.hash = '/' + from + '/' + next + (showReceipt ? '/receipt' : '')
+  }
+  useEffect(() => () => controller.current?.abort(), [])
+  useEffect(() => {
+    const read = () => {
+      const next = currentScreen()
+      report('')
+      create(false)
+      showAdd(false)
+      navigate(next)
+    }
+    window.addEventListener('hashchange', read)
+    return () => window.removeEventListener('hashchange', read)
+  }, [profile, native])
+  useEffect(() => {
+    // Do not renew a previously interrupted grant, even on a fast reconnect.
+    // Reads can continue; only a fresh, higher pool generation restarts pulses.
+    if (!renew) return
+    const controller = new AbortController()
+    const { signal } = controller
+    async function beat() {
+      try {
+        const result = await pulse(AbortSignal.any([signal, AbortSignal.timeout(2800)]))
+        if (!signal.aborted) setWaitingOn(result === 'busy' ? renew : 0)
+      } catch (error) {
+        if (signal.aborted) return
+        if (error instanceof Unauthorized) return lock()
+        interrupt()
+        disconnect('Worker heartbeat failed.')
+      }
+    }
+    void beat()
+    const timer = setInterval(beat, 3000)
+    return () => {
+      clearInterval(timer)
+      controller.abort()
+    }
+  }, [renew, lock])
+  useEffect(() => {
+    document.title =
+      (selected?.job.manifest.title || (id ? 'Run detail' : pageTitles[page])) + ' · Relay'
+  }, [page, id, selected?.job.manifest.title])
+
+  const visible = queue?.jobs.find((j) => j.id === id)
+  // Independent panels render immediately. Move focus once before paint,
+  // never after a background local-queue response has arrived.
+  useLayoutEffect(() => {
+    const independent = panel || page === 'evidence' || (page === 'compute' && !profile)
+    if (!independent && loaded !== (id || page)) return
+    const path =
+      page + id + (screen.templateId || '') + receipt + (panel?.target || '') + (panel?.run || '')
+    if (path === previous.current) return
+    previous.current = path
+    main.current?.focus({ preventScroll: true })
+    const record = receipt && document.querySelector<HTMLDetailsElement>('#receipt')
+    if (record) {
+      record.open = true
+      record.querySelector('summary')?.focus({ preventScroll: true })
+      record.scrollIntoView({ block: 'center' })
+    } else window.scrollTo(0, 0)
+  }, [loaded, page, id, receipt, selected, panel, profile, screen.templateId])
+
+  useEffect(() => {
+    if (sending) return
+    const request = new AbortController()
+    const { signal } = request
+    let timer: ReturnType<typeof setTimeout>
+    async function poll() {
+      let interval = 2500
+      try {
+        const timeout = AbortSignal.any([signal, AbortSignal.timeout(12000)])
+        const list = await jobsAPI<Queue>('', token, undefined, timeout, profile)
+        if (signal.aborted) return
+        if (
+          profile &&
+          (!matchesProfile(profile, list.workspace, native) ||
+            list.tenant !== list.workspace?.tenant ||
+            list.role !== list.workspace.role)
+        )
+          return lock()
+        if (workspace.current && workspace.current !== workspaceKey(list)) return lock()
+        workspace.current = workspaceKey(list)
+        // Only fetch live destination revisions for the bounded set awaiting
+        // review (at most eight active jobs), never for every archived run.
+        const targets = list.jobs.filter((j) =>
+          id
+            ? j.id === id
+            : page !== 'templates' &&
+              page !== 'evidence' &&
+              page !== 'compute' &&
+              page !== 'settings' &&
+              j.status === 'review',
+        )
+        const updates: Observations = {}
+        await Promise.all(
+          targets.map(async (j) => {
+            const data = await jobsAPI<JobResponse>(
+              '/' + encodeURIComponent(j.id),
+              token,
+              undefined,
+              timeout,
+              profile,
+            )
+            if (
+              data.job.id !== j.id ||
+              data.run.id !== j.id ||
+              data.job.manifest.task !== j.manifest.task ||
+              data.run.task !== j.manifest.task
+            )
+              throw new Error('Mismatched job identity')
+            updates[j.id] = data
+          }),
+        )
+        if (signal.aborted) return
+        const changed = list.jobs.some(
+          (j) => updates[j.id] && updates[j.id].job.status !== j.status,
+        )
+        // Keep counts, reasons and row state from the same snapshot as their binding.
+        list.jobs = list.jobs.map((j) => updates[j.id]?.job ?? j)
+        if (
+          changed ||
+          list.jobs.some((j) =>
+            ['queued', 'running', 'publishing', 'pausing', 'cleaning'].includes(j.status),
+          )
+        )
+          interval = 650
+        if (native && interrupted) {
+          const pool = list.workspace?.pools.find((p) => p.id === 'linux')
+          if (!pool || pool.status === 'unlinked' || readyGeneration(pool) > interrupted) {
+            rememberInterruption(0)
+            setInterrupted(0)
+          }
+        }
+        setQueue(list)
+        setReadAt(Date.now())
+        observe(updates)
+        setLoaded(id || page)
+        settle(false)
+        disconnect('')
+      } catch (e) {
+        if (signal.aborted) return
+        if (e instanceof Unauthorized) return lock()
+        interrupt()
+        disconnect('Cannot refresh the queue. Job actions are paused.')
+      }
+      if (!signal.aborted) timer = setTimeout(poll, interval)
+    }
+    void poll()
+    return () => {
+      clearTimeout(timer)
+      request.abort()
+    }
+  }, [token, profile, screen, page, id, refresh, sending, lock, native, renew, interrupted])
+
+  const showLibrary = !!profile && !native && !id && ['fleet', 'runs', 'compute'].includes(page)
+  useEffect(() => {
+    if (!showLibrary || !ws?.simulated || offline) {
+      setLibrary(undefined)
+      return
+    }
+    const scope = ws
+    const controller = new AbortController()
+    const { signal } = controller
+    let timer: number
+    async function refreshLibrary() {
+      try {
+        const { runs } = await readLibrary(scope, token, signal)
+        if (!signal.aborted) setLibrary(runs)
+      } catch (e) {
+        if (signal.aborted) return
+        if (e instanceof Unauthorized) return lock()
+        setLibrary(null)
+      }
+      if (!signal.aborted) timer = window.setTimeout(refreshLibrary, 3500)
+    }
+    void refreshLibrary()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+    // A new pool observation does not change the identity of the reader.
+  }, [showLibrary, ws?.profile, ws?.simulated, token, lock, offline, page])
+
+  async function dispatch(intent: Intent) {
+    if (inflight.current) return
+    inflight.current = true
+    const request = new AbortController()
+    controller.current = request
+    const timer = setTimeout(() => request.abort(), 15000)
+    submit(true)
+    settle(true)
+    report('')
+    retry(undefined)
+    try {
+      if (intent.resource) {
+        if (!profile) return lock()
+        const ack = await jobsAPI<Workspace>('', token, intent, request.signal, profile, native)
+        if (!matchesProfile(profile, ack, native))
+          throw new Error('Unknown workspace acknowledgement')
+        showAdd(false)
+        location.hash = '/compute'
+        return
+      }
+      const ack = await jobsAPI<{ id: string }>(
+        intent.path,
+        token,
+        intent,
+        request.signal,
+        profile,
+        native,
+      )
+      if (
+        !/^run_[0-9a-f]{32}$/.test(ack.id) ||
+        (intent.path && intent.path !== '/' + encodeURIComponent(ack.id) + '/actions')
+      )
+        throw new Error('Missing acknowledgement')
+      if (!intent.path || ack.id !== id) open(ack.id)
+      create(false)
+    } catch (e) {
+      if (e instanceof Unauthorized) return lock()
+      if (e instanceof Rejected) report(e.message)
+      else {
+        interrupt()
+        create(false)
+        showAdd(false)
+        retry(intent)
+      }
+    } finally {
+      clearTimeout(timer)
+      inflight.current = false
+      submit(false)
+    }
+  }
+
+  function send(body: Command) {
+    if (busy || interruptedGrant || !queue || readOnly(queue.role)) return
+    if (
+      native &&
+      (body.action
+        ? !['pause', 'resume', 'cancel', 'select'].includes(String(body.action))
+        : !hasCompute)
+    )
+      return
+    if (
+      !body.action &&
+      ws &&
+      !ws.pools.some(
+        (p) => p.id === body.pool_id && p.generation === body.pool_generation && readyPool(p),
+      )
+    )
+      return
+    if (body.action && (!selected || !selected.job.actions.includes(String(body.action)))) return
+    const path = body.action ? '/' + encodeURIComponent(id) + '/actions' : ''
+    void dispatch({ key: workspaceKey(queue) + crypto.randomUUID(), path, body })
+  }
+
+  function change(request: Change) {
+    if (busy || !queue || ws?.role !== 'owner') return
+    void dispatch({ key: workspaceKey(queue) + crypto.randomUUID(), path: '', ...request })
+  }
+
+  async function download() {
+    if (!selected || isInvoice(selected)) return
+    try {
+      await downloadFile(selected.run, true, token, profile)
+    } catch (e) {
+      if (e instanceof Unauthorized) return lock()
+      report('Could not retrieve the selected artifact.')
+    }
+  }
+
+  function start(task?: FleetTask, asUrgent = false) {
+    report('')
+    preset(task)
+    setUrgent(asUrgent)
+    setBatch(false)
+    create(true)
+  }
+  const pending = queue?.jobs.filter(needsReview).length
+  const awaitingHistory = showLibrary && library === undefined && !offline
+  const machines = !!id && page === 'compute'
+  const activePage = screen.templateId || (id && page === 'fleet') ? 'runs' : page
+  return (
+    <div className={profile ? 'fleet clApp' : 'fleet lnApp'}>
+      <header className="wkHeader">
+        <div className="flWrap wkBar">
+          <a href="#/fleet" className="brand" aria-label="Fleet" title="Fleet overview">
+            <img src="/symbol.svg" alt="" />
+            <span>Relay</span>
+            <b>Fleet</b>
+          </a>
+          {ws && !native && <ProfileSwitch ws={ws} disabled={sending || settling || !!unknown} />}
+          {native && singleBase() && (
+            <a className="lnReturn" href="/#/compute">
+              <ArrowLeft /> All compute
+            </a>
+          )}
+          <span className="mode">
+            <i />
+            {native
+              ? offline
+                ? 'Private link offline'
+                : 'Private Virtax'
+              : page === 'evidence'
+                ? panel
+                  ? 'Recorded AWS'
+                  : 'Recorded trials'
+                : panel || (!profile && page === 'compute')
+                  ? panel && panel.target !== 'single' && links.enabled.includes(panel.target)
+                    ? links[panel.target].offline
+                      ? 'Link offline'
+                      : 'Private link'
+                    : links.enabled.length
+                      ? 'Owner links'
+                      : 'Local emulator'
+                  : profile
+                    ? 'Local simulation'
+                    : selected && isInvoice(selected)
+                      ? 'Local Python'
+                      : 'Local emulator'}
+          </span>
+          {ws?.simulated && !native && (
+            <a
+              className="wkSettings"
+              title="Workspace settings"
+              aria-label="Settings"
+              aria-current={page === 'settings' ? 'page' : undefined}
+              href="#/settings"
+            >
+              <Settings />
+            </a>
+          )}
+          {token && (
+            <button className="outline" onClick={lock} aria-label="Sign out">
+              <LogOut />
+              <span>Sign out</span>
+            </button>
+          )}
+          {page !== 'templates' &&
+            page !== 'settings' &&
+            queue &&
+            !readOnly(queue.role) &&
+            (!native || !queue.jobs.length) &&
+            !panel && (
+              <button
+                className={hasCompute ? 'dark' : 'outline'}
+                title={hasCompute ? undefined : 'Connect an authorized pool first'}
+                disabled={busy || !hasCompute}
+                onClick={() => start()}
+              >
+                <Plus />
+                New job
+              </button>
+            )}
+        </div>
+        <nav className="flWrap ovLinks wkTabs" aria-label="Workspace">
+          {(native ? nativePages : profile ? samplePages : cloudPages).map(
+            ({ key, label, Icon }) => (
+              <a
+                key={key}
+                aria-label={label}
+                aria-current={activePage === key ? 'page' : undefined}
+                href={'#/' + key}
+              >
+                <Icon />
+                {label}
+                {key === 'approvals' && !!pending && (
+                  <span aria-label={pending + ' for review'}>{pending}</span>
+                )}
+              </a>
+            ),
+          )}
+        </nav>
+      </header>
+      <main className="flWrap" ref={main} tabIndex={-1}>
+        {offline && (
+          <div role="alert" className="banner fail">
+            {offline}
+            <button className="outline" onClick={() => reload((x) => x + 1)}>
+              Retry
+            </button>
+          </div>
+        )}
+        {error && !creating && !adding && (
+          <div role="alert" className="banner fail">
+            {error}
+            <button className="outline" onClick={() => report('')}>
+              Dismiss
+            </button>
+          </div>
+        )}
+        {unknown && (
+          <div role="alert" className="banner">
+            No confirmation for{' '}
+            {unknown.resource === 'members'
+              ? 'access change'
+              : unknown.body.action || 'job creation'}
+            {unknown.path && ' on run ' + short(unknown.path.split('/')[1])}. Check history. A retry
+            uses the same key.
+            <button
+              className="outline"
+              disabled={sending || settling || !!offline}
+              onClick={() => dispatch(unknown)}
+            >
+              Retry request
+            </button>
+            <button className="outline" onClick={() => retry(undefined)}>
+              Dismiss
+            </button>
+          </div>
+        )}
+        {adding && ws && (
+          <AddCompute
+            ws={ws}
+            readAt={readAt}
+            refresh={() => reload((v) => v + 1)}
+            busy={busy}
+            change={change}
+            close={() => showAdd(false)}
+            error={offline || error}
+          />
+        )}
+        {panel && recording ? (
+          <NativeRecords key={panel.target} target={panel.target} />
+        ) : panel ? (
+          <Connection key={panel.target} target={panel.target} links={links} run={panel.run} />
+        ) : page === 'compute' && !profile ? (
+          <Enrollment
+            links={links}
+            localBatch={
+              queue && operates(queue.role) && !busy
+                ? () => {
+                    start('duration')
+                    setBatch(true)
+                  }
+                : undefined
+            }
+          />
+        ) : page === 'evidence' ? (
+          <Records highlights={!profile && <Highlights />} />
+        ) : queue && loaded === (id || page) ? (
+          id ? (
+            <>
+              <div className="ovBack">
+                <a href={'#/' + page}>
+                  <ArrowLeft /> Back to{' '}
+                  {machines
+                    ? 'compute'
+                    : page === 'approvals'
+                      ? 'inbox'
+                      : page === 'runs'
+                        ? 'runs'
+                        : 'fleet'}
+                </a>
+                <span>/</span>
+                <code>{short(id)}</code>
+              </div>
+              {ws && visible?.placement && (
+                <PlacementBanner
+                  placement={visible.placement}
+                  native={native}
+                  liveGeneration={grant?.generation}
+                />
+              )}
+              {machines && selected && visible?.placement ? (
+                <section className="wkMachines">
+                  <div className="ovTitle ovRunTitle">
+                    <div>
+                      <h1>{selected.job.manifest.title}</h1>
+                      <p>
+                        {native ? 'Private Virtax' : 'Local simulation'} · {short(id)} ·{' '}
+                        {selected.job.status}
+                      </p>
+                    </div>
+                    <a href={'#/runs/' + id}>
+                      Open run <ArrowRight />
+                    </a>
+                  </div>
+                  <div className="box jdAudit">
+                    {isInvoice(selected) ? (
+                      <h2>This invoice runs in a local process.</h2>
+                    ) : !selected.run.branches.length ? (
+                      <h2>No branch machines recorded.</h2>
+                    ) : (
+                      <BranchMachines run={selected.run} />
+                    )}
+                    <p>
+                      The pool records the last dispatch. A branch’s last reported worker can differ
+                      from that node. Retained records do not confirm that a VM is still running.
+                    </p>
+                  </div>
+                </section>
+              ) : selected && !machines ? (
+                <JobView
+                  key={id}
+                  native={native}
+                  handoffGeneration={
+                    native && ws && matchesProfile('atlas-owner', ws, true) && singleBase()
+                      ? readyGeneration(ws.pools.find((p) => p.id === 'linux'))
+                      : 0
+                  }
+                  data={selected}
+                  busy={busy || interruptedGrant || readOnly(queue.role)}
+                  send={send}
+                  download={download}
+                  queueUrgent={
+                    operates(queue.role) && hasCompute ? () => start('duration', true) : undefined
+                  }
+                />
+              ) : !visible && !settling ? (
+                <div className="ovNone box">
+                  <h1>Run unavailable</h1>
+                  <p>This run is missing or outside this workspace.</p>
+                  <a href="#/runs" className="button outline">
+                    View all runs
+                  </a>
+                </div>
+              ) : (
+                <p role="status" className="ovLoading">
+                  <LoaderCircle className="spin" /> Loading run…
+                </p>
+              )}
+            </>
+          ) : page === 'settings' && ws?.simulated && !native ? (
+            <WorkspaceSettings ws={ws} busy={busy} change={change} />
+          ) : page === 'compute' && ws ? (
+            <Compute
+              ws={ws}
+              jobs={queue.jobs}
+              templates={library ?? undefined}
+              historyUnavailable={showLibrary && (library === null || !!offline)}
+              historyLoading={awaitingHistory}
+              busy={busy}
+              add={add}
+              change={change}
+              firstJob={
+                hasCompute &&
+                !busy &&
+                operates(queue.role) &&
+                !queue.jobs.length &&
+                (!showLibrary || library?.length === 0)
+                  ? () => start('duration')
+                  : undefined
+              }
+            />
+          ) : page === 'templates' && ws?.simulated && profile && !native ? (
+            <Templates
+              key={ws.profile + (screen.templateId || '')}
+              ws={ws}
+              token={token}
+              lock={lock}
+              runId={screen.templateId}
+              offline={!!offline || busy}
+            />
+          ) : page === 'approvals' ? (
+            <InboxView queue={queue} observations={observations} open={open} />
+          ) : awaitingHistory && !queue.jobs.length ? (
+            <p role="status" className="ovLoading">
+              <LoaderCircle className="spin" /> Loading run history…
+            </p>
+          ) : page === 'fleet' &&
+            !queue.jobs.length &&
+            (!showLibrary || library?.length === 0) &&
+            ws ? (
+            <WorkspaceStart
+              ws={ws}
+              add={add}
+              start={() => start('duration')}
+              busy={busy}
+              offline={!!offline}
+            />
+          ) : page === 'fleet' &&
+            !queue.jobs.length &&
+            !profile &&
+            !token &&
+            operates(queue.role) ? (
+            <>
+              <LinkedRuns links={links} />
+              <Welcome enabled={links.enabled} sample={() => start('duration')} />
+              <FirstRun queue={queue} start={start} busy={busy} />
+            </>
+          ) : (
+            <>
+              <LinkedRuns links={links} />
+              {awaitingHistory && (
+                <p role="status" className="clHint">
+                  Loading inventory runs…
+                </p>
+              )}
+              <Overview
+                mode={page === 'runs' ? 'runs' : 'overview'}
+                templates={showLibrary ? (library ?? undefined) : undefined}
+                templatesUnavailable={showLibrary && (library === null || !!offline)}
+                queue={queue}
+                observations={observations}
+                open={open}
+                busy={busy}
+                start={start}
+                add={add}
+                view={view}
+                filter={filter}
+              />
+            </>
+          )
+        ) : (
+          !offline && (
+            <p role="status" className="ovLoading">
+              <LoaderCircle className="spin" /> Loading the queue…
+            </p>
+          )
+        )}
+        {creating && queue && (
+          <Modal title="New job" close={() => create(false)}>
+            {(offline || error) && (
+              <p role="alert" className="fail">
+                {offline || error}
+              </p>
+            )}
+            {!profile && (
+              <div className="lnDestination">
+                <span>Local emulator</span>
+                <a href="#/compute" onClick={() => create(false)}>
+                  Choose compute <Server />
+                </a>
+              </div>
+            )}
+            <QueueForm
+              native={native}
+              role={queue.role}
+              pools={ws?.pools}
+              send={send}
+              busy={busy}
+              initial={initial}
+              urgent={urgent}
+              batch={batch}
+            />
+          </Modal>
+        )}
+      </main>
+    </div>
+  )
+}
+
+export default function Fleet({
+  cloud = false,
+  native = false,
+}: {
+  cloud?: boolean
+  native?: boolean
+}) {
+  const [token, authenticate] = useState<string | null>('')
+  const [failed, fail] = useState(false)
+  const lock = useRef(() => authenticate(null)).current
+  useEffect(() => {
+    if (!token) return
+    window.addEventListener('pagehide', lock)
+    return () => window.removeEventListener('pagehide', lock)
+  }, [token, lock])
+  useEffect(() => {
+    if (!cloud) return
+    // A browser history snapshot may predate operator revocation or a pool
+    // change. Hide it before caching and re-read the profile on restoration.
+    const hide = (event: PageTransitionEvent) => {
+      if (event.persisted) document.body.hidden = true
+    }
+    const recheck = (event: PageTransitionEvent) => {
+      if (event.persisted) location.reload()
+    }
+    window.addEventListener('pagehide', hide)
+    window.addEventListener('pageshow', recheck)
+    return () => {
+      window.removeEventListener('pagehide', hide)
+      window.removeEventListener('pageshow', recheck)
+    }
+  }, [cloud])
+  if (cloud) {
+    if (native)
+      return token === null ? (
+        <main className="flWrap clLanding">
+          <h1>Worker access unavailable</h1>
+          <p role="alert">
+            Relay could not confirm this workspace. Check the private link and reload.
+          </p>
+        </main>
+      ) : (
+        <Dashboard token="" lock={lock} profile="atlas-owner" native />
+      )
+    const profile = readProfile(location.search)
+    if (!profile && token !== null && !location.search) return <StartPage />
+    if (!profile || token === null)
+      return (
+        <main className="flWrap clLanding">
+          <Directory denied={token === null} />
+        </main>
+      )
+    return <Dashboard token="" lock={lock} profile={profile} />
+  }
+  if (token !== null) return <Dashboard token={token} lock={lock} />
+  return (
+    <main className="wrap">
+      <form
+        className="box signIn"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const input = e.currentTarget.elements.namedItem('access') as HTMLInputElement
+          const value = input.value.trim()
+          input.value = ''
+          if (value) {
+            fail(true)
+            authenticate(value)
+          }
+        }}
+      >
+        <div className="brand">
+          <img src="/symbol.svg" alt="" />
+          Relay
+        </div>
+        <h1>Open the job queue</h1>
+        <p>Use a Relay access token. It stays in this tab’s memory until sign-out or reload.</p>
+        <label>
+          Access token
+          <input name="access" type="password" autoComplete="off" required autoFocus />
+        </label>
+        {failed && (
+          <p className="fail" role="alert">
+            Sign in again to open this workspace.
+          </p>
+        )}
+        <button className="dark">Sign in</button>
+      </form>
+    </main>
+  )
+}

@@ -1,0 +1,1 @@
+BLOCK  Darwin arm64 is controller-only. A worker needs Linux 6.17+, /dev/kvm and virtax_host.ko.

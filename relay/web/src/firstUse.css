@@ -1,0 +1,217 @@
+.fuHome {
+  max-width: 1016px;
+  margin: 12px auto 60px;
+}
+.fuNav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 68px;
+}
+.fuNav .brand {
+  padding-right: 22px;
+  border-right: 1px solid var(--line);
+}
+.fuNav > span,
+.fuNote,
+.fuStart p,
+.fuWelcome p {
+  color: #556178;
+  line-height: 1.55;
+}
+.fuNav > a:last-child,
+.fuPair,
+.fuNote,
+.fuNextUp a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.fuNav > a:last-child {
+  margin-left: auto;
+}
+.fuNav a:last-child:hover,
+.fuNextUp a:hover,
+.fuPair:hover {
+  text-decoration: underline;
+}
+.fuOptions {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 20px;
+}
+.fuOwn,
+.fuAlternatives {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border-radius: 14px;
+  padding: 28px;
+}
+.fuOwn {
+  background: #191f2d;
+  color: #fff;
+}
+.fuOwn h2,
+.fuAlternatives h2 {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+.fuOwn h2 svg {
+  color: #ff8156;
+}
+.fuOwn p,
+.fuAlternatives p {
+  margin: 10px 0 20px;
+  max-width: 430px;
+}
+.fuOwn p {
+  color: #d0d7e6;
+}
+.fuOwn .button {
+  color: #161b26;
+  background: white;
+  margin-bottom: 24px;
+}
+.fuOwn .button:hover {
+  background: #f2f3fa;
+}
+.fuPair,
+.fuArchive {
+  display: flex;
+  gap: 10px;
+  border-top: 1px solid #394153;
+  margin-top: auto;
+  padding-top: 18px;
+  width: 100%;
+  align-items: center;
+}
+.fuPair svg:last-child,
+.fuArchive svg:last-child {
+  margin-left: auto;
+}
+.fuPair {
+  color: #ecf1ff;
+}
+.fuAlternatives > div {
+  margin-bottom: 21px;
+}
+.fuArchive {
+  border-color: var(--line);
+}
+.fuArchive span {
+  display: block;
+  color: #53617b;
+  margin-top: 3px;
+  font-size: 13px;
+}
+.fuArchive:hover b {
+  text-decoration: underline;
+}
+.fuNote {
+  margin: 14px 0 28px;
+  font-weight: 400;
+  align-items: flex-start;
+}
+.fuNote svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.fuHome #profiles {
+  outline: none;
+}
+.fuHome #profiles .clIntro h2 {
+  font-size: 26px;
+  margin-bottom: 8px;
+  letter-spacing: -0.6px;
+}
+.fuTask,
+.fuNextUp {
+  padding: 24px;
+}
+.fuTask {
+  display: grid;
+  gap: 24px;
+}
+.fuNext {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #f4f6fa;
+  border-radius: 10px;
+  padding: 23px;
+}
+.fuNext h2,
+.fuNextUp h2 {
+  margin-bottom: 5px;
+}
+.fuNext > svg {
+  height: 24px;
+  width: 24px;
+  flex-shrink: 0;
+  color: #4f5b72;
+}
+.fuNext > :last-child {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.fuNextUp a {
+  color: #344bbb;
+  margin-top: 12px;
+  width: fit-content;
+}
+.fuNextUp {
+  max-width: 750px;
+}
+@media (max-width: 760px) {
+  .fuNav {
+    height: 60px;
+    gap: 10px;
+  }
+  .fuNav .brand {
+    border: 0;
+    padding: 0;
+  }
+  .fuNav > span {
+    display: none;
+  }
+  .fuOptions {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .fuOwn,
+  .fuAlternatives,
+  .fuTask,
+  .fuNextUp {
+    padding: 18px;
+  }
+  .fuOwn p,
+  .fuAlternatives p {
+    margin: 7px 0 14px;
+  }
+  .fuNext {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+    gap: 12px;
+  }
+  .fuNext > svg {
+    display: none;
+  }
+  .fuNext > :last-child {
+    margin: 0;
+  }
+  .fuPair {
+    padding-top: 13px;
+  }
+  .fuHome {
+    margin-top: 0;
+  }
+  .fuOwn h2,
+  .fuAlternatives h2 {
+    font-size: 17px;
+  }
+}

@@ -1,0 +1,13 @@
+Selected lines from virtax-install up. SSH target redacted.
+virtax-install: target release 0.1.25 (the host module built on each worker from virtax-host-dkms_0.1.25_all.deb)
+virtax-install: running preflight checks over SSH...
+  ok: ctl-0 ([host])
+  ok: ingress-0 ([host])
+  ok: worker-0 ([host])
+  virtax-node[worker]: the host module DKMS built for kernel 7.0.0-1021-aws is loaded: ABI 2, source 1649edb3aa66dd989aed241039be77e383dd38503a2d026cf7c710ce197e30bb
+  joined worker 'worker-0' to cluster
+  worker 'worker-0' is healthy and ready
+  joined ingress 'ingress-0' to cluster
+Virtax 0.1.25 is up!
+  control nodes: 1
+  joined learners: 2

@@ -1,0 +1,25 @@
+{
+  "provider": "emulator",
+  "time": "2026-12-29T01:48:10.786Z",
+  "checks": [
+    "Local emulator only",
+    "Private HTTP receiver enabled",
+    "Independent CI writer invalidated approval",
+    "HTTP receipt reconciled",
+    "Only the freshly approved HEAD published, with one lookup receipt",
+    "Last verified Point restored",
+    "One later edit lost",
+    "New placement and generation",
+    "Receipt retained after loss and reload",
+    "recovered fits 1440px",
+    "recovered fits 390px",
+    "recovered fits 320px",
+    "No valid Point keeps the branch fenced",
+    "Recovery explicitly blocked",
+    "blocked fits 390px",
+    "Unknown outcome stays held",
+    "Receiver without lookup leaves review open",
+    "Operator lookup targets the original publication without a new send or refund"
+  ],
+  "errors": []
+}

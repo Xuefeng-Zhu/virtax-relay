@@ -1,0 +1,135 @@
+--- server/__main__.py
++++ server/__main__.py
+@@ -20,16 +20,7 @@
+     parser.add_argument(
+         "--fleet", action="store_true", help="Queue bounded local tasks with synthetic CI"
+     )
+-    parser.add_argument(
+-        "--cloud",
+-        action="store_true",
+-        help="Local two-workspace BYOC simulator with explicit compute consent",
+-    )
+     args = parser.parse_args()
+-    if args.cloud:
+-        if args.fleet:
+-            parser.error("--cloud includes Fleet and uses its own ledger")
+-        args.fleet = True
+     if args.fleet and (args.ci or args.native or args.empty):
+         parser.error("--fleet is a standalone local emulator mode")
+     if args.fleet:
+@@ -52,12 +43,6 @@
+     home = ROOT / ".local" / ("fleet" if args.fleet else "ci" if args.ci else provider)
+     if args.fleet and os.environ.get("RELAY_OPERATORS_FILE") is not None:
+         home = ROOT / ".local" / "fleet-scoped"
+-    if args.cloud:
+-        home = (
+-            ROOT
+-            / ".local"
+-            / ("cloud-scoped" if os.environ.get("RELAY_OPERATORS_FILE") is not None else "cloud")
+-        )
+     cluster = nullcontext(external) if external else postgres(home)
+     with cluster as url:
+         folder = Path(managed) if managed else None
+@@ -73,7 +58,6 @@
+                 provider,
+                 preload=not (args.empty or args.fleet),
+                 fleet=args.fleet,
+-                cloud=args.cloud,
+                 adapter=adapter,
+                 ci_folder=folder,
+             )
+--- server/app.py
++++ server/app.py
+@@ -59,7 +59,6 @@
+     adapter=None,
+     ci_folder=None,
+     fleet=False,
+-    cloud=False,
+     fleet_slots=3,
+     fleet_tenant_slots=2,
+ ):
+@@ -69,8 +68,6 @@
+         from .receiver import request as read_ci
+     database = DB(url)
+     operators_file = os.environ.get("RELAY_OPERATORS_FILE")
+-    if cloud and (not fleet or provider != "emulator" or adapter is not None):
+-        raise ValueError("Cloud preview requires the dedicated local Fleet emulator")
+     if adapter is None:
+         if provider == "virtax":
+             from .runner import NativeRunner
+@@ -90,12 +87,7 @@
+         from .fleet import Fleet
+         from .jobs import Action, Manifest
+ 
+-        JobSpec = Manifest
+-        if cloud:
+-            from . import compute
+-
+-            JobSpec = compute.CloudManifest
+-        scheduler = Fleet(worker, fleet_slots, fleet_tenant_slots, cloud=cloud)
++        scheduler = Fleet(worker, fleet_slots, fleet_tenant_slots)
+ 
+     def loop(slot):
+         while not stop.is_set():
+@@ -148,10 +140,6 @@
+                 adapter.close()
+ 
+     def identify(request: Request):
+-        if cloud:
+-            return compute.identify(database, operators_file, request)
+-        if request.headers.getlist("x-relay-profile"):
+-            raise HTTPException(401, "This controller does not accept workspace profiles")
+         actor = authenticate(operators_file, request.headers.getlist("authorization"))
+         return Access(actor.tenant or "local", actor.role, fleet=True) if scheduler else actor
+ 
+@@ -183,8 +171,6 @@
+ 
+     @app.get("/api/controller")
+     def controller():
+-        if cloud:
+-            return dict(provider=provider, cloud=True, simulated=True)
+         # Compare these identities across an operator-initiated crash trial.
+         # No process control is exposed over HTTP.
+         with database.connect() as db:
+@@ -258,23 +244,6 @@
+         return state
+ 
+     if scheduler:
+-        if cloud:
+-
+-            @app.get("/api/workspace")
+-            def workspace(actor: Actor):
+-                with database.connect() as db, db.transaction():
+-                    db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+-                    return compute.workspace(db, actor)
+-
+-            @app.post("/api/workspace/compute")
+-            def configure_pool(body: compute.PoolChange, key: Key, actor: Actor):
+-                result = compute.configure(database, actor, key, body)
+-                wake.set()
+-                return result
+-
+-            @app.post("/api/workspace/members")
+-            def configure_access(body: compute.MemberChange, key: Key, actor: Actor):
+-                return compute.configure(database, actor, key, body)
+ 
+         @app.get("/api/jobs")
+         def jobs(actor: Actor):
+@@ -294,7 +263,7 @@
+             return dict(job=job, run=decorate(state, rid), events=events)
+ 
+         @app.post("/api/jobs", status_code=202)
+-        def queue(body: JobSpec, key: Key, actor: Actor):
++        def queue(body: Manifest, key: Key, actor: Actor):
+             accepted = scheduler.post(actor, key, body)
+             wake.set()
+             return accepted
+@@ -357,8 +326,6 @@
+                     index = (
+                         (web / "index.html").read_text().replace("<html ", '<html data-fleet="true" ', 1)
+                     )
+-                    if cloud:
+-                        index = index.replace("<html ", '<html data-cloud="true" ', 1)
+                     return HTMLResponse(index)
+                 return await super().get_response(path, scope)
+ 

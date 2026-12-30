@@ -1,0 +1,125 @@
+# Virtax Relay
+
+**Resume the agent. Recheck the decision.** Relay is a durable runtime for teams whose agents stop for review, branch to test competing fixes or move during maintenance. A Virtax Point can bring back a working process. It can also bring back an obsolete idea of what that process is allowed to do.
+
+## First run
+
+Install the [local prerequisites](#run-locally). Start the local controller from the project directory.
+
+```sh
+./demo --cloud --port 8744
+```
+
+Open [Relay](http://127.0.0.1:8744/). Choose one path.
+
+- **Set up a VM** walks through the [owner instructions](docs/fleet-links.md#connect-one-linux-vm) for an empty Virtax server. The guide can read a local compatibility file. Live access requires a separate private gateway, a verified forward and explicit consent. Choose the shared-storage path before installation for two workers.
+- **Try sample** opens the Atlas workspace with local simulated compute. Choose **Add compute → Atlas cluster**, select one node, grant simulated dispatch and link it. Choose **Run first job → Queue job**, compare branches, select the 8/8 file and download it. **Cancel job** releases the simulated allocation. **Compute → Disconnect → Unlink** retires its grant. [Walkthrough and roles](docs/cloud.md) · [CLI](docs/cli.md#try-workspaces-and-compute-pools)
+- **Explore recorded runs** opens archived AWS results in read-only mode. [Offline verification](docs/evidence.md) requires no account.
+
+**Define your own checks** in the sample workspace under [Templates](docs/templates.md). Review an inventory rule, pause a delivery check, tighten the rule and resume the original version. Download and verify the JSON report. This runs locally on synthetic inputs with simulated placement.
+
+**Find your work.** In the sample, **Overview** highlights blocked work and capacity. **Runs** combines built-in jobs and inventory checks. Open a run to compare branches, download a verified output or inspect its audit trail. **Compute** links each worker’s dispatch history to the corresponding run and its last observed VM records. **Approvals** separates pending decisions from receipts. **Settings** shows the current sample identity and grant controls.
+
+To exercise this path in Chrome, start a **fresh disposable** copy with the command above. In its project directory, run `node scripts/browser-journey.cjs 8744` in a second terminal. This test changes the local Atlas sample ledger. It refuses an occupied workspace. Set `RELAY_CAPTURE_DIR` to an existing empty directory for desktop and mobile screenshots.
+
+The sample profiles are local test identities. Anyone on this trusted machine can switch roles. The sample cannot call private worker endpoints. Selecting a file leaves synthetic CI approval separate. Unlinking a private worker leaves its cloud host running. [中文接入调研](docs/onboarding-research.zh-CN.md) · [Virtax commercial terms](docs/cloud.md#licensing)
+
+For the original local single-workspace queue, Intermission and CLI examples, use [Fleet](docs/fleet-links.md) with `./demo --fleet --port 8744` instead. Stop the other launcher first. Each mode has its own local ledger.
+
+## What survives an interruption
+
+- **Two AWS workers, one forced stop.** Local Chrome linked two Virtax workers. With the source EC2 instance stopped, Relay restored the newest shared Point on the other worker, replayed one missing edit and matched the original file with **8/8 tests** passing. Stop request to replay took about **28.4 s**, including detection. The control plane and storage stayed up. [Recovery timeline](docs/byoc-pair.md) · [Browser result](results/byoc-pair/screenshots/04-complete.png) · Verify offline with `python3 -I -B -S scripts/verify_pair_web.py`.
+- **Native Virtax on AWS.** A Python coding agent paused after its first edit. Wake and a new VM restored from the Point each answered a fresh challenge with the original bytes from an anonymous pipe. A cold boot recovered the same file, session and PID but different bytes. The restored branch made the next edit and passed **9/9 test groups** across 1,441 inputs. [See the control](docs/agent-point.md) · [Inspect the diff](results/agent-point/fee.diff)
+- **Intermission · native Virtax on AWS.** A prepared urgent job returned a verified result within 500 ms in **12/12** runs with a Point requested at 84 MiB. Median latency was **404 ms** and the slowest result took **436 ms**. Both jobs finished **60 ms sooner** at the median than with on-demand hibernation at the same marker, including standby preparation. All 48 runs retained the first 96 MiB of background work. [Three batches and both controls](docs/intermission-window.md) · [Previous 42 ms penalty](docs/intermission-paced.md) · [Local Fleet emulator](docs/intermission.md)
+- **Local purchase review.** A $180 invoice stayed in memory while the purchase order changed. A $25 quantity discrepancy became a $6 price discrepancy. Relay blocked the old approval. After reapproval the synthetic receiver committed once, lost the reply and returned the original receipt on lookup. [Inspect both lost-reply cases](docs/invoice-proof.md)
+
+[Evidence index](docs/evidence.md) · [2:55 video guide](docs/demo.md) · [CLI walkthrough](docs/cli.md) · [Architecture](docs/architecture.md)
+
+**Local Chrome → AWS Virtax.** The [native wizard](docs/byoc-web.md) enrolled one worker and dispatched a bounded coding job. We stopped the SSH forward for **52.35 s**. The browser saw HTTP 503. Restoring transport left the grant stale until the owner clicked **Reconnect**. The same job continued from the original VM and the downloaded file matched the passing 8/8 branch. [Consent](results/byoc-web/screenshots/01-consent.png) · [Expired grant](results/byoc-web/screenshots/06-stale.png) · [Selected result](results/byoc-web/screenshots/09-download.png). Verify offline with `python3 -I -B -S scripts/verify_byoc_web.py`.
+
+**Host-side BYOC trial.** Fleet scheduled a synthetic coding job on an enrolled Virtax worker. A new controller saw a 50.79 s heartbeat gap, blocked stale dispatch and resumed the same guest after explicit reconnection. The winning branch passed 8/8 tests. This bounded host-side test runs separately from the browser simulation. [Read the trial and limitations](docs/byoc-native.md) or verify the archive with `python3 -I -B -S scripts/verify_byoc_native.py`.
+
+## Reproduce the evidence
+
+**Offline first.** From this directory on macOS or Linux with Python 3.11+, run
+
+```sh
+./relay verify
+```
+
+Expect nine passes in the original suite. This checks four native and five local **archived** trials using the standard library. Missing or inconsistent evidence fails the command. The logs are unsigned. This check neither boots VMs nor authenticates their origin. [Raw records and individual verifiers](docs/evidence.md)
+
+Check the three 48-run series, earlier same-host Point comparison, first storage trial, repeated urgent results, standby comparison, original cold trial and local Fleet comparison separately. Each native check recomputes a 384 MiB stream locally.
+
+```sh
+python3 -I -S scripts/verify_intermission_native.py --series results/intermission-window
+python3 -I -S scripts/verify_intermission_native.py --series results/intermission-paced
+python3 -I -S scripts/verify_intermission_native.py --series results/intermission-balanced
+python3 -I -S scripts/verify_intermission_native.py --bundle results/intermission-throughput-repeat
+python3 -I -S scripts/verify_intermission_native.py --bundle results/intermission-overlap
+python3 -I -S scripts/verify_intermission_native.py --bundle results/intermission-throughput
+python3 -I -S scripts/verify_intermission_native.py --bundle results/intermission-stability
+python3 -I -S scripts/verify_intermission_native.py --bundle results/intermission-standby
+python3 -I -S scripts/verify_intermission_native.py
+python3 -I -S scripts/verify_intermission.py
+```
+
+## Run locally
+
+**Fresh synthetic workflow.** Use a non-root macOS or Linux account with [uv](https://docs.astral.sh/uv/) and Node.js 22.12+ with npm. Leave `RELAY_DATABASE_URL` and `RELAY_OPERATORS_FILE` unset. First use needs downloads and npm install scripts unless dependencies are cached. The launcher installs managed Python 3.13, builds the UI and starts private PostgreSQL. No Docker, API key or model account is needed.
+
+For the original single-workspace demo, stop any preview on the same port. In terminal 1 start [Fleet](http://127.0.0.1:8744/#/fleet) and wait for the local URL.
+
+```sh
+./demo --fleet --port 8744
+```
+
+To try **Intermission**, choose **New job → Duration parser → Batch → Queue job**. After the first batch choose **Queue urgent job** and submit promptly. Follow the two linked runs in **Scheduling history**. This is one simulated allocation per tenant. No VM or physical memory is released in the local demo. Verify its separate three-policy recording with `python3 -I -S scripts/verify_intermission.py`.
+
+For the **invoice workflow**, in terminal 2 from the same directory, submit one job. Keep the key for a retry. For a new job use a new key.
+
+```sh
+id=$(./relay run invoice --key po-demo-01-create --wait 15)
+./relay status "$id" --json
+```
+
+1. Open the printed link. Inspect the two invoice lines and click **Approve R1**. Leave **Record exception** untouched.
+2. Click **Pause**, then **Change PO to R2**. Compare the paused calculation with the live order. Click **Resume**. The old approval is stale. Look for **zero** exceptions, spent units and holds.
+3. Review the changed price. Click **Approve R2**, keep **Drop response · lookup** selected and click **Record exception** once. Confirm **one receipt and one spent unit**. Choose **Clean up** and confirm. The receipt survives cleanup.
+4. Inspect the same run from the terminal. On another job, **Drop response · no lookup** leaves one unit held for review even after cancellation. Relay never resends on an empty lookup.
+
+```sh
+./relay status "$id" --wait 15 --json
+./relay logs "$id" --json
+```
+
+Stop with Ctrl+C. History stays in `.local/fleet/`. The invoice worker is a waiting local Python child. It uses synthetic documents and has no native Point, payment or supplier connection. [CLI pause and resume](docs/cli.md) · [Coding branches and synthetic CI](docs/fleet.md) · [Single-run console and failure tests](docs/lab.md)
+
+![Fleet compares the original invoice with the revised synthetic order before allowing a new decision](docs/invoice-review.png)
+
+**Fresh automated check.** With the same prerequisites, this runs lost-acknowledgement admission and both invoice outcomes against temporary stores. No browser or running server is needed.
+
+```sh
+./demo --test tests/test_cli.py::test_real_fleet_lost_creation_ack_and_replay tests/test_invoice_trial.py::test_fresh_local_invoice_cases
+```
+
+## How Relay keeps a rewind safe
+
+```text
+Browser or CLI ──► FastAPI + reconciler ◄──► PostgreSQL
+                          │                 run, generation, policy,
+                          │                 approvals, budget, receipts
+                          ├─ Native console ─► Virtax SDK ─► VM / Point
+                          ├─ Local Fleet ────► code emulator / invoice process
+                          └─ Local effects ──► HTTP receiver ─► separate SQLite
+```
+
+A run outlives its branch machines. Restore advances the branch generation after verification. Selection pins one tested artifact. The [ledger](server/schema.sql) reserves a unit before delivery. The cooperating [receiver](server/receiver.py) checks the current grant, generation, approved digest and target revision before accepting one logical effect. Only a matching receipt settles an uncertain acceptance. A real destination would need equivalent guarantees.
+
+**Optional native reproduction.** Read the [setup and cleanup procedure](docs/native.md) before using an authorized Linux/KVM cluster. The [0.1.25 adapter](server/native.py) waits for Point readiness and boots a disk copy with `FromPoint`. macOS is a controller only. A [separate two-worker move](docs/egress.md) yielded **295 more replies** on the independent socket. The destination-local control stalled and the original socket still depended on the source. **Keep the source online.**
+
+**Limits.** The default loopback demo trusts a single local user. The CLI has no login. [Scoped UI roles](docs/agent.md) are synthetic. Fleet simulates worker loss. The [original native trial](docs/aws-pair.md) used a supervisor to initiate recovery. The [two-worker web trial](docs/byoc-pair.md) automates recovery for one fixed task while its controller and shared storage survive. Production tenant isolation, general high availability, unrestricted execution and real external writes are outside scope.
+
+## Built during the hackathon
+
+Work began December 28, 2026 during the [Virtax Holiday Hackathon](https://virtax.dev/hackathon/). The controller, ledger, provider adapter, emulator, workspace and compute preview, workloads, receiver, UI, CLI, experiments and tests were built for the event. Earlier research and a separate sandbox smoke script are outside this project.

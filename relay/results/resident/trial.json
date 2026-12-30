@@ -1,0 +1,422 @@
+{
+  "version": 1,
+  "trial": "baa635a47f98bfa4a970bb0bdbe59d23",
+  "started": "2026-12-29T00:15:23.230878+00:00",
+  "backend": "local",
+  "live": true,
+  "guest_sha256": "90f940f59b0af040cb6533259583423ddb00f45e9d9adede420ccab094d53113",
+  "events": [
+    {
+      "kind": "fresh_launch_intent",
+      "role": "original",
+      "index": 1,
+      "ms": 1.783
+    },
+    {
+      "kind": "local_child",
+      "machine_id": "original",
+      "pid": 43378,
+      "index": 2,
+      "ms": 3.965
+    },
+    {
+      "kind": "action",
+      "name": "launch",
+      "machine_id": "original",
+      "point_id": null,
+      "index": 3,
+      "ms": 4.564
+    },
+    {
+      "kind": "sample",
+      "label": "initial",
+      "machine_id": "original",
+      "status": {
+        "trial": "baa635a47f98bfa4a970bb0bdbe59d23",
+        "incarnation": "97c15523622185f22a021811e5cf1f4a",
+        "pid": 43378,
+        "seq": 1,
+        "phase": "model",
+        "expression": "0",
+        "sha256": "247f25353b52a7398818e0af16854c07093f9777c3823f099a65f0fae8d47bbb",
+        "passed": 2,
+        "session_sha256": "31920383fa883e057f3f7d422fc32e97793378e34d4f7f4096a6bd6851f1b59e",
+        "pipe_digest": "c7ae4beb74b5b1e875655dcee755148acf9078987419a3e66e312ae654d76fb5",
+        "stage": "base",
+        "attempt": 1,
+        "prompt_sha256": "4e5b10bce016675bebefba222b94abfeb5fab0172050d3d5bb5253fb9eec54f0",
+        "failures": 1425,
+        "example": [
+          16,
+          125,
+          0
+        ]
+      },
+      "index": 4,
+      "ms": 65.353
+    },
+    {
+      "kind": "model_request",
+      "request_id": "3592bceaabce1e4ca8b5cb23",
+      "stage": "base",
+      "seq": 1,
+      "prompt_sha256": "4e5b10bce016675bebefba222b94abfeb5fab0172050d3d5bb5253fb9eec54f0",
+      "index": 5,
+      "ms": 67.79
+    },
+    {
+      "kind": "model_result",
+      "request_id": "3592bceaabce1e4ca8b5cb23",
+      "stage": "base",
+      "seq": 1,
+      "prompt_sha256": "4e5b10bce016675bebefba222b94abfeb5fab0172050d3d5bb5253fb9eec54f0",
+      "expression": "125 * ((minutes + 14) // 30)",
+      "proof": {
+        "model": "sybil/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "checked": "2026-12-29T00:15:23.638461+00:00",
+        "unbilled": true
+      },
+      "index": 6,
+      "ms": 5575.488
+    },
+    {
+      "kind": "sample",
+      "label": "boundary",
+      "machine_id": "original",
+      "status": {
+        "trial": "baa635a47f98bfa4a970bb0bdbe59d23",
+        "incarnation": "97c15523622185f22a021811e5cf1f4a",
+        "pid": 43378,
+        "seq": 3,
+        "phase": "boundary",
+        "expression": "125 * ((minutes + 14) // 30)",
+        "sha256": "5e73aba322a3f3c8292e373e5623b6e74b94e72b15bb2ea44e3119c3e6ec9874",
+        "passed": 7,
+        "session_sha256": "8867e5edd50e8156e0e30855f052f786fcd851d3c5fc519dfb302d0f1bdbbd5e",
+        "pipe_digest": "c7ae4beb74b5b1e875655dcee755148acf9078987419a3e66e312ae654d76fb5"
+      },
+      "index": 7,
+      "ms": 5639.13
+    },
+    {
+      "kind": "challenge",
+      "label": "local_proof",
+      "machine_id": "original",
+      "challenge": "0b726479a24d2ab52d427b7cbf476310",
+      "index": 8,
+      "ms": 5639.676
+    },
+    {
+      "kind": "sample",
+      "label": "local_proof",
+      "machine_id": "original",
+      "status": {
+        "trial": "baa635a47f98bfa4a970bb0bdbe59d23",
+        "incarnation": "97c15523622185f22a021811e5cf1f4a",
+        "pid": 43378,
+        "seq": 4,
+        "phase": "proved",
+        "expression": "125 * ((minutes + 14) // 30)",
+        "sha256": "5e73aba322a3f3c8292e373e5623b6e74b94e72b15bb2ea44e3119c3e6ec9874",
+        "passed": 7,
+        "session_sha256": "8867e5edd50e8156e0e30855f052f786fcd851d3c5fc519dfb302d0f1bdbbd5e",
+        "pipe_digest": "c7ae4beb74b5b1e875655dcee755148acf9078987419a3e66e312ae654d76fb5",
+        "challenge": "0b726479a24d2ab52d427b7cbf476310",
+        "pipe_payload": "8d22bdcc0c478f0293e4b154b95bb625415e236601314f9dd047807525d9cde7"
+      },
+      "index": 9,
+      "ms": 5697.822
+    },
+    {
+      "kind": "fresh_launch_intent",
+      "role": "cold",
+      "index": 10,
+      "ms": 5700.151
+    },
+    {
+      "kind": "local_child",
+      "machine_id": "cold",
+      "pid": 43500,
+      "index": 11,
+      "ms": 5702.152
+    },
+    {
+      "kind": "action",
+      "name": "restart",
+      "machine_id": "cold",
+      "point_id": null,
+      "index": 12,
+      "ms": 5702.605
+    },
+    {
+      "kind": "sample",
+      "label": "restart",
+      "machine_id": "cold",
+      "status": {
+        "trial": "baa635a47f98bfa4a970bb0bdbe59d23",
+        "incarnation": "29aa07e002b9a255b50efb83d821cd24",
+        "pid": 43500,
+        "seq": 3,
+        "phase": "boundary",
+        "expression": "125 * ((minutes + 14) // 30)",
+        "sha256": "5e73aba322a3f3c8292e373e5623b6e74b94e72b15bb2ea44e3119c3e6ec9874",
+        "passed": 7,
+        "session_sha256": "8867e5edd50e8156e0e30855f052f786fcd851d3c5fc519dfb302d0f1bdbbd5e",
+        "pipe_digest": "fd03a44b79252854071f8249b71212b067ea97e08009197311dda3e02680bdb5"
+      },
+      "index": 13,
+      "ms": 5823.767
+    },
+    {
+      "kind": "challenge",
+      "label": "restart_proof",
+      "machine_id": "cold",
+      "challenge": "a6621960b872f41d94100a3dfc2dbb9e",
+      "index": 14,
+      "ms": 5825.057
+    },
+    {
+      "kind": "sample",
+      "label": "restart_proof",
+      "machine_id": "cold",
+      "status": {
+        "trial": "baa635a47f98bfa4a970bb0bdbe59d23",
+        "incarnation": "29aa07e002b9a255b50efb83d821cd24",
+        "pid": 43500,
+        "seq": 4,
+        "phase": "proved",
+        "expression": "125 * ((minutes + 14) // 30)",
+        "sha256": "5e73aba322a3f3c8292e373e5623b6e74b94e72b15bb2ea44e3119c3e6ec9874",
+        "passed": 7,
+        "session_sha256": "8867e5edd50e8156e0e30855f052f786fcd851d3c5fc519dfb302d0f1bdbbd5e",
+        "pipe_digest": "fd03a44b79252854071f8249b71212b067ea97e08009197311dda3e02680bdb5",
+        "challenge": "a6621960b872f41d94100a3dfc2dbb9e",
+        "pipe_payload": "2fd240866bef00f8bd18365f26b965d8baaa147aec602472ee43825cd312af09"
+      },
+      "index": 15,
+      "ms": 5886.596
+    },
+    {
+      "kind": "sample",
+      "label": "cap_request",
+      "machine_id": "original",
+      "status": {
+        "trial": "baa635a47f98bfa4a970bb0bdbe59d23",
+        "incarnation": "97c15523622185f22a021811e5cf1f4a",
+        "pid": 43378,
+        "seq": 5,
+        "phase": "model",
+        "expression": "125 * ((minutes + 14) // 30)",
+        "sha256": "5e73aba322a3f3c8292e373e5623b6e74b94e72b15bb2ea44e3119c3e6ec9874",
+        "passed": 7,
+        "session_sha256": "8867e5edd50e8156e0e30855f052f786fcd851d3c5fc519dfb302d0f1bdbbd5e",
+        "pipe_digest": "c7ae4beb74b5b1e875655dcee755148acf9078987419a3e66e312ae654d76fb5",
+        "stage": "cap",
+        "attempt": 1,
+        "prompt_sha256": "bc21736051b46f1fe03c09d6eba78b8614bdb1d4efd4720d8118cc368960147e",
+        "failures": 1185,
+        "example": [
+          256,
+          1000,
+          1125
+        ]
+      },
+      "index": 16,
+      "ms": 5945.194
+    },
+    {
+      "kind": "model_request",
+      "request_id": "eb85ad902bcc46159ddde5b9",
+      "stage": "cap",
+      "seq": 5,
+      "prompt_sha256": "bc21736051b46f1fe03c09d6eba78b8614bdb1d4efd4720d8118cc368960147e",
+      "index": 17,
+      "ms": 5949.461
+    },
+    {
+      "kind": "model_result",
+      "request_id": "eb85ad902bcc46159ddde5b9",
+      "stage": "cap",
+      "seq": 5,
+      "prompt_sha256": "bc21736051b46f1fe03c09d6eba78b8614bdb1d4efd4720d8118cc368960147e",
+      "expression": "min(125 * ((minutes + 14) // 30), 1000)",
+      "proof": {
+        "model": "sybil/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "checked": "2026-12-29T00:15:29.457686+00:00",
+        "unbilled": true
+      },
+      "index": 18,
+      "ms": 11084.021
+    },
+    {
+      "kind": "sample",
+      "label": "complete",
+      "machine_id": "original",
+      "status": {
+        "trial": "baa635a47f98bfa4a970bb0bdbe59d23",
+        "incarnation": "97c15523622185f22a021811e5cf1f4a",
+        "pid": 43378,
+        "seq": 7,
+        "phase": "complete",
+        "expression": "min(125 * ((minutes + 14) // 30), 1000)",
+        "sha256": "7caf6b4344bd48ac8bc361d186a7ed9d9ca2dd8751c66c0015f41d14fafab5d8",
+        "passed": 9,
+        "session_sha256": "29dca60b95f6d862beb8b3e01d39eacd5f4ad25cefdadb7351b0d64f16a6ecfc",
+        "pipe_digest": "c7ae4beb74b5b1e875655dcee755148acf9078987419a3e66e312ae654d76fb5",
+        "source": "def fee(minutes: int) -> int:\n    return min(125 * ((minutes + 14) // 30), 1000)\n",
+        "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return min(125 * ((minutes + 14) // 30), 1000)\n",
+        "tests": [
+          {
+            "name": "Empty stay",
+            "input": "0",
+            "expected": 0,
+            "actual": 0,
+            "passed": true
+          },
+          {
+            "name": "End of free period",
+            "input": "15",
+            "expected": 0,
+            "actual": 0,
+            "passed": true
+          },
+          {
+            "name": "First paid minute",
+            "input": "16",
+            "expected": 125,
+            "actual": 125,
+            "passed": true
+          },
+          {
+            "name": "First block complete",
+            "input": "45",
+            "expected": 125,
+            "actual": 125,
+            "passed": true
+          },
+          {
+            "name": "Start second block",
+            "input": "46",
+            "expected": 250,
+            "actual": 250,
+            "passed": true
+          },
+          {
+            "name": "Last minute below cap",
+            "input": "225",
+            "expected": 875,
+            "actual": 875,
+            "passed": true
+          },
+          {
+            "name": "First minute at cap",
+            "input": "226",
+            "expected": 1000,
+            "actual": 1000,
+            "passed": true
+          },
+          {
+            "name": "Full day",
+            "input": "1440",
+            "expected": 1000,
+            "actual": 1000,
+            "passed": true
+          },
+          {
+            "name": "All integer inputs",
+            "input": "0..1440",
+            "expected": 1441,
+            "actual": 1441,
+            "passed": true
+          }
+        ]
+      },
+      "index": 19,
+      "ms": 11148.155
+    },
+    {
+      "kind": "cleanup",
+      "verified": true,
+      "issues": [],
+      "remaining": {
+        "machine": [],
+        "disk": [],
+        "point": []
+      },
+      "index": 20,
+      "ms": 11155.378
+    }
+  ],
+  "artifact": {
+    "source": "def fee(minutes: int) -> int:\n    return min(125 * ((minutes + 14) // 30), 1000)\n",
+    "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return min(125 * ((minutes + 14) // 30), 1000)\n",
+    "sha256": "7caf6b4344bd48ac8bc361d186a7ed9d9ca2dd8751c66c0015f41d14fafab5d8",
+    "tests": [
+      {
+        "name": "Empty stay",
+        "input": "0",
+        "expected": 0,
+        "actual": 0,
+        "passed": true
+      },
+      {
+        "name": "End of free period",
+        "input": "15",
+        "expected": 0,
+        "actual": 0,
+        "passed": true
+      },
+      {
+        "name": "First paid minute",
+        "input": "16",
+        "expected": 125,
+        "actual": 125,
+        "passed": true
+      },
+      {
+        "name": "First block complete",
+        "input": "45",
+        "expected": 125,
+        "actual": 125,
+        "passed": true
+      },
+      {
+        "name": "Start second block",
+        "input": "46",
+        "expected": 250,
+        "actual": 250,
+        "passed": true
+      },
+      {
+        "name": "Last minute below cap",
+        "input": "225",
+        "expected": 875,
+        "actual": 875,
+        "passed": true
+      },
+      {
+        "name": "First minute at cap",
+        "input": "226",
+        "expected": 1000,
+        "actual": 1000,
+        "passed": true
+      },
+      {
+        "name": "Full day",
+        "input": "1440",
+        "expected": 1000,
+        "actual": 1000,
+        "passed": true
+      },
+      {
+        "name": "All integer inputs",
+        "input": "0..1440",
+        "expected": 1441,
+        "actual": 1441,
+        "passed": true
+      }
+    ],
+    "passed": 9,
+    "total": 9
+  }
+}

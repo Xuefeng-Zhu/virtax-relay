@@ -1,0 +1,46 @@
+Mon Dec 28 22:39:52 UTC 2026
+OK     Architecture x86_64
+OK     Linux 7.0.0-1021-aws (minimum 6.17)
+OK     Distribution ubuntu 26
+OK     Exclude unsupported Debian cloud kernel
+OK     libc glibc 2.43
+OK     systemd as PID 1
+OK     15.33 GiB visible RAM (Relay trial minimum 6 GiB)
+CHECK  Verify actual memory headroom for five 1 GiB VMs, host processes, Points and pool overhead.
+OK     Default IPv4 route via Ethernet
+OK     KVM read/write access and API 12
+OK     Matching build tree at /lib/modules/7.0.0-1021-aws/build
+OK     Exclude Clang-built kernel
+OK     make available in PATH
+OK     gcc available in PATH
+OK     dkms available in PATH
+OK     CAP_SYS_MODULE in capability bounding set
+OK     Module loading enabled
+INFO   virtax_host currently loaded = True
+INFO   Kernel lockdown = [none] integrity confidentiality
+CHECK  Confirm passwordless sudo, compiler match, module signing, storage and installer dry run separately.
+CHECK  Only an authorized build and load establishes worker support.
+virtax-host/0.1.25, 7.0.0-1021-aws, x86_64: installed
+0.1.25
+virtax-control active
+virtax-worker active
+virtax-storage active
+virtax-ingress active
+7.0.0-1021-aws
+Python 3.13.12
+0.1.25
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  server/__init__.py
+d587847c25ba7ba7e257655602d5702b7a273ac35520af2582ac2d9954863c8d  server/__main__.py
+56a0e7a68f0552df91e58251f082d74180e9d65bbcfb584876ace23c2f4c02b8  server/actions.py
+0f9e798c00e1b20639bb97b7e1cf595968aef9d4a3653cd642fa66a5c2b5846c  server/app.py
+322e750da3b9f173ae9cbb7b3cfef5f7667967fe25944844858042e14e35989e  server/controller.py
+5db6b42757026c8e90f7bc414862e5f38c3d6977f09efe2df5d0f92f4bfb5a6a  server/db.py
+0dca0db4271dee595be9c1a2608dbec04118c16d806e54b81b3406e5e33bf63c  server/local.py
+9d31c6fd42aa39925f4468a3be41c3487d8875f80314f0d6ef6e6958a2e44e04  server/native.py
+8aef3ec44341564a635b051997e27ac2e533e36eebc3df46186bbbb99f0d4630  server/provider.py
+05bac8f18427ea8abb3cba33286acc49bea06f5e62a3ae1e1be7f45ad8c4340f  server/runner.py
+9d2007a5d7e6686d9225a442008d8cda90244c2f90b507d953a77469f97458ee  server/workload.py
+4f28d94c2468316a7a18089b7744682ca115982a12e2c0c4bd7a443333e69ed9  server/schema.sql
+5e2e19c4401d007d02c34596436a1017df6120aa689565cb539d3dd038b74bbe  scripts/evidence.py
+/dev/root        77G  4.0G   73G   6% /
+Mon Dec 28 22:39:53 UTC 2026

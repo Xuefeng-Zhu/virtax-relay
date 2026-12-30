@@ -1,0 +1,348 @@
+{
+  "process": "d4bdff1aa37f41b0b1ed508e44b61cdf",
+  "pid": 10730,
+  "run": {
+    "id": "run_17148665f9a646299f724d526d1e8a57",
+    "provider": "virtax",
+    "created_at": "2026-12-29 21:13:17.285113+00:00",
+    "budget_limit": 1,
+    "tenant": "atlas",
+    "task": "duration",
+    "deadline_at": "2026-12-29 21:23:17.285113+00:00",
+    "branches": [
+      {
+        "id": "br_d0015ad160724075bbf198dbb69f81b8",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "name": "main",
+        "generation": 1,
+        "machine_id": "mch_544949da69315c24a33b",
+        "worker_id": "worker-0",
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "checkpoint_id": null,
+        "created_at": "2026-12-29 21:13:24.082612+00:00",
+        "phase": "running"
+      }
+    ],
+    "checkpoints": [],
+    "resources": [
+      {
+        "id": "mch_544949da69315c24a33b",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_f4d6ec66a1b74e1faf0b05537e9b562d",
+        "kind": "machine",
+        "disk_id": "dsk_8013193a8ea7614206e3",
+        "destroyed": false,
+        "removing": false
+      }
+    ],
+    "policy": {
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "version": 1,
+      "allowed": true,
+      "created_at": "2026-12-29 21:13:17.285296+00:00"
+    },
+    "policies": [
+      {
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "version": 1,
+        "allowed": true,
+        "created_at": "2026-12-29 21:13:17.285296+00:00"
+      }
+    ],
+    "budget": {
+      "limit": 1,
+      "spent": 0,
+      "held": 0
+    },
+    "receipts": [],
+    "reservations": [],
+    "selected": null,
+    "operations": [
+      {
+        "seq": 1,
+        "id": "op_f4d6ec66a1b74e1faf0b05537e9b562d",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "start",
+        "params": {
+          "provider": "virtax"
+        },
+        "status": "succeeded",
+        "result": {
+          "image": "docker.io/library/python:3.12-slim",
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "disk_id": "dsk_8013193a8ea7614206e3",
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": "worker-0",
+          "machine_id": "mch_544949da69315c24a33b",
+          "architecture": "x86-64"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:13:17.285711+00:00",
+        "finished_at": "2026-12-29 21:13:24.083769+00:00",
+        "allocation": {
+          "disk_id": "dsk_8013193a8ea7614206e3",
+          "machine_id": "mch_544949da69315c24a33b",
+          "disk_intent": true,
+          "machine_requested": true
+        },
+        "elapsed_ms": 6798.06
+      }
+    ]
+  },
+  "pool": {
+    "pool_id": "linux",
+    "generation": 1,
+    "nodes": [
+      "worker-0"
+    ],
+    "last_seen": "2026-12-29 21:13:24.108259+00:00",
+    "status": "ready"
+  },
+  "catalog": {
+    "id": "linux",
+    "kind": "host",
+    "name": "Virtax single server",
+    "version": "0.1.25",
+    "build": "14b855de77d891b0",
+    "rules": 13,
+    "checks": [
+      {
+        "label": "Control",
+        "ok": true,
+        "detail": "One elected local control, no hold"
+      },
+      {
+        "label": "Topology",
+        "ok": true,
+        "detail": "One worker"
+      },
+      {
+        "label": "Version",
+        "ok": true,
+        "detail": "Uniform 0.1.25 cluster build and supported rules required"
+      },
+      {
+        "label": "Worker 1",
+        "ok": true,
+        "detail": "Alive, serving, included and free of holds required"
+      },
+      {
+        "label": "Worker 1 build",
+        "ok": true,
+        "detail": "Same control build and applicable cluster rules"
+      },
+      {
+        "label": "Worker 1 CPU",
+        "ok": true,
+        "detail": "x86-64 or arm64 with a supported interrupt controller"
+      },
+      {
+        "label": "Worker 1 resources",
+        "ok": true,
+        "detail": "One CPU and 1 GiB reported headroom required"
+      },
+      {
+        "label": "Storage",
+        "ok": true,
+        "detail": "Positive pool space above reserve required"
+      }
+    ],
+    "compatible": true,
+    "capabilities": [
+      "Single worker"
+    ],
+    "pool_bytes": 31943819264,
+    "nodes": [
+      {
+        "id": "worker-0",
+        "name": "worker-0",
+        "arch": "x86-64",
+        "cpu": 4,
+        "memory_mib": 7774,
+        "in_use_mib": 922,
+        "membership": "serving",
+        "health": "alive",
+        "placement": "included"
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "queued",
+      "detail": "synthetic/timers \u00b7 fixture \u00b7 600s deadline",
+      "at": "2026-12-29 21:13:17.286862+00:00"
+    },
+    {
+      "seq": 2,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "placement",
+      "detail": "Bound to linux \u00b7 generation 1 \u00b7 native Virtax",
+      "at": "2026-12-29 21:13:17.287099+00:00"
+    },
+    {
+      "seq": 3,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 1 \u00b7 start",
+      "at": "2026-12-29 21:13:17.320230+00:00"
+    },
+    {
+      "seq": 4,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:13:24.087810+00:00"
+    },
+    {
+      "seq": 5,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "start \u00b7 succeeded \u00b7 3/8 tests \u00b7 240f04fd1a78",
+      "at": "2026-12-29 21:13:24.088287+00:00"
+    }
+  ],
+  "inventory": {
+    "machines": 1,
+    "points": 0,
+    "writable": 1,
+    "frozen": 0
+  },
+  "monotonic_ns": 215036121931
+}

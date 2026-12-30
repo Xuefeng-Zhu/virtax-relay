@@ -1,0 +1,11 @@
+{
+  "workers": {
+    "worker-0": "alive",
+    "worker-1": "alive"
+  },
+  "machines": [],
+  "points": 0,
+  "disks": 0,
+  "frozen": 0,
+  "networks": 0
+}

@@ -1,0 +1,36 @@
+{
+  "status": "ready",
+  "action": "preflight",
+  "sdk": "0.1.25",
+  "observations": {
+    "stage": "preflight",
+    "host": {
+      "MemTotal": 8152313856,
+      "MemAvailable": 6750212096,
+      "MemFree": 5363675136,
+      "Cached": 1525985280,
+      "SwapFree": 0,
+      "oom_kill": 0,
+      "pswpin": 0,
+      "pswpout": 0,
+      "pgmajfault": 2512
+    },
+    "worker_id": "worker-0",
+    "cpus": 4,
+    "node": {
+      "memory_total": 8152313856,
+      "memory_given": 0,
+      "memory_in_use": 969625600,
+      "memory_reclaimable": 1380179968,
+      "memory_put_away": null,
+      "put_away_room": null,
+      "overcommit": 1.0,
+      "pool_free": 42949672960,
+      "disk": 82085269504,
+      "disk_used": 3040923648
+    },
+    "pool_available_bytes": 32212254720,
+    "placed": [],
+    "machines": []
+  }
+}

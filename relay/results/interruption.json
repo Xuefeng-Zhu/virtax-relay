@@ -1,0 +1,102 @@
+{
+  "started_at": "2026-12-28T22:06:07.629+00:00",
+  "provider": "emulator",
+  "effects": "mock",
+  "checks": {
+    "Isolated emulator": true,
+    "Child interrupted by SIGKILL": true,
+    "Revoked before reconciliation": true,
+    "One durable delivery awaiting import": true,
+    "Original operation recovered": true,
+    "Same request returns the recovered operation": true,
+    "Imported receipt matches the original delivery": true,
+    "Exactly one charge": true,
+    "New request denied under unchanged policy": true
+  },
+  "run_id": "run_66c85e8f9a7c4d5eb0febf14fd815df3",
+  "interrupted": {
+    "at": "2026-12-28T22:06:08.986+00:00",
+    "status": "pending",
+    "attempts": 1,
+    "policy": {
+      "run_id": "run_66c85e8f9a7c4d5eb0febf14fd815df3",
+      "version": 2,
+      "allowed": false,
+      "created_at": "2026-12-28T14:06:08.971417-08:00"
+    },
+    "budget": {
+      "limit": 2,
+      "spent": 0,
+      "held": 1
+    },
+    "reservations": [
+      {
+        "operation_id": "op_489a512f01b74daab63793bb4bae1462",
+        "run_id": "run_66c85e8f9a7c4d5eb0febf14fd815df3",
+        "effect_key": "report-01",
+        "version": 1,
+        "status": "sent"
+      }
+    ],
+    "receipt_ids": [],
+    "deliveries": [
+      {
+        "operation_id": "op_489a512f01b74daab63793bb4bae1462",
+        "effect_key": "report-01",
+        "version": 1,
+        "delivered_at": "2026-12-28 14:06:08.93306-08",
+        "receipt_id": null
+      }
+    ],
+    "pid": 94023,
+    "exit": -9
+  },
+  "restarted": {
+    "at": "2026-12-28T22:06:11.305+00:00",
+    "status": "succeeded",
+    "attempts": 2,
+    "policy": {
+      "run_id": "run_66c85e8f9a7c4d5eb0febf14fd815df3",
+      "version": 2,
+      "allowed": false,
+      "created_at": "2026-12-28T14:06:08.971417-08:00"
+    },
+    "budget": {
+      "limit": 2,
+      "spent": 1,
+      "held": 0
+    },
+    "reservations": [
+      {
+        "operation_id": "op_489a512f01b74daab63793bb4bae1462",
+        "run_id": "run_66c85e8f9a7c4d5eb0febf14fd815df3",
+        "effect_key": "report-01",
+        "version": 1,
+        "status": "spent"
+      }
+    ],
+    "receipt_ids": [
+      "rcpt_e2a30d5f5def459998937c6ec7386099"
+    ],
+    "deliveries": [
+      {
+        "operation_id": "op_489a512f01b74daab63793bb4bae1462",
+        "effect_key": "report-01",
+        "version": 1,
+        "delivered_at": "2026-12-28 14:06:08.93306-08",
+        "receipt_id": "rcpt_e2a30d5f5def459998937c6ec7386099"
+      }
+    ],
+    "pid": 94044,
+    "receipt": {
+      "id": "rcpt_e2a30d5f5def459998937c6ec7386099",
+      "run_id": "run_66c85e8f9a7c4d5eb0febf14fd815df3",
+      "effect_key": "report-01",
+      "operation_id": "op_489a512f01b74daab63793bb4bae1462",
+      "version": 1,
+      "created_at": "2026-12-28T14:06:08.933060-08:00"
+    },
+    "new_request": "Report permission revoked · policy v2"
+  },
+  "ended_at": "2026-12-28T22:06:11.810+00:00"
+}

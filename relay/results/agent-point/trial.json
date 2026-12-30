@@ -1,0 +1,868 @@
+{
+  "version": 1,
+  "trial": "0360cef3f4836c92dc40b8f2456ba801",
+  "started": "2026-12-29T01:06:59.092391+00:00",
+  "backend": "virtax",
+  "live": true,
+  "guest_sha256": "90f940f59b0af040cb6533259583423ddb00f45e9d9adede420ccab094d53113",
+  "events": [
+    {
+      "kind": "allocation_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "disk",
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 1,
+      "ms": 1481.482
+    },
+    {
+      "kind": "allocated",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "disk",
+      "recovered": false,
+      "disk_id": "dsk_ebb41e4ee00adcc4cb7b",
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 2,
+      "ms": 1494.888
+    },
+    {
+      "kind": "disk_ready",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "disk_id": "dsk_ebb41e4ee00adcc4cb7b",
+      "ready": true,
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 3,
+      "ms": 7087.904
+    },
+    {
+      "kind": "fresh_launch_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "disk_id": "dsk_ebb41e4ee00adcc4cb7b",
+      "image": "docker.io/library/python:3.12-slim",
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 4,
+      "ms": 7090.75
+    },
+    {
+      "kind": "allocation_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "machine",
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 5,
+      "ms": 7091.682
+    },
+    {
+      "kind": "allocated",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "machine",
+      "recovered": false,
+      "machine_id": "mch_cd591be3edbe38119932",
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 6,
+      "ms": 7095.176
+    },
+    {
+      "kind": "machine_ready",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "disk_id": "dsk_ebb41e4ee00adcc4cb7b",
+      "worker_id": "worker-0",
+      "phase": "running",
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 7,
+      "ms": 8551.34
+    },
+    {
+      "kind": "action",
+      "name": "launch",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "point_id": null,
+      "index": 8,
+      "ms": 8554.174
+    },
+    {
+      "kind": "sample",
+      "label": "initial",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "status": {
+        "trial": "0360cef3f4836c92dc40b8f2456ba801",
+        "incarnation": "300f1b38db0b106dece8c82f07f9ad71",
+        "pid": 1,
+        "seq": 1,
+        "phase": "model",
+        "expression": "0",
+        "sha256": "247f25353b52a7398818e0af16854c07093f9777c3823f099a65f0fae8d47bbb",
+        "passed": 2,
+        "session_sha256": "b6819840b0f4627c313ad3723c41e57956799eadc7ca5364ab003b5c1f055792",
+        "pipe_digest": "fcfacb46c44dd759a18bb546162671fca998896fbb9c6b123766729c996c9783",
+        "stage": "base",
+        "attempt": 1,
+        "prompt_sha256": "4e5b10bce016675bebefba222b94abfeb5fab0172050d3d5bb5253fb9eec54f0",
+        "failures": 1425,
+        "example": [
+          16,
+          125,
+          0
+        ]
+      },
+      "index": 9,
+      "ms": 8835.206
+    },
+    {
+      "kind": "model_request",
+      "request_id": "4eaf903ac1076d65de703bdc",
+      "stage": "base",
+      "seq": 1,
+      "prompt_sha256": "4e5b10bce016675bebefba222b94abfeb5fab0172050d3d5bb5253fb9eec54f0",
+      "index": 10,
+      "ms": 8844.323
+    },
+    {
+      "kind": "model_result",
+      "request_id": "4eaf903ac1076d65de703bdc",
+      "stage": "base",
+      "seq": 1,
+      "prompt_sha256": "4e5b10bce016675bebefba222b94abfeb5fab0172050d3d5bb5253fb9eec54f0",
+      "expression": "max(0,(minutes+14)//30)*125",
+      "proof": {
+        "model": "sybil/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "checked": "2026-12-29T01:07:08.284112+00:00",
+        "unbilled": true
+      },
+      "index": 11,
+      "ms": 45535.005
+    },
+    {
+      "kind": "sample",
+      "label": "boundary",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "status": {
+        "trial": "0360cef3f4836c92dc40b8f2456ba801",
+        "incarnation": "300f1b38db0b106dece8c82f07f9ad71",
+        "pid": 1,
+        "seq": 3,
+        "phase": "boundary",
+        "expression": "max(0,(minutes+14)//30)*125",
+        "sha256": "c725734a58c029821cb3e8ed668622c8b98c1f12ba8ea6b001fb377edb5409e3",
+        "passed": 7,
+        "session_sha256": "f6914cc872b1635aeb692c8af5dc6ed10d4618edfe22c7c455c29e91323c823a",
+        "pipe_digest": "fcfacb46c44dd759a18bb546162671fca998896fbb9c6b123766729c996c9783"
+      },
+      "index": 12,
+      "ms": 45824.792
+    },
+    {
+      "kind": "capture_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "worker_id": "worker-0",
+      "role": "capture",
+      "operation_id": "op_24522d7a6a8d4db3914ee1ee6e1e5c2e",
+      "index": 13,
+      "ms": 45915.343
+    },
+    {
+      "kind": "workspace_synced",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "role": "capture",
+      "operation_id": "op_24522d7a6a8d4db3914ee1ee6e1e5c2e",
+      "index": 14,
+      "ms": 45934.575
+    },
+    {
+      "kind": "allocation_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "point",
+      "role": "capture",
+      "operation_id": "op_24522d7a6a8d4db3914ee1ee6e1e5c2e",
+      "index": 15,
+      "ms": 45936.914
+    },
+    {
+      "kind": "allocated",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "point",
+      "recovered": false,
+      "point_id": "pnt_5aae6013d895b81967c5",
+      "role": "capture",
+      "operation_id": "op_24522d7a6a8d4db3914ee1ee6e1e5c2e",
+      "index": 16,
+      "ms": 45939.076
+    },
+    {
+      "kind": "point_ready",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "point_id": "pnt_5aae6013d895b81967c5",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "frozen_boot": "dsk_323611de9b9b07cba347",
+      "ready": true,
+      "ready_at_answer": false,
+      "request_to_verified_shared_ready_ms": 417.31,
+      "local_usable_ms": null,
+      "local_usable_note": "SDK exposes no separate local-ready flag",
+      "role": "capture",
+      "operation_id": "op_24522d7a6a8d4db3914ee1ee6e1e5c2e",
+      "index": 17,
+      "ms": 46352.132
+    },
+    {
+      "kind": "action",
+      "name": "capture",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "point_id": "pnt_5aae6013d895b81967c5",
+      "index": 18,
+      "ms": 46354.447
+    },
+    {
+      "kind": "hibernate_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "worker_id": "worker-0",
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 19,
+      "ms": 46442.912
+    },
+    {
+      "kind": "hibernated",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "worker_id": null,
+      "phase": "hibernated",
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 20,
+      "ms": 46652.356
+    },
+    {
+      "kind": "action",
+      "name": "hibernate",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "point_id": null,
+      "index": 21,
+      "ms": 46654.211
+    },
+    {
+      "kind": "wake_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "worker_id": null,
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 22,
+      "ms": 46750.676
+    },
+    {
+      "kind": "awake",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "worker_id": "worker-0",
+      "phase": "running",
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 23,
+      "ms": 46859.165
+    },
+    {
+      "kind": "action",
+      "name": "wake",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "point_id": null,
+      "index": 24,
+      "ms": 46862.08
+    },
+    {
+      "kind": "sample",
+      "label": "wake",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "status": {
+        "trial": "0360cef3f4836c92dc40b8f2456ba801",
+        "incarnation": "300f1b38db0b106dece8c82f07f9ad71",
+        "pid": 1,
+        "seq": 3,
+        "phase": "boundary",
+        "expression": "max(0,(minutes+14)//30)*125",
+        "sha256": "c725734a58c029821cb3e8ed668622c8b98c1f12ba8ea6b001fb377edb5409e3",
+        "passed": 7,
+        "session_sha256": "f6914cc872b1635aeb692c8af5dc6ed10d4618edfe22c7c455c29e91323c823a",
+        "pipe_digest": "fcfacb46c44dd759a18bb546162671fca998896fbb9c6b123766729c996c9783"
+      },
+      "index": 25,
+      "ms": 47024.101
+    },
+    {
+      "kind": "challenge",
+      "label": "wake_proof",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "challenge": "e8da0e3b365607dc1a14f475958f4d96",
+      "index": 26,
+      "ms": 47027.321
+    },
+    {
+      "kind": "sample",
+      "label": "wake_proof",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "status": {
+        "trial": "0360cef3f4836c92dc40b8f2456ba801",
+        "incarnation": "300f1b38db0b106dece8c82f07f9ad71",
+        "pid": 1,
+        "seq": 4,
+        "phase": "proved",
+        "expression": "max(0,(minutes+14)//30)*125",
+        "sha256": "c725734a58c029821cb3e8ed668622c8b98c1f12ba8ea6b001fb377edb5409e3",
+        "passed": 7,
+        "session_sha256": "f6914cc872b1635aeb692c8af5dc6ed10d4618edfe22c7c455c29e91323c823a",
+        "pipe_digest": "fcfacb46c44dd759a18bb546162671fca998896fbb9c6b123766729c996c9783",
+        "challenge": "e8da0e3b365607dc1a14f475958f4d96",
+        "pipe_payload": "2841aa60eb0ba6b9e60be9d6eaed9c9fd0ea7f222d9fcb7075d643b457d8ec64"
+      },
+      "index": 27,
+      "ms": 47292.602
+    },
+    {
+      "kind": "copy_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "point_id": "pnt_5aae6013d895b81967c5",
+      "frozen_boot": "dsk_323611de9b9b07cba347",
+      "role": "restore",
+      "operation_id": "op_72f7a6f532514f9f9a55e4a8da4cd173",
+      "index": 28,
+      "ms": 47376.078
+    },
+    {
+      "kind": "allocation_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "disk",
+      "role": "restore",
+      "operation_id": "op_72f7a6f532514f9f9a55e4a8da4cd173",
+      "index": 29,
+      "ms": 47378.157
+    },
+    {
+      "kind": "allocated",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "disk",
+      "recovered": false,
+      "disk_id": "dsk_c1c952b1cfe7cb15dd09",
+      "role": "restore",
+      "operation_id": "op_72f7a6f532514f9f9a55e4a8da4cd173",
+      "index": 30,
+      "ms": 47382.268
+    },
+    {
+      "kind": "disk_ready",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "disk_id": "dsk_c1c952b1cfe7cb15dd09",
+      "ready": true,
+      "role": "restore",
+      "operation_id": "op_72f7a6f532514f9f9a55e4a8da4cd173",
+      "index": 31,
+      "ms": 47383.729
+    },
+    {
+      "kind": "restore_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "disk_id": "dsk_c1c952b1cfe7cb15dd09",
+      "point_id": "pnt_5aae6013d895b81967c5",
+      "role": "restore",
+      "operation_id": "op_72f7a6f532514f9f9a55e4a8da4cd173",
+      "index": 32,
+      "ms": 47385.147
+    },
+    {
+      "kind": "allocation_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "machine",
+      "role": "restore",
+      "operation_id": "op_72f7a6f532514f9f9a55e4a8da4cd173",
+      "index": 33,
+      "ms": 47386.641
+    },
+    {
+      "kind": "allocated",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "machine",
+      "recovered": false,
+      "machine_id": "mch_e903da74f89aa7717d46",
+      "role": "restore",
+      "operation_id": "op_72f7a6f532514f9f9a55e4a8da4cd173",
+      "index": 34,
+      "ms": 47392.745
+    },
+    {
+      "kind": "machine_ready",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "machine_id": "mch_e903da74f89aa7717d46",
+      "disk_id": "dsk_c1c952b1cfe7cb15dd09",
+      "worker_id": "worker-0",
+      "phase": "running",
+      "role": "restore",
+      "operation_id": "op_72f7a6f532514f9f9a55e4a8da4cd173",
+      "index": 35,
+      "ms": 47498.004
+    },
+    {
+      "kind": "action",
+      "name": "restore",
+      "machine_id": "mch_e903da74f89aa7717d46",
+      "point_id": "pnt_5aae6013d895b81967c5",
+      "index": 36,
+      "ms": 47500.529
+    },
+    {
+      "kind": "sample",
+      "label": "restore",
+      "machine_id": "mch_e903da74f89aa7717d46",
+      "status": {
+        "trial": "0360cef3f4836c92dc40b8f2456ba801",
+        "incarnation": "300f1b38db0b106dece8c82f07f9ad71",
+        "pid": 1,
+        "seq": 3,
+        "phase": "boundary",
+        "expression": "max(0,(minutes+14)//30)*125",
+        "sha256": "c725734a58c029821cb3e8ed668622c8b98c1f12ba8ea6b001fb377edb5409e3",
+        "passed": 7,
+        "session_sha256": "f6914cc872b1635aeb692c8af5dc6ed10d4618edfe22c7c455c29e91323c823a",
+        "pipe_digest": "fcfacb46c44dd759a18bb546162671fca998896fbb9c6b123766729c996c9783"
+      },
+      "index": 37,
+      "ms": 47653.737
+    },
+    {
+      "kind": "challenge",
+      "label": "restore_proof",
+      "machine_id": "mch_e903da74f89aa7717d46",
+      "challenge": "ed95763c7383439294cd739d9fbaec47",
+      "index": 38,
+      "ms": 47654.179
+    },
+    {
+      "kind": "sample",
+      "label": "restore_proof",
+      "machine_id": "mch_e903da74f89aa7717d46",
+      "status": {
+        "trial": "0360cef3f4836c92dc40b8f2456ba801",
+        "incarnation": "300f1b38db0b106dece8c82f07f9ad71",
+        "pid": 1,
+        "seq": 4,
+        "phase": "proved",
+        "expression": "max(0,(minutes+14)//30)*125",
+        "sha256": "c725734a58c029821cb3e8ed668622c8b98c1f12ba8ea6b001fb377edb5409e3",
+        "passed": 7,
+        "session_sha256": "f6914cc872b1635aeb692c8af5dc6ed10d4618edfe22c7c455c29e91323c823a",
+        "pipe_digest": "fcfacb46c44dd759a18bb546162671fca998896fbb9c6b123766729c996c9783",
+        "challenge": "ed95763c7383439294cd739d9fbaec47",
+        "pipe_payload": "2841aa60eb0ba6b9e60be9d6eaed9c9fd0ea7f222d9fcb7075d643b457d8ec64"
+      },
+      "index": 39,
+      "ms": 47906.856
+    },
+    {
+      "kind": "copy_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "point_id": "pnt_5aae6013d895b81967c5",
+      "frozen_boot": "dsk_323611de9b9b07cba347",
+      "role": "restart",
+      "operation_id": "op_1e2562b549fc4023b0d9f793fb499e7e",
+      "index": 40,
+      "ms": 47997.053
+    },
+    {
+      "kind": "allocation_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "disk",
+      "role": "restart",
+      "operation_id": "op_1e2562b549fc4023b0d9f793fb499e7e",
+      "index": 41,
+      "ms": 47998.823
+    },
+    {
+      "kind": "allocated",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "disk",
+      "recovered": false,
+      "disk_id": "dsk_a5eb29feab2b53066055",
+      "role": "restart",
+      "operation_id": "op_1e2562b549fc4023b0d9f793fb499e7e",
+      "index": 42,
+      "ms": 48003.542
+    },
+    {
+      "kind": "disk_ready",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "disk_id": "dsk_a5eb29feab2b53066055",
+      "ready": true,
+      "role": "restart",
+      "operation_id": "op_1e2562b549fc4023b0d9f793fb499e7e",
+      "index": 43,
+      "ms": 48005.722
+    },
+    {
+      "kind": "fresh_launch_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "disk_id": "dsk_a5eb29feab2b53066055",
+      "image": "docker.io/library/python:3.12-slim",
+      "role": "restart",
+      "operation_id": "op_1e2562b549fc4023b0d9f793fb499e7e",
+      "index": 44,
+      "ms": 48008.339
+    },
+    {
+      "kind": "allocation_intent",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "machine",
+      "role": "restart",
+      "operation_id": "op_1e2562b549fc4023b0d9f793fb499e7e",
+      "index": 45,
+      "ms": 48009.793
+    },
+    {
+      "kind": "allocated",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "resource": "machine",
+      "recovered": false,
+      "machine_id": "mch_db9c24e5b1e5f171f020",
+      "role": "restart",
+      "operation_id": "op_1e2562b549fc4023b0d9f793fb499e7e",
+      "index": 46,
+      "ms": 48014.483
+    },
+    {
+      "kind": "machine_ready",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "machine_id": "mch_db9c24e5b1e5f171f020",
+      "disk_id": "dsk_a5eb29feab2b53066055",
+      "worker_id": "worker-0",
+      "phase": "running",
+      "role": "restart",
+      "operation_id": "op_1e2562b549fc4023b0d9f793fb499e7e",
+      "index": 47,
+      "ms": 49444.112
+    },
+    {
+      "kind": "action",
+      "name": "restart",
+      "machine_id": "mch_db9c24e5b1e5f171f020",
+      "point_id": "pnt_5aae6013d895b81967c5",
+      "index": 48,
+      "ms": 49444.876
+    },
+    {
+      "kind": "sample",
+      "label": "restart",
+      "machine_id": "mch_db9c24e5b1e5f171f020",
+      "status": {
+        "trial": "0360cef3f4836c92dc40b8f2456ba801",
+        "incarnation": "1296cdb18e79b2491834de6a53ed3866",
+        "pid": 1,
+        "seq": 3,
+        "phase": "boundary",
+        "expression": "max(0,(minutes+14)//30)*125",
+        "sha256": "c725734a58c029821cb3e8ed668622c8b98c1f12ba8ea6b001fb377edb5409e3",
+        "passed": 7,
+        "session_sha256": "f6914cc872b1635aeb692c8af5dc6ed10d4618edfe22c7c455c29e91323c823a",
+        "pipe_digest": "90820b3e2111322e01bf69c6e07f6f0b5d25032c77ebeba5261f770a8e65baae"
+      },
+      "index": 49,
+      "ms": 49562.319
+    },
+    {
+      "kind": "challenge",
+      "label": "restart_proof",
+      "machine_id": "mch_db9c24e5b1e5f171f020",
+      "challenge": "fc3128ea84540b9b4ff8952b87cc7808",
+      "index": 50,
+      "ms": 49562.748
+    },
+    {
+      "kind": "sample",
+      "label": "restart_proof",
+      "machine_id": "mch_db9c24e5b1e5f171f020",
+      "status": {
+        "trial": "0360cef3f4836c92dc40b8f2456ba801",
+        "incarnation": "1296cdb18e79b2491834de6a53ed3866",
+        "pid": 1,
+        "seq": 4,
+        "phase": "proved",
+        "expression": "max(0,(minutes+14)//30)*125",
+        "sha256": "c725734a58c029821cb3e8ed668622c8b98c1f12ba8ea6b001fb377edb5409e3",
+        "passed": 7,
+        "session_sha256": "f6914cc872b1635aeb692c8af5dc6ed10d4618edfe22c7c455c29e91323c823a",
+        "pipe_digest": "90820b3e2111322e01bf69c6e07f6f0b5d25032c77ebeba5261f770a8e65baae",
+        "challenge": "fc3128ea84540b9b4ff8952b87cc7808",
+        "pipe_payload": "ccb21972d40bed3c71400709eb20301610d602a151d87ea870521979f3d7d2b2"
+      },
+      "index": 51,
+      "ms": 49805.935
+    },
+    {
+      "kind": "sample",
+      "label": "cap_request",
+      "machine_id": "mch_e903da74f89aa7717d46",
+      "status": {
+        "trial": "0360cef3f4836c92dc40b8f2456ba801",
+        "incarnation": "300f1b38db0b106dece8c82f07f9ad71",
+        "pid": 1,
+        "seq": 5,
+        "phase": "model",
+        "expression": "max(0,(minutes+14)//30)*125",
+        "sha256": "c725734a58c029821cb3e8ed668622c8b98c1f12ba8ea6b001fb377edb5409e3",
+        "passed": 7,
+        "session_sha256": "f6914cc872b1635aeb692c8af5dc6ed10d4618edfe22c7c455c29e91323c823a",
+        "pipe_digest": "fcfacb46c44dd759a18bb546162671fca998896fbb9c6b123766729c996c9783",
+        "stage": "cap",
+        "attempt": 1,
+        "prompt_sha256": "3a686fe6823fd8ec160214a6febd544cfdb1de8a0fdd1e68db90b609ae9f04a5",
+        "failures": 1185,
+        "example": [
+          256,
+          1000,
+          1125
+        ]
+      },
+      "index": 52,
+      "ms": 50139.243
+    },
+    {
+      "kind": "model_request",
+      "request_id": "c5e880068cad806c3315431f",
+      "stage": "cap",
+      "seq": 5,
+      "prompt_sha256": "3a686fe6823fd8ec160214a6febd544cfdb1de8a0fdd1e68db90b609ae9f04a5",
+      "index": 53,
+      "ms": 50142.692
+    },
+    {
+      "kind": "model_result",
+      "request_id": "c5e880068cad806c3315431f",
+      "stage": "cap",
+      "seq": 5,
+      "prompt_sha256": "3a686fe6823fd8ec160214a6febd544cfdb1de8a0fdd1e68db90b609ae9f04a5",
+      "expression": "min(1000,max(0,(minutes+14)//30)*125)",
+      "proof": {
+        "model": "sybil/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "checked": "2026-12-29T01:07:49.512162+00:00",
+        "unbilled": true
+      },
+      "index": 54,
+      "ms": 148089.825
+    },
+    {
+      "kind": "sample",
+      "label": "complete",
+      "machine_id": "mch_e903da74f89aa7717d46",
+      "status": {
+        "trial": "0360cef3f4836c92dc40b8f2456ba801",
+        "incarnation": "300f1b38db0b106dece8c82f07f9ad71",
+        "pid": 1,
+        "seq": 7,
+        "phase": "complete",
+        "expression": "min(1000,max(0,(minutes+14)//30)*125)",
+        "sha256": "3208a49601cc1ba35893446af493dea14b536b1e9cbead25f668c7f6db2ae398",
+        "passed": 9,
+        "session_sha256": "6796e83d8efbd3bad174d7a8501e1ffcb39c89b94221f0eda40dfb68d3f16f4c",
+        "pipe_digest": "fcfacb46c44dd759a18bb546162671fca998896fbb9c6b123766729c996c9783",
+        "source": "def fee(minutes: int) -> int:\n    return min(1000,max(0,(minutes+14)//30)*125)\n",
+        "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return min(1000,max(0,(minutes+14)//30)*125)\n",
+        "tests": [
+          {
+            "name": "Empty stay",
+            "input": "0",
+            "expected": 0,
+            "actual": 0,
+            "passed": true
+          },
+          {
+            "name": "End of free period",
+            "input": "15",
+            "expected": 0,
+            "actual": 0,
+            "passed": true
+          },
+          {
+            "name": "First paid minute",
+            "input": "16",
+            "expected": 125,
+            "actual": 125,
+            "passed": true
+          },
+          {
+            "name": "First block complete",
+            "input": "45",
+            "expected": 125,
+            "actual": 125,
+            "passed": true
+          },
+          {
+            "name": "Start second block",
+            "input": "46",
+            "expected": 250,
+            "actual": 250,
+            "passed": true
+          },
+          {
+            "name": "Last minute below cap",
+            "input": "225",
+            "expected": 875,
+            "actual": 875,
+            "passed": true
+          },
+          {
+            "name": "First minute at cap",
+            "input": "226",
+            "expected": 1000,
+            "actual": 1000,
+            "passed": true
+          },
+          {
+            "name": "Full day",
+            "input": "1440",
+            "expected": 1000,
+            "actual": 1000,
+            "passed": true
+          },
+          {
+            "name": "All integer inputs",
+            "input": "0..1440",
+            "expected": 1441,
+            "actual": 1441,
+            "passed": true
+          }
+        ]
+      },
+      "index": 55,
+      "ms": 148316.665
+    },
+    {
+      "kind": "released",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "disk_id": "dsk_a5eb29feab2b53066055",
+      "machine_id": "mch_db9c24e5b1e5f171f020",
+      "role": "restart",
+      "operation_id": "op_1e2562b549fc4023b0d9f793fb499e7e",
+      "index": 56,
+      "ms": 148525.663
+    },
+    {
+      "kind": "released",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "disk_id": "dsk_c1c952b1cfe7cb15dd09",
+      "machine_id": "mch_e903da74f89aa7717d46",
+      "role": "restore",
+      "operation_id": "op_72f7a6f532514f9f9a55e4a8da4cd173",
+      "index": 57,
+      "ms": 148648.452
+    },
+    {
+      "kind": "released",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "disk_id": "dsk_ebb41e4ee00adcc4cb7b",
+      "machine_id": "mch_cd591be3edbe38119932",
+      "role": "launch",
+      "operation_id": "op_627253eac30b457fb1b3b34b039d382a",
+      "index": 58,
+      "ms": 148767.247
+    },
+    {
+      "kind": "released",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "point_id": "pnt_5aae6013d895b81967c5",
+      "role": "capture",
+      "operation_id": "op_24522d7a6a8d4db3914ee1ee6e1e5c2e",
+      "index": 59,
+      "ms": 148772.927
+    },
+    {
+      "kind": "cleanup",
+      "trial": "0360cef3f4836c92dc40b8f2456ba801",
+      "remaining": {
+        "machine": [],
+        "disk": [],
+        "point": []
+      },
+      "issues": [],
+      "verified": true,
+      "index": 60,
+      "ms": 149029.43
+    }
+  ],
+  "artifact": {
+    "source": "def fee(minutes: int) -> int:\n    return min(1000,max(0,(minutes+14)//30)*125)\n",
+    "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return min(1000,max(0,(minutes+14)//30)*125)\n",
+    "sha256": "3208a49601cc1ba35893446af493dea14b536b1e9cbead25f668c7f6db2ae398",
+    "tests": [
+      {
+        "name": "Empty stay",
+        "input": "0",
+        "expected": 0,
+        "actual": 0,
+        "passed": true
+      },
+      {
+        "name": "End of free period",
+        "input": "15",
+        "expected": 0,
+        "actual": 0,
+        "passed": true
+      },
+      {
+        "name": "First paid minute",
+        "input": "16",
+        "expected": 125,
+        "actual": 125,
+        "passed": true
+      },
+      {
+        "name": "First block complete",
+        "input": "45",
+        "expected": 125,
+        "actual": 125,
+        "passed": true
+      },
+      {
+        "name": "Start second block",
+        "input": "46",
+        "expected": 250,
+        "actual": 250,
+        "passed": true
+      },
+      {
+        "name": "Last minute below cap",
+        "input": "225",
+        "expected": 875,
+        "actual": 875,
+        "passed": true
+      },
+      {
+        "name": "First minute at cap",
+        "input": "226",
+        "expected": 1000,
+        "actual": 1000,
+        "passed": true
+      },
+      {
+        "name": "Full day",
+        "input": "1440",
+        "expected": 1000,
+        "actual": 1000,
+        "passed": true
+      },
+      {
+        "name": "All integer inputs",
+        "input": "0..1440",
+        "expected": 1441,
+        "actual": 1441,
+        "passed": true
+      }
+    ],
+    "passed": 9,
+    "total": 9
+  }
+}

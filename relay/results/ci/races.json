@@ -1,0 +1,1093 @@
+{
+  "started": "2026-12-29T00:50:47.671+00:00",
+  "compute": "emulator",
+  "receiver": "synthetic local HTTP",
+  "stores": [
+    "PostgreSQL",
+    "SQLite"
+  ],
+  "cases": {
+    "head": {
+      "controller_pid": 4857,
+      "run_id": "run_466ca28401a14c93a36dff35f65213e3",
+      "publication_id": "op_8ae6e62087aa4d768d75a4187d33e12d",
+      "events": [
+        {
+          "event": "approved",
+          "ns": 823429333,
+          "approval_id": "op_d3798757498f49c09f5d53d933eb711a",
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1
+        },
+        {
+          "event": "post",
+          "ns": 834467666,
+          "payload": {
+            "simulate": "normal",
+            "branch_id": "br_ab8b271a7baa419dbf2eb8bb5bd35083",
+            "generation": 1,
+            "approval_id": "op_d3798757498f49c09f5d53d933eb711a",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+            "effect_id": "b070b2a848a7fb5c06ffc4d74c0ee241bb957b39ec9f59792968bcd3224bb546",
+            "operation_id": "op_8ae6e62087aa4d768d75a4187d33e12d",
+            "run_id": "run_466ca28401a14c93a36dff35f65213e3"
+          }
+        },
+        {
+          "event": "writer",
+          "ns": 835791666,
+          "status": 201,
+          "revision": "d92f08c6c6f154390fe239a9abecadd952ee957dcdebcad241b5e3cae8977ba3",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "artifact_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        {
+          "event": "delivered",
+          "ns": 836516041,
+          "operation_id": "op_8ae6e62087aa4d768d75a4187d33e12d",
+          "status": 409
+        },
+        {
+          "event": "approved",
+          "ns": 922770916,
+          "approval_id": "op_10834a0730634e5b9db836739db14c42",
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+          "base_revision": "d92f08c6c6f154390fe239a9abecadd952ee957dcdebcad241b5e3cae8977ba3",
+          "policy_version": 1
+        },
+        {
+          "event": "post",
+          "ns": 935324166,
+          "payload": {
+            "simulate": "normal",
+            "branch_id": "br_ab8b271a7baa419dbf2eb8bb5bd35083",
+            "generation": 1,
+            "approval_id": "op_10834a0730634e5b9db836739db14c42",
+            "base_revision": "d92f08c6c6f154390fe239a9abecadd952ee957dcdebcad241b5e3cae8977ba3",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+            "effect_id": "b070b2a848a7fb5c06ffc4d74c0ee241bb957b39ec9f59792968bcd3224bb546",
+            "operation_id": "op_d437a94378a8437ba49814e8fbc51905",
+            "run_id": "run_466ca28401a14c93a36dff35f65213e3"
+          }
+        },
+        {
+          "event": "delivered",
+          "ns": 999213875,
+          "operation_id": "op_d437a94378a8437ba49814e8fbc51905",
+          "status": 201
+        }
+      ],
+      "refused": {
+        "generation": 1,
+        "head": "d92f08c6c6f154390fe239a9abecadd952ee957dcdebcad241b5e3cae8977ba3",
+        "policy": {
+          "run_id": "run_466ca28401a14c93a36dff35f65213e3",
+          "version": 1,
+          "allowed": true,
+          "created_at": "2026-12-28T16:50:48.664195-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 0
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_8ae6e62087aa4d768d75a4187d33e12d",
+            "run_id": "run_466ca28401a14c93a36dff35f65213e3",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "released"
+          }
+        ],
+        "accepted": []
+      },
+      "final": {
+        "generation": 1,
+        "head": "aa0cbdbf5b9b70de9e574d0874b04b374432fc25c869d702ae8492f0fa140e24",
+        "policy": {
+          "run_id": "run_466ca28401a14c93a36dff35f65213e3",
+          "version": 1,
+          "allowed": true,
+          "created_at": "2026-12-28T16:50:48.664195-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 1,
+          "held": 0
+        },
+        "receipts": [
+          {
+            "id": "ci_13b57aa912d24955a88a98dcad350982",
+            "run_id": "run_466ca28401a14c93a36dff35f65213e3",
+            "effect_key": "ci/publish",
+            "operation_id": "op_d437a94378a8437ba49814e8fbc51905",
+            "version": 1,
+            "created_at": "2026-12-28T16:50:49.382769-08:00"
+          }
+        ],
+        "reservations": [
+          {
+            "operation_id": "op_8ae6e62087aa4d768d75a4187d33e12d",
+            "run_id": "run_466ca28401a14c93a36dff35f65213e3",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "released"
+          },
+          {
+            "operation_id": "op_d437a94378a8437ba49814e8fbc51905",
+            "run_id": "run_466ca28401a14c93a36dff35f65213e3",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "spent"
+          }
+        ],
+        "accepted": [
+          {
+            "payload": {
+              "simulate": "normal",
+              "branch_id": "br_ab8b271a7baa419dbf2eb8bb5bd35083",
+              "generation": 1,
+              "approval_id": "op_10834a0730634e5b9db836739db14c42",
+              "base_revision": "d92f08c6c6f154390fe239a9abecadd952ee957dcdebcad241b5e3cae8977ba3",
+              "policy_version": 1,
+              "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+              "effect_id": "b070b2a848a7fb5c06ffc4d74c0ee241bb957b39ec9f59792968bcd3224bb546",
+              "operation_id": "op_d437a94378a8437ba49814e8fbc51905",
+              "run_id": "run_466ca28401a14c93a36dff35f65213e3"
+            },
+            "receipt_id": "ci_13b57aa912d24955a88a98dcad350982",
+            "accepted_at": "2026-12-29T00:50:49.382769+00:00",
+            "revision": "aa0cbdbf5b9b70de9e574d0874b04b374432fc25c869d702ae8492f0fa140e24"
+          }
+        ]
+      },
+      "operations": [
+        {
+          "id": "op_d3798757498f49c09f5d53d933eb711a",
+          "kind": "approve",
+          "status": "succeeded",
+          "attempts": 1,
+          "params": {
+            "branch_id": "br_ab8b271a7baa419dbf2eb8bb5bd35083",
+            "generation": 1,
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "result": {
+            "branch_id": "br_ab8b271a7baa419dbf2eb8bb5bd35083",
+            "effect_id": "b070b2a848a7fb5c06ffc4d74c0ee241bb957b39ec9f59792968bcd3224bb546",
+            "synthetic": true,
+            "generation": 1,
+            "approval_id": "op_d3798757498f49c09f5d53d933eb711a",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "error": null
+        },
+        {
+          "id": "op_8ae6e62087aa4d768d75a4187d33e12d",
+          "kind": "publish",
+          "status": "denied",
+          "attempts": 1,
+          "params": {
+            "simulate": "normal",
+            "branch_id": "br_ab8b271a7baa419dbf2eb8bb5bd35083",
+            "generation": 1,
+            "approval_id": "op_d3798757498f49c09f5d53d933eb711a",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "result": null,
+          "error": "CI refused stale authorization or a changed base revision"
+        },
+        {
+          "id": "op_10834a0730634e5b9db836739db14c42",
+          "kind": "approve",
+          "status": "succeeded",
+          "attempts": 1,
+          "params": {
+            "branch_id": "br_ab8b271a7baa419dbf2eb8bb5bd35083",
+            "generation": 1,
+            "base_revision": "d92f08c6c6f154390fe239a9abecadd952ee957dcdebcad241b5e3cae8977ba3",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "result": {
+            "branch_id": "br_ab8b271a7baa419dbf2eb8bb5bd35083",
+            "effect_id": "b070b2a848a7fb5c06ffc4d74c0ee241bb957b39ec9f59792968bcd3224bb546",
+            "synthetic": true,
+            "generation": 1,
+            "approval_id": "op_10834a0730634e5b9db836739db14c42",
+            "base_revision": "d92f08c6c6f154390fe239a9abecadd952ee957dcdebcad241b5e3cae8977ba3",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "error": null
+        },
+        {
+          "id": "op_d437a94378a8437ba49814e8fbc51905",
+          "kind": "publish",
+          "status": "succeeded",
+          "attempts": 1,
+          "params": {
+            "simulate": "normal",
+            "branch_id": "br_ab8b271a7baa419dbf2eb8bb5bd35083",
+            "generation": 1,
+            "approval_id": "op_10834a0730634e5b9db836739db14c42",
+            "base_revision": "d92f08c6c6f154390fe239a9abecadd952ee957dcdebcad241b5e3cae8977ba3",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "result": {
+            "lookup": false,
+            "reused": false,
+            "revision": "aa0cbdbf5b9b70de9e574d0874b04b374432fc25c869d702ae8492f0fa140e24",
+            "effect_id": "b070b2a848a7fb5c06ffc4d74c0ee241bb957b39ec9f59792968bcd3224bb546",
+            "synthetic": true,
+            "effect_key": "ci/publish",
+            "receipt_id": "ci_13b57aa912d24955a88a98dcad350982"
+          },
+          "error": null
+        }
+      ]
+    },
+    "late": {
+      "controller_pid": 4930,
+      "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e",
+      "publication_id": "op_9d8982351f01485887c0f3aed680d69b",
+      "events": [
+        {
+          "event": "approved",
+          "ns": 808412667,
+          "approval_id": "op_a47ea4c7601f426a989e97c262717208",
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1
+        },
+        {
+          "event": "post",
+          "ns": 819767500,
+          "payload": {
+            "simulate": "normal",
+            "branch_id": "br_6bbf2f319f7649dd84d5b3f2a3ecfc39",
+            "generation": 1,
+            "approval_id": "op_a47ea4c7601f426a989e97c262717208",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+            "effect_id": "f9027d73cd7e96207d9739488fec5c32c2238bcf23a7be2c7addedda8f1c6e2b",
+            "operation_id": "op_9d8982351f01485887c0f3aed680d69b",
+            "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e"
+          }
+        },
+        {
+          "event": "timeout",
+          "ns": 3860649292,
+          "budget": {
+            "limit": 2,
+            "spent": 0,
+            "held": 1
+          }
+        },
+        {
+          "event": "lookup",
+          "ns": 6477853250,
+          "path": "/effects/f9027d73cd7e96207d9739488fec5c32c2238bcf23a7be2c7addedda8f1c6e2b",
+          "status": 404
+        },
+        {
+          "event": "delivered",
+          "ns": 6487832917,
+          "operation_id": "op_9d8982351f01485887c0f3aed680d69b",
+          "status": 201
+        },
+        {
+          "event": "reply",
+          "ns": 6487885875,
+          "status": 404
+        },
+        {
+          "event": "review",
+          "ns": 6498467292,
+          "attempts": 2,
+          "budget": {
+            "limit": 2,
+            "spent": 0,
+            "held": 1
+          }
+        },
+        {
+          "event": "rewound",
+          "ns": 6687778042,
+          "policy": {
+            "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e",
+            "version": 2,
+            "allowed": false,
+            "created_at": "2026-12-28T16:50:56.197966-08:00"
+          },
+          "generation": 2
+        },
+        {
+          "event": "lookup",
+          "ns": 6697462084,
+          "path": "/effects/f9027d73cd7e96207d9739488fec5c32c2238bcf23a7be2c7addedda8f1c6e2b",
+          "status": 200
+        },
+        {
+          "event": "reply",
+          "ns": 6697464959,
+          "status": 200
+        }
+      ],
+      "timeout": {
+        "generation": 1,
+        "head": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy": {
+          "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e",
+          "version": 1,
+          "allowed": true,
+          "created_at": "2026-12-28T16:50:49.856985-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 1
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_9d8982351f01485887c0f3aed680d69b",
+            "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "sent"
+          }
+        ],
+        "accepted": []
+      },
+      "review": {
+        "generation": 1,
+        "head": "0f348149b94365425533ad3582d47d7deb2a7105eba956b6ba606f6cb51b7401",
+        "policy": {
+          "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e",
+          "version": 1,
+          "allowed": true,
+          "created_at": "2026-12-28T16:50:49.856985-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 1
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_9d8982351f01485887c0f3aed680d69b",
+            "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "sent"
+          }
+        ],
+        "accepted": [
+          {
+            "payload": {
+              "simulate": "normal",
+              "branch_id": "br_6bbf2f319f7649dd84d5b3f2a3ecfc39",
+              "generation": 1,
+              "approval_id": "op_a47ea4c7601f426a989e97c262717208",
+              "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+              "policy_version": 1,
+              "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+              "effect_id": "f9027d73cd7e96207d9739488fec5c32c2238bcf23a7be2c7addedda8f1c6e2b",
+              "operation_id": "op_9d8982351f01485887c0f3aed680d69b",
+              "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e"
+            },
+            "receipt_id": "ci_2fd29edf85e04787816f05f5d126cb56",
+            "accepted_at": "2026-12-29T00:50:56.088196+00:00",
+            "revision": "0f348149b94365425533ad3582d47d7deb2a7105eba956b6ba606f6cb51b7401"
+          }
+        ]
+      },
+      "replayed_id": "op_9d8982351f01485887c0f3aed680d69b",
+      "before_lookup": {
+        "generation": 2,
+        "head": "0f348149b94365425533ad3582d47d7deb2a7105eba956b6ba606f6cb51b7401",
+        "policy": {
+          "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e",
+          "version": 2,
+          "allowed": false,
+          "created_at": "2026-12-28T16:50:56.197966-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 1
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_9d8982351f01485887c0f3aed680d69b",
+            "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "sent"
+          }
+        ],
+        "accepted": [
+          {
+            "payload": {
+              "simulate": "normal",
+              "branch_id": "br_6bbf2f319f7649dd84d5b3f2a3ecfc39",
+              "generation": 1,
+              "approval_id": "op_a47ea4c7601f426a989e97c262717208",
+              "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+              "policy_version": 1,
+              "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+              "effect_id": "f9027d73cd7e96207d9739488fec5c32c2238bcf23a7be2c7addedda8f1c6e2b",
+              "operation_id": "op_9d8982351f01485887c0f3aed680d69b",
+              "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e"
+            },
+            "receipt_id": "ci_2fd29edf85e04787816f05f5d126cb56",
+            "accepted_at": "2026-12-29T00:50:56.088196+00:00",
+            "revision": "0f348149b94365425533ad3582d47d7deb2a7105eba956b6ba606f6cb51b7401"
+          }
+        ]
+      },
+      "final": {
+        "generation": 2,
+        "head": "0f348149b94365425533ad3582d47d7deb2a7105eba956b6ba606f6cb51b7401",
+        "policy": {
+          "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e",
+          "version": 2,
+          "allowed": false,
+          "created_at": "2026-12-28T16:50:56.197966-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 1,
+          "held": 0
+        },
+        "receipts": [
+          {
+            "id": "ci_2fd29edf85e04787816f05f5d126cb56",
+            "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e",
+            "effect_key": "ci/publish",
+            "operation_id": "op_9d8982351f01485887c0f3aed680d69b",
+            "version": 1,
+            "created_at": "2026-12-28T16:50:56.088196-08:00"
+          }
+        ],
+        "reservations": [
+          {
+            "operation_id": "op_9d8982351f01485887c0f3aed680d69b",
+            "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "spent"
+          }
+        ],
+        "accepted": [
+          {
+            "payload": {
+              "simulate": "normal",
+              "branch_id": "br_6bbf2f319f7649dd84d5b3f2a3ecfc39",
+              "generation": 1,
+              "approval_id": "op_a47ea4c7601f426a989e97c262717208",
+              "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+              "policy_version": 1,
+              "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+              "effect_id": "f9027d73cd7e96207d9739488fec5c32c2238bcf23a7be2c7addedda8f1c6e2b",
+              "operation_id": "op_9d8982351f01485887c0f3aed680d69b",
+              "run_id": "run_d1c80c2e001d4e719910e40c1ddbbd7e"
+            },
+            "receipt_id": "ci_2fd29edf85e04787816f05f5d126cb56",
+            "accepted_at": "2026-12-29T00:50:56.088196+00:00",
+            "revision": "0f348149b94365425533ad3582d47d7deb2a7105eba956b6ba606f6cb51b7401"
+          }
+        ]
+      },
+      "operations": [
+        {
+          "id": "op_a47ea4c7601f426a989e97c262717208",
+          "kind": "approve",
+          "status": "succeeded",
+          "attempts": 1,
+          "params": {
+            "branch_id": "br_6bbf2f319f7649dd84d5b3f2a3ecfc39",
+            "generation": 1,
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "result": {
+            "branch_id": "br_6bbf2f319f7649dd84d5b3f2a3ecfc39",
+            "effect_id": "f9027d73cd7e96207d9739488fec5c32c2238bcf23a7be2c7addedda8f1c6e2b",
+            "synthetic": true,
+            "generation": 1,
+            "approval_id": "op_a47ea4c7601f426a989e97c262717208",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "error": null
+        },
+        {
+          "id": "op_9d8982351f01485887c0f3aed680d69b",
+          "kind": "publish",
+          "status": "review",
+          "attempts": 2,
+          "params": {
+            "simulate": "normal",
+            "branch_id": "br_6bbf2f319f7649dd84d5b3f2a3ecfc39",
+            "generation": 1,
+            "approval_id": "op_a47ea4c7601f426a989e97c262717208",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "result": null,
+          "error": "CI outcome unknown. Budget held for manual review. Do not resend."
+        },
+        {
+          "id": "op_16989e37112c49348369a5840adb2712",
+          "kind": "publish",
+          "status": "review",
+          "attempts": 1,
+          "params": {
+            "simulate": "normal",
+            "branch_id": "br_6bbf2f319f7649dd84d5b3f2a3ecfc39",
+            "generation": 1,
+            "approval_id": "op_a47ea4c7601f426a989e97c262717208",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "result": null,
+          "error": "Publication already held. Check the original operation."
+        },
+        {
+          "id": "op_0495c6c8345b4ed6ac8f80f30680caaa",
+          "kind": "reconcile_ci",
+          "status": "succeeded",
+          "attempts": 1,
+          "params": {
+            "branch_id": "br_6bbf2f319f7649dd84d5b3f2a3ecfc39",
+            "generation": 1,
+            "publication_id": "op_9d8982351f01485887c0f3aed680d69b"
+          },
+          "result": {
+            "lookup": true,
+            "reused": false,
+            "revision": "0f348149b94365425533ad3582d47d7deb2a7105eba956b6ba606f6cb51b7401",
+            "effect_id": "f9027d73cd7e96207d9739488fec5c32c2238bcf23a7be2c7addedda8f1c6e2b",
+            "synthetic": true,
+            "effect_key": "ci/publish",
+            "receipt_id": "ci_2fd29edf85e04787816f05f5d126cb56"
+          },
+          "error": null
+        }
+      ]
+    },
+    "revoked": {
+      "controller_pid": 5177,
+      "run_id": "run_c4169dd4ce464b5eac63821b5934c70f",
+      "publication_id": "op_89d053a37ec1448389413d3563ca8b50",
+      "events": [
+        {
+          "event": "approved",
+          "ns": 795200750,
+          "approval_id": "op_204440dd4a88455ea869d38d9ee15d94",
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1
+        },
+        {
+          "event": "post",
+          "ns": 809181333,
+          "payload": {
+            "simulate": "normal",
+            "branch_id": "br_822c01311ddb4558a8b72c01a2b3e407",
+            "generation": 1,
+            "approval_id": "op_204440dd4a88455ea869d38d9ee15d94",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+            "effect_id": "e4704cb86a7cee4c3ba31d5d9a26f17e768a78d60fe275a492321e6ddbe1a7a1",
+            "operation_id": "op_89d053a37ec1448389413d3563ca8b50",
+            "run_id": "run_c4169dd4ce464b5eac63821b5934c70f"
+          }
+        },
+        {
+          "event": "revoked",
+          "ns": 823476583,
+          "policy": {
+            "run_id": "run_c4169dd4ce464b5eac63821b5934c70f",
+            "version": 2,
+            "allowed": false,
+            "created_at": "2026-12-28T16:50:57.435872-08:00"
+          }
+        },
+        {
+          "event": "timeout",
+          "ns": 3849377041,
+          "budget": {
+            "limit": 2,
+            "spent": 0,
+            "held": 1
+          }
+        },
+        {
+          "event": "lookup",
+          "ns": 6463826208,
+          "path": "/effects/e4704cb86a7cee4c3ba31d5d9a26f17e768a78d60fe275a492321e6ddbe1a7a1",
+          "status": 404
+        },
+        {
+          "event": "delivered",
+          "ns": 6472076458,
+          "operation_id": "op_89d053a37ec1448389413d3563ca8b50",
+          "status": 403
+        },
+        {
+          "event": "reply",
+          "ns": 6472170083,
+          "status": 404
+        },
+        {
+          "event": "review",
+          "ns": 6510099000,
+          "attempts": 2,
+          "budget": {
+            "limit": 2,
+            "spent": 0,
+            "held": 1
+          }
+        },
+        {
+          "event": "lookup",
+          "ns": 6524523416,
+          "path": "/effects/e4704cb86a7cee4c3ba31d5d9a26f17e768a78d60fe275a492321e6ddbe1a7a1",
+          "status": 404
+        },
+        {
+          "event": "reply",
+          "ns": 6524525958,
+          "status": 404
+        }
+      ],
+      "timeout": {
+        "generation": 1,
+        "head": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy": {
+          "run_id": "run_c4169dd4ce464b5eac63821b5934c70f",
+          "version": 2,
+          "allowed": false,
+          "created_at": "2026-12-28T16:50:57.435872-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 1
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_89d053a37ec1448389413d3563ca8b50",
+            "run_id": "run_c4169dd4ce464b5eac63821b5934c70f",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "sent"
+          }
+        ],
+        "accepted": []
+      },
+      "review": {
+        "generation": 1,
+        "head": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy": {
+          "run_id": "run_c4169dd4ce464b5eac63821b5934c70f",
+          "version": 2,
+          "allowed": false,
+          "created_at": "2026-12-28T16:50:57.435872-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 1
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_89d053a37ec1448389413d3563ca8b50",
+            "run_id": "run_c4169dd4ce464b5eac63821b5934c70f",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "sent"
+          }
+        ],
+        "accepted": []
+      },
+      "replayed_id": "op_89d053a37ec1448389413d3563ca8b50",
+      "before_lookup": {
+        "generation": 1,
+        "head": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy": {
+          "run_id": "run_c4169dd4ce464b5eac63821b5934c70f",
+          "version": 2,
+          "allowed": false,
+          "created_at": "2026-12-28T16:50:57.435872-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 1
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_89d053a37ec1448389413d3563ca8b50",
+            "run_id": "run_c4169dd4ce464b5eac63821b5934c70f",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "sent"
+          }
+        ],
+        "accepted": []
+      },
+      "final": {
+        "generation": 1,
+        "head": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy": {
+          "run_id": "run_c4169dd4ce464b5eac63821b5934c70f",
+          "version": 2,
+          "allowed": false,
+          "created_at": "2026-12-28T16:50:57.435872-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 1
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_89d053a37ec1448389413d3563ca8b50",
+            "run_id": "run_c4169dd4ce464b5eac63821b5934c70f",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "sent"
+          }
+        ],
+        "accepted": []
+      },
+      "operations": [
+        {
+          "id": "op_204440dd4a88455ea869d38d9ee15d94",
+          "kind": "approve",
+          "status": "succeeded",
+          "attempts": 1,
+          "params": {
+            "branch_id": "br_822c01311ddb4558a8b72c01a2b3e407",
+            "generation": 1,
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "result": {
+            "branch_id": "br_822c01311ddb4558a8b72c01a2b3e407",
+            "effect_id": "e4704cb86a7cee4c3ba31d5d9a26f17e768a78d60fe275a492321e6ddbe1a7a1",
+            "synthetic": true,
+            "generation": 1,
+            "approval_id": "op_204440dd4a88455ea869d38d9ee15d94",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "error": null
+        },
+        {
+          "id": "op_89d053a37ec1448389413d3563ca8b50",
+          "kind": "publish",
+          "status": "review",
+          "attempts": 2,
+          "params": {
+            "simulate": "normal",
+            "branch_id": "br_822c01311ddb4558a8b72c01a2b3e407",
+            "generation": 1,
+            "approval_id": "op_204440dd4a88455ea869d38d9ee15d94",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "result": null,
+          "error": "CI outcome unknown. Budget held for manual review. Do not resend."
+        },
+        {
+          "id": "op_2ac90e87788f45bbaee33b96dc5a006d",
+          "kind": "reconcile_ci",
+          "status": "review",
+          "attempts": 1,
+          "params": {
+            "branch_id": "br_822c01311ddb4558a8b72c01a2b3e407",
+            "generation": 1,
+            "publication_id": "op_89d053a37ec1448389413d3563ca8b50"
+          },
+          "result": null,
+          "error": "CI outcome unknown. Budget held for manual review. Do not resend."
+        }
+      ]
+    },
+    "fenced": {
+      "controller_pid": 5392,
+      "run_id": "run_28e76034467849fb9c65e48bc4876063",
+      "publication_id": "op_12d3047d749042c894b446b919231ce7",
+      "events": [
+        {
+          "event": "approved",
+          "ns": 858889958,
+          "approval_id": "op_9083164138ea4ddda4c0980832d4dbac",
+          "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+          "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+          "policy_version": 1
+        },
+        {
+          "event": "post",
+          "ns": 870254625,
+          "payload": {
+            "simulate": "normal",
+            "branch_id": "br_4fdea3a9975e4074a2b05cab95c9f7cd",
+            "generation": 1,
+            "approval_id": "op_9083164138ea4ddda4c0980832d4dbac",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+            "effect_id": "5a01ed772dad872a1c4bb66889e039d796bc807d45bdb98ca36cc845f2e81c1f",
+            "operation_id": "op_12d3047d749042c894b446b919231ce7",
+            "run_id": "run_28e76034467849fb9c65e48bc4876063"
+          }
+        },
+        {
+          "event": "timeout",
+          "ns": 3893260917,
+          "budget": {
+            "limit": 2,
+            "spent": 0,
+            "held": 1
+          }
+        },
+        {
+          "event": "lookup",
+          "ns": 6530785458,
+          "path": "/effects/5a01ed772dad872a1c4bb66889e039d796bc807d45bdb98ca36cc845f2e81c1f",
+          "status": 404
+        },
+        {
+          "event": "reply",
+          "ns": 6530791375,
+          "status": 404
+        },
+        {
+          "event": "review",
+          "ns": 6577414875,
+          "attempts": 2,
+          "budget": {
+            "limit": 2,
+            "spent": 0,
+            "held": 1
+          }
+        },
+        {
+          "event": "delivered",
+          "ns": 6583624458,
+          "operation_id": "op_12d3047d749042c894b446b919231ce7",
+          "status": 403
+        },
+        {
+          "event": "lookup",
+          "ns": 6599035333,
+          "path": "/effects/5a01ed772dad872a1c4bb66889e039d796bc807d45bdb98ca36cc845f2e81c1f",
+          "status": 404
+        },
+        {
+          "event": "reply",
+          "ns": 6599037958,
+          "status": 404
+        }
+      ],
+      "timeout": {
+        "generation": 1,
+        "head": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy": {
+          "run_id": "run_28e76034467849fb9c65e48bc4876063",
+          "version": 1,
+          "allowed": true,
+          "created_at": "2026-12-28T16:51:03.678500-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 1
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_12d3047d749042c894b446b919231ce7",
+            "run_id": "run_28e76034467849fb9c65e48bc4876063",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "sent"
+          }
+        ],
+        "accepted": []
+      },
+      "review": {
+        "generation": 1,
+        "head": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy": {
+          "run_id": "run_28e76034467849fb9c65e48bc4876063",
+          "version": 1,
+          "allowed": true,
+          "created_at": "2026-12-28T16:51:03.678500-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 1
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_12d3047d749042c894b446b919231ce7",
+            "run_id": "run_28e76034467849fb9c65e48bc4876063",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "sent"
+          }
+        ],
+        "accepted": []
+      },
+      "replayed_id": "op_12d3047d749042c894b446b919231ce7",
+      "before_lookup": {
+        "generation": 1,
+        "head": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy": {
+          "run_id": "run_28e76034467849fb9c65e48bc4876063",
+          "version": 1,
+          "allowed": true,
+          "created_at": "2026-12-28T16:51:03.678500-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 1
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_12d3047d749042c894b446b919231ce7",
+            "run_id": "run_28e76034467849fb9c65e48bc4876063",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "sent"
+          }
+        ],
+        "accepted": []
+      },
+      "final": {
+        "generation": 1,
+        "head": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+        "policy": {
+          "run_id": "run_28e76034467849fb9c65e48bc4876063",
+          "version": 1,
+          "allowed": true,
+          "created_at": "2026-12-28T16:51:03.678500-08:00"
+        },
+        "budget": {
+          "limit": 2,
+          "spent": 0,
+          "held": 1
+        },
+        "receipts": [],
+        "reservations": [
+          {
+            "operation_id": "op_12d3047d749042c894b446b919231ce7",
+            "run_id": "run_28e76034467849fb9c65e48bc4876063",
+            "effect_key": "ci/publish",
+            "version": 1,
+            "status": "sent"
+          }
+        ],
+        "accepted": []
+      },
+      "operations": [
+        {
+          "id": "op_9083164138ea4ddda4c0980832d4dbac",
+          "kind": "approve",
+          "status": "succeeded",
+          "attempts": 1,
+          "params": {
+            "branch_id": "br_4fdea3a9975e4074a2b05cab95c9f7cd",
+            "generation": 1,
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "result": {
+            "branch_id": "br_4fdea3a9975e4074a2b05cab95c9f7cd",
+            "effect_id": "5a01ed772dad872a1c4bb66889e039d796bc807d45bdb98ca36cc845f2e81c1f",
+            "synthetic": true,
+            "generation": 1,
+            "approval_id": "op_9083164138ea4ddda4c0980832d4dbac",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "error": null
+        },
+        {
+          "id": "op_12d3047d749042c894b446b919231ce7",
+          "kind": "publish",
+          "status": "review",
+          "attempts": 2,
+          "params": {
+            "simulate": "normal",
+            "branch_id": "br_4fdea3a9975e4074a2b05cab95c9f7cd",
+            "generation": 1,
+            "approval_id": "op_9083164138ea4ddda4c0980832d4dbac",
+            "base_revision": "e8d6c6556946da363ef00c9319d975aec4f956722d5e66c2cd0a9f3af7a38a44",
+            "policy_version": 1,
+            "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+          },
+          "result": null,
+          "error": "CI outcome unknown. Budget held for manual review. Do not resend."
+        },
+        {
+          "id": "op_306865e8ed4f43d283dbea74548799ce",
+          "kind": "reconcile_ci",
+          "status": "review",
+          "attempts": 1,
+          "params": {
+            "branch_id": "br_4fdea3a9975e4074a2b05cab95c9f7cd",
+            "generation": 1,
+            "publication_id": "op_12d3047d749042c894b446b919231ce7"
+          },
+          "result": null,
+          "error": "CI outcome unknown. Budget held for manual review. Do not resend."
+        }
+      ]
+    }
+  },
+  "receiver_pid": 4856,
+  "finished": "2026-12-29T00:51:10.629+00:00",
+  "temporary_stores_removed": true
+}

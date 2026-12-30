@@ -1,0 +1,46 @@
+
+> test
+> node --test test/*.test.mjs
+
+✔ queue form restricts model sources and presents supported task defaults (15.272ms)
+✔ the queue is visible before machine creation and actions follow server permissions (24.76625ms)
+✔ the inspector prioritizes a passing candidate and retains observed failing values (12.269334ms)
+✔ publication requires the pinned generation, hash, policy, budget and current HEAD (44.013334ms)
+✔ an unresolved CI effect offers lookup and remains visible after revocation and cleanup (15.358958ms)
+✔ the recovery observation exposes the original replay gap and source-drain limit (10.524584ms)
+✔ same-origin submissions use the original key across retries and surface capacity rejection (4.76925ms)
+✔ invoice is operator-only at creation and opens inside Fleet with its own evidence (91.467417ms)
+✔ only the paused R1 worker can request the independent fixed change (10.607666ms)
+✔ resume keeps the process evidence and demands a fresh approval for the recomputed result (9.038833ms)
+✔ guard against missing or stale evidence, exhausted budget, status and permission drift (34.817833ms)
+✔ an ambiguous external result remains lookup-only, including after cancellation (5.598709ms)
+✔ only current exact revision approvals expose the local test publish action (19.199667ms)
+✔ approval requires a reachable base and explicit reapproval after target drift (4.510458ms)
+✔ only an operator can check the first sent publication after rewind and revocation (2.455166ms)
+✔ an unrelated or unsent reservation never offers a lookup or blind retry (3.654917ms)
+✔ the ledger receipt resolves a historical review and displays the original binding (15.281959ms)
+✔ a publication can recover directly, but operation results alone do not prove a receipt (57.014208ms)
+✔ blocked recovery and empty legacy setup remain distinct (12.79125ms)
+✔ observations stay historical after changes on this or another branch (8.781167ms)
+✔ latest review restore hides previous success even with matching candidate fields (0.977625ms)
+✔ latest failed restore hides previous success even with matching candidate fields (0.534041ms)
+✔ latest denied restore hides previous success even with matching candidate fields (0.460791ms)
+✔ latest pending restore hides previous success even with matching candidate fields (0.653417ms)
+✔ latest running restore hides previous success even with matching candidate fields (0.438958ms)
+✔ latest queued restore hides previous success even with matching candidate fields (0.372542ms)
+✔ incomplete records and differences cannot pass (2.915167ms)
+✔ inconsistent policy, receipt, or budget data is never reported as fact (2.139167ms)
+✔ requests attach tokens only to an explicit same-origin authorization header (7.007833ms)
+✔ only a 401 requests sign-in and reflected tokens are suppressed (0.876208ms)
+✔ scoped retries never touch browser storage and cannot pick up legacy requests (0.375416ms)
+✔ scoped exports and result files download with separate correct names (1.257084ms)
+✔ fee runs show real range evidence and role-appropriate controls (277.362625ms)
+✔ patch editor uses one bounded expression and selection uses the task filename (6.256833ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1900.48775

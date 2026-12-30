@@ -1,0 +1,1292 @@
+{
+  "web/src/Cloud.tsx": {
+    "current_sha256": "fad47d70df2378160d704dce336298cf0ba76fcf83c7a0679196dfb7342a8c1d",
+    "restore": [
+      [
+        12,
+        13,
+        ""
+      ],
+      [
+        31,
+        32,
+        ""
+      ],
+      [
+        34,
+        35,
+        ""
+      ],
+      [
+        42,
+        51,
+        "export function Directory({ current, denied }: { current?: Profile; denied?: boolean }) {\n"
+      ],
+      [
+        53,
+        54,
+        "      {!current && (\n"
+      ],
+      [
+        59,
+        61,
+        "        {!current && <h1>Choose a workspace</h1>}\n        <p>Local simulation · Choose a test profile. No sign-in or cloud credentials.</p>\n"
+      ],
+      [
+        97,
+        106,
+        "                  {current === profile ? <CheckCircle2 /> : <ArrowRight />}\n"
+      ],
+      [
+        113,
+        114,
+        "        Start as an owner to add compute. Each workspace has its own pools, queue and receipts.\n"
+      ],
+      [
+        115,
+        121,
+        ""
+      ],
+      [
+        148,
+        151,
+        ""
+      ],
+      [
+        159,
+        160,
+        "    <span className=\"clHealth\" data-state={state}>\n"
+      ],
+      [
+        161,
+        162,
+        "      {state}\n"
+      ],
+      [
+        169,
+        170,
+        ""
+      ],
+      [
+        173,
+        174,
+        ""
+      ],
+      [
+        175,
+        181,
+        "  const source = native ? 'AWS Virtax placement' : 'Simulated placement'\n"
+      ],
+      [
+        198,
+        199,
+        ""
+      ],
+      [
+        200,
+        201,
+        "      {native && placement.status !== 'ready' && <a href=\"#/compute\">Check connection</a>}\n"
+      ],
+      [
+        206,
+        211,
+        "function AddButton({ busy, add }: Omit<ComputeProps, 'ws'>) {\n"
+      ],
+      [
+        212,
+        213,
+        "    <button className=\"dark\" disabled={busy} onClick={add}>\n"
+      ],
+      [
+        232,
+        233,
+        "                : 'Connect the dedicated AWS Virtax worker to run one synthetic task.'}\n"
+      ],
+      [
+        304,
+        305,
+        "            ? 'Single AWS worker. Dispatch waits if the link goes stale.'\n"
+      ],
+      [
+        312,
+        316,
+        ""
+      ],
+      [
+        317,
+        318,
+        "  const memory = node.memory_mib % 1024 ? node.memory_mib + ' MiB' : node.memory_mib / 1024 + ' GiB'\n  return node.arch + ' · ' + node.cpu + ' vCPU · ' + memory\n"
+      ],
+      [
+        328,
+        336,
+        "}: Controls & { pool: Pool; manage: boolean; jobs: Job[]; native: boolean }) {\n"
+      ],
+      [
+        337,
+        339,
+        ""
+      ],
+      [
+        356,
+        361,
+        ""
+      ],
+      [
+        379,
+        384,
+        "        const dispatched = jobs.filter((j) => j.placement?.node_id === n.id)\n"
+      ],
+      [
+        394,
+        395,
+        "                {n.active_run_id ? 'Busy' : status === 'ready' ? 'Idle' : 'Offline'}{' '}\n"
+      ],
+      [
+        411,
+        424,
+        "              <p>Last dispatch here, across pool generations</p>\n              {dispatched.length ? (\n"
+      ],
+      [
+        425,
+        443,
+        "                  <a key={j.id} href={'#/fleet/' + j.id}>\n                    <span>{j.manifest.title}</span>\n                    <small>\n                      {short(j.id)} · g{j.placement?.generation} · {j.status}\n                    </small>\n                    <ArrowRight />\n                  </a>\n"
+      ],
+      [
+        445,
+        446,
+        "                <small>No runs dispatched here yet.</small>\n"
+      ],
+      [
+        447,
+        458,
+        ""
+      ],
+      [
+        462,
+        465,
+        "      {status !== 'ready' && (\n"
+      ],
+      [
+        466,
+        468,
+        "          {status === 'stale' && 'Missed heartbeat. '}\n          {status === 'unlinked'\n            ? 'Unlinked. Kept for run history.'\n            : 'Work waits at the next operation. Reconnecting resumes eligible jobs here. Paused jobs stay paused.'}\n          {status === 'disconnected' &&\n            !!pool.active_jobs &&\n            ' Finish or cancel bound jobs before unlinking.'}\n"
+      ],
+      [
+        469,
+        489,
+        ""
+      ],
+      [
+        500,
+        501,
+        "          {status !== 'ready' && action('reconnect', 'Reconnect')}\n"
+      ],
+      [
+        510,
+        640,
+        ""
+      ],
+      [
+        646,
+        658,
+        "}: ComputeProps & Controls & { jobs?: Job[] }) {\n"
+      ],
+      [
+        660,
+        665,
+        ""
+      ],
+      [
+        674,
+        675,
+        "              : 'AWS Virtax · Single server via private link'}\n"
+      ],
+      [
+        677,
+        678,
+        "        {owner && (ws.simulated || !ws.pools.some((p) => p.status !== 'unlinked')) && (\n          <AddButton busy={busy} add={add} />\n        )}\n"
+      ],
+      [
+        681,
+        709,
+        "          <div className=\"clMeter\">\n            <Server />\n            <div>\n              <b>{ready.length}</b> Ready pools\n            </div>\n            <div>\n              <b>{ready.reduce((sum, p) => sum + p.nodes.length, 0)}</b> Ready nodes\n            </div>\n            <div>\n              <b>{ready.reduce((sum, p) => sum + p.capacity - p.used, 0)}</b> Idle node slots\n            </div>\n          </div>\n          {!ws.pools.length && (\n            <section className=\"box ovNone\">\n              <Link2 />\n              <h2>No linked compute</h2>\n              <p>\n                {owner\n                  ? 'Add compute to inspect a target and choose its nodes.'\n                  : 'An owner can link the first pool.'}\n              </p>\n"
+      ],
+      [
+        710,
+        751,
+        ""
+      ],
+      [
+        758,
+        759,
+        ""
+      ],
+      [
+        764,
+        770,
+        "          <p className=\"clHint\">\n            Each turn needs an idle node and a Fleet scheduler slot. A job waiting for review keeps\n            its pool binding and releases its slot.\n          </p>\n"
+      ],
+      [
+        804,
+        805,
+        "              Unlinking removes dispatch access. It does not terminate the AWS instance.\n"
+      ],
+      [
+        808,
+        809,
+        "          <aside className=\"box clAccess\">\n            <h2>\n              <Users /> Workspace access\n            </h2>\n            {roles.map((role) => {\n              const Icon = role === 'owner' ? ShieldCheck : role === 'operator' ? UserRound : Eye\n              return (\n                <div key={role}>\n                  <Icon />\n                  <span>\n                    <b>\n                      {role}\n                      {role === ws.role && ' · You'}\n                    </b>\n                    <small>\n                      {role === 'operator' && !ws.operator_enabled\n                        ? 'Access revoked'\n                        : roleDescriptions[role]}\n                    </small>\n                  </span>\n                </div>\n              )\n            })}\n            {owner ? (\n              <>\n                {ws.operator_enabled && (\n                  <p className=\"clHint\">\n                    Revoking access invalidates existing approvals on unfinished jobs in this\n                    workspace.\n                  </p>\n                )}\n                <button\n                  className=\"outline\"\n                  disabled={busy}\n                  onClick={() =>\n                    change({\n                      resource: 'members',\n                      body: { operator_enabled: !ws.operator_enabled },\n                    })\n                  }\n                >\n                  {ws.operator_enabled ? 'Revoke operator access' : 'Restore operator access'}\n                </button>\n              </>\n            ) : (\n              <p className=\"clHint\">Only owners manage compute and access.</p>\n            )}\n          </aside>\n"
+      ],
+      [
+        813,
+        830,
+        ""
+      ],
+      [
+        838,
+        846,
+        "}: Controls & {\n  ws: Workspace\n  close: () => void\n  error: string\n}) {\n"
+      ],
+      [
+        861,
+        862,
+        "            key={candidate.id + '-' + (pool?.generation ?? 0)}\n"
+      ],
+      [
+        867,
+        869,
+        ""
+      ],
+      [
+        872,
+        873,
+        ""
+      ],
+      [
+        876,
+        879,
+        "                ? 'Inspect a simulated system in ' +\n                  tenantName[ws.tenant] +\n                  '. These read-only checks use local fixtures.'\n                : 'Review the dedicated AWS host over the private link. Only the selected worker can receive this task.'}\n"
+      ],
+      [
+        894,
+        897,
+        ""
+      ],
+      [
+        899,
+        904,
+        "                  {linked && <small>Linked</small>}\n"
+      ],
+      [
+        922,
+        931,
+        "}: Controls & {\n  candidate: Candidate\n  native?: boolean\n  pool?: Pool\n  back: () => void\n}) {\n"
+      ],
+      [
+        933,
+        935,
+        ""
+      ],
+      [
+        937,
+        939,
+        "    candidate.compatible &&\n"
+      ],
+      [
+        940,
+        941,
+        "    candidate.checks.every((check) => check.ok)\n"
+      ],
+      [
+        942,
+        951,
+        "  const valid = eligible && !linked && nodes.length > 0 && consent && !busy\n"
+      ],
+      [
+        953,
+        954,
+        ""
+      ],
+      [
+        960,
+        987,
+        "      <p>\n        {candidate.version} · {native ? 'Read-only Virtax checks' : 'Read-only simulation'}\n      </p>\n"
+      ],
+      [
+        989,
+        995,
+        "          <li key={check.label} data-ok={check.ok}>\n            {check.ok ? <CheckCircle2 aria-label=\"Passed\" /> : <CircleX aria-label=\"Failed\" />}\n"
+      ],
+      [
+        1001,
+        1006,
+        "        <p className=\"clNote\" role=\"status\">\n          Incompatible host. Resolve the failed checks before linking.\n"
+      ],
+      [
+        1011,
+        1016,
+        "          <p>{candidate.capabilities.join(' · ')}</p>\n"
+      ],
+      [
+        1023,
+        1024,
+        "                  disabled={busy}\n"
+      ],
+      [
+        1025,
+        1027,
+        "                  onChange={(e) =>\n"
+      ],
+      [
+        1028,
+        1029,
+        "                  }\n"
+      ],
+      [
+        1032,
+        1038,
+        "                  <small>{specs(n)}</small>\n"
+      ],
+      [
+        1042,
+        1057,
+        ""
+      ],
+      [
+        1062,
+        1063,
+        "              disabled={busy}\n"
+      ],
+      [
+        1066,
+        1068,
+        "              ? 'Allow Relay to create test VMs on this AWS worker for one synthetic job. AWS usage applies.'\n              : 'Allow this workspace to dispatch synthetic jobs to the selected nodes. No host changes or charges.'}\n"
+      ]
+    ]
+  },
+  "web/src/Fleet.tsx": {
+    "current_sha256": "eca4911c7dd22e3f759b147936703be1275ff5f3dd60955331455de6b3b1582b",
+    "restore": [
+      [
+        0,
+        33,
+        "import { useEffect, useRef, useState } from 'react'\nimport { Archive, ArrowLeft, Inbox, Layers, LoaderCircle, LogOut, Plus, Server } from 'lucide-react'\n"
+      ],
+      [
+        36,
+        39,
+        "import { JobView } from './JobDetail'\n"
+      ],
+      [
+        40,
+        48,
+        "import { Overview, InboxView, needsReview, type Observations, type SearchView } from './Overview'\n"
+      ],
+      [
+        49,
+        58,
+        "import { AddCompute, Compute, Directory, PlacementBanner, PoolSelect, ProfileSwitch } from './Cloud'\n"
+      ],
+      [
+        97,
+        98,
+        "  const response = await fetch(url, {\n"
+      ],
+      [
+        126,
+        127,
+        "  const response = await fetch('/api/link/pulse', {\n"
+      ],
+      [
+        138,
+        144,
+        ""
+      ],
+      [
+        145,
+        146,
+        ""
+      ],
+      [
+        154,
+        155,
+        ""
+      ],
+      [
+        161,
+        162,
+        ""
+      ],
+      [
+        165,
+        198,
+        "  const [selection, setSelection] = useState<Pick<Pool, 'id' | 'generation'>>()\n  const placed =\n    !pools ||\n    pools.some(\n      (p) => p.id === selection?.id && p.generation === selection.generation && readyPool(p),\n    )\n"
+      ],
+      [
+        200,
+        203,
+        "  const [choice, choose] = useState<Priority | undefined>(eligible && urgent ? 'urgent' : undefined)\n"
+      ],
+      [
+        211,
+        220,
+        "  if (native)\n"
+      ],
+      [
+        224,
+        225,
+        "          if (!busy && role === 'owner' && placed && selection?.id === 'linux')\n"
+      ],
+      [
+        231,
+        233,
+        "              pool_id: selection.id,\n              pool_generation: selection.generation,\n"
+      ],
+      [
+        237,
+        238,
+        "          Title\n"
+      ],
+      [
+        240,
+        241,
+        "        <PoolSelect\n          native\n          pools={pools ?? []}\n          value={placed && selection ? selection.id : ''}\n          change={(id) => setSelection(pools?.find((p) => p.id === id))}\n        />\n"
+      ],
+      [
+        242,
+        244,
+        "          One synthetic task on AWS Virtax · 10 minute deadline. The first VM runs for 12 seconds\n          before branching. Compare the tested files and select one result. No model calls or\n          external writes.\n"
+      ],
+      [
+        245,
+        265,
+        "        <button\n          className=\"dark\"\n          disabled={busy || role !== 'owner' || !placed || selection?.id !== 'linux'}\n        >\n"
+      ],
+      [
+        269,
+        278,
+        "  return (\n    <form\n      onSubmit={(e) => {\n        e.preventDefault()\n        const data = new FormData(e.currentTarget)\n        if (!busy && title.trim() && placed && !readOnly(role))\n          send({\n            ...(pools &&\n              selection && { pool_id: selection.id, pool_generation: selection.generation }),\n            title: title.trim(),\n            task,\n            model: String(data.get('model')),\n            budget: priority ? 1 : Number(data.get('budget')),\n            deadline_seconds: Number(data.get('deadline')),\n            ...(priority && { priority }),\n          })\n      }}\n    >\n      <label>\n        Title\n        <input maxLength={64} required value={title} onChange={(e) => setTitle(e.target.value)} />\n      </label>\n      {pools && (\n        <PoolSelect\n          pools={pools}\n          value={placed && selection ? selection.id : ''}\n          change={(id) => setSelection(pools.find((p) => p.id === id))}\n        />\n      )}\n      <label>\n        Task\n        <select value={task} onChange={(e) => configure(e.target.value as FleetTask)}>\n          {role !== 'agent' && <option value=\"duration\">Duration parser · duration.py</option>}\n          <option value=\"fee\">Parking fee · fee.py</option>\n          {role !== 'agent' && <option value=\"invoice\">Invoice reconciliation</option>}\n        </select>\n      </label>\n"
+      ],
+      [
+        298,
+        307,
+        "          <input type=\"number\" min={60} max={3600} name=\"deadline\" required defaultValue={900} />\n"
+      ],
+      [
+        309,
+        355,
+        ""
+      ],
+      [
+        356,
+        363,
+        ""
+      ],
+      [
+        371,
+        381,
+        "      <button className=\"dark\" disabled={busy || !title.trim() || !placed || readOnly(role)}>\n"
+      ],
+      [
+        389,
+        391,
+        ""
+      ],
+      [
+        392,
+        398,
+        "  const match = /^#\\/(fleet|approvals)\\/(run_[0-9a-f]{32})(\\/receipt)?$/.exec(hash)\n  if (native) return { page: 'fleet', id: match?.[1] === 'fleet' ? match[2] : '', receipt: false }\n"
+      ],
+      [
+        410,
+        415,
+        "const pages = [\n  { key: 'fleet', label: 'Fleet', Icon: Layers },\n"
+      ],
+      [
+        418,
+        430,
+        "\nconst cloudPages = [...pages, { key: 'compute', label: 'Compute', Icon: Server }]\nconst nativePages = cloudPages.filter(({ key }) => key === 'fleet' || key === 'compute')\n"
+      ],
+      [
+        442,
+        444,
+        "  const [queue, setQueue] = useState<Queue>()\n"
+      ],
+      [
+        446,
+        466,
+        "  const [screen, navigate] = useState(() => route(location.hash, !!profile, native))\n"
+      ],
+      [
+        467,
+        468,
+        ""
+      ],
+      [
+        474,
+        475,
+        ""
+      ],
+      [
+        479,
+        490,
+        "  const [heartbeatLost, setLost] = useState(false)\n"
+      ],
+      [
+        491,
+        492,
+        "    native && (pollError || heartbeatLost)\n"
+      ],
+      [
+        494,
+        499,
+        ""
+      ],
+      [
+        505,
+        506,
+        "  const busy = sending || settling || !!unknown || !!offline\n"
+      ],
+      [
+        508,
+        509,
+        ""
+      ],
+      [
+        515,
+        516,
+        "    const from = page === 'approvals' ? 'approvals' : 'fleet'\n"
+      ],
+      [
+        521,
+        522,
+        "      const next = route(location.hash, !!profile, native)\n"
+      ],
+      [
+        531,
+        534,
+        "    if (!native) return\n"
+      ],
+      [
+        538,
+        540,
+        "        await pulse(AbortSignal.any([signal, AbortSignal.timeout(2800)]))\n        if (!signal.aborted) setLost(false)\n"
+      ],
+      [
+        543,
+        545,
+        "        setLost(true)\n"
+      ],
+      [
+        553,
+        554,
+        "  }, [native, lock])\n"
+      ],
+      [
+        556,
+        557,
+        "      (selected?.job.manifest.title ||\n        (id\n          ? 'Run detail'\n          : page === 'approvals'\n            ? 'Approval inbox'\n            : page === 'evidence'\n              ? 'Evidence'\n              : page === 'compute'\n                ? 'Compute'\n                : 'Fleet overview')) + ' · Relay'\n"
+      ],
+      [
+        558,
+        567,
+        "  const visible = queue?.jobs.some((j) => j.id === id)\n  useEffect(() => {\n    if (page !== 'evidence' && loaded !== (id || page)) return\n    const path = page + id + receipt\n"
+      ],
+      [
+        576,
+        577,
+        "  }, [loaded, page, id, receipt, selected])\n"
+      ],
+      [
+        601,
+        608,
+        "          id ? j.id === id : page !== 'evidence' && page !== 'compute' && j.status === 'review',\n"
+      ],
+      [
+        642,
+        649,
+        ""
+      ],
+      [
+        650,
+        651,
+        ""
+      ],
+      [
+        658,
+        659,
+        ""
+      ],
+      [
+        668,
+        698,
+        "  }, [token, profile, screen, page, id, refresh, sending, lock, native])\n"
+      ],
+      [
+        738,
+        739,
+        ""
+      ],
+      [
+        751,
+        752,
+        "    if (busy || !queue || readOnly(queue.role)) return\n"
+      ],
+      [
+        759,
+        767,
+        "    if (!body.action && ws && !ws.pools.some((p) => p.id === body.pool_id && readyPool(p))) return\n"
+      ],
+      [
+        791,
+        792,
+        ""
+      ],
+      [
+        795,
+        798,
+        ""
+      ],
+      [
+        799,
+        803,
+        "    <div className={profile ? 'fleet clApp' : 'fleet'}>\n      <header>\n        <nav className=\"flWrap ovNav\" aria-label=\"Workspace\">\n          <a href=\"#/fleet\" className=\"brand\" aria-label=\"Relay home\">\n"
+      ],
+      [
+        804,
+        806,
+        "            Relay\n"
+      ],
+      [
+        807,
+        874,
+        "          <div className=\"ovLinks\">\n            {(native ? nativePages : profile ? cloudPages : pages).map(({ key, label, Icon }) => (\n"
+      ],
+      [
+        877,
+        878,
+        "                aria-current={page === key ? 'page' : undefined}\n"
+      ],
+      [
+        886,
+        887,
+        "            ))}\n          </div>\n          <span className=\"mode\">\n            <i />\n            {native\n              ? offline\n                ? 'AWS · Offline'\n                : 'AWS Virtax'\n              : page === 'evidence'\n                ? 'Recorded trials'\n                : profile\n                  ? 'Local simulation'\n                  : selected && isInvoice(selected)\n                    ? 'Local Python'\n                    : 'Local emulator'}\n          </span>\n          {ws && !native && <ProfileSwitch ws={ws} disabled={sending || settling || !!unknown} />}\n          {token && (\n            <button className=\"outline\" onClick={lock} aria-label=\"Sign out\">\n              <LogOut />\n              <span>Sign out</span>\n            </button>\n          )}\n          {queue && !readOnly(queue.role) && (!native || !queue.jobs.length) && (\n            <button className=\"dark\" disabled={busy || !hasCompute} onClick={() => start()}>\n              <Plus />\n              New job\n            </button>\n"
+      ],
+      [
+        930,
+        932,
+        ""
+      ],
+      [
+        938,
+        956,
+        "        {page === 'evidence' ? (\n          <Records />\n"
+      ],
+      [
+        961,
+        969,
+        "                  <ArrowLeft /> Back to {page === 'approvals' ? 'inbox' : 'fleet'}\n"
+      ],
+      [
+        973,
+        979,
+        "              {ws && selected?.job.placement && (\n                <PlacementBanner placement={selected.job.placement} native={native} />\n"
+      ],
+      [
+        980,
+        1009,
+        "              {selected ? (\n"
+      ],
+      [
+        1012,
+        1017,
+        ""
+      ],
+      [
+        1018,
+        1019,
+        "                  busy={busy || readOnly(queue.role)}\n"
+      ],
+      [
+        1029,
+        1030,
+        "                  <a href=\"#/fleet\" className=\"button outline\">\n"
+      ],
+      [
+        1039,
+        1041,
+        ""
+      ],
+      [
+        1042,
+        1070,
+        "            <Compute ws={ws} jobs={queue.jobs} busy={busy} add={add} change={change} />\n"
+      ],
+      [
+        1072,
+        1082,
+        "          ) : (\n            <Overview\n              queue={queue}\n              observations={observations}\n              open={open}\n              busy={busy}\n              start={start}\n"
+      ],
+      [
+        1083,
+        1086,
+        "              view={view}\n              filter={filter}\n"
+      ],
+      [
+        1087,
+        1119,
+        ""
+      ],
+      [
+        1134,
+        1142,
+        ""
+      ],
+      [
+        1150,
+        1151,
+        ""
+      ],
+      [
+        1204,
+        1205,
+        ""
+      ]
+    ]
+  },
+  "web/src/JobDetail.tsx": {
+    "current_sha256": "0a6c7f15e99c151bfcb0cf7fd5e93f15a5e9f12202e82ee922e9eb8133f47fa1",
+    "restore": [
+      [
+        12,
+        15,
+        ""
+      ],
+      [
+        26,
+        27,
+        ""
+      ],
+      [
+        41,
+        42,
+        "import Invoice from './Invoice'\n"
+      ],
+      [
+        43,
+        44,
+        ""
+      ],
+      [
+        55,
+        56,
+        "export function Status({ job }: { job: Job }) {\n"
+      ],
+      [
+        57,
+        58,
+        "    <span className={'flStatus ' + job.status}>\n"
+      ],
+      [
+        59,
+        60,
+        "      {job.status}\n"
+      ],
+      [
+        334,
+        343,
+        "function Tests({ run, active, focus }: { run: Run; active: Branch; focus: (b: Branch) => void }) {\n"
+      ],
+      [
+        399,
+        464,
+        ""
+      ],
+      [
+        480,
+        481,
+        ""
+      ],
+      [
+        493,
+        497,
+        "              : active.worker_id || active.phase}\n"
+      ],
+      [
+        499,
+        509,
+        ""
+      ],
+      [
+        713,
+        842,
+        ""
+      ],
+      [
+        844,
+        844,
+        "  native = false,\n"
+      ],
+      [
+        850,
+        850,
+        "  native?: boolean\n"
+      ],
+      [
+        854,
+        854,
+        "  const can = (action: string) => job.actions.includes(action)\n  const [simulate, setSimulation] = useState('lost_ack')\n  const { binding, stop, approval, stale, receipt, review } = publicationPlan(run)\n"
+      ],
+      [
+        855,
+        863,
+        ""
+      ],
+      [
+        866,
+        868,
+        "        {native ? (\n          <>\n            <ClipboardCheck />\n            {pinned ? 'Selected result' : 'Review result'}\n          </>\n        ) : receipt ? (\n          <>\n            <ReceiptText />\n            Synthetic CI\n          </>\n        ) : review ? (\n          <>\n            <AlertTriangle />\n            Check delivery\n          </>\n        ) : pinned ? (\n          <>\n            <GitPullRequest />\n            Synthetic CI\n          </>\n        ) : (\n          <>\n            <ClipboardCheck />\n            Review result\n          </>\n        )}\n"
+      ],
+      [
+        869,
+        869,
+        "      {!native && (pinned || receipt || review) && (\n        <>\n          {receipt ? (\n            <Receipt run={run} item={receipt} />\n          ) : review ? (\n            <>\n              <p>Outcome unknown. Check the original request before any further action.</p>\n              {can('reconcile') && (\n                <button\n                  className=\"outline\"\n                  disabled={busy}\n                  onClick={() => send({ action: 'reconcile' })}\n                >\n                  Look up receipt\n                </button>\n              )}\n            </>\n          ) : stop ? (\n            <p>{stop}</p>\n          ) : (\n            binding && (\n              <>\n                {stale && <p className=\"fail\">CI base changed. Review the new revision.</p>}\n                <details>\n                  <summary>\n                    Base {binding.base_revision.slice(0, 10)} · Policy v{binding.policy_version}\n                  </summary>\n                  <code>Base {binding.base_revision}</code>\n                  <code>File {binding.artifact_sha256}</code>\n                </details>\n                {approval && can('publish') ? (\n                  <>\n                    <label>\n                      CI response\n                      <select value={simulate} onChange={(e) => setSimulation(e.target.value)}>\n                        <option value=\"normal\">Normal response</option>\n                        <option value=\"lost_ack\">Drop response · lookup</option>\n                        <option value=\"unknown\">Drop response · no lookup</option>\n                      </select>\n                    </label>\n                    <button\n                      className=\"dark\"\n                      disabled={busy}\n                      onClick={() =>\n                        send({ action: 'publish', ...binding, approval_id: approval, simulate })\n                      }\n                    >\n                      Publish to test CI\n                    </button>\n                  </>\n                ) : can('approve') && !approval ? (\n                  <button\n                    className=\"dark\"\n                    disabled={busy}\n                    onClick={() => send({ action: 'approve', ...binding })}\n                  >\n                    {stale ? 'Approve new revision' : 'Approve exact revision'}\n                  </button>\n                ) : (\n                  <p>{approval ? 'Revision approved.' : 'No current approval.'}</p>\n                )}\n              </>\n            )\n          )}\n        </>\n      )}{' '}\n"
+      ],
+      [
+        871,
+        872,
+        "          <p className=\"jdSelection\">\n"
+      ],
+      [
+        874,
+        881,
+        "            </b>{' '}\n            selected\n"
+      ],
+      [
+        882,
+        883,
+        "          <button className=\"outline\" onClick={download}>\n"
+      ],
+      [
+        890,
+        891,
+        ""
+      ],
+      [
+        892,
+        893,
+        "      ) : active && can('select') ? (\n"
+      ],
+      [
+        914,
+        921,
+        "        <p>{job.status === 'review' ? 'Waiting for operator selection.' : 'No file selected.'}</p>\n"
+      ],
+      [
+        954,
+        1037,
+        ""
+      ],
+      [
+        1040,
+        1041,
+        ""
+      ],
+      [
+        1048,
+        1049,
+        ""
+      ],
+      [
+        1054,
+        1067,
+        ""
+      ],
+      [
+        1081,
+        1098,
+        ""
+      ],
+      [
+        1101,
+        1103,
+        ""
+      ],
+      [
+        1104,
+        1105,
+        "    <section className=\"flWork\" aria-label=\"Selected job\">\n"
+      ],
+      [
+        1110,
+        1111,
+        "            <Status job={job} />\n"
+      ],
+      [
+        1119,
+        1120,
+        "                  ? 'AWS Virtax · Synthetic task'\n"
+      ],
+      [
+        1125,
+        1126,
+        "            · {humanize(job.stage)}\n"
+      ],
+      [
+        1167,
+        1168,
+        "            ) : job.status === 'published' || job.status === 'completed' ? (\n"
+      ],
+      [
+        1172,
+        1177,
+        "            {job.reason}\n"
+      ],
+      [
+        1179,
+        1207,
+        ""
+      ],
+      [
+        1219,
+        1221,
+        ""
+      ],
+      [
+        1223,
+        1224,
+        ""
+      ],
+      [
+        1240,
+        1244,
+        "                ? 'Stop further work on the dedicated Virtax worker.'\n                : warnings[confirm.action][1]}\n"
+      ],
+      [
+        1273,
+        1275,
+        ""
+      ],
+      [
+        1277,
+        1278,
+        ""
+      ],
+      [
+        1285,
+        1286,
+        ""
+      ],
+      [
+        1287,
+        1289,
+        ""
+      ],
+      [
+        1295,
+        1295,
+        "  const [tab, setTab] = useState('Tests')\n"
+      ],
+      [
+        1387,
+        1388,
+        "            <Result\n              data={data}\n              native={native}\n              active={active}\n              send={send}\n              busy={busy}\n              download={download}\n            />\n"
+      ],
+      [
+        1389,
+        1393,
+        ""
+      ]
+    ]
+  },
+  "web/src/Overview.tsx": {
+    "current_sha256": "8546183c72469fd732a56ab801948d3409529e7e2f90a08e9664a0187568a397",
+    "restore": [
+      [
+        3,
+        4,
+        ""
+      ],
+      [
+        24,
+        26,
+        "import { operates, readOnly, readyPool, tenantName } from './workspace'\n"
+      ],
+      [
+        28,
+        29,
+        ""
+      ],
+      [
+        30,
+        36,
+        "export const finished = (job: Job) => ['completed', 'cancelled', 'expired'].includes(job.status)\n"
+      ],
+      [
+        44,
+        56,
+        "export function priority(a: Job, b: Job) {\n  const rank = (j: Job) =>\n    held(j) ? 0 : j.status === 'blocked' ? 1 : j.status === 'review' ? 2 : finished(j) ? 4 : 3\n"
+      ],
+      [
+        59,
+        60,
+        "      ? Date.parse(b.created_at) - Date.parse(a.created_at)\n"
+      ],
+      [
+        220,
+        221,
+        "const filters: Record<FilterKey, (j: Job) => boolean> = {\n"
+      ],
+      [
+        222,
+        223,
+        "  review: needsReview,\n"
+      ],
+      [
+        226,
+        227,
+        "  receipts: (j) => !!j.receipt_id,\n"
+      ],
+      [
+        228,
+        257,
+        "export function match(job: Job, key: FilterKey, query: string) {\n  return (\n    filters[key](job) &&\n    [\n      job.manifest.title,\n      job.id,\n      job.manifest.artifact,\n      job.manifest.task,\n      job.manifest.priority,\n      job.placement?.pool_name,\n      job.placement?.node_id,\n      job.intermission && 'Intermission',\n      sweepState(job),\n      job.status,\n      job.receipt_id,\n    ]\n      .join(' ')\n      .toLowerCase()\n      .includes(query.trim().toLowerCase())\n  )\n"
+      ],
+      [
+        264,
+        268,
+        "function RunLabel({ job }: { job: Job }) {\n"
+      ],
+      [
+        271,
+        278,
+        "        {job.manifest.task === 'invoice' ? <FileText /> : <FileCode2 />}\n"
+      ],
+      [
+        280,
+        281,
+        "        <b>{job.manifest.title}</b>\n"
+      ],
+      [
+        282,
+        287,
+        "          {job.manifest.priority && <PriorityMark priority={job.manifest.priority} />}\n          <code>{short(job.id)}</code> · {job.manifest.artifact}\n"
+      ],
+      [
+        288,
+        289,
+        "        {job.placement && (\n"
+      ],
+      [
+        290,
+        303,
+        "            {job.placement.pool_name} · {job.placement.node_id ?? 'Awaiting dispatch'}\n"
+      ],
+      [
+        309,
+        310,
+        "function Deadline({ job }: { job: Job }) {\n"
+      ],
+      [
+        323,
+        328,
+        "function Summary({ queue, observations }: Omit<SummaryProps, 'open'>) {\n"
+      ],
+      [
+        331,
+        341,
+        ""
+      ],
+      [
+        367,
+        368,
+        "                  : 'AWS Virtax · Fixed task · No model or publish requests'}\n"
+      ],
+      [
+        372,
+        398,
+        ""
+      ],
+      [
+        435,
+        440,
+        "            : c.active + '/' + c.queue_limit + ' active in tenant'}{' '}\n"
+      ],
+      [
+        441,
+        447,
+        ""
+      ],
+      [
+        458,
+        459,
+        "function FirstRun({\n"
+      ],
+      [
+        475,
+        476,
+        "            ? 'One synthetic task on AWS Virtax. No model requests or external writes.'\n"
+      ],
+      [
+        507,
+        594,
+        ""
+      ],
+      [
+        604,
+        607,
+        ""
+      ],
+      [
+        608,
+        611,
+        ""
+      ],
+      [
+        617,
+        637,
+        "  const jobs = queue.jobs.filter((j) => match(j, view.key, view.query)).sort(priority)\n"
+      ],
+      [
+        639,
+        659,
+        "      <div className=\"ovTitle\">\n        <h1>Fleet overview</h1>\n        <p>\n          {queue.workspace ? tenantName[queue.workspace.tenant] : queue.tenant} workspace{' '}\n          <span>·</span> {queue.role} <span>·</span> Synthetic jobs only\n        </p>\n"
+      ],
+      [
+        660,
+        691,
+        "      <Summary queue={queue} observations={observations} />\n      {queue.workspace && <PoolSummary ws={queue.workspace} busy={busy} add={add} />}\n      {!queue.jobs.length ? (\n        (!queue.workspace || queue.workspace.pools.some(readyPool)) && (\n          <FirstRun queue={queue} start={start} busy={busy} />\n"
+      ],
+      [
+        702,
+        703,
+        "                  {filterLabels[key]} <span>{queue.jobs.filter(filters[key]).length}</span>\n"
+      ],
+      [
+        730,
+        731,
+        "                    {filterLabels[k]} ({queue.jobs.filter(filters[k]).length})\n"
+      ],
+      [
+        739,
+        740,
+        "                <span>Job / Run ID</span>\n"
+      ],
+      [
+        746,
+        756,
+        "              {jobs.map((j) => {\n                const note = nextStep(j, observations[j.id])\n                return (\n                  <div className=\"ovCols ovRow\" key={j.id}>\n                    <button\n                      className=\"ovOpen\"\n                      aria-label={'Open ' + j.manifest.title}\n                      onClick={() => open(j.id)}\n                    >\n                      <RunLabel job={j} />\n                    </button>\n                    <span className=\"ovSource\">\n                      {queue.workspace?.simulated === false ? 'AWS Virtax' : sources(j)}\n                    </span>\n                    <Status job={j} />\n                    <span className=\"ovStep\" data-kind={note.kind}>\n                      {note.title}\n                    </span>\n                    <span className=\"ovTime\">\n                      <Clock3 />\n                      <Deadline job={j} />\n                    </span>\n                    {j.receipt_id ? (\n                      <button\n                        className=\"ovReceipt\"\n                        onClick={() => open(j.id, true)}\n                        aria-label={'Receipt for ' + j.manifest.title}\n                      >\n                        <ReceiptText />\n                        {short(j.receipt_id)}\n                      </button>\n                    ) : (\n                      <span className=\"ovEffect\" data-held={j.unresolved}>\n                        {j.unresolved ? '1 held' : '—'}\n                      </span>\n                    )}\n                    <ChevronRight className=\"ovArrow\" />\n                  </div>\n                )\n              })}\n"
+      ],
+      [
+        767,
+        768,
+        "              {jobs.length} of {queue.jobs.length} runs\n"
+      ],
+      [
+        769,
+        770,
+        "            <span>Held outcomes first · Times are local</span>\n"
+      ],
+      [
+        783,
+        784,
+        "              ' slot per job'}\n"
+      ],
+      [
+        813,
+        816,
+        ""
+      ],
+      [
+        877,
+        908,
+        ""
+      ]
+    ]
+  },
+  "web/src/Records.tsx": {
+    "current_sha256": "983c93e4422dbb452737e506db0b8179081fee16887bd224632b7b2ffb4ed608",
+    "restore": [
+      [
+        58,
+        59,
+        "      'In the abrupt stop trial, detection took about 24.20 s. A supervisor verified the restored guest 643.55 ms after detection. Control and storage stayed online. Automatic failover remains unproven.',\n"
+      ],
+      [
+        211,
+        212,
+        "export default function Records() {\n"
+      ],
+      [
+        218,
+        219,
+        ""
+      ]
+    ]
+  },
+  "web/src/cloud.css": {
+    "current_sha256": "383df6d2092aeba2e0f4bf801bc8d0cb9303685041fa1395b44446c6ca773c7d",
+    "restore": [
+      [
+        245,
+        250,
+        ""
+      ]
+    ]
+  },
+  "web/src/detail.css": {
+    "current_sha256": "c364aa76f12c9e121c2d2cd37570f3456e7bd7f5c67f67faa57a9cf57fcc6cf2",
+    "restore": [
+      [
+        391,
+        413,
+        ""
+      ]
+    ]
+  },
+  "web/src/model.ts": {
+    "current_sha256": "4535de12a452f82fb665b14d980d437bbbcdb6f4d57e3e8062c992de5ee78215",
+    "restore": [
+      [
+        0,
+        1,
+        ""
+      ],
+      [
+        205,
+        206,
+        "  const res = await fetch('/api/runs' + path, {\n"
+      ]
+    ]
+  },
+  "web/src/workspace.ts": {
+    "current_sha256": "44fd9ddb2ddfdce4673822b0c052325e993c349a0f374db2e7dd10e80d9a472c",
+    "restore": [
+      [
+        38,
+        39,
+        ""
+      ],
+      [
+        43,
+        45,
+        "  status: 'ready' | 'stale' | 'disconnected' | 'unlinked'\n"
+      ]
+    ]
+  },
+  "scripts/browser-byoc-native.cjs": {
+    "current_sha256": "269841fd64083170a23f3fbdc1ecb6c486a8d4a5555c99629af5c927776b1362",
+    "restore": [
+      [
+        99,
+        102,
+        "    check('Explicit pool required', await btn('Queue job', dialog).isDisabled())\n    await dialog.getByLabel('Compute pool').selectOption('linux')\n"
+      ],
+      [
+        129,
+        130,
+        "      .getByText(/AWS Virtax placement/)\n"
+      ]
+    ]
+  }
+}

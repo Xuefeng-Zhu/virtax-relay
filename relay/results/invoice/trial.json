@@ -1,0 +1,2509 @@
+{
+  "version": 1,
+  "provider": "emulator",
+  "controller_pid": 13995,
+  "cases": {
+    "lost_ack": {
+      "id": "run_9aedac9062f047f2acb84637ce5fa447",
+      "manifest": {
+        "task": "invoice",
+        "model": "fixture",
+        "title": "Review supplier variance",
+        "budget": 1,
+        "oracle": "Invoice lines against current PO",
+        "artifact": "PO exception",
+        "workspace": "synthetic/procurement",
+        "max_points": 0,
+        "max_branches": 1,
+        "max_recoveries": 0,
+        "deadline_seconds": 300
+      },
+      "steps": [
+        {
+          "label": "initial",
+          "request": {
+            "task": "invoice",
+            "model": "fixture",
+            "title": "Review supplier variance",
+            "budget": 1,
+            "deadline_seconds": 300
+          },
+          "http": 202,
+          "id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "status": "review",
+          "branch": {
+            "id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+            "phase": "running"
+          },
+          "state_id": "op_5224213e633043088fd034b8036a0818",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "queued",
+              "detail": "synthetic/procurement · fixture · 300s deadline",
+              "at": "2026-12-28T18:10:02.124554-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 2 · start",
+              "at": "2026-12-28T18:10:02.129788-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 2",
+              "at": "2026-12-28T18:10:02.213329-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "start · succeeded · R1 · worker step 1",
+              "at": "2026-12-28T18:10:02.213494-08:00"
+            },
+            {
+              "kind": "review",
+              "detail": "Check the exact record before approving",
+              "at": "2026-12-28T18:10:02.218069-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_5224213e633043088fd034b8036a0818",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "kind": "start",
+              "params": {
+                "task": "invoice",
+                "provider": "emulator"
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "phase": "running",
+                "state": {
+                  "result": {
+                    "decision": "review",
+                    "po_total": 15500,
+                    "variance": 2500,
+                    "exceptions": [
+                      {
+                        "sku": "CARTON-24",
+                        "reason": "quantity",
+                        "variance": 2500
+                      }
+                    ],
+                    "invoice_total": 18000
+                  },
+                  "sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc",
+                  "witness": {
+                    "pid": 14066,
+                    "seq": 1,
+                    "proof": "2df6be3af3570bedc83edfded63d845453f8499440f190187dab839953ca401c",
+                    "previous": "064d657c9ad60533fd1871d464b1528720acdafac47303d444f7c69d9ac631b8",
+                    "context_sha256": "93b56c60da948f59e7ad113dafe34907675d4b3d8476e01267c0b0cac579e800"
+                  },
+                  "document": {
+                    "lines": [
+                      {
+                        "sku": "CARTON-24",
+                        "po_cents": 1250,
+                        "ordered_qty": 10,
+                        "invoiced_qty": 12,
+                        "invoice_cents": 1250
+                      },
+                      {
+                        "sku": "TAPE-6",
+                        "po_cents": 500,
+                        "ordered_qty": 6,
+                        "invoiced_qty": 6,
+                        "invoice_cents": 500
+                      }
+                    ],
+                    "po_id": "DEMO-PO-308",
+                    "version": 1,
+                    "currency": "USD",
+                    "supplier": "Demo Packaging Co.",
+                    "invoice_id": "DEMO-INV-1042"
+                  },
+                  "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+                },
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "worker_id": "local-process",
+                "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447"
+              },
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "approve_r1",
+          "request": {
+            "action": "approve",
+            "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "policy_version": 1,
+            "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+            "artifact_sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc"
+          },
+          "http": 202,
+          "id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "status": "review",
+          "branch": {
+            "id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+            "phase": "running"
+          },
+          "state_id": "op_5224213e633043088fd034b8036a0818",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "running",
+              "detail": "Verify the submitted record and revision",
+              "at": "2026-12-28T18:10:02.230809-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 3 · approve",
+              "at": "2026-12-28T18:10:02.235210-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 3",
+              "at": "2026-12-28T18:10:02.240830-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "approve · succeeded",
+              "at": "2026-12-28T18:10:02.240951-08:00"
+            },
+            {
+              "kind": "review",
+              "detail": "Check the exact record before approving",
+              "at": "2026-12-28T18:10:02.244730-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_3490c2518f24473a970faeddf410a5a3",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "kind": "approve",
+              "params": {
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "effect_key": "po/exception",
+                "generation": 1,
+                "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+                "policy_version": 1,
+                "artifact_sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc"
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "effect_id": "506f0788d1d7e8cc95e7394107195c4f5d618450283632dae95750ede4c0262b",
+                "synthetic": true,
+                "effect_key": "po/exception",
+                "generation": 1,
+                "approval_id": "op_3490c2518f24473a970faeddf410a5a3",
+                "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+                "policy_version": 1,
+                "artifact_sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc"
+              },
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "paused",
+          "request": {
+            "action": "pause"
+          },
+          "http": 202,
+          "id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "status": "paused",
+          "branch": {
+            "id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+            "phase": "hibernated"
+          },
+          "state_id": "op_b14506edbb084e6ab52ea963d5a69418",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "pausing",
+              "detail": "Wait in the local worker",
+              "at": "2026-12-28T18:10:02.285671-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 1 · hibernate",
+              "at": "2026-12-28T18:10:02.291277-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 1",
+              "at": "2026-12-28T18:10:02.297439-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "hibernate · succeeded · R1 · worker step 2",
+              "at": "2026-12-28T18:10:02.297535-08:00"
+            },
+            {
+              "kind": "paused",
+              "detail": "Local process waiting · no dispatch slot held",
+              "at": "2026-12-28T18:10:02.301286-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_b14506edbb084e6ab52ea963d5a69418",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "kind": "hibernate",
+              "params": {
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "generation": 1
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "phase": "hibernated",
+                "state": {
+                  "result": {
+                    "decision": "review",
+                    "po_total": 15500,
+                    "variance": 2500,
+                    "exceptions": [
+                      {
+                        "sku": "CARTON-24",
+                        "reason": "quantity",
+                        "variance": 2500
+                      }
+                    ],
+                    "invoice_total": 18000
+                  },
+                  "sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc",
+                  "witness": {
+                    "pid": 14066,
+                    "seq": 2,
+                    "proof": "df5adb5ff1b766a058e95fb60554737136f649847b4ec0dc416d24d0dcebfc0f",
+                    "previous": "2df6be3af3570bedc83edfded63d845453f8499440f190187dab839953ca401c",
+                    "context_sha256": "93b56c60da948f59e7ad113dafe34907675d4b3d8476e01267c0b0cac579e800"
+                  },
+                  "document": {
+                    "lines": [
+                      {
+                        "sku": "CARTON-24",
+                        "po_cents": 1250,
+                        "ordered_qty": 10,
+                        "invoiced_qty": 12,
+                        "invoice_cents": 1250
+                      },
+                      {
+                        "sku": "TAPE-6",
+                        "po_cents": 500,
+                        "ordered_qty": 6,
+                        "invoiced_qty": 6,
+                        "invoice_cents": 500
+                      }
+                    ],
+                    "po_id": "DEMO-PO-308",
+                    "version": 1,
+                    "currency": "USD",
+                    "supplier": "Demo Packaging Co.",
+                    "invoice_id": "DEMO-INV-1042"
+                  },
+                  "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+                },
+                "budget": {
+                  "held": 0,
+                  "limit": 1,
+                  "spent": 0
+                },
+                "allowed": true,
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "worker_id": null,
+                "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+                "receipt_count": 0,
+                "policy_version": 1
+              },
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "advanced",
+          "request": {
+            "action": "advance",
+            "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+          },
+          "http": 202,
+          "id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "status": "paused",
+          "branch": {
+            "id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+            "phase": "hibernated"
+          },
+          "state_id": "op_b14506edbb084e6ab52ea963d5a69418",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "pausing",
+              "detail": "Change only the synthetic destination record",
+              "at": "2026-12-28T18:10:02.341160-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 3 · advance",
+              "at": "2026-12-28T18:10:02.345342-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 3",
+              "at": "2026-12-28T18:10:02.351533-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "advance · succeeded",
+              "at": "2026-12-28T18:10:02.351673-08:00"
+            },
+            {
+              "kind": "paused",
+              "detail": "Local process waiting · no dispatch slot held",
+              "at": "2026-12-28T18:10:02.355905-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_ae17b146169e4043846acef3d3c4f9ef",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "kind": "advance",
+              "params": {
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "generation": 1,
+                "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "document": {
+                  "lines": [
+                    {
+                      "sku": "CARTON-24",
+                      "po_cents": 1250,
+                      "ordered_qty": 12,
+                      "invoiced_qty": 12,
+                      "invoice_cents": 1250
+                    },
+                    {
+                      "sku": "TAPE-6",
+                      "po_cents": 400,
+                      "ordered_qty": 6,
+                      "invoiced_qty": 6,
+                      "invoice_cents": 500
+                    }
+                  ],
+                  "po_id": "DEMO-PO-308",
+                  "version": 2,
+                  "currency": "USD",
+                  "supplier": "Demo Packaging Co.",
+                  "invoice_id": "DEMO-INV-1042"
+                },
+                "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19"
+              },
+              "error": null
+            }
+          ],
+          "transport": [
+            {
+              "method": "POST",
+              "path": "/documents/run_9aedac9062f047f2acb84637ce5fa447",
+              "body": {
+                "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+              },
+              "reply": 201
+            }
+          ],
+          "accepted": []
+        },
+        {
+          "label": "resumed",
+          "request": {
+            "action": "resume"
+          },
+          "http": 202,
+          "id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "status": "review",
+          "branch": {
+            "id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+            "phase": "running"
+          },
+          "state_id": "op_68ed228eed3249759c56c4044bcb3795",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "running",
+              "detail": "Wake and verify branch state before continuing",
+              "at": "2026-12-28T18:10:02.397582-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 2 · wake",
+              "at": "2026-12-28T18:10:02.402661-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 2",
+              "at": "2026-12-28T18:10:02.409350-08:00"
+            },
+            {
+              "kind": "stale_approval",
+              "detail": "R1 approval invalid · review the changed PO and exception",
+              "at": "2026-12-28T18:10:02.409537-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "wake · succeeded · R2 · worker step 3",
+              "at": "2026-12-28T18:10:02.409574-08:00"
+            },
+            {
+              "kind": "review",
+              "detail": "Check the exact record before approving",
+              "at": "2026-12-28T18:10:02.413360-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_68ed228eed3249759c56c4044bcb3795",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "kind": "wake",
+              "params": {
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "generation": 1
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "phase": "running",
+                "state": {
+                  "result": {
+                    "decision": "review",
+                    "po_total": 17400,
+                    "variance": 600,
+                    "exceptions": [
+                      {
+                        "sku": "TAPE-6",
+                        "reason": "unit_price",
+                        "variance": 600
+                      }
+                    ],
+                    "invoice_total": 18000
+                  },
+                  "sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2",
+                  "witness": {
+                    "pid": 14066,
+                    "seq": 3,
+                    "proof": "49af5ba1935ad5a4079a657af4888627b1f9b072c20665c90696898d5237741f",
+                    "previous": "df5adb5ff1b766a058e95fb60554737136f649847b4ec0dc416d24d0dcebfc0f",
+                    "context_sha256": "93b56c60da948f59e7ad113dafe34907675d4b3d8476e01267c0b0cac579e800"
+                  },
+                  "document": {
+                    "lines": [
+                      {
+                        "sku": "CARTON-24",
+                        "po_cents": 1250,
+                        "ordered_qty": 12,
+                        "invoiced_qty": 12,
+                        "invoice_cents": 1250
+                      },
+                      {
+                        "sku": "TAPE-6",
+                        "po_cents": 400,
+                        "ordered_qty": 6,
+                        "invoiced_qty": 6,
+                        "invoice_cents": 500
+                      }
+                    ],
+                    "po_id": "DEMO-PO-308",
+                    "version": 2,
+                    "currency": "USD",
+                    "supplier": "Demo Packaging Co.",
+                    "invoice_id": "DEMO-INV-1042"
+                  },
+                  "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19"
+                },
+                "budget": {
+                  "held": 0,
+                  "limit": 1,
+                  "spent": 0
+                },
+                "allowed": true,
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "worker_id": "local-process",
+                "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+                "receipt_count": 0,
+                "policy_version": 1
+              },
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "stale",
+          "request": {
+            "action": "publish",
+            "simulate": "normal",
+            "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "policy_version": 1,
+            "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+            "artifact_sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc",
+            "approval_id": "op_3490c2518f24473a970faeddf410a5a3"
+          },
+          "http": 202,
+          "id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "status": "review",
+          "branch": {
+            "id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+            "phase": "running"
+          },
+          "state_id": "op_68ed228eed3249759c56c4044bcb3795",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "publishing",
+              "detail": "Check current authority and destination revision",
+              "at": "2026-12-28T18:10:02.453602-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 2 · publish",
+              "at": "2026-12-28T18:10:02.458432-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 2",
+              "at": "2026-12-28T18:10:02.463932-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "publish · denied · Approval does not match the current purchase order and exception",
+              "at": "2026-12-28T18:10:02.464040-08:00"
+            },
+            {
+              "kind": "review",
+              "detail": "Approval does not match the current purchase order and exception",
+              "at": "2026-12-28T18:10:02.464132-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_99a2f37745a04106be26a100acb005d3",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "kind": "publish",
+              "params": {
+                "simulate": "normal",
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "effect_key": "po/exception",
+                "generation": 1,
+                "approval_id": "op_3490c2518f24473a970faeddf410a5a3",
+                "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+                "policy_version": 1,
+                "artifact_sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc"
+              },
+              "status": "denied",
+              "attempts": 1,
+              "result": null,
+              "error": "Approval does not match the current purchase order and exception"
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "approve_r2",
+          "request": {
+            "action": "approve",
+            "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "policy_version": 1,
+            "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2"
+          },
+          "http": 202,
+          "id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "status": "review",
+          "branch": {
+            "id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+            "phase": "running"
+          },
+          "state_id": "op_68ed228eed3249759c56c4044bcb3795",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "running",
+              "detail": "Verify the submitted record and revision",
+              "at": "2026-12-28T18:10:02.505395-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 3 · approve",
+              "at": "2026-12-28T18:10:02.509853-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 3",
+              "at": "2026-12-28T18:10:02.515924-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "approve · succeeded",
+              "at": "2026-12-28T18:10:02.516032-08:00"
+            },
+            {
+              "kind": "review",
+              "detail": "Check the exact record before approving",
+              "at": "2026-12-28T18:10:02.519736-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_5a55de66fe0a49ffbb8997e84d22298c",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "kind": "approve",
+              "params": {
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "effect_key": "po/exception",
+                "generation": 1,
+                "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+                "policy_version": 1,
+                "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2"
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "effect_id": "506f0788d1d7e8cc95e7394107195c4f5d618450283632dae95750ede4c0262b",
+                "synthetic": true,
+                "effect_key": "po/exception",
+                "generation": 1,
+                "approval_id": "op_5a55de66fe0a49ffbb8997e84d22298c",
+                "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+                "policy_version": 1,
+                "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2"
+              },
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "delivery",
+          "request": {
+            "action": "publish",
+            "simulate": "lost_ack",
+            "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "policy_version": 1,
+            "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2",
+            "approval_id": "op_5a55de66fe0a49ffbb8997e84d22298c"
+          },
+          "http": 202,
+          "id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "status": "published",
+          "branch": {
+            "id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+            "phase": "running"
+          },
+          "state_id": "op_68ed228eed3249759c56c4044bcb3795",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 1,
+            "held": 0
+          },
+          "receipts": [
+            {
+              "id": "po_fb27d9ee85df4555acb242b4df42e041",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "effect_key": "po/exception",
+              "operation_id": "op_1117d39dc20144a7bac8daaa0becd25d",
+              "version": 1,
+              "created_at": "2026-12-28T18:10:02.575863-08:00"
+            }
+          ],
+          "reservations": [
+            {
+              "operation_id": "op_1117d39dc20144a7bac8daaa0becd25d",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "effect_key": "po/exception",
+              "version": 1,
+              "status": "spent"
+            }
+          ],
+          "events": [
+            {
+              "kind": "publishing",
+              "detail": "Check current authority and destination revision",
+              "at": "2026-12-28T18:10:02.560792-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 3 · publish",
+              "at": "2026-12-28T18:10:02.565160-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 3",
+              "at": "2026-12-28T18:10:02.577241-08:00"
+            },
+            {
+              "kind": "waiting",
+              "detail": "Exception register response lost. Look up the existing effect before proceeding.",
+              "at": "2026-12-28T18:10:02.577339-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 2 · publish",
+              "at": "2026-12-28T18:10:04.682055-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 2",
+              "at": "2026-12-28T18:10:04.692201-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "publish · succeeded",
+              "at": "2026-12-28T18:10:04.692409-08:00"
+            },
+            {
+              "kind": "published",
+              "detail": "One synthetic exception · confirmed by lookup",
+              "at": "2026-12-28T18:10:04.692599-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_1117d39dc20144a7bac8daaa0becd25d",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "kind": "publish",
+              "params": {
+                "simulate": "lost_ack",
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "effect_key": "po/exception",
+                "generation": 1,
+                "approval_id": "op_5a55de66fe0a49ffbb8997e84d22298c",
+                "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+                "policy_version": 1,
+                "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2"
+              },
+              "status": "succeeded",
+              "attempts": 2,
+              "result": {
+                "lookup": true,
+                "reused": false,
+                "revision": "55a470d6b7a9ca4c3b4ef47908aada442865894b833c0093d74b03c1fa6bd451",
+                "effect_id": "506f0788d1d7e8cc95e7394107195c4f5d618450283632dae95750ede4c0262b",
+                "synthetic": true,
+                "effect_key": "po/exception",
+                "receipt_id": "po_fb27d9ee85df4555acb242b4df42e041"
+              },
+              "error": null
+            }
+          ],
+          "transport": [
+            {
+              "method": "POST",
+              "path": "/publish",
+              "body": {
+                "simulate": "lost_ack",
+                "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+                "effect_key": "po/exception",
+                "generation": 1,
+                "approval_id": "op_5a55de66fe0a49ffbb8997e84d22298c",
+                "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+                "policy_version": 1,
+                "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2",
+                "effect_id": "506f0788d1d7e8cc95e7394107195c4f5d618450283632dae95750ede4c0262b",
+                "operation_id": "op_1117d39dc20144a7bac8daaa0becd25d",
+                "run_id": "run_9aedac9062f047f2acb84637ce5fa447"
+              },
+              "reply": "RemoteDisconnected"
+            },
+            {
+              "method": "GET",
+              "path": "/effects/506f0788d1d7e8cc95e7394107195c4f5d618450283632dae95750ede4c0262b",
+              "body": null,
+              "reply": 200
+            }
+          ],
+          "accepted": [
+            "po_fb27d9ee85df4555acb242b4df42e041"
+          ]
+        },
+        {
+          "label": "released",
+          "request": {
+            "action": "cleanup"
+          },
+          "http": 202,
+          "id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "status": "completed",
+          "branch": {
+            "id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "generation": 1,
+            "machine_id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+            "phase": "uncertain"
+          },
+          "state_id": "op_68ed228eed3249759c56c4044bcb3795",
+          "policy": {
+            "allowed": false,
+            "version": 2
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": false
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 1,
+            "held": 0
+          },
+          "receipts": [
+            {
+              "id": "po_fb27d9ee85df4555acb242b4df42e041",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "effect_key": "po/exception",
+              "operation_id": "op_1117d39dc20144a7bac8daaa0becd25d",
+              "version": 1,
+              "created_at": "2026-12-28T18:10:02.575863-08:00"
+            }
+          ],
+          "reservations": [
+            {
+              "operation_id": "op_1117d39dc20144a7bac8daaa0becd25d",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "effect_key": "po/exception",
+              "version": 1,
+              "status": "spent"
+            }
+          ],
+          "events": [
+            {
+              "kind": "policy",
+              "detail": "Publication revoked · policy v2",
+              "at": "2026-12-28T18:10:04.751271-08:00"
+            },
+            {
+              "kind": "cleaning",
+              "detail": "Target completed · reconcile outstanding work before removal",
+              "at": "2026-12-28T18:10:04.751560-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 1 · destroy",
+              "at": "2026-12-28T18:10:04.758343-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 1",
+              "at": "2026-12-28T18:10:04.768883-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "destroy · succeeded",
+              "at": "2026-12-28T18:10:04.769009-08:00"
+            },
+            {
+              "kind": "completed",
+              "detail": "Compute released · ledger retained",
+              "at": "2026-12-28T18:10:04.773379-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_a09a28e6bc52463badf936fe968a7d07",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "kind": "policy",
+              "params": {
+                "allowed": false
+              },
+              "status": "succeeded",
+              "attempts": 0,
+              "result": {
+                "allowed": false,
+                "version": 2
+              },
+              "error": null
+            },
+            {
+              "id": "op_f648ee2767924cc2b05b61100fd26190",
+              "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+              "kind": "destroy",
+              "params": {
+                "resource_id": "resident_run_9aedac9062f047f2acb84637ce5fa447"
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {},
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": [
+            "po_fb27d9ee85df4555acb242b4df42e041"
+          ]
+        }
+      ],
+      "documents": {
+        "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307": {
+          "version": 1,
+          "invoice_id": "DEMO-INV-1042",
+          "po_id": "DEMO-PO-308",
+          "supplier": "Demo Packaging Co.",
+          "currency": "USD",
+          "lines": [
+            {
+              "sku": "CARTON-24",
+              "invoiced_qty": 12,
+              "ordered_qty": 10,
+              "invoice_cents": 1250,
+              "po_cents": 1250
+            },
+            {
+              "sku": "TAPE-6",
+              "invoiced_qty": 6,
+              "ordered_qty": 6,
+              "invoice_cents": 500,
+              "po_cents": 500
+            }
+          ]
+        },
+        "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19": {
+          "version": 2,
+          "invoice_id": "DEMO-INV-1042",
+          "po_id": "DEMO-PO-308",
+          "supplier": "Demo Packaging Co.",
+          "currency": "USD",
+          "lines": [
+            {
+              "sku": "CARTON-24",
+              "invoiced_qty": 12,
+              "ordered_qty": 12,
+              "invoice_cents": 1250,
+              "po_cents": 1250
+            },
+            {
+              "sku": "TAPE-6",
+              "invoiced_qty": 6,
+              "ordered_qty": 6,
+              "invoice_cents": 500,
+              "po_cents": 400
+            }
+          ]
+        }
+      },
+      "commitment": "064d657c9ad60533fd1871d464b1528720acdafac47303d444f7c69d9ac631b8",
+      "resources": [
+        {
+          "id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+          "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "operation_id": "op_5224213e633043088fd034b8036a0818",
+          "kind": "machine",
+          "disk_id": null,
+          "destroyed": false,
+          "removing": false
+        }
+      ],
+      "released": [
+        {
+          "id": "resident_run_9aedac9062f047f2acb84637ce5fa447",
+          "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "operation_id": "op_5224213e633043088fd034b8036a0818",
+          "kind": "machine",
+          "disk_id": null,
+          "destroyed": true,
+          "removing": false
+        }
+      ],
+      "receiver_pid": 14048,
+      "audit": [
+        {
+          "payload": {
+            "simulate": "lost_ack",
+            "branch_id": "br_e0c3d722ec39453989368b0b2feea17a",
+            "effect_key": "po/exception",
+            "generation": 1,
+            "approval_id": "op_5a55de66fe0a49ffbb8997e84d22298c",
+            "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "policy_version": 1,
+            "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2",
+            "effect_id": "506f0788d1d7e8cc95e7394107195c4f5d618450283632dae95750ede4c0262b",
+            "operation_id": "op_1117d39dc20144a7bac8daaa0becd25d",
+            "run_id": "run_9aedac9062f047f2acb84637ce5fa447"
+          },
+          "receipt_id": "po_fb27d9ee85df4555acb242b4df42e041",
+          "accepted_at": "2026-12-29T02:10:02.575863+00:00",
+          "revision": "55a470d6b7a9ca4c3b4ef47908aada442865894b833c0093d74b03c1fa6bd451"
+        }
+      ],
+      "exceptions": [
+        {
+          "run_id": "run_9aedac9062f047f2acb84637ce5fa447",
+          "effect_id": "506f0788d1d7e8cc95e7394107195c4f5d618450283632dae95750ede4c0262b",
+          "record": {
+            "document": {
+              "version": 2,
+              "invoice_id": "DEMO-INV-1042",
+              "po_id": "DEMO-PO-308",
+              "supplier": "Demo Packaging Co.",
+              "currency": "USD",
+              "lines": [
+                {
+                  "sku": "CARTON-24",
+                  "invoiced_qty": 12,
+                  "ordered_qty": 12,
+                  "invoice_cents": 1250,
+                  "po_cents": 1250
+                },
+                {
+                  "sku": "TAPE-6",
+                  "invoiced_qty": 6,
+                  "ordered_qty": 6,
+                  "invoice_cents": 500,
+                  "po_cents": 400
+                }
+              ]
+            },
+            "result": {
+              "invoice_total": 18000,
+              "po_total": 17400,
+              "variance": 600,
+              "exceptions": [
+                {
+                  "sku": "TAPE-6",
+                  "reason": "unit_price",
+                  "variance": 600
+                }
+              ],
+              "decision": "review"
+            }
+          }
+        }
+      ],
+      "receiver_stopped": true,
+      "temporary_stores_removed": true
+    },
+    "unknown": {
+      "id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+      "manifest": {
+        "task": "invoice",
+        "model": "fixture",
+        "title": "Review supplier variance",
+        "budget": 1,
+        "oracle": "Invoice lines against current PO",
+        "artifact": "PO exception",
+        "workspace": "synthetic/procurement",
+        "max_points": 0,
+        "max_branches": 1,
+        "max_recoveries": 0,
+        "deadline_seconds": 300
+      },
+      "steps": [
+        {
+          "label": "initial",
+          "request": {
+            "task": "invoice",
+            "model": "fixture",
+            "title": "Review supplier variance",
+            "budget": 1,
+            "deadline_seconds": 300
+          },
+          "http": 202,
+          "id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "status": "review",
+          "branch": {
+            "id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+            "phase": "running"
+          },
+          "state_id": "op_91baf52ef0324bc681450b5409305218",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "queued",
+              "detail": "synthetic/procurement · fixture · 300s deadline",
+              "at": "2026-12-28T18:10:05.849089-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 1 · start",
+              "at": "2026-12-28T18:10:05.854329-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 1",
+              "at": "2026-12-28T18:10:05.936185-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "start · succeeded · R1 · worker step 1",
+              "at": "2026-12-28T18:10:05.936310-08:00"
+            },
+            {
+              "kind": "review",
+              "detail": "Check the exact record before approving",
+              "at": "2026-12-28T18:10:05.941019-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_91baf52ef0324bc681450b5409305218",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "kind": "start",
+              "params": {
+                "task": "invoice",
+                "provider": "emulator"
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "phase": "running",
+                "state": {
+                  "result": {
+                    "decision": "review",
+                    "po_total": 15500,
+                    "variance": 2500,
+                    "exceptions": [
+                      {
+                        "sku": "CARTON-24",
+                        "reason": "quantity",
+                        "variance": 2500
+                      }
+                    ],
+                    "invoice_total": 18000
+                  },
+                  "sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc",
+                  "witness": {
+                    "pid": 14364,
+                    "seq": 1,
+                    "proof": "5868c9e8366e84e2993fb422ed9cad8d2a594d821fd1f6d5411958b36ba26d32",
+                    "previous": "f6d7d0e8b7dcb58653b2e3972c692b98435ee653c346984f65e3523a3c3e08da",
+                    "context_sha256": "93b56c60da948f59e7ad113dafe34907675d4b3d8476e01267c0b0cac579e800"
+                  },
+                  "document": {
+                    "lines": [
+                      {
+                        "sku": "CARTON-24",
+                        "po_cents": 1250,
+                        "ordered_qty": 10,
+                        "invoiced_qty": 12,
+                        "invoice_cents": 1250
+                      },
+                      {
+                        "sku": "TAPE-6",
+                        "po_cents": 500,
+                        "ordered_qty": 6,
+                        "invoiced_qty": 6,
+                        "invoice_cents": 500
+                      }
+                    ],
+                    "po_id": "DEMO-PO-308",
+                    "version": 1,
+                    "currency": "USD",
+                    "supplier": "Demo Packaging Co.",
+                    "invoice_id": "DEMO-INV-1042"
+                  },
+                  "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+                },
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "worker_id": "local-process",
+                "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82"
+              },
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "approve_r1",
+          "request": {
+            "action": "approve",
+            "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "policy_version": 1,
+            "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+            "artifact_sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc"
+          },
+          "http": 202,
+          "id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "status": "review",
+          "branch": {
+            "id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+            "phase": "running"
+          },
+          "state_id": "op_91baf52ef0324bc681450b5409305218",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "running",
+              "detail": "Verify the submitted record and revision",
+              "at": "2026-12-28T18:10:05.956013-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 1 · approve",
+              "at": "2026-12-28T18:10:05.961182-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 1",
+              "at": "2026-12-28T18:10:05.968225-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "approve · succeeded",
+              "at": "2026-12-28T18:10:05.968328-08:00"
+            },
+            {
+              "kind": "review",
+              "detail": "Check the exact record before approving",
+              "at": "2026-12-28T18:10:05.972299-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_ea94bf0da24445fbb2f52cc5ddf8118d",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "kind": "approve",
+              "params": {
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "effect_key": "po/exception",
+                "generation": 1,
+                "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+                "policy_version": 1,
+                "artifact_sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc"
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "effect_id": "55c9bc60e96edc12346134429f0b571fafac112d7f3d1cc4b070db8c57d26d1a",
+                "synthetic": true,
+                "effect_key": "po/exception",
+                "generation": 1,
+                "approval_id": "op_ea94bf0da24445fbb2f52cc5ddf8118d",
+                "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+                "policy_version": 1,
+                "artifact_sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc"
+              },
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "paused",
+          "request": {
+            "action": "pause"
+          },
+          "http": 202,
+          "id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "status": "paused",
+          "branch": {
+            "id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+            "phase": "hibernated"
+          },
+          "state_id": "op_7b9c8d48e95b42c88b1636471457ec0e",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "pausing",
+              "detail": "Wait in the local worker",
+              "at": "2026-12-28T18:10:06.007093-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 3 · hibernate",
+              "at": "2026-12-28T18:10:06.013525-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 3",
+              "at": "2026-12-28T18:10:06.021188-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "hibernate · succeeded · R1 · worker step 2",
+              "at": "2026-12-28T18:10:06.021299-08:00"
+            },
+            {
+              "kind": "paused",
+              "detail": "Local process waiting · no dispatch slot held",
+              "at": "2026-12-28T18:10:06.025398-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_7b9c8d48e95b42c88b1636471457ec0e",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "kind": "hibernate",
+              "params": {
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "generation": 1
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "phase": "hibernated",
+                "state": {
+                  "result": {
+                    "decision": "review",
+                    "po_total": 15500,
+                    "variance": 2500,
+                    "exceptions": [
+                      {
+                        "sku": "CARTON-24",
+                        "reason": "quantity",
+                        "variance": 2500
+                      }
+                    ],
+                    "invoice_total": 18000
+                  },
+                  "sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc",
+                  "witness": {
+                    "pid": 14364,
+                    "seq": 2,
+                    "proof": "3699ea4424a905fbac2038d8b34016308c6ad0a945875768ee5dbc070fdab19e",
+                    "previous": "5868c9e8366e84e2993fb422ed9cad8d2a594d821fd1f6d5411958b36ba26d32",
+                    "context_sha256": "93b56c60da948f59e7ad113dafe34907675d4b3d8476e01267c0b0cac579e800"
+                  },
+                  "document": {
+                    "lines": [
+                      {
+                        "sku": "CARTON-24",
+                        "po_cents": 1250,
+                        "ordered_qty": 10,
+                        "invoiced_qty": 12,
+                        "invoice_cents": 1250
+                      },
+                      {
+                        "sku": "TAPE-6",
+                        "po_cents": 500,
+                        "ordered_qty": 6,
+                        "invoiced_qty": 6,
+                        "invoice_cents": 500
+                      }
+                    ],
+                    "po_id": "DEMO-PO-308",
+                    "version": 1,
+                    "currency": "USD",
+                    "supplier": "Demo Packaging Co.",
+                    "invoice_id": "DEMO-INV-1042"
+                  },
+                  "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+                },
+                "budget": {
+                  "held": 0,
+                  "limit": 1,
+                  "spent": 0
+                },
+                "allowed": true,
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "worker_id": null,
+                "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+                "receipt_count": 0,
+                "policy_version": 1
+              },
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "advanced",
+          "request": {
+            "action": "advance",
+            "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+          },
+          "http": 202,
+          "id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "status": "paused",
+          "branch": {
+            "id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+            "phase": "hibernated"
+          },
+          "state_id": "op_7b9c8d48e95b42c88b1636471457ec0e",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "pausing",
+              "detail": "Change only the synthetic destination record",
+              "at": "2026-12-28T18:10:06.065949-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 3 · advance",
+              "at": "2026-12-28T18:10:06.071963-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 3",
+              "at": "2026-12-28T18:10:06.079902-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "advance · succeeded",
+              "at": "2026-12-28T18:10:06.080022-08:00"
+            },
+            {
+              "kind": "paused",
+              "detail": "Local process waiting · no dispatch slot held",
+              "at": "2026-12-28T18:10:06.084474-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_7cf75954093f48aa8ec48d4600652096",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "kind": "advance",
+              "params": {
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "generation": 1,
+                "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "document": {
+                  "lines": [
+                    {
+                      "sku": "CARTON-24",
+                      "po_cents": 1250,
+                      "ordered_qty": 12,
+                      "invoiced_qty": 12,
+                      "invoice_cents": 1250
+                    },
+                    {
+                      "sku": "TAPE-6",
+                      "po_cents": 400,
+                      "ordered_qty": 6,
+                      "invoiced_qty": 6,
+                      "invoice_cents": 500
+                    }
+                  ],
+                  "po_id": "DEMO-PO-308",
+                  "version": 2,
+                  "currency": "USD",
+                  "supplier": "Demo Packaging Co.",
+                  "invoice_id": "DEMO-INV-1042"
+                },
+                "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19"
+              },
+              "error": null
+            }
+          ],
+          "transport": [
+            {
+              "method": "POST",
+              "path": "/documents/run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "body": {
+                "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+              },
+              "reply": 201
+            }
+          ],
+          "accepted": []
+        },
+        {
+          "label": "resumed",
+          "request": {
+            "action": "resume"
+          },
+          "http": 202,
+          "id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "status": "review",
+          "branch": {
+            "id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+            "phase": "running"
+          },
+          "state_id": "op_20f43266b81f471abf96e7c8e079d009",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "running",
+              "detail": "Wake and verify branch state before continuing",
+              "at": "2026-12-28T18:10:06.123869-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 2 · wake",
+              "at": "2026-12-28T18:10:06.130255-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 2",
+              "at": "2026-12-28T18:10:06.139468-08:00"
+            },
+            {
+              "kind": "stale_approval",
+              "detail": "R1 approval invalid · review the changed PO and exception",
+              "at": "2026-12-28T18:10:06.139664-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "wake · succeeded · R2 · worker step 3",
+              "at": "2026-12-28T18:10:06.139704-08:00"
+            },
+            {
+              "kind": "review",
+              "detail": "Check the exact record before approving",
+              "at": "2026-12-28T18:10:06.143848-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_20f43266b81f471abf96e7c8e079d009",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "kind": "wake",
+              "params": {
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "generation": 1
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "phase": "running",
+                "state": {
+                  "result": {
+                    "decision": "review",
+                    "po_total": 17400,
+                    "variance": 600,
+                    "exceptions": [
+                      {
+                        "sku": "TAPE-6",
+                        "reason": "unit_price",
+                        "variance": 600
+                      }
+                    ],
+                    "invoice_total": 18000
+                  },
+                  "sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2",
+                  "witness": {
+                    "pid": 14364,
+                    "seq": 3,
+                    "proof": "56ebbcbe241de303ee42e25dcee6a8d5e0fd9e1869125947f3553fa401f7aae0",
+                    "previous": "3699ea4424a905fbac2038d8b34016308c6ad0a945875768ee5dbc070fdab19e",
+                    "context_sha256": "93b56c60da948f59e7ad113dafe34907675d4b3d8476e01267c0b0cac579e800"
+                  },
+                  "document": {
+                    "lines": [
+                      {
+                        "sku": "CARTON-24",
+                        "po_cents": 1250,
+                        "ordered_qty": 12,
+                        "invoiced_qty": 12,
+                        "invoice_cents": 1250
+                      },
+                      {
+                        "sku": "TAPE-6",
+                        "po_cents": 400,
+                        "ordered_qty": 6,
+                        "invoiced_qty": 6,
+                        "invoice_cents": 500
+                      }
+                    ],
+                    "po_id": "DEMO-PO-308",
+                    "version": 2,
+                    "currency": "USD",
+                    "supplier": "Demo Packaging Co.",
+                    "invoice_id": "DEMO-INV-1042"
+                  },
+                  "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19"
+                },
+                "budget": {
+                  "held": 0,
+                  "limit": 1,
+                  "spent": 0
+                },
+                "allowed": true,
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "worker_id": "local-process",
+                "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+                "receipt_count": 0,
+                "policy_version": 1
+              },
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "stale",
+          "request": {
+            "action": "publish",
+            "simulate": "normal",
+            "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "policy_version": 1,
+            "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+            "artifact_sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc",
+            "approval_id": "op_ea94bf0da24445fbb2f52cc5ddf8118d"
+          },
+          "http": 202,
+          "id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "status": "review",
+          "branch": {
+            "id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+            "phase": "running"
+          },
+          "state_id": "op_20f43266b81f471abf96e7c8e079d009",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "publishing",
+              "detail": "Check current authority and destination revision",
+              "at": "2026-12-28T18:10:06.181656-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 3 · publish",
+              "at": "2026-12-28T18:10:06.186330-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 3",
+              "at": "2026-12-28T18:10:06.192260-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "publish · denied · Approval does not match the current purchase order and exception",
+              "at": "2026-12-28T18:10:06.192387-08:00"
+            },
+            {
+              "kind": "review",
+              "detail": "Approval does not match the current purchase order and exception",
+              "at": "2026-12-28T18:10:06.192479-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_256fcb9007bc41dbbb3a7e4b72ca578a",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "kind": "publish",
+              "params": {
+                "simulate": "normal",
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "effect_key": "po/exception",
+                "generation": 1,
+                "approval_id": "op_ea94bf0da24445fbb2f52cc5ddf8118d",
+                "base_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+                "policy_version": 1,
+                "artifact_sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc"
+              },
+              "status": "denied",
+              "attempts": 1,
+              "result": null,
+              "error": "Approval does not match the current purchase order and exception"
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "approve_r2",
+          "request": {
+            "action": "approve",
+            "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "policy_version": 1,
+            "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2"
+          },
+          "http": 202,
+          "id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "status": "review",
+          "branch": {
+            "id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+            "phase": "running"
+          },
+          "state_id": "op_20f43266b81f471abf96e7c8e079d009",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 0
+          },
+          "receipts": [],
+          "reservations": [],
+          "events": [
+            {
+              "kind": "running",
+              "detail": "Verify the submitted record and revision",
+              "at": "2026-12-28T18:10:06.239590-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 2 · approve",
+              "at": "2026-12-28T18:10:06.244064-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 2",
+              "at": "2026-12-28T18:10:06.250185-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "approve · succeeded",
+              "at": "2026-12-28T18:10:06.250292-08:00"
+            },
+            {
+              "kind": "review",
+              "detail": "Check the exact record before approving",
+              "at": "2026-12-28T18:10:06.254266-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_f1e2171d5936424ea726e8d5379e2c2e",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "kind": "approve",
+              "params": {
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "effect_key": "po/exception",
+                "generation": 1,
+                "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+                "policy_version": 1,
+                "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2"
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "effect_id": "55c9bc60e96edc12346134429f0b571fafac112d7f3d1cc4b070db8c57d26d1a",
+                "synthetic": true,
+                "effect_key": "po/exception",
+                "generation": 1,
+                "approval_id": "op_f1e2171d5936424ea726e8d5379e2c2e",
+                "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+                "policy_version": 1,
+                "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2"
+              },
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": []
+        },
+        {
+          "label": "delivery",
+          "request": {
+            "action": "publish",
+            "simulate": "unknown",
+            "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "policy_version": 1,
+            "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2",
+            "approval_id": "op_f1e2171d5936424ea726e8d5379e2c2e"
+          },
+          "http": 202,
+          "id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "status": "blocked",
+          "branch": {
+            "id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+            "phase": "running"
+          },
+          "state_id": "op_20f43266b81f471abf96e7c8e079d009",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 1
+          },
+          "receipts": [],
+          "reservations": [
+            {
+              "operation_id": "op_e2c3881c418f4cf4893a174ddf62e55c",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "effect_key": "po/exception",
+              "version": 1,
+              "status": "sent"
+            }
+          ],
+          "events": [
+            {
+              "kind": "publishing",
+              "detail": "Check current authority and destination revision",
+              "at": "2026-12-28T18:10:06.289237-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 3 · publish",
+              "at": "2026-12-28T18:10:06.294693-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 3",
+              "at": "2026-12-28T18:10:06.309480-08:00"
+            },
+            {
+              "kind": "waiting",
+              "detail": "Exception register response lost. Look up the existing effect before proceeding.",
+              "at": "2026-12-28T18:10:06.309585-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 1 · publish",
+              "at": "2026-12-28T18:10:08.394186-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 1",
+              "at": "2026-12-28T18:10:08.400924-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "publish · review · Exception register outcome unknown. Budget held for manual review. Do not resend.",
+              "at": "2026-12-28T18:10:08.401039-08:00"
+            },
+            {
+              "kind": "blocked",
+              "detail": "Exception register outcome unknown. Budget held for manual review. Do not resend.",
+              "at": "2026-12-28T18:10:08.401133-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_e2c3881c418f4cf4893a174ddf62e55c",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "kind": "publish",
+              "params": {
+                "simulate": "unknown",
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "effect_key": "po/exception",
+                "generation": 1,
+                "approval_id": "op_f1e2171d5936424ea726e8d5379e2c2e",
+                "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+                "policy_version": 1,
+                "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2"
+              },
+              "status": "review",
+              "attempts": 2,
+              "result": null,
+              "error": "Exception register outcome unknown. Budget held for manual review. Do not resend."
+            }
+          ],
+          "transport": [
+            {
+              "method": "POST",
+              "path": "/publish",
+              "body": {
+                "simulate": "unknown",
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "effect_key": "po/exception",
+                "generation": 1,
+                "approval_id": "op_f1e2171d5936424ea726e8d5379e2c2e",
+                "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+                "policy_version": 1,
+                "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2",
+                "effect_id": "55c9bc60e96edc12346134429f0b571fafac112d7f3d1cc4b070db8c57d26d1a",
+                "operation_id": "op_e2c3881c418f4cf4893a174ddf62e55c",
+                "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82"
+              },
+              "reply": "RemoteDisconnected"
+            },
+            {
+              "method": "GET",
+              "path": "/effects/55c9bc60e96edc12346134429f0b571fafac112d7f3d1cc4b070db8c57d26d1a",
+              "body": null,
+              "reply": 501
+            }
+          ],
+          "accepted": [
+            "po_1d6cf254f2f04dd89f8e3c57b6d07a95"
+          ]
+        },
+        {
+          "label": "lookup",
+          "request": {
+            "action": "reconcile"
+          },
+          "http": 202,
+          "id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "status": "blocked",
+          "branch": {
+            "id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+            "phase": "running"
+          },
+          "state_id": "op_20f43266b81f471abf96e7c8e079d009",
+          "policy": {
+            "allowed": true,
+            "version": 1
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": true
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 1
+          },
+          "receipts": [],
+          "reservations": [
+            {
+              "operation_id": "op_e2c3881c418f4cf4893a174ddf62e55c",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "effect_key": "po/exception",
+              "version": 1,
+              "status": "sent"
+            }
+          ],
+          "events": [
+            {
+              "kind": "publishing",
+              "detail": "Look up original receipt",
+              "at": "2026-12-28T18:10:08.442098-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 3 · reconcile_ci",
+              "at": "2026-12-28T18:10:08.447095-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 3",
+              "at": "2026-12-28T18:10:08.453260-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "reconcile_ci · review · Exception register outcome unknown. Budget held for manual review. Do not resend.",
+              "at": "2026-12-28T18:10:08.453362-08:00"
+            },
+            {
+              "kind": "blocked",
+              "detail": "Exception register outcome unknown. Budget held for manual review. Do not resend.",
+              "at": "2026-12-28T18:10:08.453452-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_b654ed4c41b14e3cb07e7d42dbf36e46",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "kind": "reconcile_ci",
+              "params": {
+                "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+                "effect_key": "po/exception",
+                "generation": 1,
+                "publication_id": "op_e2c3881c418f4cf4893a174ddf62e55c"
+              },
+              "status": "review",
+              "attempts": 1,
+              "result": null,
+              "error": "Exception register outcome unknown. Budget held for manual review. Do not resend."
+            }
+          ],
+          "transport": [
+            {
+              "method": "GET",
+              "path": "/effects/55c9bc60e96edc12346134429f0b571fafac112d7f3d1cc4b070db8c57d26d1a",
+              "body": null,
+              "reply": 501
+            }
+          ],
+          "accepted": [
+            "po_1d6cf254f2f04dd89f8e3c57b6d07a95"
+          ]
+        },
+        {
+          "label": "released",
+          "request": {
+            "action": "cancel"
+          },
+          "http": 202,
+          "id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "status": "cancelled",
+          "branch": {
+            "id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "generation": 1,
+            "machine_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+            "phase": "uncertain"
+          },
+          "state_id": "op_20f43266b81f471abf96e7c8e079d009",
+          "policy": {
+            "allowed": false,
+            "version": 2
+          },
+          "live": {
+            "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "alive": false
+          },
+          "budget": {
+            "limit": 1,
+            "spent": 0,
+            "held": 1
+          },
+          "receipts": [],
+          "reservations": [
+            {
+              "operation_id": "op_e2c3881c418f4cf4893a174ddf62e55c",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "effect_key": "po/exception",
+              "version": 1,
+              "status": "sent"
+            }
+          ],
+          "events": [
+            {
+              "kind": "policy",
+              "detail": "Publication revoked · policy v2",
+              "at": "2026-12-28T18:10:08.499295-08:00"
+            },
+            {
+              "kind": "cleaning",
+              "detail": "Target cancelled · reconcile outstanding work before removal",
+              "at": "2026-12-28T18:10:08.499528-08:00"
+            },
+            {
+              "kind": "dispatch",
+              "detail": "Slot 3 · destroy",
+              "at": "2026-12-28T18:10:08.504478-08:00"
+            },
+            {
+              "kind": "release",
+              "detail": "Slot 3",
+              "at": "2026-12-28T18:10:08.521873-08:00"
+            },
+            {
+              "kind": "operation",
+              "detail": "destroy · succeeded",
+              "at": "2026-12-28T18:10:08.521985-08:00"
+            },
+            {
+              "kind": "cancelled",
+              "detail": "Compute released · ledger retained · unknown outcome, budget held",
+              "at": "2026-12-28T18:10:08.525924-08:00"
+            }
+          ],
+          "operations": [
+            {
+              "id": "op_9ccc0d9f9d4949f7a8239b71f7cf7ec8",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "kind": "policy",
+              "params": {
+                "allowed": false
+              },
+              "status": "succeeded",
+              "attempts": 0,
+              "result": {
+                "allowed": false,
+                "version": 2
+              },
+              "error": null
+            },
+            {
+              "id": "op_a84f152ac8f14992b074fb6e12cd7d61",
+              "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+              "kind": "destroy",
+              "params": {
+                "resource_id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82"
+              },
+              "status": "succeeded",
+              "attempts": 1,
+              "result": {},
+              "error": null
+            }
+          ],
+          "transport": [],
+          "accepted": [
+            "po_1d6cf254f2f04dd89f8e3c57b6d07a95"
+          ]
+        }
+      ],
+      "documents": {
+        "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307": {
+          "version": 1,
+          "invoice_id": "DEMO-INV-1042",
+          "po_id": "DEMO-PO-308",
+          "supplier": "Demo Packaging Co.",
+          "currency": "USD",
+          "lines": [
+            {
+              "sku": "CARTON-24",
+              "invoiced_qty": 12,
+              "ordered_qty": 10,
+              "invoice_cents": 1250,
+              "po_cents": 1250
+            },
+            {
+              "sku": "TAPE-6",
+              "invoiced_qty": 6,
+              "ordered_qty": 6,
+              "invoice_cents": 500,
+              "po_cents": 500
+            }
+          ]
+        },
+        "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19": {
+          "version": 2,
+          "invoice_id": "DEMO-INV-1042",
+          "po_id": "DEMO-PO-308",
+          "supplier": "Demo Packaging Co.",
+          "currency": "USD",
+          "lines": [
+            {
+              "sku": "CARTON-24",
+              "invoiced_qty": 12,
+              "ordered_qty": 12,
+              "invoice_cents": 1250,
+              "po_cents": 1250
+            },
+            {
+              "sku": "TAPE-6",
+              "invoiced_qty": 6,
+              "ordered_qty": 6,
+              "invoice_cents": 500,
+              "po_cents": 400
+            }
+          ]
+        }
+      },
+      "commitment": "f6d7d0e8b7dcb58653b2e3972c692b98435ee653c346984f65e3523a3c3e08da",
+      "resources": [
+        {
+          "id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "operation_id": "op_91baf52ef0324bc681450b5409305218",
+          "kind": "machine",
+          "disk_id": null,
+          "destroyed": false,
+          "removing": false
+        }
+      ],
+      "released": [
+        {
+          "id": "resident_run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "operation_id": "op_91baf52ef0324bc681450b5409305218",
+          "kind": "machine",
+          "disk_id": null,
+          "destroyed": true,
+          "removing": false
+        }
+      ],
+      "receiver_pid": 14349,
+      "audit": [
+        {
+          "payload": {
+            "simulate": "unknown",
+            "branch_id": "br_a3b2d05f7be344eca025eb91f18dd12d",
+            "effect_key": "po/exception",
+            "generation": 1,
+            "approval_id": "op_f1e2171d5936424ea726e8d5379e2c2e",
+            "base_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+            "policy_version": 1,
+            "artifact_sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2",
+            "effect_id": "55c9bc60e96edc12346134429f0b571fafac112d7f3d1cc4b070db8c57d26d1a",
+            "operation_id": "op_e2c3881c418f4cf4893a174ddf62e55c",
+            "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82"
+          },
+          "receipt_id": "po_1d6cf254f2f04dd89f8e3c57b6d07a95",
+          "accepted_at": "2026-12-29T02:10:06.307463+00:00",
+          "revision": "05bb4973e9ede90705cb53a79eab8a49ce6d9fac8aa3e0aa3ae729d326150108"
+        }
+      ],
+      "exceptions": [
+        {
+          "run_id": "run_20ff216b50b14e1aa7e0ca9da7dbfd82",
+          "effect_id": "55c9bc60e96edc12346134429f0b571fafac112d7f3d1cc4b070db8c57d26d1a",
+          "record": {
+            "document": {
+              "version": 2,
+              "invoice_id": "DEMO-INV-1042",
+              "po_id": "DEMO-PO-308",
+              "supplier": "Demo Packaging Co.",
+              "currency": "USD",
+              "lines": [
+                {
+                  "sku": "CARTON-24",
+                  "invoiced_qty": 12,
+                  "ordered_qty": 12,
+                  "invoice_cents": 1250,
+                  "po_cents": 1250
+                },
+                {
+                  "sku": "TAPE-6",
+                  "invoiced_qty": 6,
+                  "ordered_qty": 6,
+                  "invoice_cents": 500,
+                  "po_cents": 400
+                }
+              ]
+            },
+            "result": {
+              "invoice_total": 18000,
+              "po_total": 17400,
+              "variance": 600,
+              "exceptions": [
+                {
+                  "sku": "TAPE-6",
+                  "reason": "unit_price",
+                  "variance": 600
+                }
+              ],
+              "decision": "review"
+            }
+          }
+        }
+      ],
+      "receiver_stopped": true,
+      "temporary_stores_removed": true
+    }
+  }
+}

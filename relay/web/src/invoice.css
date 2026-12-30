@@ -1,0 +1,241 @@
+.invSummary {
+  --invoice-ink: #e3ebfa;
+  color: var(--invoice-ink);
+  background:
+    radial-gradient(#a1b7e019 0.85px, transparent 0.9px) 4px 3px / 15px 15px,
+    #151d2b;
+  border-color: #151d2b;
+}
+.invCaption,
+.invChanges p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.invCaption {
+  padding: 17px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.invSummary .invCaption {
+  color: #bfc9da;
+  font-size: 13px;
+  border-color: #323c4e;
+}
+.invSummary h2 {
+  color: #fff;
+}
+.invTotals {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  padding: 24px 22px;
+  font-size: 13px;
+  color: #bfc9da;
+}
+.invTotals span + span {
+  padding-left: 24px;
+  border-left: 1px solid #394253;
+}
+.invTotals b {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(26px, 2.4vw, 36px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  color: var(--invoice-ink);
+}
+.invTotals span:last-child b {
+  color: #ffad82;
+}
+.invLines {
+  container-type: inline-size;
+}
+.invLine {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1.2fr 0.85fr;
+  gap: 10px;
+  padding: 17px 22px;
+  border-bottom: 1px solid #eef0f4;
+  font:
+    500 13px/1.5 Plex,
+    monospace;
+  color: #425066;
+}
+.invLine b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.invLine strong {
+  text-align: end;
+}
+.invLabels {
+  padding-block: 10px;
+  background: #f8f9fb;
+  color: var(--sub);
+  font:
+    500 12px/1.45 Geist,
+    sans-serif;
+}
+.invLabels span:last-child {
+  text-align: end;
+}
+.invLine small {
+  display: none;
+}
+.invCause {
+  padding: 15px 22px;
+  background: #fff7ef;
+  color: #7b411e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.invLine .invOver {
+  color: #a04017;
+}
+.invChanges,
+.invWorker {
+  padding: 18px 22px;
+}
+.invChanges h2,
+.invWorker h2 {
+  margin-bottom: 10px;
+}
+.invChanges p,
+.invWorker p,
+.invWorker summary {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--sub);
+}
+.invChanges p {
+  padding-block: 5px;
+}
+.invChanges b {
+  font:
+    500 13px/1.4 Plex,
+    monospace;
+  color: #1e435b;
+}
+.invWorker summary {
+  font-weight: 560;
+  color: var(--ink);
+}
+.invWorker details {
+  padding-bottom: 0;
+}
+.invWorker code {
+  display: block;
+  padding-top: 6px;
+  color: #52617a;
+}
+.invDecision .invWarning {
+  color: #804214;
+  background: #fff2e1;
+  border-left: 3px solid #de7028;
+  padding: 8px 10px;
+}
+.invDecision select {
+  min-width: 0;
+  font-size: 13px;
+}
+.invDecision label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.invEvents {
+  max-height: 390px;
+  overflow: auto;
+}
+@container (max-width: 548px) {
+  .invLines .invCaption,
+  .invCause {
+    padding-inline: 16px;
+  }
+  .invLine {
+    grid-template-columns: 1fr 1fr;
+    padding: 14px 16px;
+    font-size: 12px;
+  }
+  .invLine strong {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .invLine small {
+    display: block;
+    margin-bottom: 2px;
+    font-family: Geist, sans-serif;
+  }
+  .invLabels {
+    display: none;
+  }
+}
+@media (max-width: 710px) {
+  .invLayout > .flColumn {
+    display: contents;
+  }
+  .invWorker,
+  .invEvents {
+    order: 1;
+  }
+  .invSummary .invCaption,
+  .invTotals,
+  .invWorker,
+  .invChanges {
+    padding: 15px 16px;
+  }
+  .invSummary .invCaption {
+    font-size: 12px;
+  }
+  .invTotals {
+    font-size: 12px;
+  }
+  .invTotals span + span {
+    padding-left: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .invTotals {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 12px;
+  }
+  .invTotals span:last-child {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0 0;
+    border-top: 1px solid #394253;
+    border-left: none;
+  }
+  .invTotals b {
+    margin: 2px 0;
+    font-size: 24px;
+  }
+  .invTotals span:last-child b {
+    font-size: 30px;
+  }
+}
+.invVariance {
+  color: #40536c;
+  font-size: 13px;
+  line-height: 1.5;
+  padding-inline: 4px;
+}
+.invDecision:has(.jdReceipt) .jdReceipt {
+  order: -1;
+}
+.invWorker > p {
+  text-wrap: pretty;
+}
+@media (max-width: 760px) {
+  .flWork .invLayout .invDecision {
+    order: 0;
+  }
+  .flWork .invLayout .invDecision:has(.jdReceipt),
+  .flWork .invLayout .invDecision:has(.invWarning) {
+    order: -1;
+  }
+  .flWork .invLayout .invEvents {
+    order: 2;
+  }
+}

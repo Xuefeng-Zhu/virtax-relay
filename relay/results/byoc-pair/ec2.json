@@ -1,0 +1,98 @@
+{
+  "region": "us-east-1",
+  "zone": "us-east-1a",
+  "ami": "ami-0864a011ed449f3f0",
+  "instance_type": "c7i.xlarge",
+  "volume": "80 GiB encrypted gp3 per host",
+  "rates": {
+    "ec2": {
+      "usd": 0.1785,
+      "sku": "D8WVCVBE32N227KA",
+      "unit": "Hrs",
+      "since": "2026-12-01T00:00:00Z"
+    },
+    "gp3": {
+      "usd": 0.08,
+      "sku": "JG3KUJMBRGHV3N8G",
+      "unit": "GB-Mo",
+      "since": "2026-12-01T00:00:00Z"
+    },
+    "ipv4": {
+      "usd": 0.005,
+      "sku": "4GQUNXTFWVSGPUZK",
+      "unit": "Hrs",
+      "since": "2026-12-01T00:00:00Z"
+    },
+    "gp3_throughput": {
+      "usd": 0.04,
+      "sku": "SQUFRQX4K92S4SBB",
+      "unit": "MiBps-mo",
+      "listed_usd": 40.96,
+      "listed_unit": "GiBps-mo",
+      "since": "2026-12-01T00:00:00Z"
+    }
+  },
+  "cap_usd": 0.2,
+  "credits_before": {
+    "checked": "2026-12-29T21:58:48.070285+00:00",
+    "enabled_sufficient_after_estimates": true,
+    "products": [
+      "AWS Data Transfer",
+      "Amazon Elastic Compute Cloud",
+      "Amazon Virtual Private Cloud"
+    ],
+    "unexpired_eligible_grants_above_10_usd": 2,
+    "purchase_restriction": false
+  },
+  "watchdog_seconds": 900,
+  "host_shutdown_seconds": 960,
+  "ssh_prefix": 32,
+  "ssh_key_pair_imported": false,
+  "release": "0.1.25",
+  "pool": "one 40 GiB shared NVMe/TCP namespace on survivor",
+  "method": "Both hosts through cleanup check, including stopped time, plus an extra 60 seconds on each host for restart minimum. In-use IPv4, 80 GiB gp3, 375 extra MiB/s each at 720 hours/month. Actual tax, credit application and billable transfer not settled.",
+  "gp3_throughput_mib_s": 500,
+  "gp3_iops": 3000,
+  "cpu": {
+    "CoreCount": 2,
+    "ThreadsPerCore": 2,
+    "NestedVirtualization": "enabled"
+  },
+  "ipv4_count": 2,
+  "terminate_on_shutdown": true,
+  "encrypted_delete_on_termination": true,
+  "ssh_verified": true,
+  "host_timer_verified": true,
+  "ingress": "SSH limited to operator IPv4 /32. Private same-group traffic. No agent forwarding. ED25519 console pins.",
+  "termination_requested": "2026-12-29T22:04:03.426060+00:00",
+  "verified": "2026-12-29T22:04:57.758331+00:00",
+  "states": [
+    "terminated",
+    "terminated"
+  ],
+  "remaining": {
+    "network-interfaces": 0,
+    "volumes": 0,
+    "security-groups": 0,
+    "nonterminated": 0,
+    "key_pairs": 0,
+    "addresses": 0
+  },
+  "count": 2,
+  "by_id_checked": true,
+  "launch": "2026-12-29T21:58:55+00:00",
+  "elapsed_s": 362.758,
+  "estimated_compute_ipv4_gp3_usd": 0.050079,
+  "settled_charge_usd": null,
+  "credits_after": {
+    "checked": "2026-12-29T22:04:57.766164+00:00",
+    "enabled_sufficient_after_estimates": true,
+    "products": [
+      "AWS Data Transfer",
+      "Amazon Elastic Compute Cloud",
+      "Amazon Virtual Private Cloud"
+    ],
+    "unexpired_eligible_grants_above_10_usd": 2,
+    "purchase_restriction": false
+  }
+}

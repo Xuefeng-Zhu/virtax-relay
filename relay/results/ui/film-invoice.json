@@ -1,0 +1,178 @@
+{
+  "time": "2026-12-29T03:24:55.809Z",
+  "workload": "synthetic invoice",
+  "worker": "local Python child",
+  "id": "run_46bfaeb5bfcb42ad80000c8aabd8bdd8",
+  "receipt": {
+    "id": "po_97e4399aa60d4bb689a1dd82205d349c",
+    "run_id": "run_46bfaeb5bfcb42ad80000c8aabd8bdd8",
+    "effect_key": "po/exception",
+    "operation_id": "op_704b25c74f224f34aad8379fbf28a5c2",
+    "version": 1,
+    "created_at": "2026-12-28T19:24:47.247900-08:00"
+  },
+  "states": [
+    {
+      "result": {
+        "decision": "review",
+        "po_total": 15500,
+        "variance": 2500,
+        "exceptions": [
+          {
+            "sku": "CARTON-24",
+            "reason": "quantity",
+            "variance": 2500
+          }
+        ],
+        "invoice_total": 18000
+      },
+      "sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc",
+      "witness": {
+        "pid": 16629,
+        "seq": 1,
+        "proof": "6658a13599e2cc4f2d22856f6c8c3bc843961fcc616c8410b638908cd88ddcd0",
+        "previous": "bd0d12cc3a0ff811ab29fd78fe2bc36a498ebc54ea8132a9240ec22c7b361f5c",
+        "context_sha256": "93b56c60da948f59e7ad113dafe34907675d4b3d8476e01267c0b0cac579e800"
+      },
+      "document": {
+        "lines": [
+          {
+            "sku": "CARTON-24",
+            "po_cents": 1250,
+            "ordered_qty": 10,
+            "invoiced_qty": 12,
+            "invoice_cents": 1250
+          },
+          {
+            "sku": "TAPE-6",
+            "po_cents": 500,
+            "ordered_qty": 6,
+            "invoiced_qty": 6,
+            "invoice_cents": 500
+          }
+        ],
+        "po_id": "DEMO-PO-308",
+        "version": 1,
+        "currency": "USD",
+        "supplier": "Demo Packaging Co.",
+        "invoice_id": "DEMO-INV-1042"
+      },
+      "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+    },
+    {
+      "result": {
+        "decision": "review",
+        "po_total": 15500,
+        "variance": 2500,
+        "exceptions": [
+          {
+            "sku": "CARTON-24",
+            "reason": "quantity",
+            "variance": 2500
+          }
+        ],
+        "invoice_total": 18000
+      },
+      "sha256": "bcc303b1d6f9de8eb0160308bf4f0bc64f32a3b70ab087a8aac461bed22fd9cc",
+      "witness": {
+        "pid": 16629,
+        "seq": 2,
+        "proof": "2f73daaaa7000fdbe9c4c998b902d3de3d533e4a46ff2bd16891b64611428ce2",
+        "previous": "6658a13599e2cc4f2d22856f6c8c3bc843961fcc616c8410b638908cd88ddcd0",
+        "context_sha256": "93b56c60da948f59e7ad113dafe34907675d4b3d8476e01267c0b0cac579e800"
+      },
+      "document": {
+        "lines": [
+          {
+            "sku": "CARTON-24",
+            "po_cents": 1250,
+            "ordered_qty": 10,
+            "invoiced_qty": 12,
+            "invoice_cents": 1250
+          },
+          {
+            "sku": "TAPE-6",
+            "po_cents": 500,
+            "ordered_qty": 6,
+            "invoiced_qty": 6,
+            "invoice_cents": 500
+          }
+        ],
+        "po_id": "DEMO-PO-308",
+        "version": 1,
+        "currency": "USD",
+        "supplier": "Demo Packaging Co.",
+        "invoice_id": "DEMO-INV-1042"
+      },
+      "revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307"
+    },
+    {
+      "result": {
+        "decision": "review",
+        "po_total": 17400,
+        "variance": 600,
+        "exceptions": [
+          {
+            "sku": "TAPE-6",
+            "reason": "unit_price",
+            "variance": 600
+          }
+        ],
+        "invoice_total": 18000
+      },
+      "sha256": "df440e36c74c2e0532e0604a9f43df59eb6f85640d986774a780eeb6a00155f2",
+      "witness": {
+        "pid": 16629,
+        "seq": 3,
+        "proof": "7269e534251e11548bf0ae6ef684aadd8bd16e2192f6c7f7d3b6440b0a93405e",
+        "previous": "2f73daaaa7000fdbe9c4c998b902d3de3d533e4a46ff2bd16891b64611428ce2",
+        "context_sha256": "93b56c60da948f59e7ad113dafe34907675d4b3d8476e01267c0b0cac579e800"
+      },
+      "document": {
+        "lines": [
+          {
+            "sku": "CARTON-24",
+            "po_cents": 1250,
+            "ordered_qty": 12,
+            "invoiced_qty": 12,
+            "invoice_cents": 1250
+          },
+          {
+            "sku": "TAPE-6",
+            "po_cents": 400,
+            "ordered_qty": 6,
+            "invoiced_qty": 6,
+            "invoice_cents": 500
+          }
+        ],
+        "po_id": "DEMO-PO-308",
+        "version": 2,
+        "currency": "USD",
+        "supplier": "Demo Packaging Co.",
+        "invoice_id": "DEMO-INV-1042"
+      },
+      "revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19"
+    }
+  ],
+  "checks": [
+    "no payment label",
+    "R1 quantity exception",
+    "independent destination changed",
+    "old approval unavailable while paused",
+    "paused fits 1440px",
+    "R2 unit price exception",
+    "process witness advanced twice",
+    "R1 approval invalidated before spending or recording",
+    "recheck fits 1440px",
+    "lines-mobile fits 390px",
+    "decision-narrow fits 320px",
+    "lost response imported by lookup",
+    "mobile fits 390px",
+    "receipt fits 1440px",
+    "one R2 record, one receipt, one synthetic unit",
+    "worker stopped · completed",
+    "unsupported lookup keeps hold without resending",
+    "worker stopped · cancelled"
+  ],
+  "errors": []
+}

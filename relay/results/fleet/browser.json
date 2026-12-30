@@ -1,0 +1,168 @@
+{
+  "provider": "emulator",
+  "model": "recorded",
+  "ci": "synthetic",
+  "time": "2026-12-29T01:47:14.247Z",
+  "publication": {
+    "job": "run_1ebcb04fd86a4bc098a7bab9c5cbbece",
+    "selected": {
+      "run_id": "run_1ebcb04fd86a4bc098a7bab9c5cbbece",
+      "branch_id": "br_70a21b7054384119bbe236309be3238c",
+      "generation": 2,
+      "sha256": "3208a49601cc1ba35893446af493dea14b536b1e9cbead25f668c7f6db2ae398",
+      "source": "def fee(minutes: int) -> int:\n    return min(1000,max(0,(minutes+14)//30)*125)\n",
+      "created_at": "2026-12-28T17:47:06.819304-08:00"
+    },
+    "budget": {
+      "limit": 2,
+      "spent": 1,
+      "held": 0
+    },
+    "receipt": {
+      "id": "ci_325c8387616f4bffa6f0eccc4130583f",
+      "run_id": "run_1ebcb04fd86a4bc098a7bab9c5cbbece",
+      "effect_key": "ci/publish",
+      "operation_id": "op_bd4e8ff01c354fbebf71953d4c5c6964",
+      "version": 3,
+      "created_at": "2026-12-28T17:47:07.455336-08:00"
+    },
+    "recovery": {
+      "state": {
+        "diff": "",
+        "tests": [
+          {
+            "name": "Empty stay",
+            "input": "0",
+            "actual": 0,
+            "passed": true,
+            "expected": 0
+          },
+          {
+            "name": "End of free period",
+            "input": "15",
+            "actual": 0,
+            "passed": true,
+            "expected": 0
+          },
+          {
+            "name": "First paid minute",
+            "input": "16",
+            "actual": 0,
+            "passed": false,
+            "expected": 125
+          },
+          {
+            "name": "First block complete",
+            "input": "45",
+            "actual": 0,
+            "passed": false,
+            "expected": 125
+          },
+          {
+            "name": "Start second block",
+            "input": "46",
+            "actual": 0,
+            "passed": false,
+            "expected": 250
+          },
+          {
+            "name": "Last minute below cap",
+            "input": "225",
+            "actual": 0,
+            "passed": false,
+            "expected": 875
+          },
+          {
+            "name": "First minute at cap",
+            "input": "226",
+            "actual": 0,
+            "passed": false,
+            "expected": 1000
+          },
+          {
+            "name": "Full day",
+            "input": "1440",
+            "actual": 0,
+            "passed": false,
+            "expected": 1000
+          },
+          {
+            "name": "All integer inputs",
+            "input": "0..1440",
+            "actual": "1425 failed. First at 16 min expected 125, got 0",
+            "passed": false,
+            "expected": 1441
+          }
+        ],
+        "total": 9,
+        "marker": "b230eade89d8a9194243704ef61bebc4",
+        "passed": 2,
+        "sha256": "247f25353b52a7398818e0af16854c07093f9777c3823f099a65f0fae8d47bbb",
+        "source": "def fee(minutes: int) -> int:\n    return 0\n",
+        "progress": 1,
+        "strategy": "fee:0"
+      },
+      "budget": {
+        "held": 0,
+        "limit": 2,
+        "spent": 0
+      },
+      "allowed": true,
+      "point_id": "sim_pt_2307164e9fe84a60bf5243f4db53d7e1",
+      "branch_id": "br_70a21b7054384119bbe236309be3238c",
+      "lost_work": [
+        {
+          "sha256": "3208a49601cc1ba35893446af493dea14b536b1e9cbead25f668c7f6db2ae398",
+          "progress": 2,
+          "strategy": "fee:min(1000,max(0,(minutes+14)//30)*125)",
+          "generation": 1,
+          "operation_id": "op_0495fd058846492184f2fdfa2fcdeaaf"
+        }
+      ],
+      "simulated": true,
+      "worker_id": "local-02",
+      "generation": 2,
+      "machine_id": "sim_vm_8b6ad4595139448783bf41cfd79a5431",
+      "replay_gap": 1,
+      "shared_ready": true,
+      "checkpoint_id": "cp_3af6f4f0a66a400ea6fc216ee3e0dd2e",
+      "receipt_count": 0,
+      "safe_to_drain": false,
+      "policy_version": 1,
+      "previous_sha256": "3208a49601cc1ba35893446af493dea14b536b1e9cbead25f668c7f6db2ae398",
+      "previous_worker_id": "local-01",
+      "lost_work_truncated": false,
+      "previous_generation": 1,
+      "previous_machine_id": "sim_vm_1323af9434a7400ea78102006465cdcd",
+      "checkpoint_generation": 1
+    },
+    "download_sha256": "3208a49601cc1ba35893446af493dea14b536b1e9cbead25f668c7f6db2ae398"
+  },
+  "checks": [
+    "emulator label",
+    "Parse composite timeouts reached review",
+    "pause hibernates each branch",
+    "Check grace-period boundaries reached review",
+    "Cap daily parking fees reached review",
+    "queue fits 1440px",
+    "recorded patch visible",
+    "compare fits 1440px",
+    "inspect selected source",
+    "persisted checkpoint history",
+    "comparison keeps the inspected result visible and values unclipped at 320px",
+    "comparison keeps the inspected result visible and values unclipped at 390px",
+    "mobile fits 390px",
+    "verified point replay gap",
+    "new generation re-tests missing edit",
+    "mobile policy change invalidates prior approval",
+    "lost ACK resolved by lookup",
+    "one receipt and charge",
+    "receipt-mobile fits 390px",
+    "receipt fits 1440px",
+    "cleanup complete",
+    "download after cleanup matches approved hash",
+    "all branches resumed",
+    "all three jobs released resources"
+  ],
+  "errors": []
+}

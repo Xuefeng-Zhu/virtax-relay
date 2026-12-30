@@ -1,0 +1,258 @@
+{
+  "stage": "released",
+  "run_id": "run_839c54cc47ce41b7923d6070362ac1af",
+  "worker": "worker-0",
+  "generation": 2,
+  "points": [
+    {
+      "id": "pnt_b99f0d194002fc1b8f70",
+      "ready": true,
+      "marker": "1800d751723eb35b54f3e185d16d2b0e",
+      "progress": 1,
+      "strategy": "baseline",
+      "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+      "passed": 3,
+      "total": 8
+    },
+    {
+      "id": "pnt_f481f7bd32dbf4a665a6",
+      "ready": true,
+      "marker": "1800d751723eb35b54f3e185d16d2b0e",
+      "progress": 2,
+      "strategy": "quick",
+      "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+      "passed": 6,
+      "total": 8
+    }
+  ],
+  "source": {
+    "machine_id": "mch_d17b24e0ebc23d84ef1b",
+    "marker": "1800d751723eb35b54f3e185d16d2b0e",
+    "progress": 3,
+    "strategy": "robust",
+    "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+    "passed": 8,
+    "total": 8
+  },
+  "restored": {
+    "machine_id": "mch_2f675cda25bd0dffaf4e",
+    "marker": "1800d751723eb35b54f3e185d16d2b0e",
+    "progress": 2,
+    "strategy": "quick",
+    "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+    "passed": 6,
+    "total": 8
+  },
+  "final": {
+    "machine_id": "mch_2f675cda25bd0dffaf4e",
+    "marker": "1800d751723eb35b54f3e185d16d2b0e",
+    "progress": 3,
+    "strategy": "robust",
+    "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+    "passed": 8,
+    "total": 8
+  },
+  "chosen": "pnt_f481f7bd32dbf4a665a6",
+  "events": [
+    {
+      "kind": "inventory",
+      "detail": "Two compatible workers and an empty shared pool",
+      "ms": 15.567,
+      "at": "2026-12-29T22:02:23.949823+00:00"
+    },
+    {
+      "kind": "linked",
+      "detail": "Owner approved worker-1 and worker-0",
+      "ms": 13562.041,
+      "at": "2026-12-29T22:02:37.496302+00:00"
+    },
+    {
+      "kind": "queued",
+      "detail": "One synthetic duration task \u00b7 external effects off",
+      "ms": 17375.141,
+      "at": "2026-12-29T22:02:41.309396+00:00"
+    },
+    {
+      "kind": "running",
+      "detail": "Baseline guest on worker-1",
+      "ms": 24127.805,
+      "at": "2026-12-29T22:02:48.062065+00:00"
+    },
+    {
+      "kind": "capturing",
+      "detail": "Requesting Point at revision 1",
+      "ms": 24134.29,
+      "at": "2026-12-29T22:02:48.068542+00:00"
+    },
+    {
+      "kind": "running",
+      "detail": "Point 1 verified shared-ready",
+      "ms": 24616.471,
+      "at": "2026-12-29T22:02:48.550726+00:00"
+    },
+    {
+      "kind": "running",
+      "detail": "Revision 2 tested on worker-1",
+      "ms": 24953.249,
+      "at": "2026-12-29T22:02:48.887507+00:00"
+    },
+    {
+      "kind": "capturing",
+      "detail": "Requesting Point at revision 2",
+      "ms": 24960.035,
+      "at": "2026-12-29T22:02:48.894287+00:00"
+    },
+    {
+      "kind": "running",
+      "detail": "Point 2 verified shared-ready",
+      "ms": 25241.157,
+      "at": "2026-12-29T22:02:49.175411+00:00"
+    },
+    {
+      "kind": "running",
+      "detail": "Revision 3 tested on worker-1",
+      "ms": 25484.619,
+      "at": "2026-12-29T22:02:49.418876+00:00"
+    },
+    {
+      "kind": "armed",
+      "detail": "Revision 3 observed. Latest shared Point holds revision 2.",
+      "ms": 25498.965,
+      "at": "2026-12-29T22:02:49.433217+00:00"
+    },
+    {
+      "kind": "dead",
+      "detail": "Virtax reports worker-1 dead",
+      "ms": 59118.707,
+      "at": "2026-12-29T22:03:23.052963+00:00"
+    },
+    {
+      "kind": "fenced",
+      "detail": "Generation 1 fenced. Latest Point checked again.",
+      "ms": 59138.599,
+      "at": "2026-12-29T22:03:23.072852+00:00"
+    },
+    {
+      "kind": "restoring",
+      "detail": "Restoring revision 2 on worker-0",
+      "ms": 59144.527,
+      "at": "2026-12-29T22:03:23.078778+00:00"
+    },
+    {
+      "kind": "verified",
+      "detail": "Replacement verified. One edit must be replayed.",
+      "ms": 59585.165,
+      "at": "2026-12-29T22:03:23.519420+00:00"
+    },
+    {
+      "kind": "complete",
+      "detail": "Replayed one edit. 8/8 tests pass while worker-1 is dead.",
+      "ms": 59761.67,
+      "at": "2026-12-29T22:03:23.695926+00:00"
+    },
+    {
+      "kind": "rejoined",
+      "detail": "Original worker back online. Generation 2 remains current.",
+      "ms": 79222.251,
+      "at": "2026-12-29T22:03:43.156506+00:00"
+    },
+    {
+      "kind": "releasing",
+      "detail": "Releasing the two owned VMs and their Points",
+      "ms": 84615.327,
+      "at": "2026-12-29T22:03:48.549591+00:00"
+    },
+    {
+      "kind": "released",
+      "detail": "Machines, Points and disks released",
+      "ms": 88793.414,
+      "at": "2026-12-29T22:03:52.727668+00:00"
+    }
+  ],
+  "safe_to_drain": false,
+  "error": null,
+  "version": "0.1.25",
+  "checks": [
+    {
+      "label": "Control",
+      "ok": true,
+      "detail": "One elected local control, no hold"
+    },
+    {
+      "label": "Topology",
+      "ok": true,
+      "detail": "Two or more distinct workers"
+    },
+    {
+      "label": "Version",
+      "ok": true,
+      "detail": "Uniform 0.1.25 cluster build and supported rules required"
+    },
+    {
+      "label": "Worker 1",
+      "ok": true,
+      "detail": "Alive, serving, included and free of holds required"
+    },
+    {
+      "label": "Worker 1 build",
+      "ok": true,
+      "detail": "Same control build and applicable cluster rules"
+    },
+    {
+      "label": "Worker 1 CPU",
+      "ok": true,
+      "detail": "x86-64 or arm64 with a supported interrupt controller"
+    },
+    {
+      "label": "Worker 1 resources",
+      "ok": true,
+      "detail": "One CPU and 1 GiB reported headroom required"
+    },
+    {
+      "label": "Worker 2",
+      "ok": true,
+      "detail": "Alive, serving, included and free of holds required"
+    },
+    {
+      "label": "Worker 2 build",
+      "ok": true,
+      "detail": "Same control build and applicable cluster rules"
+    },
+    {
+      "label": "Worker 2 CPU",
+      "ok": true,
+      "detail": "x86-64 or arm64 with a supported interrupt controller"
+    },
+    {
+      "label": "Worker 2 resources",
+      "ok": true,
+      "detail": "One CPU and 1 GiB reported headroom required"
+    },
+    {
+      "label": "Storage",
+      "ok": true,
+      "detail": "Positive pool space above reserve required"
+    }
+  ],
+  "pool_bytes": 32212254720,
+  "nodes": [
+    {
+      "id": "worker-1",
+      "cpu": 4,
+      "memory_mib": 7774,
+      "health": "alive"
+    },
+    {
+      "id": "worker-0",
+      "cpu": 4,
+      "memory_mib": 7774,
+      "health": "alive"
+    }
+  ],
+  "inventory": {
+    "machines": 0,
+    "points": 0,
+    "writable": 0,
+    "frozen": 0
+  }
+}

@@ -1,0 +1,473 @@
+--- scripts/intermission_native.py
++++ scripts/intermission_native.py
+@@ -14,7 +14,7 @@
+ import virtax
+ 
+ from scripts.intermission_native_guest import CUT, LOW, MIB, TOTAL, URGENT
+-from scripts.intermission_native_sdk import PACED_SOURCE, SDK, SOURCE, TestHost, check_host
++from scripts.intermission_native_sdk import SDK, SOURCE, TestHost, check_host
+ from scripts.resident_native import deadline, poll, require
+ from server.intermission_policy import Candidate, Resources, choose_victim
+ from server.provider import Pending, ReviewRequired
+@@ -49,19 +49,6 @@
+     )
+     for condition in block
+ )
+-PACED = tuple(
+-    f"{variant}{block:02}"
+-    for block, variants in enumerate(
+-        (
+-            ("direct", "meter", "mid", "late"),
+-            ("meter", "late", "direct", "mid"),
+-            ("late", "mid", "meter", "direct"),
+-            ("mid", "direct", "late", "meter"),
+-        ),
+-        1,
+-    )
+-    for variant in variants
+-)
+ # The fixed 1 MiB urgent fixture. These are also recomputed independently offline.
+ URGENT_INPUT = hashlib.sha256(hashlib.shake_256(b"intermission/urgent/0").digest(MIB)).hexdigest()
+ URGENT_OUTPUT = "7035f727a9533762b2a70e4bbe1c27ee9cc82ae68955c2cb0baeb711a5532c27"
+@@ -111,7 +98,7 @@
+     return r
+ 
+ 
+-def challenge(host, previous, target, *, fast=False, on_progress=None):
++def challenge(host, previous, target, *, fast=False):
+     nonce = os.urandom(16).hex()
+     item = host.active
+     message = dict(
+@@ -138,49 +125,10 @@
+             raise
+         lost = True
+ 
+-    marker = None
+-    if on_progress is not None:
+-        require(
+-            fast and previous["role"] == "low" and message["seq"] == 1 and target == CUT,
+-            "unexpected_progress",
+-        )
+-        marker = dict(
+-            trial=host.trial,
+-            incarnation=previous["incarnation"],
+-            seq=1,
+-            nonce=nonce,
+-            processed_mib=item["progress_mark"],
+-            input_sha256=previous["input_sha256"],
+-        )
+-    seen = False
+-
+     def observe():
+-        nonlocal seen
+-        try:
+-            result = host.read_fs() if fast else host.read()
+-        except virtax.Conflict as exc:
+-            if seen and isinstance(exc.failure, virtax.WrongPhase):
+-                raise Pending("point_in_progress") from None
+-            raise
++        result = host.read_fs() if fast else host.read()
+         if result == previous:
+-            require(not seen, "progress_regressed")
+             raise Pending("waiting_for_challenge")
+-        if marker is not None and result == marker:
+-            require(
+-                type(result["seq"]) is int and type(result["processed_mib"]) is int,
+-                "invalid_progress",
+-            )
+-            if not seen:
+-                seen = True
+-                host._event("progress", item, machine_id=item["machine_id"], marker=result)
+-                # A progress report is only a trigger. Never treat it as a completed
+-                # challenge, nor repeat capture when another poll sees the same marker.
+-                try:
+-                    on_progress()
+-                except (Pending, virtax.Unavailable) as exc:
+-                    raise ReviewRequired("capture_unresolved") from exc
+-            raise Pending("waiting_for_final_reply")
+-        require(marker is None or seen, "missing_progress")
+         return check_report(result, host.trial, previous["role"], target, previous, nonce)
+ 
+     if fast:
+@@ -212,8 +160,7 @@
+ 
+ def fresh(host, item, job, report):
+     record = check_report(report, host.trial, job, 0)
+-    details = {"transport": "sdk_fs"} if "progress_mark" in item else {}
+-    host._event("initial", item, machine_id=item["machine_id"], report=record, **details)
++    host._event("initial", item, machine_id=item["machine_id"], report=record)
+     return record
+ 
+ 
+@@ -254,11 +201,10 @@
+ 
+ def arm(host, seed, name):
+     balanced = name in BALANCED
+-    paced = name in PACED
+-    condition = name[:-2] if balanced or paced else None
+-    direct = paced or condition == "both"
++    condition = name[:-2] if balanced else None
++    direct = condition in ("direct", "both")
+     overlap = name in OVERLAP or condition in ("early", "both")
+-    measured_io = name in THROUGHPUT or overlap or balanced or paced
++    measured_io = name in THROUGHPUT or overlap or balanced
+     repeated = name in STABILITY or measured_io
+     require(repeated or name in COMPARISON, "unknown_arm")
+     fast = measured_io or (repeated and name.startswith("fast"))
+@@ -268,20 +214,12 @@
+     if warm:
+         urgent_initial, standby_ready = park_standby(host, urgent)
+     ready = fresh(host, low, "low", host.boot(low, "low"))
+-    base = None
+     if overlap:
+         # Start preserving clean pages while the compressor continues its normal work.
+         # Never condition demand on the Point becoming ready.
+         base = host.preserve_base(low)
+         host.confirm_responsive(base, ready, direct=direct)
+-
+-    def on_progress():
+-        nonlocal base
+-        if condition in ("mid", "late"):
+-            base = host.preserve_base(low)
+-
+-    marked = condition in ("meter", "mid", "late")
+-    before, _ = challenge(host, ready, CUT, fast=direct, on_progress=on_progress if marked else None)
++    before, _ = challenge(host, ready, CUT, fast=direct)
+     occupied = host.snapshot("at_barrier", low["machine_id"])
+     arrival = time.monotonic_ns()
+     candidate = Candidate(
+@@ -301,7 +239,7 @@
+         policy_choice=victim and victim.run_id,
+         provider_admission_attempted=False,
+     )
+-    if base is not None:
++    if overlap:
+         host.observe_base(base)
+     if policy == "fifo":
+         final, low_end = challenge(host, before, TOTAL)
+@@ -376,7 +314,7 @@
+         )
+     if repeated:
+         limit = IO_TARGET_MS if measured_io else RESULT_TARGET_MS
+-        if balanced or paced:
++        if balanced:
+             metrics["low_transport"] = "sdk_fs" if direct else "exec"
+             limit = BALANCED_TARGET_MS
+         metrics.update(
+@@ -385,7 +323,7 @@
+         )
+     host.release(urgent)
+     host.release(low)
+-    if base is not None:
++    if overlap:
+         host.verify_base(base)
+         host.release(base)
+     host.snapshot("arm_clean")
+@@ -394,28 +332,12 @@
+ 
+ 
+ def experiment(
+-    host,
+-    *,
+-    compare_standby=False,
+-    stability=False,
+-    throughput=False,
+-    overlap=False,
+-    balanced=False,
+-    paced=False,
++    host, *, compare_standby=False, stability=False, throughput=False, overlap=False, balanced=False
+ ):
+-    require(
+-        sum([compare_standby, stability, throughput, overlap, balanced, paced]) <= 1, "conflicting_modes"
+-    )
++    require(sum([compare_standby, stability, throughput, overlap, balanced]) <= 1, "conflicting_modes")
+     order = COMPARISON if compare_standby else ARMS
+     metadata = {}
+-    if paced:
+-        order = PACED
+-        metadata = dict(
+-            profile="gp3-500-paced",
+-            result_target_ms=BALANCED_TARGET_MS,
+-            paced_guest_sha256=hashlib.sha256(PACED_SOURCE.encode()).hexdigest(),
+-        )
+-    elif balanced:
++    if balanced:
+         order = BALANCED
+         metadata = dict(profile="gp3-500-balanced", result_target_ms=BALANCED_TARGET_MS)
+     elif throughput or overlap:
+@@ -463,11 +385,6 @@
+     run.add_argument("--confirm-installation", required=True)
+     run.add_argument("--output", type=Path, required=True)
+     modes = run.add_mutually_exclusive_group()
+-    modes.add_argument(
+-        "--paced",
+-        action="store_true",
+-        help="16 matched runs with two on-demand controls and Points triggered at 64 or 72 MiB",
+-    )
+     modes.add_argument(
+         "--balanced",
+         action="store_true",
+@@ -533,7 +450,6 @@
+                             throughput=args.throughput,
+                             overlap=args.overlap,
+                             balanced=args.balanced,
+-                            paced=args.paced,
+                         )
+                     response.update(arms=metrics)
+             finally:
+--- scripts/intermission_native_guest.py
++++ scripts/intermission_native_guest.py
+@@ -41,18 +41,13 @@
+             self.hops.append(hashlib.sha256(self.hops[-1]).digest())
+         self.done = self.seq = self.output_bytes = self.work_ns = 0
+ 
+-    def _memory_digest(self):
++    def report(self, nonce=""):
++        proof = self.hops[-1]
+         # Re-read every retained page on each challenge, including after wake.
+         memory = hashlib.sha256()
+         for block in self.blocks:
+             memory.update(block)
+-        return memory.digest()
+-
+-    def report(self, nonce=""):
+-        return self._report(nonce, self._memory_digest())
+-
+-    def _report(self, nonce, memory_digest):
+-        proof = self.hops[-1]
++        memory_digest = memory.digest()
+         answer = hashlib.sha256(bytes.fromhex(nonce) + proof + memory_digest + self.output.digest())
+         return dict(
+             trial=self.trial,
+@@ -65,14 +60,14 @@
+             answer=answer.hexdigest(),
+             rss_bytes=rss_bytes(),
+             input_mib=len(self.blocks),
+-            input_sha256=memory_digest.hex(),
++            input_sha256=memory.hexdigest(),
+             processed_mib=self.done,
+             work_ns=self.work_ns,
+             output_bytes=self.output_bytes,
+             output_sha256=self.output.hexdigest(),
+         )
+ 
+-    def advance(self, message, *, mark=0, publish=None):
++    def advance(self, message):
+         target = message["target"]
+         if (
+             message["trial"] != self.trial
+@@ -83,13 +78,6 @@
+             or len(self.hops) <= 1
+         ):
+             raise ValueError("unexpected command")
+-        memory_digest = None
+-        if mark and self.role == "low" and self.seq == 0 and target == CUT:
+-            if type(mark) is not int or not 0 < mark < CUT or not callable(publish):
+-                raise ValueError("invalid progress mark")
+-            # Read the immutable input once, after accepting this challenge. Only the
+-            # final reply advances the proof chain and binds the new output digest.
+-            memory_digest = self._memory_digest()
+         start = time.monotonic_ns()
+         old = self.done
+         while self.done < target:
+@@ -99,24 +87,10 @@
+                 data += self.encoder.flush()
+             self.output.update(data)
+             self.output_bytes += len(data)
+-            if memory_digest is not None and self.done == mark:
+-                # This atomic publication counts toward work time. Continue immediately.
+-                publish(
+-                    dict(
+-                        trial=self.trial,
+-                        incarnation=self.incarnation,
+-                        seq=1,
+-                        nonce=message["nonce"],
+-                        processed_mib=self.done,
+-                        input_sha256=memory_digest.hex(),
+-                    )
+-                )
+         if self.done != old:
+             self.work_ns += time.monotonic_ns() - start
+         self.seq += 1
+         self.hops.pop()
+-        if memory_digest is not None:
+-            return self._report(message["nonce"], memory_digest)
+         return self.report(message["nonce"])
+ 
+ 
+@@ -137,10 +111,7 @@
+         status.unlink()
+ 
+ 
+-def serve(trial, role, mark=0):
+-    mark = int(mark)
+-    if mark not in (0, 64, 72) or (mark and role != "low"):
+-        raise ValueError("invalid progress mark")
++def serve(trial, role):
+     folder = Path("/tmp/intermission")
+     prepare_mailbox(folder, trial, role)
+     inbox = folder / "input.json"
+@@ -159,7 +130,7 @@
+             time.sleep(0.01)
+             continue
+         inbox.unlink()
+-        publish(job.advance(json.loads(request), mark=mark, publish=publish))
++        publish(job.advance(json.loads(request)))
+ 
+ 
+ if __name__ == "__main__":
+--- scripts/intermission_native_sdk.py
++++ scripts/intermission_native_sdk.py
+@@ -1,6 +1,5 @@
+ """Bounded Virtax 0.1.25 calls for a dedicated, initially empty one-server host."""
+ 
+-import hashlib
+ import json
+ import os
+ import platform
+@@ -20,11 +19,7 @@
+ ACCOUNTING_GRACE = 4
+ TAG = "intermission-disposable"
+ SDK = "0.1.25"
+-SOURCE = (Path(__file__).resolve().parents[1] / "results/intermission-balanced/guest-v1.py").read_text()
+-V1_DIGEST = "ec8617006d080dabf6321f6ccc390eda47f8fd7f38b6bc6ba03281a87a0166b6"
+-PACED_SOURCE = Path(guest.__file__).read_text()
+-MARKS = {"meter": 64, "mid": 64, "late": 72}
+-STATUS = "/tmp/intermission/status.json"
++SOURCE = Path(guest.__file__).read_text()
+ MEMORY = (
+     "memory_total",
+     "memory_given",
+@@ -90,9 +85,6 @@
+ 
+     def __init__(self, journal):
+         check_host()
+-        require(hashlib.sha256(SOURCE.encode()).hexdigest() == V1_DIGEST, "changed_reference_guest")
+-        require(0 < len(PACED_SOURCE.encode()) <= 65536 and "\0" not in PACED_SOURCE, "invalid_guest")
+-        _check_public(PACED_SOURCE)
+         super().__init__(SOURCE, "intermission-" + uuid4().hex, journal)
+         self.worker = None
+         self.baseline = None
+@@ -106,10 +98,9 @@
+         vm = _running(self._machine())
+         role = self.active["role"]
+         urgent = re.fullmatch(
+-            r"(?:(?:fast|io|pc)(?:0[1-9]|1[0-2])|(?:base|early|direct|both|meter|mid|late)0[1-4])-urgent",
+-            role,
+-        )
+-        low = re.fullmatch(r"(?:direct|both|meter|mid|late)0[1-4]-low", role)
++            r"(?:(?:fast|io|pc)(?:0[1-9]|1[0-2])|(?:base|early|direct|both)0[1-4])-urgent", role
++        )
++        low = re.fullmatch(r"(?:direct|both)0[1-4]-low", role)
+         require(urgent or low, "wrong_mailbox")
+         return vm.id, bool(low)
+ 
+@@ -146,7 +137,7 @@
+ 
+     def read_fs(self):
+         """Read a single complete atomically published report, never a truncated prefix."""
+-        path = STATUS
++        path = "/tmp/intermission/status.json"
+         mid, _ = self._fs_target()
+         data = bytearray()
+         with self.client.fs.read(mid, path, length=4097) as stream:
+@@ -345,11 +336,6 @@
+ 
+     def boot(self, item, job):
+         require(job in ("urgent", "low"), "unexpected_workload")
+-        paced = re.fullmatch(r"(meter|mid|late)0[1-4]-" + job, item["role"])
+-        args = ["-u", "-c", self.source, self.trial, job]
+-        if paced:
+-            item["progress_mark"] = MARKS[paced[1]] if job == "low" else 0
+-            args = ["-u", "-c", PACED_SOURCE, self.trial, job, str(item["progress_mark"])]
+         self.snapshot("before_" + job)
+         disk = _ready(self._get(item, "disk"))
+         require("machine_id" not in item and "pending" not in item, "duplicate_launch")
+@@ -361,7 +347,7 @@
+                 cpus=1,
+                 memory=GIB,
+                 command=[PYTHON],
+-                args=args,
++                args=["-u", "-c", self.source, self.trial, job],
+                 when_it_ends="stop",
+                 on=self.worker,
+                 labels=item["labels"],
+@@ -370,16 +356,7 @@
+ 
+         self._allocate(item, "machine", lambda: self._call(item, "create", create))
+         self.active = item
+-        if paced:
+-            with deadline(60):
+-                while True:
+-                    try:
+-                        vm = _running(self._machine())
+-                        break
+-                    except (Pending, virtax.Unavailable):
+-                        time.sleep(0.02)
+-        else:
+-            vm = poll(lambda: _running(self._machine()), 60)
++        vm = poll(lambda: _running(self._machine()), 60)
+         item["placed_ns"] = time.monotonic_ns()
+         self._event(
+             "running",
+@@ -390,34 +367,13 @@
+             placed_ns=item["placed_ns"],
+         )
+         self.snapshot(job + "_placed", vm.id)
+-        if paced:
+-            return self.initial_fs(job)
+         return self.read()
+-
+-    def initial_fs(self, job):
+-        """Only an unpublished status file or a transient boot state can be retried."""
+-        with deadline(15):
+-            while True:
+-                try:
+-                    return self.read_fs()
+-                except virtax.Missing as exc:
+-                    if not isinstance(exc.failure, virtax.NotFound) or exc.failure.path not in (
+-                        STATUS.encode(),
+-                        b"/tmp/intermission",
+-                    ):
+-                        raise
+-                except virtax.Conflict as exc:
+-                    if not isinstance(exc.failure, virtax.WrongPhase):
+-                        raise
+-                except (Pending, virtax.Unavailable):
+-                    pass
+-                time.sleep(0.04 if job == "low" else 0.01)
+ 
+     def preserve_base(self, low):
+         """Request one owned Point. The original process continues on the same VM."""
+         require(
+             self.active is low
+-            and re.fullmatch(r"(?:pc(?:0[1-9]|1[0-2])|(?:both|early|mid|late)0[1-4])-low", low["role"]),
++            and re.fullmatch(r"(?:pc(?:0[1-9]|1[0-2])|(?:both|early)0[1-4])-low", low["role"]),
+             "wrong_base",
+         )
+         with deadline(10):
+@@ -532,8 +488,7 @@
+         self.active = item
+         self._event("power_intent", item, action=action, machine_id=vm.id)
+         measure = action == "hibernate" and re.fullmatch(
+-            r"(?:(?:io|pc)(?:0[1-9]|1[0-2])|(?:base|early|direct|both|meter|mid|late)0[1-4])-low",
+-            item["role"],
++            r"(?:(?:io|pc)(?:0[1-9]|1[0-2])|(?:base|early|direct|both)0[1-4])-low", item["role"]
+         )
+         io = {"io_before": device_counters()} if measure else {}
+         item["transition"] = target
+@@ -576,13 +531,12 @@
+         # Poll only reads. Bound the higher cadence to the latency-sensitive
+         # interval, then back off for slow or ambiguous transitions.
+         fast_until = time.monotonic() + 2.5
+-        interval = 0.005 if "progress_mark" in item else 0.02
+         with deadline(60):
+             while True:
+                 try:
+                     return self._settled(item)
+                 except Pending:
+-                    time.sleep(interval if time.monotonic() < fast_until else 0.1)
++                    time.sleep(0.02 if time.monotonic() < fast_until else 0.1)
+                 except virtax.Unavailable:
+                     time.sleep(0.1)
+ 

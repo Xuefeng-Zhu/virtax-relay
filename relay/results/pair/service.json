@@ -1,0 +1,290 @@
+{
+  "run_id": "loss_c0d4b2dea8a54b05a6e65f15d240b23e",
+  "provider": "virtax",
+  "sdk": "0.1.25",
+  "operator_scenario": "worker-service",
+  "source_worker": "worker-1",
+  "target_worker": "worker-0",
+  "started_at": "2026-12-28T23:35:03.512+00:00",
+  "events": [
+    {
+      "at": "2026-12-28T23:35:03.534+00:00",
+      "elapsed_ms": 21.21,
+      "event": "starting",
+      "workers": {
+        "worker-0": "alive",
+        "worker-1": "alive"
+      },
+      "image": "docker.io/library/python:3.12-slim"
+    },
+    {
+      "at": "2026-12-28T23:35:03.534+00:00",
+      "elapsed_ms": 21.53,
+      "event": "allocation_intent",
+      "role": "source"
+    },
+    {
+      "at": "2026-12-28T23:35:03.546+00:00",
+      "elapsed_ms": 34.01,
+      "event": "allocated",
+      "role": "source",
+      "kind": "disk",
+      "id": "dsk_06c2bf563b1c668e92e6"
+    },
+    {
+      "at": "2026-12-28T23:35:09.902+00:00",
+      "elapsed_ms": 6389.99,
+      "event": "allocated",
+      "role": "source",
+      "kind": "machine",
+      "id": "mch_1b01dcf5b46845961bcd"
+    },
+    {
+      "at": "2026-12-28T23:35:11.568+00:00",
+      "elapsed_ms": 8055.98,
+      "event": "baseline",
+      "state": {
+        "strategy": "baseline",
+        "marker": "dac83a32248120c81f634b0635d8c05c",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "passed": 3,
+        "total": 8
+      }
+    },
+    {
+      "at": "2026-12-28T23:35:11.569+00:00",
+      "elapsed_ms": 8056.38,
+      "event": "allocation_intent",
+      "role": "checkpoint"
+    },
+    {
+      "at": "2026-12-28T23:35:11.570+00:00",
+      "elapsed_ms": 8057.54,
+      "event": "capture_requested",
+      "machine_id": "mch_1b01dcf5b46845961bcd",
+      "revision": 1
+    },
+    {
+      "at": "2026-12-28T23:35:11.578+00:00",
+      "elapsed_ms": 8065.68,
+      "event": "capture_answered",
+      "point_id": "pnt_a6527a84d8ec7db7b950",
+      "ready": false,
+      "request_to_answer_ms": 7.84
+    },
+    {
+      "at": "2026-12-28T23:35:11.578+00:00",
+      "elapsed_ms": 8066.0,
+      "event": "allocated",
+      "role": "checkpoint",
+      "kind": "point",
+      "id": "pnt_a6527a84d8ec7db7b950"
+    },
+    {
+      "at": "2026-12-28T23:35:12.186+00:00",
+      "elapsed_ms": 8673.54,
+      "event": "point_ready",
+      "point_id": "pnt_a6527a84d8ec7db7b950",
+      "frozen_boot": "dsk_60a1e0ebdb06a07e4f8c",
+      "ready": true,
+      "request_to_verified_shared_ready_ms": 615.69,
+      "local_usable_ms": null,
+      "local_usable_note": "SDK exposes no separate local-ready flag"
+    },
+    {
+      "at": "2026-12-28T23:35:12.712+00:00",
+      "elapsed_ms": 9199.22,
+      "event": "source_advanced",
+      "state": {
+        "strategy": "quick",
+        "marker": "dac83a32248120c81f634b0635d8c05c",
+        "progress": 2,
+        "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+        "passed": 6,
+        "total": 8
+      }
+    },
+    {
+      "at": "2026-12-28T23:35:12.713+00:00",
+      "elapsed_ms": 9200.9,
+      "event": "source_points",
+      "when": "after_source_edit",
+      "all_ids": [
+        "pnt_a6527a84d8ec7db7b950"
+      ],
+      "ready_ids": [
+        "pnt_a6527a84d8ec7db7b950"
+      ]
+    },
+    {
+      "at": "2026-12-28T23:35:12.716+00:00",
+      "elapsed_ms": 9203.52,
+      "event": "awaiting_fault"
+    },
+    {
+      "at": "2026-12-28T23:35:49.328+00:00",
+      "elapsed_ms": 45816.0,
+      "event": "worker_dead",
+      "workers": {
+        "worker-0": "alive",
+        "worker-1": "dead"
+      },
+      "ready_to_dead_ms": 36610.59,
+      "original_machine_id": "mch_1b01dcf5b46845961bcd",
+      "last_reported_phase": "running"
+    },
+    {
+      "at": "2026-12-28T23:35:49.331+00:00",
+      "elapsed_ms": 45819.01,
+      "event": "source_points",
+      "when": "source_dead",
+      "all_ids": [
+        "pnt_a6527a84d8ec7db7b950"
+      ],
+      "ready_ids": [
+        "pnt_a6527a84d8ec7db7b950"
+      ]
+    },
+    {
+      "at": "2026-12-28T23:35:49.332+00:00",
+      "elapsed_ms": 45819.41,
+      "event": "point_rechecked",
+      "ready": true,
+      "point_id": "pnt_a6527a84d8ec7db7b950"
+    },
+    {
+      "at": "2026-12-28T23:35:49.332+00:00",
+      "elapsed_ms": 45819.88,
+      "event": "allocation_intent",
+      "role": "replacement"
+    },
+    {
+      "at": "2026-12-28T23:35:49.336+00:00",
+      "elapsed_ms": 45823.53,
+      "event": "allocated",
+      "role": "replacement",
+      "kind": "disk",
+      "id": "dsk_161afbc728d102496f0d"
+    },
+    {
+      "at": "2026-12-28T23:35:49.340+00:00",
+      "elapsed_ms": 45827.83,
+      "event": "allocated",
+      "role": "replacement",
+      "kind": "machine",
+      "id": "mch_c829241028050dbb11a8"
+    },
+    {
+      "at": "2026-12-28T23:35:49.947+00:00",
+      "elapsed_ms": 46434.78,
+      "event": "restored_from_point",
+      "state": {
+        "strategy": "baseline",
+        "marker": "dac83a32248120c81f634b0635d8c05c",
+        "progress": 1,
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "passed": 3,
+        "total": 8
+      },
+      "worker_id": "worker-0",
+      "source_health": "dead",
+      "revisions_rewound": 1
+    },
+    {
+      "at": "2026-12-28T23:35:50.144+00:00",
+      "elapsed_ms": 46631.54,
+      "event": "rejoin",
+      "workers": {
+        "worker-0": "alive",
+        "worker-1": "dead"
+      },
+      "state": {
+        "strategy": "robust",
+        "marker": "dac83a32248120c81f634b0635d8c05c",
+        "progress": 2,
+        "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+        "passed": 8,
+        "total": 8
+      }
+    },
+    {
+      "at": "2026-12-28T23:35:53.476+00:00",
+      "elapsed_ms": 49963.19,
+      "event": "source_rejoined",
+      "workers": {
+        "worker-0": "alive",
+        "worker-1": "alive"
+      }
+    },
+    {
+      "at": "2026-12-28T23:35:53.530+00:00",
+      "elapsed_ms": 50017.24,
+      "event": "source_observed_after_rejoin",
+      "state": {
+        "strategy": "quick",
+        "marker": "dac83a32248120c81f634b0635d8c05c",
+        "progress": 2,
+        "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+        "passed": 6,
+        "total": 8
+      },
+      "matches_pre_fault": true,
+      "same_marker": true
+    },
+    {
+      "at": "2026-12-28T23:35:53.848+00:00",
+      "elapsed_ms": 50335.26,
+      "event": "released",
+      "role": "replacement"
+    },
+    {
+      "at": "2026-12-28T23:35:55.385+00:00",
+      "elapsed_ms": 51872.4,
+      "event": "released",
+      "role": "source"
+    },
+    {
+      "at": "2026-12-28T23:35:55.389+00:00",
+      "elapsed_ms": 51876.79,
+      "event": "released",
+      "role": "checkpoint"
+    },
+    {
+      "at": "2026-12-28T23:35:55.792+00:00",
+      "elapsed_ms": 52279.76,
+      "event": "completed"
+    }
+  ],
+  "resources": {
+    "source": {
+      "kind": "start",
+      "operation_id": "op_7b8cb3553c4340ceabde0ea295d6eb02",
+      "disk_id": "dsk_06c2bf563b1c668e92e6",
+      "machine_id": "mch_1b01dcf5b46845961bcd"
+    },
+    "checkpoint": {
+      "kind": "checkpoint",
+      "operation_id": "op_0b1857ae8fba4fb295a89b46d5e8dee3",
+      "point_id": "pnt_a6527a84d8ec7db7b950"
+    },
+    "replacement": {
+      "kind": "restore",
+      "operation_id": "op_015672f32a8c4d99baae298aa6fe8549",
+      "disk_id": "dsk_161afbc728d102496f0d",
+      "machine_id": "mch_c829241028050dbb11a8"
+    }
+  },
+  "recovery_verified": true,
+  "stage": "completed",
+  "restore_ms": 613.61,
+  "dead_to_verified_ms": 618.97,
+  "remaining": {
+    "machine": [],
+    "point": [],
+    "disk": []
+  },
+  "cleanup_issues": {},
+  "ended_at": "2026-12-28T23:35:55.792+00:00",
+  "passed": true
+}

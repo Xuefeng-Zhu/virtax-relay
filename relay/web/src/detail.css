@@ -1,0 +1,413 @@
+/* Detail screens share the same hierarchy for evidence, decisions and policy. */
+.flWork {
+  --detail-gap: 20px;
+  min-width: 0;
+  gap: var(--detail-gap);
+  overflow-wrap: anywhere;
+}
+.flWork .flLead {
+  gap: 16px;
+  align-items: center;
+}
+.flLead h1 {
+  font-size: clamp(24px, 2.5vw, 32px);
+  line-height: 1.18;
+  text-wrap: balance;
+}
+.flLead .flRow {
+  gap: 12px;
+}
+.flWork .flLead p,
+.flWork .flDeadline {
+  display: inline-flex;
+  margin-top: 9px;
+  vertical-align: middle;
+  gap: 5px;
+  align-items: center;
+}
+.flWork .flDeadline {
+  padding-left: 12px;
+  margin-left: 12px;
+  border-left: 1px solid #c9ced8;
+}
+.flWork .toolbar button {
+  min-height: 38px;
+}
+.flWork .toolbar:empty {
+  display: none;
+}
+.jdReason,
+.jdRecovery {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4f5a6b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.jdReason {
+  margin-top: calc(10px - var(--detail-gap));
+}
+.jdReason.published,
+.jdReason.completed {
+  color: var(--green);
+}
+.jdReason.blocked,
+.jdReason.expired {
+  color: #9c361d;
+}
+.jdRecovery {
+  padding: 14px 18px;
+  color: #363d75;
+  background: #eeeffd;
+  border-radius: 10px;
+}
+.jdRecovery > div {
+  flex: 1;
+}
+.jdRecovery > div > div {
+  font-size: 12px;
+}
+.flWork .flSplit {
+  grid-template-columns: minmax(0, 1fr) clamp(270px, 27vw, 350px);
+  gap: var(--detail-gap);
+}
+.flWork .flColumn {
+  gap: var(--detail-gap);
+}
+.flWork .flPanel {
+  padding: 20px;
+  gap: 12px;
+}
+.flWork .flPanel h2 {
+  font-size: 17px;
+}
+.flWork .jdDecision:has(.dark:enabled) {
+  border-top: 3px solid var(--ink);
+  padding-top: 18px;
+}
+.flWork .flPanel .dark {
+  min-height: 42px;
+  font-size: 14px;
+}
+.jdDecision p.jdSelection {
+  margin-top: 3px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.jdDecision label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.jdDecision select {
+  min-width: 0;
+}
+.flWork .flPanel details[open] {
+  line-height: 1.6;
+}
+.flWork .flPanel details code {
+  white-space: normal;
+  word-break: break-all;
+}
+.jdReceipt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  padding: 15px;
+  border-radius: 10px;
+  color: #086f52;
+  background: #e8f8f1;
+}
+.flWork .jdReceipt strong {
+  font-size: 16px;
+  letter-spacing: -0.35px;
+}
+.flWork .jdReceipt strong svg {
+  width: 19px;
+  height: 19px;
+}
+.flWork .jdReceipt p,
+.flWork .jdReceipt small,
+.flWork .jdReceipt code {
+  color: #245f50;
+}
+.jdReceipt details {
+  margin-top: 8px;
+  scroll-margin-top: 130px;
+}
+.flWork .flInspect {
+  padding: 17px 20px 8px;
+}
+.flWork .flInspect h2 {
+  font-family: Plex, monospace;
+  font-size: 15px;
+  font-weight: 500;
+}
+.flWork .flInspect h2 svg {
+  color: #6a7282;
+}
+.flWork .flEvidence th {
+  padding-block: 6px;
+}
+.flWork .flEvidence th button {
+  min-height: 27px;
+}
+.flWork .flEvidence th.current,
+.flWork .flEvidence td.current {
+  background: #f0f5f9;
+}
+.flWork .flEvidence th.current button {
+  color: #243d58;
+}
+.flWork .flCode pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+.flWork .flCode pre span {
+  display: block;
+  padding: 1px 8px;
+}
+.flCode pre .pass {
+  background: #eaf9f1;
+}
+.flCode pre .fail {
+  background: #fff0ed;
+}
+.jdPoint,
+.jdNavigate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.jdPoint {
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.jdPoint small {
+  display: block;
+  margin-top: 4px;
+}
+.jdPoint:hover {
+  background: #f6f7f9;
+}
+.jdEvents {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  color: #485365;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.jdEvents li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  column-gap: 28px;
+  align-items: start;
+  padding-block: 9px;
+}
+.jdEvents li::before,
+.jdEvents li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 76px;
+  width: 6px;
+  height: 6px;
+  background: #7c899e;
+  border-radius: 50%;
+}
+.jdEvents li:first-child::before {
+  background: var(--accent);
+}
+.jdEvents li:not(:last-child)::after {
+  left: 78.5px;
+  top: 26px;
+  height: calc(100% - 14px);
+  width: 1px;
+  border-radius: 0;
+  background: #d2d8e0;
+}
+.jdEvents time {
+  color: var(--sub);
+  line-height: 1.7;
+}
+.jdEvents .link {
+  display: flex;
+  min-height: 28px;
+}
+dialog:has(.jdInspector) {
+  width: min(540px, 94vw);
+  overflow-wrap: anywhere;
+}
+dialog:has(.jdInspector) .body {
+  padding-top: 8px;
+}
+.jdInspector .jdPath {
+  padding: 16px;
+  border-radius: 10px;
+  background: #f5f7fb;
+  margin-block: 12px;
+}
+.jdInspector dl > div {
+  grid-template-columns: 110px minmax(0, 1fr);
+  padding-block: 9px;
+}
+.jdInspector dd {
+  white-space: normal;
+}
+.jdNavigate {
+  padding-top: 16px;
+}
+.flWork .graph .node {
+  width: 34px;
+  height: 34px;
+}
+.flWork .graph .node:focus-visible {
+  z-index: 2;
+  outline-offset: -3px;
+  outline-color: #ff916d;
+}
+.flWork .graph .node small {
+  top: 27px;
+}
+.flWork .graph .graphHead button {
+  min-height: 34px;
+}
+.flWork .graph .lane,
+.flWork .flEvidence .scroll {
+  outline-offset: -3px;
+}
+.graphScroll button {
+  border: 1px solid #4b566c;
+  border-radius: 6px;
+  width: 30px;
+  height: 28px;
+}
+.graphScroll button .lucide {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 760px) {
+  .flWork {
+    --detail-gap: 14px;
+  }
+  .flWork .flLead {
+    gap: 11px;
+  }
+  .flWork .flLead p {
+    display: block;
+  }
+  .flWork .flDeadline {
+    margin: 4px 0 0;
+    padding-left: 0;
+    border: none;
+  }
+  .flWork .flSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .flWork .flSplit > .flColumn {
+    display: contents;
+  }
+  .flWork .jdDecision {
+    order: -1;
+  }
+  .flWork .jdPolicy,
+  .flWork .flManifest,
+  .flWork .flLoss {
+    order: 1;
+  }
+  .flWork .flPanel,
+  .flWork .flLoss {
+    padding: 16px;
+  }
+  .flWork .flPanel {
+    gap: 10px;
+  }
+  .flWork .jdDecision:has(.dark:enabled) {
+    padding-top: 14px;
+  }
+  .flWork .graph {
+    --name: 114px;
+    --score: 48px;
+  }
+  .flWork .graph .node {
+    width: 28px;
+    height: 30px;
+  }
+  .flWork .graph .node small {
+    top: 25px;
+    background: #171e2b;
+    border-radius: 3px;
+    padding-inline: 2px;
+  }
+  .flWork .legend {
+    gap: 8px 11px;
+    padding-block: 10px;
+  }
+  .flWork .graph .score .ticks {
+    display: none;
+  }
+  .flWork .flInspect {
+    padding-inline: 14px;
+    gap: 6px 9px;
+  }
+  .jdRecovery {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .jdRecovery button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@media (max-width: 359px) {
+  .flWork .graph {
+    --name: 98px;
+    --score: 43px;
+  }
+  .flWork .graph .lane {
+    padding-inline: 8px;
+  }
+  .flWork .flLead h1 {
+    font-size: 22px;
+  }
+  .jdInspector dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .jdNavigate button {
+    padding-inline: 8px;
+  }
+  .jdEvents li {
+    grid-template-columns: 60px minmax(0, 1fr);
+    column-gap: 30px;
+  }
+}
+.flWork .jdHandoff {
+  gap: 10px;
+}
+.jdHandoff .jdBinding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 11px 12px;
+  background: #f4f6fa;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.jdHandoff .jdBinding code {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #364962;
+  line-height: 1.5;
+  word-break: break-all;
+}
+.jdHandoff p.fail {
+  color: #9c361d;
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Use the launcher's managed Python if present. No install or service startup.
+set -eu
+cd "$(dirname "$0")"
+for python in .venv-sqlite/bin/python .venv/bin/python; do
+  if [ -x "$python" ]; then exec "$python" -I -S scripts/cli.py "$@"; fi
+done
+exec python3 -I -S scripts/cli.py "$@"

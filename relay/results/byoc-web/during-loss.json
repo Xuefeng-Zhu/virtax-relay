@@ -1,0 +1,17 @@
+{
+  "ns": 187538649483,
+  "session": "e6fd6f6d47f64e199c68b30d3b348f84",
+  "pid": 10251,
+  "run_id": "run_6657609387e64cd99ae723f55f2c927e",
+  "last": {
+    "kind": "silent",
+    "ns": 176956843366,
+    "age_s": 8.164804,
+    "dispatches": 1,
+    "generation": 1,
+    "last_seen": "2026-12-29 21:35:57.928351+00:00",
+    "status": "ready",
+    "permitted": false
+  },
+  "live": true
+}

@@ -1,0 +1,88 @@
+#!/bin/sh
+# Package a worker or start one side of a private link. No installation or SSH.
+set +x
+set -eu
+umask 077
+unset CDPATH PYTHONPATH PYTHONHOME
+cd "$(dirname "$0")"
+
+stop() { printf '%s\n' "$1" >&2; exit 1; }
+usage() {
+  printf '%s\n' 'Usage: ./owner-link bundle               (this computer)' \
+    '       ./owner-link fleet [--port 8744]  (this computer)' \
+    '       ./owner-link serve                (dedicated Virtax Linux worker)' >&2
+  exit 2
+}
+local_python() {
+  for exe in .venv-sqlite/bin/python .venv/bin/python; do
+    if [ -x "$exe" ]; then python=$exe; return; fi
+  done
+  if [ "${1-}" = stdlib ]; then python=python3; return; fi
+  stop 'Missing Relay environment. Prepare the dependencies first.'
+}
+
+case ${1-} in
+  bundle)
+    [ "$#" -eq 1 ] || usage
+    [ -f scripts/worker_bundle.py ] && [ ! -L scripts ] && [ ! -L scripts/worker_bundle.py ] &&
+      [ ! -L "$0" ] || stop 'Run bundle from the original Relay checkout on your computer.'
+    local_python stdlib
+    exec env -i PATH="$PATH" "$python" -I -B -S scripts/worker_bundle.py
+    ;;
+  fleet)
+    port=8744
+    if [ "$#" -eq 3 ] && [ "$2" = '--port' ]; then
+      port=$3
+    elif [ "$#" -ne 1 ]; then
+      usage
+    fi
+    case $port in ''|0*|*[!0123456789]*|??????*) usage ;; esac
+    [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || usage
+    [ -z "${RELAY_DATABASE_URL-}${RELAY_OPERATORS_FILE-}${RELAY_CI_TEST_DIR-}" ] ||
+      stop 'Use a dedicated local owner environment without database, operator or CI overrides.'
+    [ -s web/dist/index.html ] || stop 'Missing Fleet build. Run npm --prefix web run build first.'
+    local_python
+    # No provider or cloud settings are needed on the loopback gateway.
+    exec env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" \
+      "$python" -B -s -m scripts.fleet_links --enable single --port "$port"
+    ;;
+  serve)
+    [ "$#" -eq 1 ] || usage
+    ledger=.local/web-trial
+    if [ -L .local ] || [ -e "$ledger" ] || [ -L "$ledger" ]; then
+      stop 'Existing or linked .local/web-trial path. Preserve the ledger and inspect the original trial.'
+    fi
+    [ -z "${RELAY_DATABASE_URL-}${RELAY_CLUSTER_ID-}${RELAY_OPERATORS_FILE-}${RELAY_CI_TEST_DIR-}" ] ||
+      stop 'Use a dedicated single-server environment without cluster, database, operator or CI overrides.'
+    [ -n "${VIRTAX_API-}" ] && [ -n "${VIRTAX_API_KEY-}" ] && [ -n "${RELAY_ONE_SERVER_ID-}" ] ||
+      stop 'The worker requires existing VIRTAX_API, VIRTAX_API_KEY and RELAY_ONE_SERVER_ID settings.'
+    if [ -n "${VIRTUAL_ENV-}" ]; then
+      python=$VIRTUAL_ENV/bin/python
+      [ -x "$python" ] || stop 'Activate the prepared Relay environment on this worker.'
+    elif [ -x env/bin/python ]; then
+      python=env/bin/python
+    else
+      local_python
+    fi
+    "$python" -I -B -S scripts/compute_check.py --host >/dev/null 2>&1 ||
+      stop 'Host checks failed. Inspect python3 -I -B -S scripts/compute_check.py --host on the Linux worker.'
+    "$python" -I -B scripts/compute_check.py --configured >/dev/null 2>&1 ||
+      stop 'Control checks failed. Inspect python -I -B scripts/compute_check.py --configured on the worker.'
+    # The service creates its one-use ledger before opening PostgreSQL. Catch a
+    # missing package now so installing it does not require a new trial directory.
+    case $(uname -m) in
+      x86_64) arch=x64 ;;
+      aarch64|arm64) arch=arm64 ;;
+      *) stop 'Unsupported worker architecture.' ;;
+    esac
+    pg=web/node_modules/@embedded-postgres/linux-$arch/native/bin
+    [ -x "$pg/initdb" ] && [ -x "$pg/pg_ctl" ] ||
+      stop 'Missing worker PostgreSQL tools. Prepare web dependencies on the Linux worker first.'
+    printf '%s\n' 'Checks passed. Starting the private worker service. Verify the link in Fleet.' >&2
+    # Keep provider diagnostics out of terminal transcripts. The ID is nonsecret
+    # and validated by the configured check. The existing proof stays in env.
+    exec "$python" -B -s -m scripts.byoc_service --confirm-installation "$RELAY_ONE_SERVER_ID" \
+      --worker worker-0 >/dev/null 2>&1
+    ;;
+  *) usage ;;
+esac

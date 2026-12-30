@@ -1,0 +1,112 @@
+{
+  "checks": [
+    "Empty loopback Fleet with no credentials",
+    "Identical CLI request returns one job and opens that job in Chrome",
+    "Browser approval and receiver revision change span a CLI pause",
+    "CLI resume invalidates R1 approval with no reservation or receipt",
+    "Read-only receiver audit finds the independent R2 edit and no accepted exception",
+    "R2 recorded once and its lost response recovered by lookup",
+    "Receiver, Fleet and CLI identify the same single receipt after cleanup",
+    "Worker stopped and CLI retained the same receipt, one spent unit and all events"
+  ],
+  "errors": [],
+  "run_id": "run_b647a8eebe0a49a892f2d80b8f594316",
+  "cli": {
+    "url": "http://127.0.0.1:8744/#/fleet/run_b647a8eebe0a49a892f2d80b8f594316",
+    "paused": {
+      "run_id": "run_b647a8eebe0a49a892f2d80b8f594316",
+      "status": "paused",
+      "invoice": {
+        "worker_revision": "522fa8004350ea77f87e43b703916e4e41cb61545b9755b48e7074a9cc29f307",
+        "live_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+        "worker_version": 1,
+        "live_version": 2,
+        "alive": true,
+        "variance_cents": 2500
+      },
+      "budget": {
+        "limit": 1,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_id": null,
+      "outcome": "none"
+    },
+    "resumed": {
+      "run_id": "run_b647a8eebe0a49a892f2d80b8f594316",
+      "status": "review",
+      "invoice": {
+        "worker_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+        "live_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+        "worker_version": 2,
+        "live_version": 2,
+        "alive": true,
+        "variance_cents": 600
+      },
+      "budget": {
+        "limit": 1,
+        "spent": 0,
+        "held": 0
+      },
+      "receipt_id": null,
+      "outcome": "none"
+    },
+    "cleaned": {
+      "run_id": "run_b647a8eebe0a49a892f2d80b8f594316",
+      "status": "completed",
+      "invoice": {
+        "worker_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+        "live_revision": "143134626680ba08d839d35efa2cb39e408449ec96e8a604203875e140222d19",
+        "worker_version": 2,
+        "live_version": 2,
+        "alive": false,
+        "variance_cents": 600
+      },
+      "budget": {
+        "limit": 1,
+        "spent": 1,
+        "held": 0
+      },
+      "receipt_id": "po_c0e5f23089794827a7a51db658e2c076",
+      "outcome": "confirmed"
+    },
+    "events": [
+      {
+        "at": "2026-12-28T20:04:01.735785-08:00",
+        "kind": "stale_approval",
+        "detail": "R1 approval invalid · review the changed PO and exception"
+      },
+      {
+        "at": "2026-12-28T20:04:06.588323-08:00",
+        "kind": "published",
+        "detail": "One synthetic exception · confirmed by lookup"
+      },
+      {
+        "at": "2026-12-28T20:04:07.450285-08:00",
+        "kind": "completed",
+        "detail": "Compute released · ledger retained"
+      }
+    ]
+  },
+  "receiver": {
+    "beforeReapproval": {
+      "revision": 2,
+      "receipts": [],
+      "exceptions": 0
+    },
+    "afterCleanup": {
+      "revision": 2,
+      "receipts": [
+        "po_c0e5f23089794827a7a51db658e2c076"
+      ],
+      "exceptions": 1
+    }
+  },
+  "receipt_id": "po_c0e5f23089794827a7a51db658e2c076",
+  "lookup": {
+    "operation_id": "op_021acb3febed4d128fa7002c457e8984",
+    "receipt_id": "po_c0e5f23089794827a7a51db658e2c076",
+    "lookup": true
+  },
+  "event_count": 45
+}

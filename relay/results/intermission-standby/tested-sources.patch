@@ -1,0 +1,242 @@
+--- scripts/intermission_native.py
++++ scripts/intermission_native.py
+@@ -24,15 +24,6 @@
+ SLACK_MS = 2500
+ ARMS = ("fifo", "kill_restart", "hibernate_wake")
+ COMPARISON = ARMS + tuple("warm_" + name for name in ARMS)
+-STABILITY = tuple(
+-    name
+-    for group in range(3)
+-    for name in (f"control{group + 1:02}", *(f"fast{i + 1:02}" for i in range(group * 4, group * 4 + 4)))
+-)
+-RESULT_TARGET_MS = 2500
+-# The fixed 1 MiB urgent fixture. These are also recomputed independently offline.
+-URGENT_INPUT = hashlib.sha256(hashlib.shake_256(b"intermission/urgent/0").digest(MIB)).hexdigest()
+-URGENT_OUTPUT = "7035f727a9533762b2a70e4bbe1c27ee9cc82ae68955c2cb0baeb711a5532c27"
+ STATE = ("processed_mib", "work_ns", "output_bytes", "output_sha256")
+ IDENTITY = ("pid", "incarnation", "input_sha256", "input_mib")
+ PUBLIC = {*STATE, *IDENTITY, "trial", "role", "seq", "nonce", "proof", "answer", "rss_bytes"}
+@@ -79,7 +70,7 @@
+     return r
+ 
+ 
+-def challenge(host, previous, target, *, fast=False):
++def challenge(host, previous, target):
+     nonce = os.urandom(16).hex()
+     item = host.active
+     message = dict(
+@@ -89,16 +80,10 @@
+         target=target,
+         nonce=nonce,
+     )
+-    host._event(
+-        "challenge",
+-        item,
+-        machine_id=item["machine_id"],
+-        request=message,
+-        **({"transport": "sdk_fs"} if fast else {}),
+-    )
++    host._event("challenge", item, machine_id=item["machine_id"], request=message)
+     lost = False
+     try:
+-        (host.deliver_fs if fast else host.deliver)(message)
++        host.deliver(message)
+     except (TimeoutError, virtax.Unavailable):
+         lost = True
+     except ReviewRequired as exc:
+@@ -107,30 +92,12 @@
+         lost = True
+ 
+     def observe():
+-        result = host.read_fs() if fast else host.read()
++        result = host.read()
+         if result == previous:
+             raise Pending("waiting_for_challenge")
+         return check_report(result, host.trial, previous["role"], target, previous, nonce)
+ 
+-    if fast:
+-        # A lost rename reply may already mean success. Only repeat observations.
+-        with deadline(10):
+-            while True:
+-                try:
+-                    report = observe()
+-                    break
+-                except (Pending, virtax.Unavailable):
+-                    time.sleep(0.01)
+-    else:
+-        report = poll(observe, 60)
+-    if previous["role"] == "urgent":
+-        require(
+-            target == URGENT
+-            and report["input_sha256"] == URGENT_INPUT
+-            and report["output_sha256"] == URGENT_OUTPUT
+-            and report["output_bytes"] == 1048902,
+-            "wrong_urgent_result",
+-        )
++    report = poll(observe, 60)
+     end = time.monotonic_ns()
+     host._event("reply", item, report=report, observed_ns=end, lost_reply=lost)
+     return report, end
+@@ -178,10 +145,8 @@
+ 
+ 
+ def arm(host, seed, name):
+-    repeated = name in STABILITY
+-    require(repeated or name in COMPARISON, "unknown_arm")
+-    fast = repeated and name.startswith("fast")
+-    policy = "hibernate_wake" if repeated else name.removeprefix("warm_")
++    require(name in COMPARISON, "unknown_arm")
++    policy = name.removeprefix("warm_")
+     warm = policy != name
+     low, urgent = (host.disk(name + "-" + job, seed) for job in ("low", "urgent"))
+     if warm:
+@@ -238,7 +203,7 @@
+             recovered, _, _ = resume_low(host, low, before, restart)
+             host._event("low_completed_after_refusal", low, output_sha256=recovered["output_sha256"])
+         raise
+-    result, urgent_end = challenge(host, urgent_initial, URGENT, fast=fast)
++    result, urgent_end = challenge(host, urgent_initial, URGENT)
+     host.power(urgent, "stop")
+     host.snapshot("urgent_released")
+     resume_ns, replayed = 0, 0
+@@ -278,11 +243,6 @@
+             standby_prepare_ms=(standby_ready - urgent["dispatch_ns"]) / 1e6,
+             total_including_standby_ms=(completed - urgent["dispatch_ns"]) / 1e6,
+         )
+-    if repeated:
+-        metrics.update(
+-            transport="sdk_fs" if fast else "exec",
+-            result_met_target=urgent_end - arrival <= RESULT_TARGET_MS * 1_000_000,
+-        )
+     host.release(urgent)
+     host.release(low)
+     host.snapshot("arm_clean")
+@@ -290,9 +250,8 @@
+     return metrics
+ 
+ 
+-def experiment(host, *, compare_standby=False, stability=False):
+-    require(not (compare_standby and stability), "conflicting_modes")
+-    order = STABILITY if stability else COMPARISON if compare_standby else ARMS
++def experiment(host, *, compare_standby=False):
++    order = COMPARISON if compare_standby else ARMS
+     host._event(
+         "experiment",
+         sdk=SDK,
+@@ -303,7 +262,6 @@
+         cut_mib=CUT,
+         total_mib=TOTAL,
+         urgent_mib=URGENT,
+-        **({"result_target_ms": RESULT_TARGET_MS} if stability else {}),
+     )
+     seed = host.disk("seed")
+     metrics = [arm(host, seed, name) for name in order]
+@@ -328,13 +286,7 @@
+     )
+     run.add_argument("--confirm-installation", required=True)
+     run.add_argument("--output", type=Path, required=True)
+-    modes = run.add_mutually_exclusive_group()
+-    modes.add_argument(
+-        "--stability",
+-        action="store_true",
+-        help="Repeat warm hibernate/wake with 12 SDK filesystem trials and 3 exec controls",
+-    )
+-    modes.add_argument(
++    run.add_argument(
+         "--compare-standby",
+         action="store_true",
+         help="Also measure all three policies with one pre-booted, hibernated urgent fixture per arm",
+@@ -372,9 +324,7 @@
+                     response.update(status="incomplete", trial=host.trial)
+                     code = 3
+                     with deadline(900):
+-                        metrics = experiment(
+-                            host, compare_standby=args.compare_standby, stability=args.stability
+-                        )
++                        metrics = experiment(host, compare_standby=args.compare_standby)
+                     response.update(arms=metrics)
+             finally:
+                 try:
+--- scripts/intermission_native_sdk.py
++++ scripts/intermission_native_sdk.py
+@@ -1,6 +1,5 @@
+ """Bounded Virtax 0.1.25 calls for a dedicated, initially empty one-server host."""
+ 
+-import json
+ import os
+ import platform
+ import re
+@@ -11,7 +10,7 @@
+ import virtax
+ 
+ from scripts import intermission_native_guest as guest
+-from scripts.resident_native import Native, _check_public, deadline, poll, require
++from scripts.resident_native import Native, deadline, poll, require
+ from server.native import IMAGE, PYTHON, _ready, _require_local_address, _running
+ from server.provider import Pending, ReviewRequired
+ 
+@@ -77,64 +76,6 @@
+     def _exec(self, script, payload=None):
+         # Public mailbox only. A fresh OCI process cannot reuse progress from this directory.
+         return super()._exec(script.replace("/relay-task/", "/tmp/intermission/"), payload)
+-
+-    def _urgent_mailbox(self):
+-        vm = _running(self._machine())
+-        require(re.fullmatch(r"fast(0[1-9]|1[0-2])-urgent", self.active["role"]), "wrong_mailbox")
+-        return vm.id
+-
+-    def deliver_fs(self, message):
+-        """Publish one bounded challenge without starting a guest helper."""
+-        require(
+-            set(message) == {"trial", "seq", "target", "nonce", "incarnation"}
+-            and message["trial"] == self.trial
+-            and message["seq"] == 1
+-            and message["target"] == guest.URGENT
+-            and all(re.fullmatch("[0-9a-f]{32}", message[k]) for k in ("nonce", "incarnation")),
+-            "unexpected_challenge",
+-        )
+-        data = json.dumps(message, separators=(",", ":"))
+-        _check_public(data)
+-        payload = data.encode()
+-        staged = "/tmp/intermission/." + message["nonce"]
+-        with deadline(5):
+-            mid = self._urgent_mailbox()
+-            fs = self.client.fs
+-            fs.write(mid, staged, payload, mode=0o600, size=len(payload))
+-            fs.rename(mid, staged, "/tmp/intermission/input.json", overwrite=False)
+-
+-    def read_fs(self):
+-        """Read a single complete atomically published report, never a truncated prefix."""
+-        path = "/tmp/intermission/status.json"
+-        mid = self._urgent_mailbox()
+-        data = bytearray()
+-        with self.client.fs.read(mid, path, length=4097) as stream:
+-            parts = iter(stream)
+-            entry = next(parts, None)
+-            require(
+-                isinstance(entry, virtax.Entry)
+-                and entry.type == "file"
+-                and entry.path == path.encode()
+-                and 0 < entry.size <= 4096,
+-                "invalid_status_file",
+-            )
+-            for part in parts:
+-                if isinstance(part, virtax.Sent):
+-                    require(
+-                        part.sent == len(data) == entry.size and next(parts, None) is None,
+-                        "partial_status",
+-                    )
+-                    break
+-                require(
+-                    isinstance(part, virtax.Chunk) and len(data) + len(part.bytes) <= entry.size,
+-                    "invalid_chunk",
+-                )
+-                data.extend(part.bytes)
+-            else:
+-                raise ReviewRequired("missing_status_end")
+-        value = json.loads(data)
+-        require(isinstance(value, dict) and value.get("trial") == self.trial, "foreign_status")
+-        return value
+ 
+     def _check(self, item, resource, obj):
+         require(not self.closed and self.items.get(item["role"]) is item, "outside_trial")

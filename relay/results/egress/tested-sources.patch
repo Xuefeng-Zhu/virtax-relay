@@ -1,0 +1,37 @@
+--- server/provider.py
++++ server/provider.py
+@@ -20,10 +20,6 @@
+ 
+     def apply(self, kind, op_id, args, *, recover):
+         with self.database.connect() as db, db.transaction():
+-            if kind == "worker_loss":
+-                from .recovery import replace
+-
+-                return replace(db, op_id, args)
+             prior = db.execute(
+                 "SELECT result FROM fake_calls WHERE operation_id=%s", (op_id,)
+             ).fetchone()
+@@ -53,11 +49,11 @@
+                 result = dict(machine_id=uid("sim_vm"), worker_id="local-01", state=state)
+                 put(result["machine_id"], result)
+             elif kind == "checkpoint":
+-                result = {"point_id": uid("sim_pt"), "shared_ready": True, "simulated": True}
++                result = {"point_id": uid("sim_pt")}
+                 vm = read("machine_id")
+                 if not vm["worker_id"]:
+                     raise ReviewRequired("Machine is hibernated")
+-                put(result["point_id"], dict(vm, shared_ready=True, point_owner=op_id))
++                put(result["point_id"], vm)
+             elif kind in ("hibernate", "wake"):
+                 vm = read("machine_id")
+                 if kind == "hibernate":
+@@ -84,8 +80,7 @@
+                     vm["state"] = workload.execute(args["strategy"], vm["state"])
+                 if kind == "move":
+                     vm["worker_id"] = args["worker_id"]
+-                if kind != "inspect":
+-                    put(args["machine_id"], vm)
++                put(args["machine_id"], vm)
+                 result = {"state": vm["state"], "worker_id": vm["worker_id"]}
+                 if kind == "move":
+                     result.update(machine_id=vm["machine_id"], safe_to_drain=False)

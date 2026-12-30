@@ -1,0 +1,139 @@
+.prRun .lane {
+  height: 60px;
+  align-items: center;
+}
+.prRun .lane[data-selected='true'] {
+  background: #ffffff09;
+  border-left-color: #fc744b;
+}
+.prRun .prTracks {
+  position: absolute;
+  inset: 0 var(--score) 0 var(--name);
+  color: #b9adff;
+}
+.prTracks > svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+}
+.prTracks path {
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.prTracks .node:has(.lucide-server-crash) {
+  color: #ff946c;
+}
+.prScore {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font:
+    500 13px Plex,
+    monospace;
+}
+.prScore .ticks [data-pass='true'] {
+  background: #b9adff;
+}
+.prRun .prValues {
+  padding: 0 18px 8px;
+}
+.prValues dd {
+  word-break: break-all;
+}
+.prRun.flWork .flEvidence table {
+  width: 100%;
+  min-width: 0;
+}
+.prRun.flWork .flEvidence table :is(th, td) {
+  width: 24%;
+  padding-inline: 12px;
+}
+.prRun.flWork .flEvidence table :is(th, td):first-child {
+  width: 28%;
+  padding-left: 18px;
+}
+.prRun.flWork .flEvidence table :is(th, td):last-child {
+  width: 28%;
+  background: #f0f5f9;
+}
+.prRun .graph dialog {
+  color: var(--ink);
+}
+@container (max-width: 560px) {
+  .prRun.flWork .flEvidence table :is(th, td):last-child {
+    display: none;
+  }
+  .prRun.flWork .flEvidence table :is(th, td) {
+    width: 30%;
+    padding-inline: 6px;
+  }
+  .prRun.flWork .flEvidence table :is(th, td):first-child {
+    width: 40%;
+    padding-left: 12px;
+  }
+  .prRun .prValues > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+}
+@media (max-width: 760px) {
+  .prRun.flWork .graph {
+    --name: 104px;
+    --score: 46px;
+  }
+  .prRun.flWork .imHistory {
+    order: 0;
+  }
+  .prRun .prScore .ticks {
+    display: none;
+  }
+  .prRun .legend .push {
+    display: none;
+  }
+}
+@media (max-width: 490px) {
+  .prRun.flWork .graph {
+    --name: 86px;
+    --score: 20px;
+  }
+  .prRun .lane {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding-left: 11px;
+    gap: 4px;
+  }
+  .prRun .laneName svg {
+    display: none;
+  }
+  .prRun .prScore {
+    font-size: 11px;
+    color: #c9d1df;
+  }
+  .prRun .graphHead {
+    padding-inline: 11px;
+    gap: 6px;
+  }
+  .prRun .graphHead h2 {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .prRun .graphHead button svg {
+    display: none;
+  }
+  .prRun .legend {
+    justify-content: space-between;
+  }
+  .prRun .legend span {
+    width: 26%;
+  }
+  .prRun .legend .lucide {
+    display: inline-block;
+  }
+  .prRun .flEvidence .tabs {
+    justify-content: space-between;
+    gap: 6px;
+    padding-inline: 12px;
+  }
+}

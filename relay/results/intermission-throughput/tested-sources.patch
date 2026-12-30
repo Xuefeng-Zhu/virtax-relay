@@ -1,0 +1,55 @@
+--- scripts/intermission_native.py
++++ scripts/intermission_native.py
+@@ -196,7 +196,6 @@
+         # Start preserving clean pages while the compressor continues its normal work.
+         # Never condition demand on the Point becoming ready.
+         base = host.preserve_base(low)
+-        host.confirm_responsive(base, ready)
+     before, _ = challenge(host, ready, CUT)
+     occupied = host.snapshot("at_barrier", low["machine_id"])
+     arrival = time.monotonic_ns()
+--- scripts/intermission_native_sdk.py
++++ scripts/intermission_native_sdk.py
+@@ -378,42 +378,6 @@
+         )
+         return item
+ 
+-    def confirm_responsive(self, item, initial):
+-        """Capture acceptance does not establish that inside.exec is available yet."""
+-        phase_conflicts = 0
+-
+-        def probe():
+-            nonlocal phase_conflicts
+-            vm = self._machine()
+-            require(
+-                vm.id == item["origin"]
+-                and vm.wanted == "running"
+-                and vm.on == self.worker
+-                and not vm.called_off,
+-                "base_origin_changed",
+-            )
+-            _running(vm)
+-            try:
+-                # Same read-only mailbox path as the command helper. Do not repeat a write.
+-                report = self.read()
+-            except virtax.Conflict as exc:
+-                if not isinstance(exc.failure, virtax.WrongPhase):
+-                    raise
+-                phase_conflicts += 1
+-                raise Pending("base_inside_unavailable") from None
+-            require(report == initial, "base_report_changed")
+-            return report
+-
+-        report = poll(probe, 5)
+-        self._event(
+-            "base_responsive",
+-            item,
+-            machine_id=item["origin"],
+-            point_id=item["point_id"],
+-            phase_conflicts=phase_conflicts,
+-            report=report,
+-        )
+-
+     def observe_base(self, item):
+         # This single read is charged to the urgent path, even if still pending.
+         with deadline(5):

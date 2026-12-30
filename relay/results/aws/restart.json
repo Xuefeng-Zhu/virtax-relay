@@ -1,0 +1,16 @@
+{
+  "before_utc": "Mon Dec 28 22:40:13 UTC 2026",
+  "after_utc": "Mon Dec 28 22:40:38 UTC 2026",
+  "signal": "SIGKILL",
+  "process": "Relay controller",
+  "before_controller_pid": 8943,
+  "after_controller_pid": 11530,
+  "postgres_pid_before": 9040,
+  "postgres_pid_after": 9040,
+  "pending_operations": 0,
+  "guests_running": 0,
+  "identical_parsed_run": true,
+  "operations": 40,
+  "artifact_sha256_before": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+  "artifact_sha256_after": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+}

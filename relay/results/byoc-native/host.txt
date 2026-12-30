@@ -1,0 +1,33 @@
+initdb (PostgreSQL) 18.7 (Ubuntu 18.7-0ubuntu0.26.04.1)
+OK     Architecture x86_64
+OK     Linux 7.0.0-1021-aws (minimum 6.17)
+OK     Distribution ubuntu 26
+OK     Exclude unsupported Debian cloud kernel
+OK     libc glibc 2.43
+OK     systemd as PID 1
+OK     7.59 GiB visible RAM (Relay trial minimum 6 GiB)
+CHECK  Verify actual memory headroom for five 1 GiB VMs, host processes, Points and pool overhead.
+OK     Default IPv4 route via Ethernet
+OK     KVM read/write access and API 12
+OK     Matching build tree at /lib/modules/7.0.0-1021-aws/build
+OK     Exclude Clang-built kernel
+OK     make available in PATH
+OK     gcc available in PATH
+OK     dkms available in PATH
+OK     CAP_SYS_MODULE in capability bounding set
+OK     Module loading enabled
+INFO   virtax_host currently loaded = False
+INFO   Kernel lockdown = [none] integrity confidentiality
+CHECK  Confirm passwordless sudo, compiler match, module signing, storage and installer dry run separately.
+CHECK  Only an authorized build and load establishes worker support.
+0.1.25 3.14.4
+active
+active
+active
+active
+active
+7.0.0-1021-aws
+0.1.25
+4
+  74G
+Ubuntu 26.04.1 LTS

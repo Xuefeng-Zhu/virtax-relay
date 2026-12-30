@@ -1,0 +1,213 @@
+.imChoice {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.imChoice legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.imChoice > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  border-radius: 9px;
+  margin-block: 7px;
+  padding: 3px;
+  background: #eef1f6;
+}
+.imChoice label {
+  position: relative;
+  gap: 0;
+}
+.imChoice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.imChoice span,
+.imTag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.imChoice span {
+  min-height: 34px;
+  color: #485265;
+  border-radius: 6px;
+}
+.imChoice label:hover span {
+  color: var(--ink);
+}
+.imChoice input:focus-visible + span {
+  outline: 3px solid #eb6d36;
+}
+.imChoice input:checked + span {
+  color: white;
+  background: var(--ink);
+}
+.imTag {
+  background: #e9eeff;
+  color: #324fa6;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 580;
+  margin-right: 6px;
+  vertical-align: middle;
+  gap: 3px;
+}
+.imTag.urgent {
+  background: #ffeade;
+  color: #9b3417;
+}
+.imTag .lucide {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+.imProgress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 32px;
+  padding: 19px 22px;
+}
+.imProgress > div:first-child {
+  flex: 1 1 340px;
+}
+.imProgress h2 {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.imProgress h2 .lucide {
+  color: #405cb4;
+}
+.imProgress p {
+  margin-top: 5px;
+  color: #526075;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.imProgress a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #334d9d;
+  font-weight: 560;
+  font-size: 13px;
+  padding-block: 6px;
+  margin-bottom: -5px;
+}
+.imProgress a:hover {
+  text-decoration: underline;
+}
+.imMeter {
+  flex: 0 1 340px;
+  min-width: 0;
+}
+.imMeter > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 13px;
+}
+.imMeter [role='progressbar'] {
+  margin-top: 10px;
+  flex-wrap: nowrap;
+}
+.imMeter i {
+  flex: 1;
+  height: 8px;
+  border-radius: 2px;
+  background: #e3e8f1;
+}
+.imMeter [data-done='true'] {
+  background: #405cb4;
+}
+.imHistory .jdEvents {
+  margin: 0;
+}
+.imHistory .jdEvents li {
+  padding-block: 6px;
+  column-gap: 24px;
+  grid-template-columns: 66px minmax(0, 1fr);
+}
+.imHistory .jdEvents li::before {
+  left: 70px;
+  top: 13px;
+}
+.imHistory .jdEvents li:not(:last-child)::after {
+  left: 72.5px;
+  top: 22px;
+}
+.imHistory .jdEvents b {
+  font-weight: 520;
+}
+.imHistory .jdEvents p {
+  font-size: 12px;
+  color: #535f71;
+  margin-top: 3px;
+}
+.imHistory .imWitness code {
+  display: inline;
+  margin-top: 0;
+}
+.imProgress > div p > b {
+  color: #304782;
+}
+.flWork:has(.imProgress) .flEvidence table :is(td, th) {
+  width: 33.33%;
+}
+.flWork:has(.imProgress) .flEvidence td > span {
+  flex-wrap: wrap;
+}
+.imWitness {
+  background: #f3f6fb;
+  padding: 13px;
+  border-radius: 9px;
+}
+.imWitness > b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.imWitness .link {
+  margin-top: 5px;
+  min-height: 28px;
+}
+.imWitness .lucide {
+  width: 13px;
+}
+@media (max-width: 760px) {
+  .imProgress {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 15px;
+    gap: 13px;
+  }
+  .imProgress h2 {
+    font-size: 15px;
+  }
+  .imMeter [role='progressbar'] {
+    gap: 3px;
+  }
+  .flWork .imHistory {
+    order: -1;
+  }
+}
+@media (max-width: 360px) {
+  .imChoice .lucide {
+    display: none;
+  }
+  .imHistory .jdEvents li {
+    column-gap: 20px;
+  }
+}

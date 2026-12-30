@@ -1,0 +1,52 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+export UV_CACHE_DIR="$PWD/.uv-cache"
+venv=.venv
+# Preserve earlier environments when a system Python lacks its SQLite extension.
+if [ -x .venv/bin/python ] && ! .venv/bin/python -I -c 'import sqlite3' 2>/dev/null; then
+  venv=.venv-sqlite
+fi
+python="$venv/bin/python"
+
+# Keep controller credentials out of dependency and build subprocesses.
+(
+  unset VIRTAX_API_KEY RELAY_DATABASE_URL
+  if [ ! -x "$python" ]; then
+    uv venv --managed-python --python 3.13 "$venv"
+  fi
+  uv pip install --python "$python" -r requirements.txt
+  if ! cmp -s web/package-lock.json web/node_modules/.relay-lock; then
+    npm --prefix web ci --no-audit --no-fund
+    cp web/package-lock.json web/node_modules/.relay-lock
+  fi
+  if [ "${1:-}" != "--test" ] && [ "${1:-}" != "--resident" ]; then
+    npm --prefix web run build
+  fi
+)
+if [ "${1:-}" = "--test" ]; then
+  shift
+  unset VIRTAX_API_KEY RELAY_DATABASE_URL
+  exec "$python" -m pytest -q "$@"
+fi
+if [ "${1:-}" = "--races" ]; then
+  shift
+  unset VIRTAX_API_KEY VIRTAX_API RELAY_DATABASE_URL RELAY_OPERATORS_FILE
+  exec "$python" -m scripts.ci_races "$@"
+fi
+if [ "${1:-}" = "--proof" ]; then
+  shift
+  unset VIRTAX_API_KEY VIRTAX_API RELAY_DATABASE_URL RELAY_OPERATORS_FILE
+  exec "$python" -m scripts.ci_trial "$@"
+fi
+if [ "${1:-}" = "--resident" ]; then
+  shift
+  unset VIRTAX_API_KEY VIRTAX_API RELAY_DATABASE_URL RELAY_OPERATORS_FILE
+  exec "$python" -m scripts.resident "$@"
+fi
+if [ "${1:-}" = "--agent" ]; then
+  shift
+  unset VIRTAX_API_KEY VIRTAX_API RELAY_DATABASE_URL RELAY_OPERATORS_FILE
+  exec "$python" -m scripts.agent "$@"
+fi
+exec "$python" -m server "$@"

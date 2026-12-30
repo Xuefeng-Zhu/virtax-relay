@@ -1,0 +1,1452 @@
+{
+  "id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+  "provider": "emulator",
+  "created_at": "2026-12-28T15:44:56.882886-08:00",
+  "budget_limit": 2,
+  "tenant": "parking-lab",
+  "task": "fee",
+  "branches": [
+    {
+      "id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "name": "main",
+      "generation": 1,
+      "machine_id": "sim_vm_a3c127215fc34278bbb0343e7650647e",
+      "worker_id": "local-01",
+      "state": {
+        "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+        "tests": [
+          {
+            "name": "Empty stay",
+            "input": "0",
+            "actual": 0,
+            "passed": true,
+            "expected": 0
+          },
+          {
+            "name": "End of free period",
+            "input": "15",
+            "actual": 0,
+            "passed": true,
+            "expected": 0
+          },
+          {
+            "name": "First paid minute",
+            "input": "16",
+            "actual": 125,
+            "passed": true,
+            "expected": 125
+          },
+          {
+            "name": "First block complete",
+            "input": "45",
+            "actual": 125,
+            "passed": true,
+            "expected": 125
+          },
+          {
+            "name": "Start second block",
+            "input": "46",
+            "actual": 250,
+            "passed": true,
+            "expected": 250
+          },
+          {
+            "name": "Last minute below cap",
+            "input": "225",
+            "actual": 875,
+            "passed": true,
+            "expected": 875
+          },
+          {
+            "name": "First minute at cap",
+            "input": "226",
+            "actual": 1000,
+            "passed": true,
+            "expected": 1000
+          },
+          {
+            "name": "Full day",
+            "input": "1440",
+            "actual": 6000,
+            "passed": false,
+            "expected": 1000
+          },
+          {
+            "name": "All integer inputs",
+            "input": "0..1440",
+            "actual": "1185 failed. First at 256 min expected 1000, got 1125",
+            "passed": false,
+            "expected": 1441
+          }
+        ],
+        "total": 9,
+        "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+        "passed": 7,
+        "sha256": "412d38dc9bbd00e9e90e8f3db62ae3975a52ac04d8ac75c2ace35c56cfbf2c03",
+        "source": "def fee(minutes: int) -> int:\n    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+        "progress": 2,
+        "strategy": "fee:0 if minutes <= 15 else 125 * ((minutes + 14) // 30)"
+      },
+      "checkpoint_id": null,
+      "created_at": "2026-12-28T15:44:56.893597-08:00",
+      "phase": "running"
+    },
+    {
+      "id": "br_4b3a01c5542c49b993a20a94434d746d",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "name": "capped",
+      "generation": 1,
+      "machine_id": "sim_vm_a79d092860a54be3bda55bab565bbde9",
+      "worker_id": "local-01",
+      "state": {
+        "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return min(125*((minutes+14)//30),1000)\n",
+        "tests": [
+          {
+            "name": "Empty stay",
+            "input": "0",
+            "actual": 0,
+            "passed": true,
+            "expected": 0
+          },
+          {
+            "name": "End of free period",
+            "input": "15",
+            "actual": 0,
+            "passed": true,
+            "expected": 0
+          },
+          {
+            "name": "First paid minute",
+            "input": "16",
+            "actual": 125,
+            "passed": true,
+            "expected": 125
+          },
+          {
+            "name": "First block complete",
+            "input": "45",
+            "actual": 125,
+            "passed": true,
+            "expected": 125
+          },
+          {
+            "name": "Start second block",
+            "input": "46",
+            "actual": 250,
+            "passed": true,
+            "expected": 250
+          },
+          {
+            "name": "Last minute below cap",
+            "input": "225",
+            "actual": 875,
+            "passed": true,
+            "expected": 875
+          },
+          {
+            "name": "First minute at cap",
+            "input": "226",
+            "actual": 1000,
+            "passed": true,
+            "expected": 1000
+          },
+          {
+            "name": "Full day",
+            "input": "1440",
+            "actual": 1000,
+            "passed": true,
+            "expected": 1000
+          },
+          {
+            "name": "All integer inputs",
+            "input": "0..1440",
+            "actual": 1441,
+            "passed": true,
+            "expected": 1441
+          }
+        ],
+        "total": 9,
+        "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+        "passed": 9,
+        "sha256": "482453694b3abf30a61b88f5de1900a423361b9cb15fe542c64f45eb2ebc16ad",
+        "source": "def fee(minutes: int) -> int:\n    return min(125*((minutes+14)//30),1000)\n",
+        "progress": 3,
+        "strategy": "fee:min(125*((minutes+14)//30),1000)"
+      },
+      "checkpoint_id": "cp_93a204992edb449297b21a2b3432bc40",
+      "created_at": "2026-12-28T15:45:04.087159-08:00",
+      "phase": "running"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "cp_93a204992edb449297b21a2b3432bc40",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+      "generation": 1,
+      "state": {
+        "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+        "tests": [
+          {
+            "name": "Empty stay",
+            "input": "0",
+            "actual": 0,
+            "passed": true,
+            "expected": 0
+          },
+          {
+            "name": "End of free period",
+            "input": "15",
+            "actual": 0,
+            "passed": true,
+            "expected": 0
+          },
+          {
+            "name": "First paid minute",
+            "input": "16",
+            "actual": 125,
+            "passed": true,
+            "expected": 125
+          },
+          {
+            "name": "First block complete",
+            "input": "45",
+            "actual": 125,
+            "passed": true,
+            "expected": 125
+          },
+          {
+            "name": "Start second block",
+            "input": "46",
+            "actual": 250,
+            "passed": true,
+            "expected": 250
+          },
+          {
+            "name": "Last minute below cap",
+            "input": "225",
+            "actual": 875,
+            "passed": true,
+            "expected": 875
+          },
+          {
+            "name": "First minute at cap",
+            "input": "226",
+            "actual": 1000,
+            "passed": true,
+            "expected": 1000
+          },
+          {
+            "name": "Full day",
+            "input": "1440",
+            "actual": 6000,
+            "passed": false,
+            "expected": 1000
+          },
+          {
+            "name": "All integer inputs",
+            "input": "0..1440",
+            "actual": "1185 failed. First at 256 min expected 1000, got 1125",
+            "passed": false,
+            "expected": 1441
+          }
+        ],
+        "total": 9,
+        "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+        "passed": 7,
+        "sha256": "412d38dc9bbd00e9e90e8f3db62ae3975a52ac04d8ac75c2ace35c56cfbf2c03",
+        "source": "def fee(minutes: int) -> int:\n    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+        "progress": 2,
+        "strategy": "fee:0 if minutes <= 15 else 125 * ((minutes + 14) // 30)"
+      },
+      "point_id": "sim_pt_e21615570a0f4a38bf5065683303cfa4",
+      "created_at": "2026-12-28T15:45:03.921852-08:00"
+    }
+  ],
+  "resources": [
+    {
+      "id": "sim_pt_e21615570a0f4a38bf5065683303cfa4",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "operation_id": "op_041057011d6340e0a30f416aabed599c",
+      "kind": "point",
+      "disk_id": null,
+      "destroyed": false,
+      "removing": false
+    },
+    {
+      "id": "sim_vm_a3c127215fc34278bbb0343e7650647e",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "operation_id": "op_6d2f16b70dd44de3ae68f4296c482c38",
+      "kind": "machine",
+      "disk_id": null,
+      "destroyed": false,
+      "removing": false
+    },
+    {
+      "id": "sim_vm_a79d092860a54be3bda55bab565bbde9",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "operation_id": "op_491e15e096b24087b2dc71dbeb9c9c68",
+      "kind": "machine",
+      "disk_id": null,
+      "destroyed": false,
+      "removing": false
+    }
+  ],
+  "policy": {
+    "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+    "version": 1,
+    "allowed": true,
+    "created_at": "2026-12-28T15:44:56.883085-08:00"
+  },
+  "policies": [
+    {
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "version": 1,
+      "allowed": true,
+      "created_at": "2026-12-28T15:44:56.883085-08:00"
+    }
+  ],
+  "budget": {
+    "limit": 2,
+    "spent": 0,
+    "held": 0
+  },
+  "receipts": [],
+  "reservations": [],
+  "selected": {
+    "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+    "branch_id": "br_4b3a01c5542c49b993a20a94434d746d",
+    "generation": 1,
+    "sha256": "482453694b3abf30a61b88f5de1900a423361b9cb15fe542c64f45eb2ebc16ad",
+    "source": "def fee(minutes: int) -> int:\n    return min(125*((minutes+14)//30),1000)\n",
+    "created_at": "2026-12-28T15:45:11.664192-08:00"
+  },
+  "operations": [
+    {
+      "seq": 1,
+      "id": "op_6d2f16b70dd44de3ae68f4296c482c38",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "start",
+      "params": {
+        "task": "fee",
+        "provider": "emulator"
+      },
+      "status": "succeeded",
+      "result": {
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Empty stay",
+              "input": "0",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "End of free period",
+              "input": "15",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "First paid minute",
+              "input": "16",
+              "actual": 0,
+              "passed": false,
+              "expected": 125
+            },
+            {
+              "name": "First block complete",
+              "input": "45",
+              "actual": 0,
+              "passed": false,
+              "expected": 125
+            },
+            {
+              "name": "Start second block",
+              "input": "46",
+              "actual": 0,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Last minute below cap",
+              "input": "225",
+              "actual": 0,
+              "passed": false,
+              "expected": 875
+            },
+            {
+              "name": "First minute at cap",
+              "input": "226",
+              "actual": 0,
+              "passed": false,
+              "expected": 1000
+            },
+            {
+              "name": "Full day",
+              "input": "1440",
+              "actual": 0,
+              "passed": false,
+              "expected": 1000
+            },
+            {
+              "name": "All integer inputs",
+              "input": "0..1440",
+              "actual": "1425 failed. First at 16 min expected 125, got 0",
+              "passed": false,
+              "expected": 1441
+            }
+          ],
+          "total": 9,
+          "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+          "passed": 2,
+          "sha256": "247f25353b52a7398818e0af16854c07093f9777c3823f099a65f0fae8d47bbb",
+          "source": "def fee(minutes: int) -> int:\n    return 0\n",
+          "progress": 1,
+          "strategy": "fee:0"
+        },
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "worker_id": "local-01",
+        "machine_id": "sim_vm_a3c127215fc34278bbb0343e7650647e"
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:44:56.883386-08:00",
+      "finished_at": "2026-12-28T15:44:56.893987-08:00",
+      "allocation": null,
+      "elapsed_ms": 10.6
+    },
+    {
+      "seq": 2,
+      "id": "op_adb786976e7f4e30ade268b6e4a9baee",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "inspect",
+      "params": {
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "generation": 1
+      },
+      "status": "succeeded",
+      "result": {
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Empty stay",
+              "input": "0",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "End of free period",
+              "input": "15",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "First paid minute",
+              "input": "16",
+              "actual": 0,
+              "passed": false,
+              "expected": 125
+            },
+            {
+              "name": "First block complete",
+              "input": "45",
+              "actual": 0,
+              "passed": false,
+              "expected": 125
+            },
+            {
+              "name": "Start second block",
+              "input": "46",
+              "actual": 0,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Last minute below cap",
+              "input": "225",
+              "actual": 0,
+              "passed": false,
+              "expected": 875
+            },
+            {
+              "name": "First minute at cap",
+              "input": "226",
+              "actual": 0,
+              "passed": false,
+              "expected": 1000
+            },
+            {
+              "name": "Full day",
+              "input": "1440",
+              "actual": 0,
+              "passed": false,
+              "expected": 1000
+            },
+            {
+              "name": "All integer inputs",
+              "input": "0..1440",
+              "actual": "1425 failed. First at 16 min expected 125, got 0",
+              "passed": false,
+              "expected": 1441
+            }
+          ],
+          "total": 9,
+          "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+          "passed": 2,
+          "sha256": "247f25353b52a7398818e0af16854c07093f9777c3823f099a65f0fae8d47bbb",
+          "source": "def fee(minutes: int) -> int:\n    return 0\n",
+          "progress": 1,
+          "strategy": "fee:0"
+        },
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "worker_id": "local-01"
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:44:56.963640-08:00",
+      "finished_at": "2026-12-28T15:44:56.971891-08:00",
+      "allocation": null,
+      "elapsed_ms": 8.25
+    },
+    {
+      "seq": 3,
+      "id": "op_a97694c9babb4c4a9fe474e81ee4e75c",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "mutate",
+      "params": {
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "expression": "0 if minutes <= 15 else 125 * ((minutes + 14) // 30)",
+        "generation": 1
+      },
+      "status": "succeeded",
+      "result": {
+        "state": {
+          "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "tests": [
+            {
+              "name": "Empty stay",
+              "input": "0",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "End of free period",
+              "input": "15",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "First paid minute",
+              "input": "16",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "First block complete",
+              "input": "45",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "Start second block",
+              "input": "46",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Last minute below cap",
+              "input": "225",
+              "actual": 875,
+              "passed": true,
+              "expected": 875
+            },
+            {
+              "name": "First minute at cap",
+              "input": "226",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "Full day",
+              "input": "1440",
+              "actual": 6000,
+              "passed": false,
+              "expected": 1000
+            },
+            {
+              "name": "All integer inputs",
+              "input": "0..1440",
+              "actual": "1185 failed. First at 256 min expected 1000, got 1125",
+              "passed": false,
+              "expected": 1441
+            }
+          ],
+          "total": 9,
+          "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+          "passed": 7,
+          "sha256": "412d38dc9bbd00e9e90e8f3db62ae3975a52ac04d8ac75c2ace35c56cfbf2c03",
+          "source": "def fee(minutes: int) -> int:\n    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "progress": 2,
+          "strategy": "fee:0 if minutes <= 15 else 125 * ((minutes + 14) // 30)"
+        },
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "worker_id": "local-01"
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:45:03.744067-08:00",
+      "finished_at": "2026-12-28T15:45:03.758404-08:00",
+      "allocation": null,
+      "elapsed_ms": 14.34
+    },
+    {
+      "seq": 4,
+      "id": "op_609e4403647048cab2031b8ab722e831",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "inspect",
+      "params": {
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "generation": 1
+      },
+      "status": "succeeded",
+      "result": {
+        "state": {
+          "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "tests": [
+            {
+              "name": "Empty stay",
+              "input": "0",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "End of free period",
+              "input": "15",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "First paid minute",
+              "input": "16",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "First block complete",
+              "input": "45",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "Start second block",
+              "input": "46",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Last minute below cap",
+              "input": "225",
+              "actual": 875,
+              "passed": true,
+              "expected": 875
+            },
+            {
+              "name": "First minute at cap",
+              "input": "226",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "Full day",
+              "input": "1440",
+              "actual": 6000,
+              "passed": false,
+              "expected": 1000
+            },
+            {
+              "name": "All integer inputs",
+              "input": "0..1440",
+              "actual": "1185 failed. First at 256 min expected 1000, got 1125",
+              "passed": false,
+              "expected": 1441
+            }
+          ],
+          "total": 9,
+          "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+          "passed": 7,
+          "sha256": "412d38dc9bbd00e9e90e8f3db62ae3975a52ac04d8ac75c2ace35c56cfbf2c03",
+          "source": "def fee(minutes: int) -> int:\n    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "progress": 2,
+          "strategy": "fee:0 if minutes <= 15 else 125 * ((minutes + 14) // 30)"
+        },
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "worker_id": "local-01"
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:45:03.830341-08:00",
+      "finished_at": "2026-12-28T15:45:03.839714-08:00",
+      "allocation": null,
+      "elapsed_ms": 9.37
+    },
+    {
+      "seq": 5,
+      "id": "op_041057011d6340e0a30f416aabed599c",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "checkpoint",
+      "params": {
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "generation": 1
+      },
+      "status": "succeeded",
+      "result": {
+        "evidence": "verified before capture",
+        "point_id": "sim_pt_e21615570a0f4a38bf5065683303cfa4",
+        "checkpoint_id": "cp_93a204992edb449297b21a2b3432bc40"
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:45:03.909770-08:00",
+      "finished_at": "2026-12-28T15:45:03.922345-08:00",
+      "allocation": null,
+      "elapsed_ms": 12.58
+    },
+    {
+      "seq": 6,
+      "id": "op_cf95ed7ac2dd46cab9b17106c18affc0",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "hibernate",
+      "params": {
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "generation": 1
+      },
+      "status": "succeeded",
+      "result": {
+        "phase": "hibernated",
+        "budget": {
+          "held": 0,
+          "limit": 2,
+          "spent": 0
+        },
+        "allowed": true,
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "worker_id": null,
+        "machine_id": "sim_vm_a3c127215fc34278bbb0343e7650647e",
+        "receipt_count": 0,
+        "policy_version": 1
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:45:03.992564-08:00",
+      "finished_at": "2026-12-28T15:45:04.004874-08:00",
+      "allocation": null,
+      "elapsed_ms": 12.31
+    },
+    {
+      "seq": 7,
+      "id": "op_491e15e096b24087b2dc71dbeb9c9c68",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "fork",
+      "params": {
+        "name": "capped",
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "generation": 1,
+        "checkpoint_id": "cp_93a204992edb449297b21a2b3432bc40"
+      },
+      "status": "succeeded",
+      "result": {
+        "state": {
+          "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "tests": [
+            {
+              "name": "Empty stay",
+              "input": "0",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "End of free period",
+              "input": "15",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "First paid minute",
+              "input": "16",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "First block complete",
+              "input": "45",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "Start second block",
+              "input": "46",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Last minute below cap",
+              "input": "225",
+              "actual": 875,
+              "passed": true,
+              "expected": 875
+            },
+            {
+              "name": "First minute at cap",
+              "input": "226",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "Full day",
+              "input": "1440",
+              "actual": 6000,
+              "passed": false,
+              "expected": 1000
+            },
+            {
+              "name": "All integer inputs",
+              "input": "0..1440",
+              "actual": "1185 failed. First at 256 min expected 1000, got 1125",
+              "passed": false,
+              "expected": 1441
+            }
+          ],
+          "total": 9,
+          "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+          "passed": 7,
+          "sha256": "412d38dc9bbd00e9e90e8f3db62ae3975a52ac04d8ac75c2ace35c56cfbf2c03",
+          "source": "def fee(minutes: int) -> int:\n    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "progress": 2,
+          "strategy": "fee:0 if minutes <= 15 else 125 * ((minutes + 14) // 30)"
+        },
+        "branch_id": "br_4b3a01c5542c49b993a20a94434d746d",
+        "worker_id": "local-01",
+        "machine_id": "sim_vm_a79d092860a54be3bda55bab565bbde9"
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:45:04.078428-08:00",
+      "finished_at": "2026-12-28T15:45:04.087490-08:00",
+      "allocation": null,
+      "elapsed_ms": 9.06
+    },
+    {
+      "seq": 8,
+      "id": "op_029ef431948e4069bb6533ae2655fdce",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "inspect",
+      "params": {
+        "branch_id": "br_4b3a01c5542c49b993a20a94434d746d",
+        "generation": 1
+      },
+      "status": "succeeded",
+      "result": {
+        "state": {
+          "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "tests": [
+            {
+              "name": "Empty stay",
+              "input": "0",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "End of free period",
+              "input": "15",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "First paid minute",
+              "input": "16",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "First block complete",
+              "input": "45",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "Start second block",
+              "input": "46",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Last minute below cap",
+              "input": "225",
+              "actual": 875,
+              "passed": true,
+              "expected": 875
+            },
+            {
+              "name": "First minute at cap",
+              "input": "226",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "Full day",
+              "input": "1440",
+              "actual": 6000,
+              "passed": false,
+              "expected": 1000
+            },
+            {
+              "name": "All integer inputs",
+              "input": "0..1440",
+              "actual": "1185 failed. First at 256 min expected 1000, got 1125",
+              "passed": false,
+              "expected": 1441
+            }
+          ],
+          "total": 9,
+          "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+          "passed": 7,
+          "sha256": "412d38dc9bbd00e9e90e8f3db62ae3975a52ac04d8ac75c2ace35c56cfbf2c03",
+          "source": "def fee(minutes: int) -> int:\n    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "progress": 2,
+          "strategy": "fee:0 if minutes <= 15 else 125 * ((minutes + 14) // 30)"
+        },
+        "branch_id": "br_4b3a01c5542c49b993a20a94434d746d",
+        "worker_id": "local-01"
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:45:04.163151-08:00",
+      "finished_at": "2026-12-28T15:45:04.171663-08:00",
+      "allocation": null,
+      "elapsed_ms": 8.51
+    },
+    {
+      "seq": 9,
+      "id": "op_0c33491003974760b2056f24e3b1fc9a",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "mutate",
+      "params": {
+        "branch_id": "br_4b3a01c5542c49b993a20a94434d746d",
+        "expression": "min(125*((minutes+14)//30),1000)",
+        "generation": 1
+      },
+      "status": "succeeded",
+      "result": {
+        "state": {
+          "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return min(125*((minutes+14)//30),1000)\n",
+          "tests": [
+            {
+              "name": "Empty stay",
+              "input": "0",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "End of free period",
+              "input": "15",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "First paid minute",
+              "input": "16",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "First block complete",
+              "input": "45",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "Start second block",
+              "input": "46",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Last minute below cap",
+              "input": "225",
+              "actual": 875,
+              "passed": true,
+              "expected": 875
+            },
+            {
+              "name": "First minute at cap",
+              "input": "226",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "Full day",
+              "input": "1440",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "All integer inputs",
+              "input": "0..1440",
+              "actual": 1441,
+              "passed": true,
+              "expected": 1441
+            }
+          ],
+          "total": 9,
+          "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+          "passed": 9,
+          "sha256": "482453694b3abf30a61b88f5de1900a423361b9cb15fe542c64f45eb2ebc16ad",
+          "source": "def fee(minutes: int) -> int:\n    return min(125*((minutes+14)//30),1000)\n",
+          "progress": 3,
+          "strategy": "fee:min(125*((minutes+14)//30),1000)"
+        },
+        "branch_id": "br_4b3a01c5542c49b993a20a94434d746d",
+        "worker_id": "local-01"
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:45:11.303602-08:00",
+      "finished_at": "2026-12-28T15:45:11.315032-08:00",
+      "allocation": null,
+      "elapsed_ms": 11.43
+    },
+    {
+      "seq": 10,
+      "id": "op_b243cbee5ece469e9256bda82e0f1da0",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "inspect",
+      "params": {
+        "branch_id": "br_4b3a01c5542c49b993a20a94434d746d",
+        "generation": 1
+      },
+      "status": "succeeded",
+      "result": {
+        "state": {
+          "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return min(125*((minutes+14)//30),1000)\n",
+          "tests": [
+            {
+              "name": "Empty stay",
+              "input": "0",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "End of free period",
+              "input": "15",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "First paid minute",
+              "input": "16",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "First block complete",
+              "input": "45",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "Start second block",
+              "input": "46",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Last minute below cap",
+              "input": "225",
+              "actual": 875,
+              "passed": true,
+              "expected": 875
+            },
+            {
+              "name": "First minute at cap",
+              "input": "226",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "Full day",
+              "input": "1440",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "All integer inputs",
+              "input": "0..1440",
+              "actual": 1441,
+              "passed": true,
+              "expected": 1441
+            }
+          ],
+          "total": 9,
+          "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+          "passed": 9,
+          "sha256": "482453694b3abf30a61b88f5de1900a423361b9cb15fe542c64f45eb2ebc16ad",
+          "source": "def fee(minutes: int) -> int:\n    return min(125*((minutes+14)//30),1000)\n",
+          "progress": 3,
+          "strategy": "fee:min(125*((minutes+14)//30),1000)"
+        },
+        "branch_id": "br_4b3a01c5542c49b993a20a94434d746d",
+        "worker_id": "local-01"
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:45:11.393721-08:00",
+      "finished_at": "2026-12-28T15:45:11.400101-08:00",
+      "allocation": null,
+      "elapsed_ms": 6.38
+    },
+    {
+      "seq": 11,
+      "id": "op_86710386aa48431f8d7bcb24a80f1189",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "wake",
+      "params": {
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "generation": 1
+      },
+      "status": "succeeded",
+      "result": {
+        "phase": "running",
+        "state": {
+          "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "tests": [
+            {
+              "name": "Empty stay",
+              "input": "0",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "End of free period",
+              "input": "15",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "First paid minute",
+              "input": "16",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "First block complete",
+              "input": "45",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "Start second block",
+              "input": "46",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Last minute below cap",
+              "input": "225",
+              "actual": 875,
+              "passed": true,
+              "expected": 875
+            },
+            {
+              "name": "First minute at cap",
+              "input": "226",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "Full day",
+              "input": "1440",
+              "actual": 6000,
+              "passed": false,
+              "expected": 1000
+            },
+            {
+              "name": "All integer inputs",
+              "input": "0..1440",
+              "actual": "1185 failed. First at 256 min expected 1000, got 1125",
+              "passed": false,
+              "expected": 1441
+            }
+          ],
+          "total": 9,
+          "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+          "passed": 7,
+          "sha256": "412d38dc9bbd00e9e90e8f3db62ae3975a52ac04d8ac75c2ace35c56cfbf2c03",
+          "source": "def fee(minutes: int) -> int:\n    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "progress": 2,
+          "strategy": "fee:0 if minutes <= 15 else 125 * ((minutes + 14) // 30)"
+        },
+        "budget": {
+          "held": 0,
+          "limit": 2,
+          "spent": 0
+        },
+        "allowed": true,
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "worker_id": "local-01",
+        "machine_id": "sim_vm_a3c127215fc34278bbb0343e7650647e",
+        "receipt_count": 0,
+        "policy_version": 1
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:45:11.485183-08:00",
+      "finished_at": "2026-12-28T15:45:11.495202-08:00",
+      "allocation": null,
+      "elapsed_ms": 10.02
+    },
+    {
+      "seq": 12,
+      "id": "op_9cde6e3a6b824b4fa928323a0d613893",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "inspect",
+      "params": {
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "generation": 1
+      },
+      "status": "succeeded",
+      "result": {
+        "state": {
+          "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "tests": [
+            {
+              "name": "Empty stay",
+              "input": "0",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "End of free period",
+              "input": "15",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "First paid minute",
+              "input": "16",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "First block complete",
+              "input": "45",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "Start second block",
+              "input": "46",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Last minute below cap",
+              "input": "225",
+              "actual": 875,
+              "passed": true,
+              "expected": 875
+            },
+            {
+              "name": "First minute at cap",
+              "input": "226",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "Full day",
+              "input": "1440",
+              "actual": 6000,
+              "passed": false,
+              "expected": 1000
+            },
+            {
+              "name": "All integer inputs",
+              "input": "0..1440",
+              "actual": "1185 failed. First at 256 min expected 1000, got 1125",
+              "passed": false,
+              "expected": 1441
+            }
+          ],
+          "total": 9,
+          "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+          "passed": 7,
+          "sha256": "412d38dc9bbd00e9e90e8f3db62ae3975a52ac04d8ac75c2ace35c56cfbf2c03",
+          "source": "def fee(minutes: int) -> int:\n    return 0 if minutes <= 15 else 125 * ((minutes + 14) // 30)\n",
+          "progress": 2,
+          "strategy": "fee:0 if minutes <= 15 else 125 * ((minutes + 14) // 30)"
+        },
+        "branch_id": "br_9d87325ef02f44fcb67f7ec753d06e15",
+        "worker_id": "local-01"
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:45:11.566070-08:00",
+      "finished_at": "2026-12-28T15:45:11.573453-08:00",
+      "allocation": null,
+      "elapsed_ms": 7.38
+    },
+    {
+      "seq": 13,
+      "id": "op_4bc5a5ed4c0843c5aa13c9b4f8d1678a",
+      "run_id": "run_ef48ceae56b44b9d8e6ce2c585f271ba",
+      "kind": "select",
+      "params": {
+        "branch_id": "br_4b3a01c5542c49b993a20a94434d746d",
+        "generation": 1
+      },
+      "status": "succeeded",
+      "result": {
+        "state": {
+          "diff": "--- a/fee.py\n+++ b/fee.py\n@@ -1,2 +1,2 @@\n def fee(minutes: int) -> int:\n-    return 0\n+    return min(125*((minutes+14)//30),1000)\n",
+          "tests": [
+            {
+              "name": "Empty stay",
+              "input": "0",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "End of free period",
+              "input": "15",
+              "actual": 0,
+              "passed": true,
+              "expected": 0
+            },
+            {
+              "name": "First paid minute",
+              "input": "16",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "First block complete",
+              "input": "45",
+              "actual": 125,
+              "passed": true,
+              "expected": 125
+            },
+            {
+              "name": "Start second block",
+              "input": "46",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Last minute below cap",
+              "input": "225",
+              "actual": 875,
+              "passed": true,
+              "expected": 875
+            },
+            {
+              "name": "First minute at cap",
+              "input": "226",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "Full day",
+              "input": "1440",
+              "actual": 1000,
+              "passed": true,
+              "expected": 1000
+            },
+            {
+              "name": "All integer inputs",
+              "input": "0..1440",
+              "actual": 1441,
+              "passed": true,
+              "expected": 1441
+            }
+          ],
+          "total": 9,
+          "marker": "207f05f3dbfae422e1c2e4a115bb506e",
+          "passed": 9,
+          "sha256": "482453694b3abf30a61b88f5de1900a423361b9cb15fe542c64f45eb2ebc16ad",
+          "source": "def fee(minutes: int) -> int:\n    return min(125*((minutes+14)//30),1000)\n",
+          "progress": 3,
+          "strategy": "fee:min(125*((minutes+14)//30),1000)"
+        },
+        "branch_id": "br_4b3a01c5542c49b993a20a94434d746d",
+        "worker_id": "local-01"
+      },
+      "error": null,
+      "attempts": 1,
+      "created_at": "2026-12-28T15:45:11.654117-08:00",
+      "finished_at": "2026-12-28T15:45:11.666170-08:00",
+      "allocation": null,
+      "elapsed_ms": 12.05
+    }
+  ]
+}

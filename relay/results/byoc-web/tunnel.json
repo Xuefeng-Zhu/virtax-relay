@@ -1,0 +1,21 @@
+{
+  "trail": [
+    {
+      "kind": "connected",
+      "ns": 4983377667291666
+    },
+    {
+      "kind": "dropped",
+      "ns": 4983391987992916,
+      "socket_absent": true
+    },
+    {
+      "kind": "rebuilt",
+      "ns": 4983444338489166
+    },
+    {
+      "kind": "closed",
+      "ns": 4983467572615000
+    }
+  ]
+}

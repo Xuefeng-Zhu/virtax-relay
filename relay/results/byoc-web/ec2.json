@@ -1,0 +1,99 @@
+{
+  "region": "us-east-1",
+  "zone": "us-east-1a",
+  "ami": "ami-0864a011ed449f3f0",
+  "instance_type": "c7i.xlarge",
+  "volume": "80 GiB encrypted gp3",
+  "rates": {
+    "ec2": {
+      "usd": 0.1785,
+      "sku": "D8WVCVBE32N227KA",
+      "unit": "Hrs",
+      "since": "2026-12-01T00:00:00Z"
+    },
+    "gp3": {
+      "usd": 0.08,
+      "sku": "JG3KUJMBRGHV3N8G",
+      "unit": "GB-Mo",
+      "since": "2026-12-01T00:00:00Z"
+    },
+    "ipv4": {
+      "usd": 0.005,
+      "sku": "4GQUNXTFWVSGPUZK",
+      "unit": "Hrs",
+      "since": "2026-12-01T00:00:00Z"
+    },
+    "gp3_throughput": {
+      "usd": 0.04,
+      "sku": "SQUFRQX4K92S4SBB",
+      "unit": "MiBps-mo",
+      "listed_usd": 40.96,
+      "listed_unit": "GiBps-mo",
+      "since": "2026-12-01T00:00:00Z"
+    }
+  },
+  "cap_usd": 0.2,
+  "credits_before": {
+    "checked": "2026-12-29T21:32:57.918522+00:00",
+    "enabled_sufficient_after_estimates": true,
+    "products": [
+      "AWS Data Transfer",
+      "Amazon Elastic Compute Cloud",
+      "Amazon Virtual Private Cloud"
+    ],
+    "unexpired_eligible_grants_above_10_usd": 2,
+    "purchase_restriction": false
+  },
+  "watchdog_seconds": 1400,
+  "host_shutdown_at_uptime_seconds": 1440,
+  "ssh_prefix": 32,
+  "ssh_key_pair_imported": false,
+  "release": "0.1.25",
+  "pool": "40 GiB single-host file",
+  "billing": "Open December estimate showed zero tax and balance before launch in the AWS console. Estimates only, not a settled invoice.",
+  "method": "Linux compute, one in-use IPv4 and 80 GiB gp3 with 375 additional MiB/s at 720 h/month through final inventory check. No settled tax, transfer charge or credit allocation assumed.",
+  "gp3_throughput_mib_s": 500,
+  "gp3_iops": 3000,
+  "cpu": {
+    "CoreCount": 2,
+    "ThreadsPerCore": 2,
+    "NestedVirtualization": "enabled"
+  },
+  "ipv4_count": 1,
+  "terminate_on_shutdown": true,
+  "encrypted_delete_on_termination": true,
+  "egress_guard_bytes": 134217728,
+  "egress_sample_seconds": 2,
+  "ssh_verified": true,
+  "host_timer_verified": true,
+  "ingress": "SSH limited to one operator IPv4 /32. EC2 console pin for ED25519. No agent forwarding.",
+  "termination_requested": "2026-12-29T21:37:19.079762+00:00",
+  "verified": "2026-12-29T21:37:59.548933+00:00",
+  "states": [
+    "terminated"
+  ],
+  "remaining": {
+    "volumes": 0,
+    "interfaces": 0,
+    "nonterminated": 0,
+    "security_groups": 0,
+    "key_pairs": 0
+  },
+  "by_id_checked": true,
+  "count": 1,
+  "launch": "2026-12-29T21:33:04+00:00",
+  "elapsed_s": 295.549,
+  "estimated_compute_ipv4_gp3_usd": 0.017505,
+  "settled_charge_usd": null,
+  "credits_after": {
+    "checked": "2026-12-29T21:37:59.553752+00:00",
+    "enabled_sufficient_after_estimates": true,
+    "products": [
+      "AWS Data Transfer",
+      "Amazon Elastic Compute Cloud",
+      "Amazon Virtual Private Cloud"
+    ],
+    "unexpired_eligible_grants_above_10_usd": 2,
+    "purchase_restriction": false
+  }
+}

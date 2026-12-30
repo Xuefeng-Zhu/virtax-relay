@@ -1,0 +1,295 @@
+--- scripts/intermission_native.py
++++ scripts/intermission_native.py
+@@ -33,22 +33,6 @@
+ OVERLAP = tuple(f"pc{i:02}" for i in range(1, 13))
+ RESULT_TARGET_MS = 2500
+ IO_TARGET_MS = 2000
+-BALANCED_TARGET_MS = 500
+-# Williams order. Each combination occupies every position once, and every
+-# other combination precedes it exactly once within the four matched blocks.
+-BALANCED = tuple(
+-    f"{condition}{i:02}"
+-    for i, block in enumerate(
+-        (
+-            ("base", "early", "both", "direct"),
+-            ("early", "direct", "base", "both"),
+-            ("direct", "both", "early", "base"),
+-            ("both", "base", "direct", "early"),
+-        ),
+-        1,
+-    )
+-    for condition in block
+-)
+ # The fixed 1 MiB urgent fixture. These are also recomputed independently offline.
+ URGENT_INPUT = hashlib.sha256(hashlib.shake_256(b"intermission/urgent/0").digest(MIB)).hexdigest()
+ URGENT_OUTPUT = "7035f727a9533762b2a70e4bbe1c27ee9cc82ae68955c2cb0baeb711a5532c27"
+@@ -133,16 +117,13 @@
+ 
+     if fast:
+         # A lost rename reply may already mean success. Only repeat observations.
+-        background = previous["role"] == "low"
+-        with deadline(60 if background else 10):
++        with deadline(10):
+             while True:
+                 try:
+                     report = observe()
+                     break
+                 except (Pending, virtax.Unavailable):
+-                    # Avoid tight reads on the same single vCPU as the compressor.
+-                    busy = background and target > previous["processed_mib"]
+-                    time.sleep(0.04 if busy else 0.01)
++                    time.sleep(0.01)
+     else:
+         report = poll(observe, 60)
+     if previous["role"] == "urgent":
+@@ -171,7 +152,7 @@
+     return report
+ 
+ 
+-def resume_low(host, low, before, restart, *, direct=False):
++def resume_low(host, low, before, restart):
+     start, end = host.power(low, "start" if restart else "wake")
+     host.snapshot("resumed", low["machine_id"])
+     current = before
+@@ -183,8 +164,8 @@
+             and current["input_sha256"] == before["input_sha256"],
+             "restart_not_proven",
+         )
+-    resumed, _ = challenge(host, current, current["processed_mib"], fast=direct)
+-    final, low_end = challenge(host, resumed, TOTAL, fast=direct)
++    resumed, _ = challenge(host, current, current["processed_mib"])
++    final, low_end = challenge(host, resumed, TOTAL)
+     host.power(low, "stop")
+     return final, low_end, end - start
+ 
+@@ -200,11 +181,8 @@
+ 
+ 
+ def arm(host, seed, name):
+-    balanced = name in BALANCED
+-    condition = name[:-2] if balanced else None
+-    direct = condition in ("direct", "both")
+-    overlap = name in OVERLAP or condition in ("early", "both")
+-    measured_io = name in THROUGHPUT or overlap or balanced
++    overlap = name in OVERLAP
++    measured_io = name in THROUGHPUT or overlap
+     repeated = name in STABILITY or measured_io
+     require(repeated or name in COMPARISON, "unknown_arm")
+     fast = measured_io or (repeated and name.startswith("fast"))
+@@ -218,8 +196,8 @@
+         # Start preserving clean pages while the compressor continues its normal work.
+         # Never condition demand on the Point becoming ready.
+         base = host.preserve_base(low)
+-        host.confirm_responsive(base, ready, direct=direct)
+-    before, _ = challenge(host, ready, CUT, fast=direct)
++        host.confirm_responsive(base, ready)
++    before, _ = challenge(host, ready, CUT)
+     occupied = host.snapshot("at_barrier", low["machine_id"])
+     arrival = time.monotonic_ns()
+     candidate = Candidate(
+@@ -269,7 +247,7 @@
+             host.snapshot("urgent_refused")
+             if warm:
+                 require(host._get(urgent, "machine").phase == "hibernated", "standby_not_parked")
+-            recovered, _, _ = resume_low(host, low, before, restart, direct=direct)
++            recovered, _, _ = resume_low(host, low, before, restart)
+             host._event("low_completed_after_refusal", low, output_sha256=recovered["output_sha256"])
+         raise
+     result, urgent_end = challenge(host, urgent_initial, URGENT, fast=fast)
+@@ -277,7 +255,7 @@
+     host.snapshot("urgent_released")
+     resume_ns, replayed = 0, 0
+     if policy != "fifo":
+-        final, low_end, resume_ns = resume_low(host, low, before, restart, direct=direct)
++        final, low_end, resume_ns = resume_low(host, low, before, restart)
+         replayed = CUT if restart else 0
+     completed = max(urgent_end, low_end)
+     metrics = dict(
+@@ -313,13 +291,10 @@
+             total_including_standby_ms=(completed - urgent["dispatch_ns"]) / 1e6,
+         )
+     if repeated:
+-        limit = IO_TARGET_MS if measured_io else RESULT_TARGET_MS
+-        if balanced:
+-            metrics["low_transport"] = "sdk_fs" if direct else "exec"
+-            limit = BALANCED_TARGET_MS
+         metrics.update(
+             transport="sdk_fs" if fast else "exec",
+-            result_met_target=urgent_end - arrival <= limit * 1_000_000,
++            result_met_target=urgent_end - arrival
++            <= (IO_TARGET_MS if measured_io else RESULT_TARGET_MS) * 1_000_000,
+         )
+     host.release(urgent)
+     host.release(low)
+@@ -331,16 +306,11 @@
+     return metrics
+ 
+ 
+-def experiment(
+-    host, *, compare_standby=False, stability=False, throughput=False, overlap=False, balanced=False
+-):
+-    require(sum([compare_standby, stability, throughput, overlap, balanced]) <= 1, "conflicting_modes")
++def experiment(host, *, compare_standby=False, stability=False, throughput=False, overlap=False):
++    require(sum([compare_standby, stability, throughput, overlap]) <= 1, "conflicting_modes")
+     order = COMPARISON if compare_standby else ARMS
+     metadata = {}
+-    if balanced:
+-        order = BALANCED
+-        metadata = dict(profile="gp3-500-balanced", result_target_ms=BALANCED_TARGET_MS)
+-    elif throughput or overlap:
++    if throughput or overlap:
+         # The requested profile is cross-checked against the provider record offline.
+         order = OVERLAP if overlap else THROUGHPUT
+         metadata = dict(
+@@ -385,11 +355,6 @@
+     run.add_argument("--confirm-installation", required=True)
+     run.add_argument("--output", type=Path, required=True)
+     modes = run.add_mutually_exclusive_group()
+-    modes.add_argument(
+-        "--balanced",
+-        action="store_true",
+-        help="16 matched runs of early Point and background mailbox combinations on gp3-500 (500 ms first result)",
+-    )
+     modes.add_argument(
+         "--overlap",
+         action="store_true",
+@@ -449,7 +414,6 @@
+                             stability=args.stability,
+                             throughput=args.throughput,
+                             overlap=args.overlap,
+-                            balanced=args.balanced,
+                         )
+                     response.update(arms=metrics)
+             finally:
+--- scripts/intermission_native_sdk.py
++++ scripts/intermission_native_sdk.py
+@@ -94,23 +94,20 @@
+         # Public mailbox only. A fresh OCI process cannot reuse progress from this directory.
+         return super()._exec(script.replace("/relay-task/", "/tmp/intermission/"), payload)
+ 
+-    def _fs_target(self):
++    def _urgent_mailbox(self):
+         vm = _running(self._machine())
+-        role = self.active["role"]
+-        urgent = re.fullmatch(
+-            r"(?:(?:fast|io|pc)(?:0[1-9]|1[0-2])|(?:base|early|direct|both)0[1-4])-urgent", role
+-        )
+-        low = re.fullmatch(r"(?:direct|both)0[1-4]-low", role)
+-        require(urgent or low, "wrong_mailbox")
+-        return vm.id, bool(low)
++        require(
++            re.fullmatch(r"(fast|io|pc)(0[1-9]|1[0-2])-urgent", self.active["role"]), "wrong_mailbox"
++        )
++        return vm.id
+ 
+     def deliver_fs(self, message):
+         """Publish one bounded challenge without starting a guest helper."""
+         require(
+             set(message) == {"trial", "seq", "target", "nonce", "incarnation"}
+             and message["trial"] == self.trial
+-            and type(message["seq"]) is int
+-            and type(message["target"]) is int
++            and message["seq"] == 1
++            and message["target"] == guest.URGENT
+             and all(re.fullmatch("[0-9a-f]{32}", message[k]) for k in ("nonce", "incarnation")),
+             "unexpected_challenge",
+         )
+@@ -119,18 +116,7 @@
+         payload = data.encode()
+         staged = "/tmp/intermission/." + message["nonce"]
+         with deadline(5):
+-            mid, low = self._fs_target()
+-            targets = (guest.CUT, guest.CUT, guest.TOTAL) if low else (guest.URGENT,)
+-            seq = message["seq"]
+-            require(
+-                1 <= seq <= len(targets)
+-                and targets[seq - 1] == message["target"]
+-                and self.active.get("fs_seq", 0) + 1 == seq
+-                and self.active.get("fs_incarnation", message["incarnation"]) == message["incarnation"],
+-                "unexpected_challenge",
+-            )
+-            # Once a publish is attempted, observations alone can resolve its outcome.
+-            self.active.update(fs_seq=seq, fs_incarnation=message["incarnation"])
++            mid = self._urgent_mailbox()
+             fs = self.client.fs
+             fs.write(mid, staged, payload, mode=0o600, size=len(payload))
+             fs.rename(mid, staged, "/tmp/intermission/input.json", overwrite=False)
+@@ -138,7 +124,7 @@
+     def read_fs(self):
+         """Read a single complete atomically published report, never a truncated prefix."""
+         path = "/tmp/intermission/status.json"
+-        mid, _ = self._fs_target()
++        mid = self._urgent_mailbox()
+         data = bytearray()
+         with self.client.fs.read(mid, path, length=4097) as stream:
+             parts = iter(stream)
+@@ -371,11 +357,7 @@
+ 
+     def preserve_base(self, low):
+         """Request one owned Point. The original process continues on the same VM."""
+-        require(
+-            self.active is low
+-            and re.fullmatch(r"(?:pc(?:0[1-9]|1[0-2])|(?:both|early)0[1-4])-low", low["role"]),
+-            "wrong_base",
+-        )
++        require(self.active is low and re.fullmatch(r"pc(0[1-9]|1[0-2])-low", low["role"]), "wrong_base")
+         with deadline(10):
+             vm = _running(self._machine())
+             self._get(low, "disk")
+@@ -396,8 +378,8 @@
+         )
+         return item
+ 
+-    def confirm_responsive(self, item, initial, *, direct=False):
+-        """Capture acceptance does not establish that the mailbox is available yet."""
++    def confirm_responsive(self, item, initial):
++        """Capture acceptance does not establish that inside.exec is available yet."""
+         phase_conflicts = 0
+ 
+         def probe():
+@@ -413,7 +395,7 @@
+             _running(vm)
+             try:
+                 # Same read-only mailbox path as the command helper. Do not repeat a write.
+-                report = self.read_fs() if direct else self.read()
++                report = self.read()
+             except virtax.Conflict as exc:
+                 if not isinstance(exc.failure, virtax.WrongPhase):
+                     raise
+@@ -422,16 +404,7 @@
+             require(report == initial, "base_report_changed")
+             return report
+ 
+-        if direct:
+-            with deadline(5):
+-                while True:
+-                    try:
+-                        report = probe()
+-                        break
+-                    except (Pending, virtax.Unavailable):
+-                        time.sleep(0.01)
+-        else:
+-            report = poll(probe, 5)
++        report = poll(probe, 5)
+         self._event(
+             "base_responsive",
+             item,
+@@ -439,7 +412,6 @@
+             point_id=item["point_id"],
+             phase_conflicts=phase_conflicts,
+             report=report,
+-            **({"transport": "sdk_fs"} if direct else {}),
+         )
+ 
+     def observe_base(self, item):
+@@ -487,9 +459,7 @@
+         )
+         self.active = item
+         self._event("power_intent", item, action=action, machine_id=vm.id)
+-        measure = action == "hibernate" and re.fullmatch(
+-            r"(?:(?:io|pc)(?:0[1-9]|1[0-2])|(?:base|early|direct|both)0[1-4])-low", item["role"]
+-        )
++        measure = action == "hibernate" and re.fullmatch(r"(io|pc)(0[1-9]|1[0-2])-low", item["role"])
+         io = {"io_before": device_counters()} if measure else {}
+         item["transition"] = target
+         lost = False

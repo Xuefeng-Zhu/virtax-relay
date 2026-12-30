@@ -1,0 +1,93 @@
+{
+  "region": "us-east-1",
+  "zone": "us-east-1a",
+  "instance_type": "c7i.xlarge",
+  "ami": "ami-0864a011ed449f3f0",
+  "volume": "80 GiB encrypted gp3",
+  "rates": {
+    "ec2": {
+      "usd": 0.1785,
+      "sku": "D8WVCVBE32N227KA",
+      "unit": "Hrs",
+      "since": "2026-12-01T00:00:00Z"
+    },
+    "gp3": {
+      "usd": 0.08,
+      "sku": "JG3KUJMBRGHV3N8G",
+      "unit": "GB-Mo",
+      "since": "2026-12-01T00:00:00Z"
+    },
+    "ipv4": {
+      "usd": 0.005,
+      "sku": "4GQUNXTFWVSGPUZK",
+      "unit": "Hrs",
+      "since": "2026-12-01T00:00:00Z"
+    }
+  },
+  "cap_usd": 0.25,
+  "watchdog_seconds": 1320,
+  "host_shutdown_seconds": 1440,
+  "ssh_prefix": 32,
+  "ssh_key_pair_imported": false,
+  "credits_before": {
+    "checked": "2026-12-29T01:04:44.791878+00:00",
+    "products": [
+      "AWS Data Transfer",
+      "Amazon Elastic Compute Cloud",
+      "Amazon Virtual Private Cloud"
+    ],
+    "enabled_unexpired_sufficient": true
+  },
+  "ssh_verified": true,
+  "host_timer_verified": true,
+  "ipv4_count": 1,
+  "ingress": "ssh from operator /32",
+  "termination_requested": "2026-12-29T01:09:44.751196+00:00",
+  "verified": "2026-12-29T01:10:21.780824+00:00",
+  "states": [
+    "terminated"
+  ],
+  "remaining": {
+    "volumes": 0,
+    "interfaces": 0,
+    "security_groups": 0,
+    "key_pairs": 0,
+    "nonterminated": 0
+  },
+  "by_id_checked": true,
+  "settled_charge_usd": null,
+  "launch": "2026-12-29T01:04:49+00:00",
+  "elapsed_s": 332.781,
+  "estimated_before_credits_usd": 0.017784,
+  "credits_after": {
+    "checked": "2026-12-29T01:10:23.513595+00:00",
+    "products": [
+      "AWS Data Transfer",
+      "Amazon Elastic Compute Cloud",
+      "Amazon Virtual Private Cloud"
+    ],
+    "enabled_unexpired_sufficient": true
+  },
+  "method": "On-demand Linux, one in-use public IPv4 and 80 GiB gp3 at 720 hours per month. Charge all three through final inventory verification. Tax, incidental transfer and settled credit application unconfirmed.",
+  "count": 1,
+  "release": "0.1.25",
+  "pool": "single worker, 40 GiB local file",
+  "trial": "0360cef3f4836c92dc40b8f2456ba801",
+  "inventory": {
+    "before": {
+      "disk": 0,
+      "machine": 0,
+      "point": 0
+    },
+    "after": {
+      "disk": 0,
+      "machine": 0,
+      "point": 0
+    }
+  },
+  "cpu": {
+    "CoreCount": 2,
+    "ThreadsPerCore": 2,
+    "NestedVirtualization": "enabled"
+  }
+}

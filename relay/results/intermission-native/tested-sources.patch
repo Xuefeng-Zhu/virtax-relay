@@ -1,0 +1,226 @@
+--- scripts/intermission_native.py
++++ scripts/intermission_native.py
+@@ -23,7 +23,6 @@
+ FREE = Resources(cpu=0, mib=0)
+ SLACK_MS = 2500
+ ARMS = ("fifo", "kill_restart", "hibernate_wake")
+-COMPARISON = ARMS + tuple("warm_" + name for name in ARMS)
+ STATE = ("processed_mib", "work_ns", "output_bytes", "output_sha256")
+ IDENTITY = ("pid", "incarnation", "input_sha256", "input_mib")
+ PUBLIC = {*STATE, *IDENTITY, "trial", "role", "seq", "nonce", "proof", "answer", "rss_bytes"}
+@@ -134,23 +133,9 @@
+     return final, low_end, end - start
+ 
+ 
+-def park_standby(host, urgent):
+-    """Prepare a dedicated idle fixture. The first compression command comes after wake."""
+-    initial = fresh(host, urgent, "urgent", host.boot(urgent, "urgent"))
+-    host.power(urgent, "hibernate")
+-    host.snapshot("standby_ready")
+-    ready = time.monotonic_ns()
+-    host._event("standby_parked", urgent, machine_id=urgent["machine_id"], ready_ns=ready)
+-    return initial, ready
+-
+-
+ def arm(host, seed, name):
+-    require(name in COMPARISON, "unknown_arm")
+-    policy = name.removeprefix("warm_")
+-    warm = policy != name
++    require(name in ARMS, "unknown_arm")
+     low, urgent = (host.disk(name + "-" + job, seed) for job in ("low", "urgent"))
+-    if warm:
+-        urgent_initial, standby_ready = park_standby(host, urgent)
+     ready = fresh(host, low, "low", host.boot(low, "low"))
+     before, _ = challenge(host, ready, CUT)
+     occupied = host.snapshot("at_barrier", low["machine_id"])
+@@ -172,34 +157,26 @@
+         policy_choice=victim and victim.run_id,
+         provider_admission_attempted=False,
+     )
+-    if policy == "fifo":
++    if name == "fifo":
+         final, low_end = challenge(host, before, TOTAL)
+-    elif policy == "hibernate_wake":
++    elif name == "hibernate_wake":
+         require(victim == candidate, "policy_declined_preemption")
+-    evict_start, evict_end = host.power(low, "hibernate" if policy == "hibernate_wake" else "stop")
++    evict_start, evict_end = host.power(low, "hibernate" if name == "hibernate_wake" else "stop")
+     released = host.snapshot("slot_released", before_release=occupied)
+     available = time.monotonic_ns()
+-    restart = policy == "kill_restart"
++    restart = name == "kill_restart"
+     try:
+-        if warm:
+-            dispatch, placement = host.power(urgent, "wake")
+-            host.snapshot("urgent_placed", urgent["machine_id"])
+-        else:
+-            urgent_initial = fresh(host, urgent, "urgent", host.boot(urgent, "urgent"))
+-            dispatch, placement = urgent["dispatch_ns"], urgent["placed_ns"]
+-    except (ReviewRequired, virtax.Exhausted):
++        urgent_initial = fresh(host, urgent, "urgent", host.boot(urgent, "urgent"))
++    except ReviewRequired:
+         if (
+-            policy != "fifo"
++            name != "fifo"
+             and urgent.get("refused")
+             and "pending" not in urgent
+-            and "transition" not in urgent
+-            and (warm or "machine_id" not in urgent)
++            and "machine_id" not in urgent
+         ):
+             # Definitive NoRoom only. A lost response, ambiguous inventory or insufficient
+             # reserve may never authorize a competing placement.
+             host.snapshot("urgent_refused")
+-            if warm:
+-                require(host._get(urgent, "machine").phase == "hibernated", "standby_not_parked")
+             recovered, _, _ = resume_low(host, low, before, restart)
+             host._event("low_completed_after_refusal", low, output_sha256=recovered["output_sha256"])
+         raise
+@@ -207,7 +184,7 @@
+     host.power(urgent, "stop")
+     host.snapshot("urgent_released")
+     resume_ns, replayed = 0, 0
+-    if policy != "fifo":
++    if name != "fifo":
+         final, low_end, resume_ns = resume_low(host, low, before, restart)
+         replayed = CUT if restart else 0
+     completed = max(urgent_end, low_end)
+@@ -215,34 +192,27 @@
+         arm=name,
+         urgent_request_ns=arrival,
+         low_request_ns=low["dispatch_ns"],
+-        urgent_dispatch_ns=dispatch,
+-        urgent_placement_ns=placement,
++        urgent_dispatch_ns=urgent["dispatch_ns"],
++        urgent_placement_ns=urgent["placed_ns"],
+         urgent_result_ns=urgent_end,
+         low_result_ns=low_end,
+         replayed_mib=replayed,
+         release=released["release"],
+         release_request_ms=(evict_start - arrival) / 1e6,
+         release_confirmed_ms=(available - arrival) / 1e6,
+-        urgent_dispatch_ms=(dispatch - arrival) / 1e6,
+-        urgent_placement_ms=(placement - arrival) / 1e6,
++        urgent_dispatch_ms=(urgent["dispatch_ns"] - arrival) / 1e6,
++        urgent_placement_ms=(urgent["placed_ns"] - arrival) / 1e6,
+         urgent_result_ms=(urgent_end - arrival) / 1e6,
+         both_after_request_ms=(completed - arrival) / 1e6,
+         total_ms=(completed - low["dispatch_ns"]) / 1e6,
+         release_transition_ms=(evict_end - evict_start) / 1e6,
+         resume_ms=resume_ns / 1e6,
+-        placement_met_target=placement - arrival <= SLACK_MS * 1_000_000,
++        placement_met_target=urgent["placed_ns"] - arrival <= SLACK_MS * 1_000_000,
+         low_sha256=final["output_sha256"],
+         urgent_sha256=result["output_sha256"],
+         low_input_sha256=final["input_sha256"],
+         urgent_input_sha256=result["input_sha256"],
+     )
+-    if warm:
+-        metrics.update(
+-            standby_request_ns=urgent["dispatch_ns"],
+-            standby_ready_ns=standby_ready,
+-            standby_prepare_ms=(standby_ready - urgent["dispatch_ns"]) / 1e6,
+-            total_including_standby_ms=(completed - urgent["dispatch_ns"]) / 1e6,
+-        )
+     host.release(urgent)
+     host.release(low)
+     host.snapshot("arm_clean")
+@@ -250,13 +220,12 @@
+     return metrics
+ 
+ 
+-def experiment(host, *, compare_standby=False):
+-    order = COMPARISON if compare_standby else ARMS
++def experiment(host):
+     host._event(
+         "experiment",
+         sdk=SDK,
+         guest_sha256=hashlib.sha256(SOURCE.encode()).hexdigest(),
+-        order=order,
++        order=ARMS,
+         cap=asdict(SLOT),
+         low_mib=LOW,
+         cut_mib=CUT,
+@@ -264,7 +233,7 @@
+         urgent_mib=URGENT,
+     )
+     seed = host.disk("seed")
+-    metrics = [arm(host, seed, name) for name in order]
++    metrics = [arm(host, seed, name) for name in ARMS]
+     for key in ("low_sha256", "urgent_sha256", "low_input_sha256", "urgent_input_sha256"):
+         require(len({m[key] for m in metrics}) == 1, "unmatched_outputs")
+     host._event("matched", arms=len(metrics))
+@@ -286,11 +255,6 @@
+     )
+     run.add_argument("--confirm-installation", required=True)
+     run.add_argument("--output", type=Path, required=True)
+-    run.add_argument(
+-        "--compare-standby",
+-        action="store_true",
+-        help="Also measure all three policies with one pre-booted, hibernated urgent fixture per arm",
+-    )
+     args = parser.parse_args(argv)
+     out = None
+     host = None
+@@ -324,7 +288,7 @@
+                     response.update(status="incomplete", trial=host.trial)
+                     code = 3
+                     with deadline(900):
+-                        metrics = experiment(host, compare_standby=args.compare_standby)
++                        metrics = experiment(host)
+                     response.update(arms=metrics)
+             finally:
+                 try:
+--- scripts/intermission_native_sdk.py
++++ scripts/intermission_native_sdk.py
+@@ -105,11 +105,17 @@
+         while True:
+             data = self._sample(stage, expected)
+             aligned = data["node"]["memory_given"] == given
+-            # Assignment, placement and headroom gate admission. Host-wide
+-            # memory_in_use may stay flat even after the exact lease clears.
+-            if aligned or time.monotonic() - start >= ACCOUNTING_GRACE or stage == "preflight":
++            stale = (
++                before_release
++                and data["node"]["memory_in_use"] == before_release["node"]["memory_in_use"]
++            )
++            if (
++                (aligned and not stale)
++                or time.monotonic() - start >= ACCOUNTING_GRACE
++                or stage == "preflight"
++            ):
+                 break
+-            time.sleep(0.05)
++            time.sleep(0.25)
+         if before_release:
+             delta = {
+                 k: data["node"][k] - before_release["node"][k] for k in ("memory_given", "memory_in_use")
+@@ -306,7 +312,7 @@
+         except virtax.VirtaxError:
+             del item["transition"]
+             raise
+-        settled = self._observe_power(item)
++        settled = poll(lambda: self._settled(item), 60)
+         end = time.monotonic_ns()
+         self._event(
+             "power_verified",
+@@ -320,19 +326,6 @@
+             end_ns=end,
+         )
+         return start, end
+-
+-    def _observe_power(self, item):
+-        # Poll only reads. Bound the higher cadence to the latency-sensitive
+-        # interval, then back off for slow or ambiguous transitions.
+-        fast_until = time.monotonic() + 2.5
+-        with deadline(60):
+-            while True:
+-                try:
+-                    return self._settled(item)
+-                except Pending:
+-                    time.sleep(0.02 if time.monotonic() < fast_until else 0.1)
+-                except virtax.Unavailable:
+-                    time.sleep(0.1)
+ 
+     def _settled(self, item):
+         vm = self._get(item, "machine")

@@ -1,0 +1,88 @@
+{
+  "region": "us-east-1",
+  "zone": "us-east-1a",
+  "instances": [
+    {
+      "label": "host-0",
+      "role": "control, worker-0 (target) and control listener",
+      "type": "c7i.xlarge",
+      "launched": "2026-12-28T23:56:41+00:00",
+      "public_ipv4": true,
+      "private_ips": 4,
+      "nested_virtualization": true,
+      "encrypted_gp3_gib": 80,
+      "delete_on_termination": true
+    },
+    {
+      "label": "host-1",
+      "role": "worker-1 (source) and remote listener",
+      "type": "c7i.xlarge",
+      "launched": "2026-12-28T23:56:41+00:00",
+      "public_ipv4": true,
+      "private_ips": 4,
+      "nested_virtualization": true,
+      "encrypted_gp3_gib": 80,
+      "delete_on_termination": true
+    },
+    {
+      "label": "host-2",
+      "role": "independent observer",
+      "type": "t3.micro",
+      "launched": "2026-12-28T23:56:43+00:00",
+      "public_ipv4": false,
+      "private_ips": 1,
+      "nested_virtualization": false,
+      "encrypted_gp3_gib": 12,
+      "delete_on_termination": true
+    }
+  ],
+  "termination_requested": "2026-12-29T00:02:22.338028+00:00",
+  "verified": {
+    "utc": "2026-12-29T00:02:57.881916+00:00",
+    "remaining": {
+      "security-groups": 0,
+      "key-pairs": 0,
+      "volumes": 0,
+      "network-interfaces": 0,
+      "nonterminated": 0,
+      "volumes_by_id": 0,
+      "network-interfaces_by_id": 0
+    },
+    "states": [
+      "terminated",
+      "terminated",
+      "terminated"
+    ]
+  },
+  "elapsed_s": 376.882,
+  "rates": {
+    "worker": {
+      "USD": "0.1785000000",
+      "unit": "Hrs",
+      "sku": "D8WVCVBE32N227KA",
+      "since": "2026-12-01T00:00:00Z"
+    },
+    "observer": {
+      "USD": "0.0104000000",
+      "unit": "Hrs",
+      "sku": "CRAJUW7BTXFMT2UJ",
+      "since": "2026-12-01T00:00:00Z"
+    },
+    "gp3": {
+      "USD": "0.0800000000",
+      "unit": "GB-Mo",
+      "sku": "JG3KUJMBRGHV3N8G",
+      "since": "2026-12-01T00:00:00Z"
+    },
+    "ipv4": {
+      "USD": "0.0050000000",
+      "unit": "Hrs",
+      "sku": "4GQUNXTFWVSGPUZK",
+      "since": "2026-12-01T00:00:00Z"
+    }
+  },
+  "estimated_before_credits_usd": 0.041511,
+  "method": "Linux on-demand. Charge all three from earliest launch through final inventory verification, two public IPv4 and 172 GiB gp3 using 720 hours per month. Excludes taxes and any incidental transfer. No bill attribution available yet.",
+  "eligible_credits_checked_before_and_after": true,
+  "settled_charge_usd": null
+}

@@ -1,0 +1,66 @@
+.ovRunTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ovRunTitle a,
+.ovMissing a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  color: #334056;
+  font-weight: 560;
+  font-size: 13px;
+}
+.ovRunTitle a:hover,
+.ovMissing a:hover {
+  text-decoration: underline;
+}
+.ovMissing {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 6px 14px;
+  margin-bottom: 16px;
+  border-left: 3px solid #bd632c;
+  background: #fff7ee;
+  color: #754116;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.ovRow a.ovOpen {
+  display: block;
+  min-width: 0;
+}
+.ovRow .ovCreated {
+  font-size: 11px;
+}
+.ovStep[data-kind='blocked'] {
+  color: #97510b;
+}
+.ovHistory > p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #526072;
+  background: #fafbfc;
+  padding: 0 23px 14px;
+}
+.ovHistory .ovReview > span {
+  color: var(--green);
+}
+.ovHistory .ovReason {
+  min-width: 0;
+}
+@media (max-width: 660px) {
+  .ovRunTitle {
+    gap: 2px;
+    padding-bottom: 12px;
+  }
+  .ovHistory > p {
+    padding-inline: 15px;
+  }
+}

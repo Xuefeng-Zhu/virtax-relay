@@ -1,0 +1,185 @@
+{
+  "source": "local emulator",
+  "checks": [
+    "Operator opts in, then requests urgent work after at least one batch",
+    "Hibernation confirmed before urgent allocation, release before automatic wake, emulated state intact",
+    "16 + 2 cumulative test digests reproduced, resources released without any external effects",
+    "Peer navigation, historical wake and digest, no page overflow at 1440/390/320 px",
+    "Manual pause waits for the operator and does not count as scheduler preemption"
+  ],
+  "errors": [],
+  "urgent": {
+    "run_id": "run_4425226201a545e28fda749f5e816974",
+    "cpu": 2,
+    "mib": 1024,
+    "phase": "released",
+    "total": 2,
+    "digest": "a0192770c86d31f51aabd17bbb00f0916bacfc3a7091e645c92aae82b517d985",
+    "reason": "Synthetic allocation released · history retained",
+    "peer_id": "run_227ba63ebfa348a8b3734c4f580f1816",
+    "completed": 2,
+    "interruptions": 0,
+    "events": [
+      {
+        "kind": "intermission_wait",
+        "detail": "Waiting for confirmed hibernation · allocation still occupied",
+        "at": "2026-12-28T21:41:29.125059-08:00"
+      },
+      {
+        "kind": "intermission_reserved",
+        "detail": "Allocation reserved · 2 modelled vCPU / 1,024 MiB",
+        "at": "2026-12-28T21:41:29.156267-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "1/2 · 256 cases passed · cf8f1216222a",
+        "at": "2026-12-28T21:41:29.197731-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "2/2 · 256 cases passed · a0192770c86d",
+        "at": "2026-12-28T21:41:30.241657-08:00"
+      },
+      {
+        "kind": "intermission_release",
+        "detail": "Synthetic allocation released · history retained",
+        "at": "2026-12-28T21:41:30.263949-08:00"
+      }
+    ]
+  },
+  "batch": {
+    "run_id": "run_227ba63ebfa348a8b3734c4f580f1816",
+    "cpu": 2,
+    "mib": 1024,
+    "phase": "released",
+    "total": 16,
+    "digest": "382caa0eabbf2a574786f5b9206d094eda3545082ad869acfa87bf423d655d42",
+    "reason": "Synthetic allocation released · history retained",
+    "peer_id": "run_4425226201a545e28fda749f5e816974",
+    "completed": 16,
+    "interruptions": 1,
+    "events": [
+      {
+        "kind": "intermission_reserved",
+        "detail": "Allocation reserved · 2 modelled vCPU / 1,024 MiB",
+        "at": "2026-12-28T21:41:28.152355-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "1/16 · 256 cases passed · cf8f1216222a",
+        "at": "2026-12-28T21:41:28.204111-08:00"
+      },
+      {
+        "kind": "intermission_preempt",
+        "detail": "Urgent 44252262 · estimated 14085 ms remaining vs 1250 ms sleep + wake · 1994 ms start slack · generation 1",
+        "at": "2026-12-28T21:41:29.124728-08:00"
+      },
+      {
+        "kind": "intermission_suspended",
+        "detail": "Hibernation confirmed · allocation released at 1/16 · generation 1",
+        "at": "2026-12-28T21:41:29.150996-08:00"
+      },
+      {
+        "kind": "intermission_wake",
+        "detail": "Allocation reserved · verify wake before continuing",
+        "at": "2026-12-28T21:41:30.267606-08:00"
+      },
+      {
+        "kind": "intermission_resumed",
+        "detail": "Wake verified · same marker, file and generation 1 · continuing after 1/16 · policy v1",
+        "at": "2026-12-28T21:41:30.278926-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "2/16 · 256 cases passed · a0192770c86d",
+        "at": "2026-12-28T21:41:30.292456-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "3/16 · 256 cases passed · 9c709ac28d75",
+        "at": "2026-12-28T21:41:31.324747-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "4/16 · 256 cases passed · 8dd6f2fbec5e",
+        "at": "2026-12-28T21:41:32.410501-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "5/16 · 256 cases passed · 7ff144b0a386",
+        "at": "2026-12-28T21:41:33.698135-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "6/16 · 256 cases passed · 9d1b37027c79",
+        "at": "2026-12-28T21:41:34.883032-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "7/16 · 256 cases passed · 5313f09b05da",
+        "at": "2026-12-28T21:41:35.934691-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "8/16 · 256 cases passed · 9ce1ae10d558",
+        "at": "2026-12-28T21:41:37.005372-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "9/16 · 256 cases passed · abec28c709ce",
+        "at": "2026-12-28T21:41:38.071213-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "10/16 · 256 cases passed · 5549be734599",
+        "at": "2026-12-28T21:41:39.134954-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "11/16 · 256 cases passed · 9811afc25b59",
+        "at": "2026-12-28T21:41:40.254760-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "12/16 · 256 cases passed · 259c6ea739ba",
+        "at": "2026-12-28T21:41:41.339503-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "13/16 · 256 cases passed · 168d1914dc33",
+        "at": "2026-12-28T21:41:42.415873-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "14/16 · 256 cases passed · 7419e0cbc9a7",
+        "at": "2026-12-28T21:41:43.490257-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "15/16 · 256 cases passed · 55afbe8e3cee",
+        "at": "2026-12-28T21:41:44.546425-08:00"
+      },
+      {
+        "kind": "intermission_check",
+        "detail": "16/16 · 256 cases passed · 382caa0eabbf",
+        "at": "2026-12-28T21:41:45.605163-08:00"
+      },
+      {
+        "kind": "intermission_release",
+        "detail": "Synthetic allocation released · history retained",
+        "at": "2026-12-28T21:41:45.634144-08:00"
+      }
+    ]
+  },
+  "wake": {
+    "machine_id": "sim_vm_69b72b721ecd4bfea537554537ad61ee",
+    "generation": 1,
+    "marker": "0d1bae9798e06193598e861cbd9f4644",
+    "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+  },
+  "manual": {
+    "run_id": "run_5fae91effe8c49dd97e95834fc652f82",
+    "status": "cancelled",
+    "interruptions": 0
+  }
+}

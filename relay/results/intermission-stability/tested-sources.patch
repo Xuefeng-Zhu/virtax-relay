@@ -1,0 +1,265 @@
+--- scripts/intermission_native.py
++++ scripts/intermission_native.py
+@@ -29,10 +29,7 @@
+     for group in range(3)
+     for name in (f"control{group + 1:02}", *(f"fast{i + 1:02}" for i in range(group * 4, group * 4 + 4)))
+ )
+-THROUGHPUT = tuple(f"io{i:02}" for i in range(1, 13))
+-OVERLAP = tuple(f"pc{i:02}" for i in range(1, 13))
+ RESULT_TARGET_MS = 2500
+-IO_TARGET_MS = 2000
+ # The fixed 1 MiB urgent fixture. These are also recomputed independently offline.
+ URGENT_INPUT = hashlib.sha256(hashlib.shake_256(b"intermission/urgent/0").digest(MIB)).hexdigest()
+ URGENT_OUTPUT = "7035f727a9533762b2a70e4bbe1c27ee9cc82ae68955c2cb0baeb711a5532c27"
+@@ -181,21 +178,15 @@
+ 
+ 
+ def arm(host, seed, name):
+-    overlap = name in OVERLAP
+-    measured_io = name in THROUGHPUT or overlap
+-    repeated = name in STABILITY or measured_io
++    repeated = name in STABILITY
+     require(repeated or name in COMPARISON, "unknown_arm")
+-    fast = measured_io or (repeated and name.startswith("fast"))
++    fast = repeated and name.startswith("fast")
+     policy = "hibernate_wake" if repeated else name.removeprefix("warm_")
+     warm = policy != name
+     low, urgent = (host.disk(name + "-" + job, seed) for job in ("low", "urgent"))
+     if warm:
+         urgent_initial, standby_ready = park_standby(host, urgent)
+     ready = fresh(host, low, "low", host.boot(low, "low"))
+-    if overlap:
+-        # Start preserving clean pages while the compressor continues its normal work.
+-        # Never condition demand on the Point becoming ready.
+-        base = host.preserve_base(low)
+     before, _ = challenge(host, ready, CUT)
+     occupied = host.snapshot("at_barrier", low["machine_id"])
+     arrival = time.monotonic_ns()
+@@ -216,8 +207,6 @@
+         policy_choice=victim and victim.run_id,
+         provider_admission_attempted=False,
+     )
+-    if overlap:
+-        host.observe_base(base)
+     if policy == "fifo":
+         final, low_end = challenge(host, before, TOTAL)
+     elif policy == "hibernate_wake":
+@@ -292,32 +281,18 @@
+     if repeated:
+         metrics.update(
+             transport="sdk_fs" if fast else "exec",
+-            result_met_target=urgent_end - arrival
+-            <= (IO_TARGET_MS if measured_io else RESULT_TARGET_MS) * 1_000_000,
++            result_met_target=urgent_end - arrival <= RESULT_TARGET_MS * 1_000_000,
+         )
+     host.release(urgent)
+     host.release(low)
+-    if overlap:
+-        host.verify_base(base)
+-        host.release(base)
+     host.snapshot("arm_clean")
+     host._event("arm_complete", **metrics)
+     return metrics
+ 
+ 
+-def experiment(host, *, compare_standby=False, stability=False, throughput=False, overlap=False):
+-    require(sum([compare_standby, stability, throughput, overlap]) <= 1, "conflicting_modes")
+-    order = COMPARISON if compare_standby else ARMS
+-    metadata = {}
+-    if throughput or overlap:
+-        # The requested profile is cross-checked against the provider record offline.
+-        order = OVERLAP if overlap else THROUGHPUT
+-        metadata = dict(
+-            profile="gp3-500-overlap" if overlap else "gp3-500", result_target_ms=IO_TARGET_MS
+-        )
+-    elif stability:
+-        order = STABILITY
+-        metadata = dict(result_target_ms=RESULT_TARGET_MS)
++def experiment(host, *, compare_standby=False, stability=False):
++    require(not (compare_standby and stability), "conflicting_modes")
++    order = STABILITY if stability else COMPARISON if compare_standby else ARMS
+     host._event(
+         "experiment",
+         sdk=SDK,
+@@ -328,7 +303,7 @@
+         cut_mib=CUT,
+         total_mib=TOTAL,
+         urgent_mib=URGENT,
+-        **metadata,
++        **({"result_target_ms": RESULT_TARGET_MS} if stability else {}),
+     )
+     seed = host.disk("seed")
+     metrics = [arm(host, seed, name) for name in order]
+@@ -354,16 +329,6 @@
+     run.add_argument("--confirm-installation", required=True)
+     run.add_argument("--output", type=Path, required=True)
+     modes = run.add_mutually_exclusive_group()
+-    modes.add_argument(
+-        "--overlap",
+-        action="store_true",
+-        help="Same 12-run gp3-500 trial with an asynchronous Point before background compression",
+-    )
+-    modes.add_argument(
+-        "--throughput",
+-        action="store_true",
+-        help="Measure 12 warm SDK filesystem runs on an existing single NVMe gp3 host provisioned at 500 MiB/s (2 s result target)",
+-    )
+     modes.add_argument(
+         "--stability",
+         action="store_true",
+@@ -408,11 +373,7 @@
+                     code = 3
+                     with deadline(900):
+                         metrics = experiment(
+-                            host,
+-                            compare_standby=args.compare_standby,
+-                            stability=args.stability,
+-                            throughput=args.throughput,
+-                            overlap=args.overlap,
++                            host, compare_standby=args.compare_standby, stability=args.stability
+                         )
+                     response.update(arms=metrics)
+             finally:
+--- scripts/intermission_native_sdk.py
++++ scripts/intermission_native_sdk.py
+@@ -34,22 +34,6 @@
+ )
+ 
+ 
+-def device_counters(root=Path("/sys/block")):
+-    """Read Linux whole-device completion counters on the dedicated single-disk worker."""
+-    devices = [p for p in root.iterdir() if re.fullmatch(r"nvme[0-9]+n[0-9]+", p.name)]
+-    require(len(devices) == 1, "requires_single_nvme")
+-    device = devices[0]
+-    fields = (device / "stat").read_text().split()
+-    observed = time.monotonic_ns()
+-    require(len(fields) >= 11 and fields[2].isdigit() and fields[6].isdigit(), "invalid_io_counters")
+-    return dict(
+-        device=device.name,
+-        monotonic_ns=observed,
+-        read_sectors=int(fields[2]),
+-        written_sectors=int(fields[6]),
+-    )
+-
+-
+ def host_counters():
+     """Independent Linux host observations. Kernel memory counters are in KiB."""
+     mem = {
+@@ -96,9 +80,7 @@
+ 
+     def _urgent_mailbox(self):
+         vm = _running(self._machine())
+-        require(
+-            re.fullmatch(r"(fast|io|pc)(0[1-9]|1[0-2])-urgent", self.active["role"]), "wrong_mailbox"
+-        )
++        require(re.fullmatch(r"fast(0[1-9]|1[0-2])-urgent", self.active["role"]), "wrong_mailbox")
+         return vm.id
+ 
+     def deliver_fs(self, message):
+@@ -355,58 +337,6 @@
+         self.snapshot(job + "_placed", vm.id)
+         return self.read()
+ 
+-    def preserve_base(self, low):
+-        """Request one owned Point. The original process continues on the same VM."""
+-        require(self.active is low and re.fullmatch(r"pc(0[1-9]|1[0-2])-low", low["role"]), "wrong_base")
+-        with deadline(10):
+-            vm = _running(self._machine())
+-            self._get(low, "disk")
+-        item = self._intent(low["role"].removesuffix("-low") + "-base")
+-        item["origin"] = vm.id
+-        point = self._allocate(
+-            item,
+-            "point",
+-            lambda: self.client.machine.capture(vm.id, labels=item["labels"], tags=[TAG], wait=False),
+-        )
+-        require(not point.failed and not point.doubtful, "base_unusable")
+-        self._event(
+-            "capture_returned",
+-            item,
+-            point_id=point.id,
+-            machine_id=vm.id,
+-            ready_at_answer=item["ready_at_answer"],
+-        )
+-        return item
+-
+-    def observe_base(self, item):
+-        # This single read is charged to the urgent path, even if still pending.
+-        with deadline(5):
+-            point = self._get(item, "point")
+-        require(
+-            not point.failed and not point.doubtful and (point.ready or not item["ready_at_answer"]),
+-            "base_unusable",
+-        )
+-        self._event(
+-            "base_observed", item, point_id=point.id, machine_id=item["origin"], ready=point.ready
+-        )
+-
+-    def verify_base(self, item):
+-        with deadline(10):
+-            point = _ready(self._get(item, "point"))
+-            require(len(point.disks) == 1 and point.disks[0].name == "boot", "unexpected_base_layout")
+-            frozen = point.disks[0].disk
+-            require(frozen and frozen not in self.used, "base_disk_reused")
+-            self.used.add(frozen)
+-            item["frozen"] = frozen
+-            self._event(
+-                "base_verified",
+-                item,
+-                point_id=point.id,
+-                machine_id=item["origin"],
+-                ready=point.ready,
+-                frozen_boot=frozen,
+-            )
+-
+     def power(self, item, action):
+         origin, target = {
+             "stop": ("running", "stopped"),
+@@ -423,8 +353,6 @@
+         )
+         self.active = item
+         self._event("power_intent", item, action=action, machine_id=vm.id)
+-        measure = action == "hibernate" and re.fullmatch(r"(io|pc)(0[1-9]|1[0-2])-low", item["role"])
+-        io = {"io_before": device_counters()} if measure else {}
+         item["transition"] = target
+         lost = False
+         start = time.monotonic_ns()
+@@ -439,14 +367,6 @@
+             raise
+         settled = self._observe_power(item)
+         end = time.monotonic_ns()
+-        if measure:
+-            io["io_after"] = device_counters()
+-            before, after = io["io_before"], io["io_after"]
+-            require(
+-                before["device"] == after["device"]
+-                and all(after[k] >= before[k] for k in ("read_sectors", "written_sectors")),
+-                "io_counter_reset",
+-            )
+         self._event(
+             "power_verified",
+             item,
+@@ -457,7 +377,6 @@
+             lost_reply=lost,
+             start_ns=start,
+             end_ns=end,
+-            **io,
+         )
+         return start, end
+ 
+@@ -518,15 +437,6 @@
+                 poll(lambda: self._lookup(item), 5)
+             if "transition" in item:
+                 poll(lambda: self._settled(item), 5)
+-            if "point_id" in item and self._remaining(item, "point", virtax.NoSuchPoint):
+-                self._remove(item, "point", virtax.NoSuchPoint)
+-                if "frozen" in item:
+-
+-                    def absent():
+-                        if any(d.id == item["frozen"] for d in self.client.disk.list(frozen=True)):
+-                            raise Pending("base_disk_still_visible")
+-
+-                    poll(absent, 10)
+             if "machine_id" in item:
+                 vm = self._remaining(item, "machine", virtax.NoSuchMachine)
+                 if vm is not None:

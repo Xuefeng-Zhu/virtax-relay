@@ -1,0 +1,15 @@
+{
+  "checked": "2026-12-29T22:05:06.079831+00:00",
+  "states": [
+    "terminated",
+    "terminated"
+  ],
+  "instance_address_detached": true,
+  "tagged_addresses": 0,
+  "tagged_key_pairs": 0,
+  "by_tag_and_id": {
+    "network-interfaces": 0,
+    "volumes": 0,
+    "security-groups": 0
+  }
+}

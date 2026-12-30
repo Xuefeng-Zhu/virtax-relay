@@ -1,0 +1,192 @@
+{
+  "checks": [
+    "Two dedicated Virtax workers",
+    "Dispatch disabled before consent",
+    "Selecting both workers still requires consent",
+    "01-consent fits viewport",
+    "Both enrolled workers alive",
+    "02-linked fits viewport",
+    "Newer ready Point and subsequent edit",
+    "03-armed fits viewport",
+    "04-complete fits viewport",
+    "Latest shared Point selected",
+    "Same run on alternate VM",
+    "Point marker and file recovered",
+    "One edit rewound",
+    "Replay reached matching 8/8 result",
+    "No automatic drain claim",
+    "Dead and fence events precede verification",
+    "05-rejoined fits viewport",
+    "Released inventory empty",
+    "06-released fits viewport",
+    "No browser recovery or duplicate write",
+    "No browser errors"
+  ],
+  "errors": [],
+  "stages": [
+    "inventory",
+    "linked",
+    "queued",
+    "capturing",
+    "armed",
+    "verified",
+    "complete",
+    "rejoined",
+    "releasing",
+    "released"
+  ],
+  "trail": [
+    {
+      "kind": "inventory",
+      "ns": 4984982132213583,
+      "generation": 1,
+      "worker": null
+    },
+    {
+      "kind": "linked",
+      "ns": 4984991196163833,
+      "generation": 1,
+      "worker": null
+    },
+    {
+      "kind": "queued",
+      "ns": 4984995017615083,
+      "generation": 1,
+      "worker": null
+    },
+    {
+      "kind": "capturing",
+      "ns": 4985001846065750,
+      "generation": 1,
+      "worker": "worker-1"
+    },
+    {
+      "kind": "armed",
+      "ns": 4985003802233875,
+      "generation": 1,
+      "worker": "worker-1"
+    },
+    {
+      "kind": "verified",
+      "ns": 4985037315922416,
+      "generation": 2,
+      "worker": "worker-0"
+    },
+    {
+      "kind": "complete",
+      "ns": 4985038360624916,
+      "generation": 2,
+      "worker": "worker-0"
+    },
+    {
+      "kind": "rejoined",
+      "ns": 4985057102902375,
+      "generation": 2,
+      "worker": "worker-0"
+    },
+    {
+      "kind": "releasing",
+      "ns": 4985062259327333,
+      "generation": 2,
+      "worker": "worker-0"
+    },
+    {
+      "kind": "released",
+      "ns": 4985067166434125,
+      "generation": 2,
+      "worker": "worker-0"
+    }
+  ],
+  "requests": [
+    "/api/link",
+    "/api/run",
+    "/api/release"
+  ],
+  "run_id": "run_839c54cc47ce41b7923d6070362ac1af",
+  "armed": {
+    "source": {
+      "machine_id": "mch_d17b24e0ebc23d84ef1b",
+      "marker": "1800d751723eb35b54f3e185d16d2b0e",
+      "progress": 3,
+      "strategy": "robust",
+      "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+      "passed": 8,
+      "total": 8
+    },
+    "points": [
+      {
+        "id": "pnt_b99f0d194002fc1b8f70",
+        "ready": true,
+        "marker": "1800d751723eb35b54f3e185d16d2b0e",
+        "progress": 1,
+        "strategy": "baseline",
+        "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+        "passed": 3,
+        "total": 8
+      },
+      {
+        "id": "pnt_f481f7bd32dbf4a665a6",
+        "ready": true,
+        "marker": "1800d751723eb35b54f3e185d16d2b0e",
+        "progress": 2,
+        "strategy": "quick",
+        "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+        "passed": 6,
+        "total": 8
+      }
+    ]
+  },
+  "source": {
+    "machine_id": "mch_d17b24e0ebc23d84ef1b",
+    "marker": "1800d751723eb35b54f3e185d16d2b0e",
+    "progress": 3,
+    "strategy": "robust",
+    "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+    "passed": 8,
+    "total": 8
+  },
+  "restored": {
+    "machine_id": "mch_2f675cda25bd0dffaf4e",
+    "marker": "1800d751723eb35b54f3e185d16d2b0e",
+    "progress": 2,
+    "strategy": "quick",
+    "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+    "passed": 6,
+    "total": 8
+  },
+  "final": {
+    "machine_id": "mch_2f675cda25bd0dffaf4e",
+    "marker": "1800d751723eb35b54f3e185d16d2b0e",
+    "progress": 3,
+    "strategy": "robust",
+    "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+    "passed": 8,
+    "total": 8
+  },
+  "points": [
+    {
+      "id": "pnt_b99f0d194002fc1b8f70",
+      "ready": true,
+      "marker": "1800d751723eb35b54f3e185d16d2b0e",
+      "progress": 1,
+      "strategy": "baseline",
+      "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+      "passed": 3,
+      "total": 8
+    },
+    {
+      "id": "pnt_f481f7bd32dbf4a665a6",
+      "ready": true,
+      "marker": "1800d751723eb35b54f3e185d16d2b0e",
+      "progress": 2,
+      "strategy": "quick",
+      "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+      "passed": 6,
+      "total": 8
+    }
+  ],
+  "chosen": "pnt_f481f7bd32dbf4a665a6",
+  "generation": 2,
+  "worker": "worker-0",
+  "safe_to_drain": false
+}

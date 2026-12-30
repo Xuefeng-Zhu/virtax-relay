@@ -1,0 +1,26 @@
+{
+  "reason": "Worker name matched but its assigned private address differed from the pinned local controller address.",
+  "result": "Rejected before link and before job admission",
+  "observation": {
+    "name_match": true,
+    "at_type": "str",
+    "bound": false,
+    "at_local": true,
+    "at_loopback": false,
+    "name_type": "str",
+    "instance_addr": false,
+    "permitted_by_local_route": true,
+    "port": null,
+    "inventory": {
+      "machines": 0,
+      "points": 0,
+      "writable": 0,
+      "frozen": 0
+    },
+    "runs": 0,
+    "pools": 0
+  },
+  "change": "Require same selected name and a locally assigned private address with a local route via loopback. No change to the controller destination. Preserved unused ledger on temporary host before first admission.",
+  "initial_native_pool_sha256": "356d9237cbaa5c19d4c8cc624c91a82d0e373d5df38747a6b4d86b5a74f95aa5",
+  "final_native_pool_sha256": "26f811ed777465b2c8361348b57ada56ff37f51d87fec45f86d0e5f38f6775e3"
+}

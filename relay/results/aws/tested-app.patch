@@ -1,0 +1,33 @@
+--- server/app.py
++++ server/app.py
+@@ -57,7 +57,6 @@
+             adapter = Emulator(database)
+         else:
+             raise ValueError("Unknown provider")
+-    single_server = provider == "virtax" and getattr(adapter, "endpoint", "").startswith("one-server:")
+     worker = Worker(database, provider, adapter)
+     stop, wake = threading.Event(), threading.Event()
+ 
+@@ -141,10 +140,7 @@
+             ).fetchone()
+             if not run:
+                 raise HTTPException(404, "Run not found")
+-            state = snapshot(db, run)
+-            if single_server:
+-                state["single_server"] = True
+-            return state
++            return snapshot(db, run)
+ 
+     @app.get("/api/runs/{rid}/artifact")
+     def artifact(rid: str):
+@@ -174,10 +170,6 @@
+ 
+     @app.post("/api/runs/{rid}/operations", status_code=202)
+     def operate(rid: str, body: Command, key: Key):
+-        # A move on a one-server installation can never be dispatched. Reject
+-        # it before the worker marks a healthy branch as uncertain.
+-        if single_server and body.kind == "move":
+-            raise Conflict("Moving a machine requires a multi-server installation")
+         return accept(body, key, rid)
+ 
+     web = Path(__file__).resolve().parent.parent / "web/dist"

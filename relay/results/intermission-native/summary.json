@@ -1,0 +1,106 @@
+{
+  "status": "complete",
+  "action": "run",
+  "trial": "intermission-d8a9c97ff61e434f8e31db642fbee1dd",
+  "arms": [
+    {
+      "arm": "fifo",
+      "urgent_request_ns": 153480694633,
+      "low_request_ns": 147249061610,
+      "urgent_dispatch_ns": 165263266665,
+      "urgent_placement_ns": 166489519568,
+      "urgent_result_ns": 166982449929,
+      "low_result_ns": 160857642177,
+      "replayed_mib": 0,
+      "release": {
+        "delta_bytes": {
+          "memory_given": -1073741824,
+          "memory_in_use": 0,
+          "MemAvailable": 441368576
+        },
+        "observation_ms": 4178.7509709999995,
+        "physical_memory_evidence": "inconclusive"
+      },
+      "release_request_ms": 7381.787384,
+      "release_confirmed_ms": 11772.041537,
+      "urgent_dispatch_ms": 11782.572032,
+      "urgent_placement_ms": 13008.824935,
+      "urgent_result_ms": 13501.755296,
+      "both_after_request_ms": 13501.755296,
+      "total_ms": 19733.388319,
+      "release_transition_ms": 208.114566,
+      "resume_ms": 0.0,
+      "placement_met_target": false,
+      "low_sha256": "9fb4026ea6d4affc52b2ba030f00b7527afc042d07d4cbd867b35a153b4b7dde",
+      "urgent_sha256": "7035f727a9533762b2a70e4bbe1c27ee9cc82ae68955c2cb0baeb711a5532c27",
+      "low_input_sha256": "e606de44ed29269411312a82a642284989197bd4e982dba40c874451d8249385",
+      "urgent_input_sha256": "fb8e603a956fc1aa225de4c450a71e09f2c73cd1fab685c71695821874743685"
+    },
+    {
+      "arm": "kill_restart",
+      "urgent_request_ns": 173434654616,
+      "low_request_ns": 167197852016,
+      "urgent_dispatch_ns": 177733906078,
+      "urgent_placement_ns": 178958499183,
+      "urgent_result_ns": 179406294683,
+      "low_result_ns": 193276662884,
+      "replayed_mib": 96,
+      "release": {
+        "delta_bytes": {
+          "memory_given": -1073741824,
+          "memory_in_use": 0,
+          "MemAvailable": 330862592
+        },
+        "observation_ms": 4175.947605999994,
+        "physical_memory_evidence": "inconclusive"
+      },
+      "release_request_ms": 3.984865,
+      "release_confirmed_ms": 4289.069173,
+      "urgent_dispatch_ms": 4299.251462,
+      "urgent_placement_ms": 5523.844567,
+      "urgent_result_ms": 5971.640067,
+      "both_after_request_ms": 19842.008268,
+      "total_ms": 26078.810868,
+      "release_transition_ms": 106.397987,
+      "resume_ms": 1222.907319,
+      "placement_met_target": false,
+      "low_sha256": "9fb4026ea6d4affc52b2ba030f00b7527afc042d07d4cbd867b35a153b4b7dde",
+      "urgent_sha256": "7035f727a9533762b2a70e4bbe1c27ee9cc82ae68955c2cb0baeb711a5532c27",
+      "low_input_sha256": "e606de44ed29269411312a82a642284989197bd4e982dba40c874451d8249385",
+      "urgent_input_sha256": "fb8e603a956fc1aa225de4c450a71e09f2c73cd1fab685c71695821874743685"
+    },
+    {
+      "arm": "hibernate_wake",
+      "urgent_request_ns": 199761901497,
+      "low_request_ns": 193478533487,
+      "urgent_dispatch_ns": 206006751484,
+      "urgent_placement_ns": 207232824977,
+      "urgent_result_ns": 207692394206,
+      "low_result_ns": 216649840597,
+      "replayed_mib": 0,
+      "release": {
+        "delta_bytes": {
+          "memory_given": -1073741824,
+          "memory_in_use": 0,
+          "MemAvailable": 291655680
+        },
+        "observation_ms": 4180.34265899999,
+        "physical_memory_evidence": "inconclusive"
+      },
+      "release_request_ms": 4.016014,
+      "release_confirmed_ms": 6234.72239,
+      "urgent_dispatch_ms": 6244.849987,
+      "urgent_placement_ms": 7470.92348,
+      "urgent_result_ms": 7930.492709,
+      "both_after_request_ms": 16887.9391,
+      "total_ms": 23171.30711,
+      "release_transition_ms": 2047.566742,
+      "resume_ms": 209.210153,
+      "placement_met_target": false,
+      "low_sha256": "9fb4026ea6d4affc52b2ba030f00b7527afc042d07d4cbd867b35a153b4b7dde",
+      "urgent_sha256": "7035f727a9533762b2a70e4bbe1c27ee9cc82ae68955c2cb0baeb711a5532c27",
+      "low_input_sha256": "e606de44ed29269411312a82a642284989197bd4e982dba40c874451d8249385",
+      "urgent_input_sha256": "fb8e603a956fc1aa225de4c450a71e09f2c73cd1fab685c71695821874743685"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+    "verified": true,
+    "checks": [
+        {
+            "name": "agent_point",
+            "verified": true,
+            "source": "native archive",
+            "evidence": "results/agent-point"
+        },
+        {
+            "name": "ci",
+            "verified": true,
+            "source": "local archive",
+            "evidence": "results/ci/trial.json"
+        },
+        {
+            "name": "egress",
+            "verified": true,
+            "source": "native archive",
+            "evidence": "results/egress"
+        },
+        {
+            "name": "fleet",
+            "verified": true,
+            "source": "local archive",
+            "evidence": "results/fleet/trial.json"
+        },
+        {
+            "name": "invoice",
+            "verified": true,
+            "source": "local archive",
+            "evidence": "results/invoice/trial.json"
+        },
+        {
+            "name": "native",
+            "verified": true,
+            "source": "native archive",
+            "evidence": "results/aws"
+        },
+        {
+            "name": "pair",
+            "verified": true,
+            "source": "native archive",
+            "evidence": "results/pair"
+        },
+        {
+            "name": "races",
+            "verified": true,
+            "source": "local archive",
+            "evidence": "results/ci/races.json"
+        },
+        {
+            "name": "resident",
+            "verified": true,
+            "source": "local archive",
+            "evidence": "results/resident/trial.json"
+        }
+    ],
+    "boundary": "Offline consistency of archived records only. No live resources or models run. Origin and current service health are unverified."
+}

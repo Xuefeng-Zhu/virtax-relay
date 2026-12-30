@@ -1,0 +1,66 @@
+{
+  "time": "2026-12-29T03:30:27.324Z",
+  "provider": "local emulator and local Python",
+  "browser": "159.0.8154.113",
+  "ids": {
+    "Verify a missing confirmation": "run_6c82f42fde7940d99714272b0ef6ada7",
+    "Parse composite timeouts": "run_990b0ccca4a047ae834cb94de6490552",
+    "Review supplier variance": "run_21990c5864244234b41568d0188f5c76",
+    "Check grace-period boundaries": "run_99b9b72a7e314cab8a82c15f51b2380b",
+    "Cap daily parking fees": "run_33dd99fd2e45474ba43cfb91d0f0d579"
+  },
+  "checks": [
+    "Cold load, unreadable response, fail closed and retry",
+    "empty · rendered at 1440/390/320px without page overflow or error overlay",
+    "Template presets the task. Escape cancels and browser Back returns from the empty inbox",
+    "evidence · rendered at 1440/390/320px without page overflow or error overlay",
+    "Keyboard archive filters, drain limit, exact agent log and verifier downloads, no writes",
+    "The original synthetic effect remains unresolved after cancellation",
+    "Opened the unselected fee job from the mixed inbox and inspected its diff",
+    "Keyboard moves among nodes, inspects requested and ready states, steps through events",
+    "History links restored CP 03 to generation 2 only after the simulated recovery",
+    "overview · rendered at 1440/390/320px without page overflow or error overlay",
+    "Two exact approvals, one held outcome first, one selection, one pause and real capacity",
+    "Desktop filter and search, mobile filter, selected row and browser Back retain state",
+    "approvals · rendered at 1440/390/320px without page overflow or error overlay",
+    "Inbox distinguishes selection, stale R1 and exact recovered file. Navigation never posts",
+    "Cancelled held run allows lookup only. A failed lookup retains one unit and one original POST",
+    "Keyboard approval on mobile, one exact R2 receipt, direct link survives cleanup and reload",
+    "receipts · rendered at 1440/390/320px without page overflow or error overlay",
+    "Approval alone does not publish. The original CI receipt links generation 2 to its file",
+    "No resources left, two receipts and one manual hold. Missing run never opens another job"
+  ],
+  "errors": [],
+  "ledger": [
+    {
+      "id": "run_33dd99fd2e45474ba43cfb91d0f0d579",
+      "status": "completed",
+      "unresolved": false,
+      "receipt_id": "ci_b6ed6d125b5d407b9a0753e3e2f9ca16"
+    },
+    {
+      "id": "run_99b9b72a7e314cab8a82c15f51b2380b",
+      "status": "cancelled",
+      "unresolved": false,
+      "receipt_id": null
+    },
+    {
+      "id": "run_21990c5864244234b41568d0188f5c76",
+      "status": "completed",
+      "unresolved": false,
+      "receipt_id": "po_0f8d84eb6d3041258113424c3d3c8fcb"
+    },
+    {
+      "id": "run_990b0ccca4a047ae834cb94de6490552",
+      "status": "cancelled",
+      "unresolved": false,
+      "receipt_id": null
+    },
+    {
+      "id": "run_6c82f42fde7940d99714272b0ef6ada7",
+      "status": "cancelled",
+      "unresolved": true,
+      "receipt_id": null
+    }
+  ]
+}

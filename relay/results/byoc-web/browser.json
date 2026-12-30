@@ -1,0 +1,70 @@
+{
+  "trail": [
+    {
+      "kind": "running",
+      "ns": 4983391862293916,
+      "machine_id": "mch_65e46b440f4d7c83cd75",
+      "marker": "ddc5a57434c32c44d0bf55297b2483ad",
+      "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee"
+    },
+    {
+      "kind": "offline",
+      "ns": 4983392897415458,
+      "status": 503
+    },
+    {
+      "kind": "restored",
+      "ns": 4983444900570666,
+      "status": "stale"
+    },
+    {
+      "kind": "reconnected",
+      "ns": 4983447051368916,
+      "generation": 2
+    },
+    {
+      "kind": "selected",
+      "ns": 4983453943293458,
+      "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+    },
+    {
+      "kind": "unlinked",
+      "ns": 4983466993536583
+    }
+  ],
+  "checks": [
+    "Dedicated owner workspace",
+    "Admission waits for consent",
+    "Selection alone cannot grant dispatch",
+    "01-consent fits viewport",
+    "Explicit worker enrolled",
+    "02-enrolled fits viewport",
+    "Explicit pool required",
+    "03-submit fits viewport",
+    "One native guest on selected worker",
+    "04-running fits viewport",
+    "Bridge reports lost tunnel",
+    "05-offline fits viewport",
+    "05-offline-mobile fits viewport",
+    "Still unavailable after lease expiry",
+    "Transport alone cannot restore authority",
+    "Same run, no further dispatch",
+    "06-stale fits viewport",
+    "New grant for same worker",
+    "07-reconnected fits viewport",
+    "Same job tested two forks",
+    "08-comparison fits viewport",
+    "Downloaded bytes match verified selection",
+    "09-download fits viewport",
+    "Grant removed, same job retained",
+    "10-unlinked fits viewport"
+  ],
+  "errors": [],
+  "run_id": "run_6657609387e64cd99ae723f55f2c927e",
+  "first": {
+    "machine_id": "mch_65e46b440f4d7c83cd75",
+    "marker": "ddc5a57434c32c44d0bf55297b2483ad",
+    "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee"
+  },
+  "artifact_sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b"
+}

@@ -1,0 +1,93 @@
+{
+  "utc": "2026-12-28T23:38:25.764199+00:00",
+  "remaining": {
+    "security-groups": 0,
+    "key-pairs": 0,
+    "volumes": 0,
+    "network-interfaces": 0,
+    "nonterminated": 0,
+    "volumes_by_id": 0,
+    "network-interfaces_by_id": 0
+  },
+  "states": [
+    "terminated",
+    "terminated"
+  ],
+  "region": "us-east-1",
+  "zone": "us-east-1a",
+  "ami": "ami-0864a011ed449f3f0",
+  "instance_type": "c7i.2xlarge",
+  "count": 2,
+  "cpu": {
+    "CoreCount": 4,
+    "ThreadsPerCore": 2,
+    "NestedVirtualization": "enabled"
+  },
+  "launch_utc": "2026-12-28T23:28:42+00:00",
+  "termination_requested_utc": "2026-12-28T23:37:53.676153+00:00",
+  "interruption": [
+    {
+      "utc": "2026-12-28T23:36:49.227278+00:00",
+      "event": "stop_requested_skip_os_shutdown"
+    },
+    {
+      "utc": "2026-12-28T23:36:50.348920+00:00",
+      "event": "stopping"
+    },
+    {
+      "utc": "2026-12-28T23:37:15.743407+00:00",
+      "event": "stopped"
+    },
+    {
+      "utc": "2026-12-28T23:37:15.744248+00:00",
+      "event": "start_same_id"
+    },
+    {
+      "utc": "2026-12-28T23:37:21.949737+00:00",
+      "event": "running_same_instance"
+    },
+    {
+      "utc": "2026-12-28T23:37:30.802635+00:00",
+      "event": "verified_pinned_key_and_new_boot"
+    }
+  ],
+  "service_observations": [
+    "2026-12-28T23:35:18.846Z",
+    "2026-12-28T23:35:18.951Z",
+    "ActiveState=inactive",
+    "2026-12-28T23:35:51.897Z",
+    "active"
+  ],
+  "verified_host_keys": true,
+  "root_gp3_gib_each": 80,
+  "encrypted": true,
+  "prices": {
+    "instance": [
+      {
+        "USD": "0.3570000000",
+        "unit": "Hrs",
+        "sku": "D23DFG4YVGYMSX7G",
+        "since": "2026-12-01T00:00:00Z"
+      }
+    ],
+    "volume": [
+      {
+        "USD": "0.0800000000",
+        "unit": "GB-Mo",
+        "sku": "JG3KUJMBRGHV3N8G",
+        "since": "2026-12-01T00:00:00Z"
+      }
+    ],
+    "ipv4": [
+      {
+        "USD": "0.0050000000",
+        "unit": "Hrs",
+        "sku": "4GQUNXTFWVSGPUZK",
+        "since": "2026-12-01T00:00:00Z"
+      }
+    ]
+  },
+  "estimate_usd_before_credits": 0.1203,
+  "estimate_method": "Approximation for both hosts through cleanup verification including stopped time. Excludes tax, requests and transfer. Bill not observed.",
+  "pool": "40 GiB NVMe/TCP on control host, 20 GiB per worker"
+}

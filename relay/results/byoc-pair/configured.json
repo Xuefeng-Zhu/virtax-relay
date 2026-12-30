@@ -1,0 +1,73 @@
+{
+  "source": "local_control",
+  "assessment": "checks_passed",
+  "checks": [
+    {
+      "label": "Control",
+      "ok": true,
+      "detail": "One elected local control, no hold"
+    },
+    {
+      "label": "Topology",
+      "ok": true,
+      "detail": "Two or more distinct workers"
+    },
+    {
+      "label": "Version",
+      "ok": true,
+      "detail": "Uniform 0.1.25 cluster build and supported rules required"
+    },
+    {
+      "label": "Worker 1",
+      "ok": true,
+      "detail": "Alive, serving, included and free of holds required"
+    },
+    {
+      "label": "Worker 1 build",
+      "ok": true,
+      "detail": "Same control build and applicable cluster rules"
+    },
+    {
+      "label": "Worker 1 CPU",
+      "ok": true,
+      "detail": "x86-64 or arm64 with a supported interrupt controller"
+    },
+    {
+      "label": "Worker 1 resources",
+      "ok": true,
+      "detail": "One CPU and 1 GiB reported headroom required"
+    },
+    {
+      "label": "Worker 2",
+      "ok": true,
+      "detail": "Alive, serving, included and free of holds required"
+    },
+    {
+      "label": "Worker 2 build",
+      "ok": true,
+      "detail": "Same control build and applicable cluster rules"
+    },
+    {
+      "label": "Worker 2 CPU",
+      "ok": true,
+      "detail": "x86-64 or arm64 with a supported interrupt controller"
+    },
+    {
+      "label": "Worker 2 resources",
+      "ok": true,
+      "detail": "One CPU and 1 GiB reported headroom required"
+    },
+    {
+      "label": "Storage",
+      "ok": true,
+      "detail": "Positive pool space above reserve required"
+    }
+  ],
+  "unverified": [
+    "KVM execution",
+    "Point durability",
+    "VM placement",
+    "move",
+    "host-loss recovery"
+  ]
+}

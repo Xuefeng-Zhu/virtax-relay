@@ -1,0 +1,5121 @@
+{
+  "process": "32994c0ff5a04397a3c9ea3c2de206f7",
+  "pid": 11090,
+  "run": {
+    "id": "run_17148665f9a646299f724d526d1e8a57",
+    "provider": "virtax",
+    "created_at": "2026-12-29 21:13:17.285113+00:00",
+    "budget_limit": 1,
+    "tenant": "atlas",
+    "task": "duration",
+    "deadline_at": "2026-12-29 21:23:17.285113+00:00",
+    "branches": [
+      {
+        "id": "br_d0015ad160724075bbf198dbb69f81b8",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "name": "main",
+        "generation": 1,
+        "machine_id": "mch_544949da69315c24a33b",
+        "worker_id": null,
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "checkpoint_id": null,
+        "created_at": "2026-12-29 21:13:24.082612+00:00",
+        "phase": "uncertain"
+      },
+      {
+        "id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "name": "candidate-a",
+        "generation": 1,
+        "machine_id": "mch_e542d00fc791eb331462",
+        "worker_id": null,
+        "state": {
+          "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,7 +4,7 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n+    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n     if not match:\n         raise ValueError(\"invalid duration\")\n     number, unit = match.groups()\n",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 5,
+              "passed": true,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": "ValueError",
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": "ValueError",
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 6,
+          "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 2,
+          "strategy": "quick"
+        },
+        "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba",
+        "created_at": "2026-12-29 21:14:16.815209+00:00",
+        "phase": "uncertain"
+      },
+      {
+        "id": "br_eaf91abf26624b13b543f0bb3d20e940",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "name": "candidate-b",
+        "generation": 1,
+        "machine_id": "mch_49666c2cddd57dfde0c6",
+        "worker_id": null,
+        "state": {
+          "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,8 +4,15 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n-    if not match:\n+    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n+    position = total = 0\n+    while position < len(text):\n+        match = token.match(text, position)\n+        if not match:\n+            raise ValueError(\"invalid duration\")\n+        number, unit = match.groups()\n+        total += int(number) * _MS[unit]\n+        position = match.end()\n+    if position == 0:\n         raise ValueError(\"invalid duration\")\n-    number, unit = match.groups()\n-    return int(number) * _MS[unit]\n+    return total\n",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 5,
+              "passed": true,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 90000,
+              "passed": true,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3723004,
+              "passed": true,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 8,
+          "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n    position = total = 0\n    while position < len(text):\n        match = token.match(text, position)\n        if not match:\n            raise ValueError(\"invalid duration\")\n        number, unit = match.groups()\n        total += int(number) * _MS[unit]\n        position = match.end()\n    if position == 0:\n        raise ValueError(\"invalid duration\")\n    return total\n",
+          "progress": 2,
+          "strategy": "robust"
+        },
+        "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba",
+        "created_at": "2026-12-29 21:14:17.193111+00:00",
+        "phase": "uncertain"
+      }
+    ],
+    "checkpoints": [
+      {
+        "id": "cp_4963d9b0b7f4480985dcb7d57de270ba",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+        "generation": 1,
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "point_id": "pnt_aad53e3521c09eb6fbac",
+        "created_at": "2026-12-29 21:14:16.428265+00:00",
+        "simulated": false,
+        "shared_ready": null
+      },
+      {
+        "id": "cp_e548dde82d21407d89f9da6191fb50e4",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+        "generation": 1,
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "point_id": "pnt_07d35029b52b5bbdf1bc",
+        "created_at": "2026-12-29 21:14:17.508081+00:00",
+        "simulated": false,
+        "shared_ready": null
+      },
+      {
+        "id": "cp_fdd86e0de6e9421b92a686a10ee2715b",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+        "generation": 1,
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "point_id": "pnt_b2e19f91d6261cc193b5",
+        "created_at": "2026-12-29 21:14:18.143288+00:00",
+        "simulated": false,
+        "shared_ready": null
+      }
+    ],
+    "resources": [
+      {
+        "id": "mch_49666c2cddd57dfde0c6",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_42364bf01b504747a2622fab6f4e332b",
+        "kind": "machine",
+        "disk_id": "dsk_26f23dc493bf01b21f1e",
+        "destroyed": true,
+        "removing": false
+      },
+      {
+        "id": "mch_544949da69315c24a33b",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_f4d6ec66a1b74e1faf0b05537e9b562d",
+        "kind": "machine",
+        "disk_id": "dsk_8013193a8ea7614206e3",
+        "destroyed": true,
+        "removing": false
+      },
+      {
+        "id": "mch_e542d00fc791eb331462",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_96c69f424741432f961ab2ddd3be0806",
+        "kind": "machine",
+        "disk_id": "dsk_569110f8a689cb315d54",
+        "destroyed": true,
+        "removing": false
+      },
+      {
+        "id": "pnt_07d35029b52b5bbdf1bc",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_e942e13b7a614f16808f853da7d73c8a",
+        "kind": "point",
+        "disk_id": null,
+        "destroyed": true,
+        "removing": false
+      },
+      {
+        "id": "pnt_aad53e3521c09eb6fbac",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_cd5624ad70a64a41a2a94a6b316cb535",
+        "kind": "point",
+        "disk_id": null,
+        "destroyed": true,
+        "removing": false
+      },
+      {
+        "id": "pnt_b2e19f91d6261cc193b5",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_fe1213e4834349aaacceed855ffba1fa",
+        "kind": "point",
+        "disk_id": null,
+        "destroyed": true,
+        "removing": false
+      }
+    ],
+    "policy": {
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "version": 3,
+      "allowed": false,
+      "created_at": "2026-12-29 21:14:18.700282+00:00"
+    },
+    "policies": [
+      {
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "version": 1,
+        "allowed": true,
+        "created_at": "2026-12-29 21:13:17.285296+00:00"
+      },
+      {
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "version": 2,
+        "allowed": true,
+        "created_at": "2026-12-29 21:14:14.931765+00:00"
+      },
+      {
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "version": 3,
+        "allowed": false,
+        "created_at": "2026-12-29 21:14:18.700282+00:00"
+      }
+    ],
+    "budget": {
+      "limit": 1,
+      "spent": 0,
+      "held": 0
+    },
+    "receipts": [],
+    "reservations": [],
+    "selected": {
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+      "generation": 1,
+      "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+      "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n    position = total = 0\n    while position < len(text):\n        match = token.match(text, position)\n        if not match:\n            raise ValueError(\"invalid duration\")\n        number, unit = match.groups()\n        total += int(number) * _MS[unit]\n        position = match.end()\n    if position == 0:\n        raise ValueError(\"invalid duration\")\n    return total\n",
+      "created_at": "2026-12-29 21:14:18.636054+00:00"
+    },
+    "operations": [
+      {
+        "seq": 1,
+        "id": "op_f4d6ec66a1b74e1faf0b05537e9b562d",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "start",
+        "params": {
+          "provider": "virtax"
+        },
+        "status": "succeeded",
+        "result": {
+          "image": "docker.io/library/python:3.12-slim",
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "disk_id": "dsk_8013193a8ea7614206e3",
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": "worker-0",
+          "machine_id": "mch_544949da69315c24a33b",
+          "architecture": "x86-64"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:13:17.285711+00:00",
+        "finished_at": "2026-12-29 21:13:24.083769+00:00",
+        "allocation": {
+          "disk_id": "dsk_8013193a8ea7614206e3",
+          "machine_id": "mch_544949da69315c24a33b",
+          "disk_intent": true,
+          "machine_requested": true
+        },
+        "elapsed_ms": 6798.06
+      },
+      {
+        "seq": 2,
+        "id": "op_3f06b4fefbc14e26811e927ed313ae81",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "policy",
+        "params": {
+          "allowed": true
+        },
+        "status": "succeeded",
+        "result": {
+          "allowed": true,
+          "version": 2
+        },
+        "error": null,
+        "attempts": 0,
+        "created_at": "2026-12-29 21:14:14.931394+00:00",
+        "finished_at": "2026-12-29 21:14:14.932124+00:00",
+        "allocation": null,
+        "elapsed_ms": 0.73
+      },
+      {
+        "seq": 3,
+        "id": "op_41c05d8a38834aa4b5c64a455cbcd35e",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "hibernate",
+        "params": {
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "phase": "hibernated",
+          "budget": {
+            "held": 0,
+            "limit": 1,
+            "spent": 0
+          },
+          "allowed": true,
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": null,
+          "machine_id": "mch_544949da69315c24a33b",
+          "receipt_count": 0,
+          "policy_version": 2
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:15.088113+00:00",
+        "finished_at": "2026-12-29 21:14:15.562853+00:00",
+        "allocation": null,
+        "elapsed_ms": 474.74
+      },
+      {
+        "seq": 4,
+        "id": "op_d3d49d822c4e46098791beaec48acafc",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "wake",
+        "params": {
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "phase": "running",
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "budget": {
+            "held": 0,
+            "limit": 1,
+            "spent": 0
+          },
+          "allowed": true,
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": "worker-0",
+          "machine_id": "mch_544949da69315c24a33b",
+          "receipt_count": 0,
+          "policy_version": 2
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:15.681011+00:00",
+        "finished_at": "2026-12-29 21:14:16.109945+00:00",
+        "allocation": null,
+        "elapsed_ms": 428.93
+      },
+      {
+        "seq": 5,
+        "id": "op_cd5624ad70a64a41a2a94a6b316cb535",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "checkpoint",
+        "params": {
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "evidence": "verified before capture",
+          "point_id": "pnt_aad53e3521c09eb6fbac",
+          "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:16.151201+00:00",
+        "finished_at": "2026-12-29 21:14:16.429013+00:00",
+        "allocation": {
+          "point_id": "pnt_aad53e3521c09eb6fbac"
+        },
+        "elapsed_ms": 277.81
+      },
+      {
+        "seq": 6,
+        "id": "op_96c69f424741432f961ab2ddd3be0806",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "fork",
+        "params": {
+          "name": "candidate-a",
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1,
+          "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba"
+        },
+        "status": "succeeded",
+        "result": {
+          "image": null,
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "disk_id": "dsk_569110f8a689cb315d54",
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "worker_id": "worker-0",
+          "machine_id": "mch_e542d00fc791eb331462",
+          "architecture": "x86-64"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:16.467767+00:00",
+        "finished_at": "2026-12-29 21:14:16.815802+00:00",
+        "allocation": {
+          "disk_id": "dsk_569110f8a689cb315d54",
+          "machine_id": "mch_e542d00fc791eb331462",
+          "disk_intent": true,
+          "machine_requested": true
+        },
+        "elapsed_ms": 348.04
+      },
+      {
+        "seq": 7,
+        "id": "op_42364bf01b504747a2622fab6f4e332b",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "fork",
+        "params": {
+          "name": "candidate-b",
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1,
+          "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba"
+        },
+        "status": "succeeded",
+        "result": {
+          "image": null,
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "disk_id": "dsk_26f23dc493bf01b21f1e",
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "worker_id": "worker-0",
+          "machine_id": "mch_49666c2cddd57dfde0c6",
+          "architecture": "x86-64"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:16.856862+00:00",
+        "finished_at": "2026-12-29 21:14:17.193795+00:00",
+        "allocation": {
+          "disk_id": "dsk_26f23dc493bf01b21f1e",
+          "machine_id": "mch_49666c2cddd57dfde0c6",
+          "disk_intent": true,
+          "machine_requested": true
+        },
+        "elapsed_ms": 336.93
+      },
+      {
+        "seq": 8,
+        "id": "op_e942e13b7a614f16808f853da7d73c8a",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "checkpoint",
+        "params": {
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "evidence": "verified before capture",
+          "point_id": "pnt_07d35029b52b5bbdf1bc",
+          "checkpoint_id": "cp_e548dde82d21407d89f9da6191fb50e4"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:17.234247+00:00",
+        "finished_at": "2026-12-29 21:14:17.508779+00:00",
+        "allocation": {
+          "point_id": "pnt_07d35029b52b5bbdf1bc"
+        },
+        "elapsed_ms": 274.53
+      },
+      {
+        "seq": 9,
+        "id": "op_42bef9b5797b46f59ecc3980b6deb890",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "mutate",
+        "params": {
+          "strategy": "quick",
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "state": {
+            "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,7 +4,7 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n+    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n     if not match:\n         raise ValueError(\"invalid duration\")\n     number, unit = match.groups()\n",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 250,
+                "passed": true,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 5,
+                "passed": true,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": "ValueError",
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": "ValueError",
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 6,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "worker_id": "worker-0"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:17.552203+00:00",
+        "finished_at": "2026-12-29 21:14:17.820695+00:00",
+        "allocation": null,
+        "elapsed_ms": 268.49
+      },
+      {
+        "seq": 10,
+        "id": "op_fe1213e4834349aaacceed855ffba1fa",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "checkpoint",
+        "params": {
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "evidence": "verified before capture",
+          "point_id": "pnt_b2e19f91d6261cc193b5",
+          "checkpoint_id": "cp_fdd86e0de6e9421b92a686a10ee2715b"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:17.861900+00:00",
+        "finished_at": "2026-12-29 21:14:18.144104+00:00",
+        "allocation": {
+          "point_id": "pnt_b2e19f91d6261cc193b5"
+        },
+        "elapsed_ms": 282.2
+      },
+      {
+        "seq": 11,
+        "id": "op_8c48e30d52404a5c8697d0fd865f03c0",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "mutate",
+        "params": {
+          "strategy": "robust",
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "state": {
+            "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,8 +4,15 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n-    if not match:\n+    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n+    position = total = 0\n+    while position < len(text):\n+        match = token.match(text, position)\n+        if not match:\n+            raise ValueError(\"invalid duration\")\n+        number, unit = match.groups()\n+        total += int(number) * _MS[unit]\n+        position = match.end()\n+    if position == 0:\n         raise ValueError(\"invalid duration\")\n-    number, unit = match.groups()\n-    return int(number) * _MS[unit]\n+    return total\n",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 250,
+                "passed": true,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 5,
+                "passed": true,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 90000,
+                "passed": true,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3723004,
+                "passed": true,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 8,
+            "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n    position = total = 0\n    while position < len(text):\n        match = token.match(text, position)\n        if not match:\n            raise ValueError(\"invalid duration\")\n        number, unit = match.groups()\n        total += int(number) * _MS[unit]\n        position = match.end()\n    if position == 0:\n        raise ValueError(\"invalid duration\")\n    return total\n",
+            "progress": 2,
+            "strategy": "robust"
+          },
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "worker_id": "worker-0"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:18.186710+00:00",
+        "finished_at": "2026-12-29 21:14:18.466738+00:00",
+        "allocation": null,
+        "elapsed_ms": 280.03
+      },
+      {
+        "seq": 12,
+        "id": "op_7801177eecfa407eadb6d630670b18cf",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "select",
+        "params": {
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "state": {
+            "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,8 +4,15 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n-    if not match:\n+    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n+    position = total = 0\n+    while position < len(text):\n+        match = token.match(text, position)\n+        if not match:\n+            raise ValueError(\"invalid duration\")\n+        number, unit = match.groups()\n+        total += int(number) * _MS[unit]\n+        position = match.end()\n+    if position == 0:\n         raise ValueError(\"invalid duration\")\n-    number, unit = match.groups()\n-    return int(number) * _MS[unit]\n+    return total\n",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 250,
+                "passed": true,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 5,
+                "passed": true,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 90000,
+                "passed": true,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3723004,
+                "passed": true,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 8,
+            "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n    position = total = 0\n    while position < len(text):\n        match = token.match(text, position)\n        if not match:\n            raise ValueError(\"invalid duration\")\n        number, unit = match.groups()\n        total += int(number) * _MS[unit]\n        position = match.end()\n    if position == 0:\n        raise ValueError(\"invalid duration\")\n    return total\n",
+            "progress": 2,
+            "strategy": "robust"
+          },
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "worker_id": "worker-0"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:18.524123+00:00",
+        "finished_at": "2026-12-29 21:14:18.636867+00:00",
+        "allocation": null,
+        "elapsed_ms": 112.74
+      },
+      {
+        "seq": 13,
+        "id": "op_4034217bc02e40a5b4cb9c060f56e154",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "policy",
+        "params": {
+          "allowed": false
+        },
+        "status": "succeeded",
+        "result": {
+          "allowed": false,
+          "version": 3
+        },
+        "error": null,
+        "attempts": 0,
+        "created_at": "2026-12-29 21:14:18.699801+00:00",
+        "finished_at": "2026-12-29 21:14:18.700669+00:00",
+        "allocation": null,
+        "elapsed_ms": 0.87
+      },
+      {
+        "seq": 14,
+        "id": "op_b4494651d1f247fb9bca0901b7a7f58f",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "destroy",
+        "params": {
+          "resource_id": "mch_49666c2cddd57dfde0c6"
+        },
+        "status": "succeeded",
+        "result": {},
+        "error": null,
+        "attempts": 2,
+        "created_at": "2026-12-29 21:14:18.738402+00:00",
+        "finished_at": "2026-12-29 21:14:20.829986+00:00",
+        "allocation": null,
+        "elapsed_ms": 2091.58
+      },
+      {
+        "seq": 15,
+        "id": "op_6475efbf136d439ab683a1abf8d36839",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "destroy",
+        "params": {
+          "resource_id": "mch_544949da69315c24a33b"
+        },
+        "status": "succeeded",
+        "result": {},
+        "error": null,
+        "attempts": 2,
+        "created_at": "2026-12-29 21:14:20.873661+00:00",
+        "finished_at": "2026-12-29 21:14:22.975917+00:00",
+        "allocation": null,
+        "elapsed_ms": 2102.26
+      },
+      {
+        "seq": 16,
+        "id": "op_5719d89f6f5a486594ec02564dd5598f",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "destroy",
+        "params": {
+          "resource_id": "mch_e542d00fc791eb331462"
+        },
+        "status": "succeeded",
+        "result": {},
+        "error": null,
+        "attempts": 2,
+        "created_at": "2026-12-29 21:14:23.017834+00:00",
+        "finished_at": "2026-12-29 21:14:25.119083+00:00",
+        "allocation": null,
+        "elapsed_ms": 2101.25
+      },
+      {
+        "seq": 17,
+        "id": "op_bc9e07ef423d417a87291b4a5b14a72e",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "destroy",
+        "params": {
+          "resource_id": "pnt_07d35029b52b5bbdf1bc"
+        },
+        "status": "succeeded",
+        "result": {},
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:25.160657+00:00",
+        "finished_at": "2026-12-29 21:14:25.184655+00:00",
+        "allocation": null,
+        "elapsed_ms": 24.0
+      },
+      {
+        "seq": 18,
+        "id": "op_3e8c839d2c784fcbba5c84e3a9fb6909",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "destroy",
+        "params": {
+          "resource_id": "pnt_aad53e3521c09eb6fbac"
+        },
+        "status": "succeeded",
+        "result": {},
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:25.225402+00:00",
+        "finished_at": "2026-12-29 21:14:25.249798+00:00",
+        "allocation": null,
+        "elapsed_ms": 24.4
+      },
+      {
+        "seq": 19,
+        "id": "op_a2b7a7d3b9df4154aaeded985e187e2e",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "destroy",
+        "params": {
+          "resource_id": "pnt_b2e19f91d6261cc193b5"
+        },
+        "status": "succeeded",
+        "result": {},
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:25.292515+00:00",
+        "finished_at": "2026-12-29 21:14:25.318113+00:00",
+        "allocation": null,
+        "elapsed_ms": 25.6
+      }
+    ]
+  },
+  "pool": {
+    "pool_id": "linux",
+    "generation": 5,
+    "nodes": [
+      "worker-0"
+    ],
+    "last_seen": "2026-12-29 21:14:25.350571+00:00",
+    "status": "unlinked"
+  },
+  "catalog": {
+    "id": "linux",
+    "kind": "host",
+    "name": "Virtax single server",
+    "version": "0.1.25",
+    "build": "14b855de77d891b0",
+    "rules": 13,
+    "checks": [
+      {
+        "label": "Control",
+        "ok": true,
+        "detail": "One elected local control, no hold"
+      },
+      {
+        "label": "Topology",
+        "ok": true,
+        "detail": "One worker"
+      },
+      {
+        "label": "Version",
+        "ok": true,
+        "detail": "Uniform 0.1.25 cluster build and supported rules required"
+      },
+      {
+        "label": "Worker 1",
+        "ok": true,
+        "detail": "Alive, serving, included and free of holds required"
+      },
+      {
+        "label": "Worker 1 build",
+        "ok": true,
+        "detail": "Same control build and applicable cluster rules"
+      },
+      {
+        "label": "Worker 1 CPU",
+        "ok": true,
+        "detail": "x86-64 or arm64 with a supported interrupt controller"
+      },
+      {
+        "label": "Worker 1 resources",
+        "ok": true,
+        "detail": "One CPU and 1 GiB reported headroom required"
+      },
+      {
+        "label": "Storage",
+        "ok": true,
+        "detail": "Positive pool space above reserve required"
+      }
+    ],
+    "compatible": true,
+    "capabilities": [
+      "Single worker"
+    ],
+    "pool_bytes": 32212254720,
+    "nodes": [
+      {
+        "id": "worker-0",
+        "name": "worker-0",
+        "arch": "x86-64",
+        "cpu": 4,
+        "memory_mib": 7774,
+        "in_use_mib": 922,
+        "membership": "serving",
+        "health": "alive",
+        "placement": "included"
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "queued",
+      "detail": "synthetic/timers \u00b7 fixture \u00b7 600s deadline",
+      "at": "2026-12-29 21:13:17.286862+00:00"
+    },
+    {
+      "seq": 2,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "placement",
+      "detail": "Bound to linux \u00b7 generation 1 \u00b7 native Virtax",
+      "at": "2026-12-29 21:13:17.287099+00:00"
+    },
+    {
+      "seq": 3,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 1 \u00b7 start",
+      "at": "2026-12-29 21:13:17.320230+00:00"
+    },
+    {
+      "seq": 4,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:13:24.087810+00:00"
+    },
+    {
+      "seq": 5,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "start \u00b7 succeeded \u00b7 3/8 tests \u00b7 240f04fd1a78",
+      "at": "2026-12-29 21:13:24.088287+00:00"
+    },
+    {
+      "seq": 6,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "authority",
+      "detail": "Virtax single server \u00b7 disconnected \u00b7 generation 2 \u00b7 review again under policy v2",
+      "at": "2026-12-29 21:14:14.932498+00:00"
+    },
+    {
+      "seq": 7,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "compute",
+      "detail": "Virtax single server \u00b7 disconnected \u00b7 generation 2",
+      "at": "2026-12-29 21:14:14.932663+00:00"
+    },
+    {
+      "seq": 8,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "compute",
+      "detail": "Virtax single server \u00b7 ready \u00b7 generation 3",
+      "at": "2026-12-29 21:14:14.978434+00:00"
+    },
+    {
+      "seq": 9,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "pausing",
+      "detail": "Hibernate at the next operation boundary",
+      "at": "2026-12-29 21:14:15.052871+00:00"
+    },
+    {
+      "seq": 10,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 3 \u00b7 hibernate",
+      "at": "2026-12-29 21:14:15.088987+00:00"
+    },
+    {
+      "seq": 11,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:15.566677+00:00"
+    },
+    {
+      "seq": 12,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "hibernate \u00b7 succeeded",
+      "at": "2026-12-29 21:14:15.567306+00:00"
+    },
+    {
+      "seq": 13,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "paused",
+      "detail": "All branches hibernated \u00b7 no dispatch slot held",
+      "at": "2026-12-29 21:14:15.604213+00:00"
+    },
+    {
+      "seq": 14,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "running",
+      "detail": "Wake and verify branch state before continuing",
+      "at": "2026-12-29 21:14:15.644326+00:00"
+    },
+    {
+      "seq": 15,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 3 \u00b7 wake",
+      "at": "2026-12-29 21:14:15.682128+00:00"
+    },
+    {
+      "seq": 16,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:16.113355+00:00"
+    },
+    {
+      "seq": 17,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "wake \u00b7 succeeded \u00b7 3/8 tests \u00b7 240f04fd1a78",
+      "at": "2026-12-29 21:14:16.113705+00:00"
+    },
+    {
+      "seq": 18,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 3 \u00b7 checkpoint",
+      "at": "2026-12-29 21:14:16.152033+00:00"
+    },
+    {
+      "seq": 19,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:16.432465+00:00"
+    },
+    {
+      "seq": 20,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "checkpoint \u00b7 succeeded",
+      "at": "2026-12-29 21:14:16.432777+00:00"
+    },
+    {
+      "seq": 21,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 3 \u00b7 fork",
+      "at": "2026-12-29 21:14:16.468597+00:00"
+    },
+    {
+      "seq": 22,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:16.819292+00:00"
+    },
+    {
+      "seq": 23,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "fork \u00b7 succeeded \u00b7 3/8 tests \u00b7 240f04fd1a78",
+      "at": "2026-12-29 21:14:16.819636+00:00"
+    },
+    {
+      "seq": 24,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 3 \u00b7 fork",
+      "at": "2026-12-29 21:14:16.857904+00:00"
+    },
+    {
+      "seq": 25,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:17.197408+00:00"
+    },
+    {
+      "seq": 26,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "fork \u00b7 succeeded \u00b7 3/8 tests \u00b7 240f04fd1a78",
+      "at": "2026-12-29 21:14:17.197678+00:00"
+    },
+    {
+      "seq": 27,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 3 \u00b7 checkpoint",
+      "at": "2026-12-29 21:14:17.235085+00:00"
+    },
+    {
+      "seq": 28,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:17.512587+00:00"
+    },
+    {
+      "seq": 29,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "checkpoint \u00b7 succeeded",
+      "at": "2026-12-29 21:14:17.512870+00:00"
+    },
+    {
+      "seq": 30,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 3 \u00b7 mutate",
+      "at": "2026-12-29 21:14:17.553156+00:00"
+    },
+    {
+      "seq": 31,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:17.824697+00:00"
+    },
+    {
+      "seq": 32,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "mutate \u00b7 succeeded \u00b7 6/8 tests \u00b7 079c4467df58",
+      "at": "2026-12-29 21:14:17.825001+00:00"
+    },
+    {
+      "seq": 33,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 3 \u00b7 checkpoint",
+      "at": "2026-12-29 21:14:17.862787+00:00"
+    },
+    {
+      "seq": 34,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:18.148588+00:00"
+    },
+    {
+      "seq": 35,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "checkpoint \u00b7 succeeded",
+      "at": "2026-12-29 21:14:18.148937+00:00"
+    },
+    {
+      "seq": 36,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 3 \u00b7 mutate",
+      "at": "2026-12-29 21:14:18.187562+00:00"
+    },
+    {
+      "seq": 37,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:18.470338+00:00"
+    },
+    {
+      "seq": 38,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "mutate \u00b7 succeeded \u00b7 8/8 tests \u00b7 d7aedc448402",
+      "at": "2026-12-29 21:14:18.470742+00:00"
+    },
+    {
+      "seq": 39,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "review",
+      "detail": "Candidates tested \u00b7 waiting for operator decision",
+      "at": "2026-12-29 21:14:18.505999+00:00"
+    },
+    {
+      "seq": 40,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "running",
+      "detail": "Verify the submitted record and revision",
+      "at": "2026-12-29 21:14:18.524880+00:00"
+    },
+    {
+      "seq": 41,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "worker-0 \u00b7 pool generation 3 \u00b7 select",
+      "at": "2026-12-29 21:14:18.558631+00:00"
+    },
+    {
+      "seq": 42,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:18.640223+00:00"
+    },
+    {
+      "seq": 43,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "select \u00b7 succeeded \u00b7 8/8 tests \u00b7 d7aedc448402",
+      "at": "2026-12-29 21:14:18.640558+00:00"
+    },
+    {
+      "seq": 44,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "review",
+      "detail": "Candidates tested \u00b7 waiting for operator decision",
+      "at": "2026-12-29 21:14:18.675470+00:00"
+    },
+    {
+      "seq": 45,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "policy",
+      "detail": "Publication revoked \u00b7 policy v3",
+      "at": "2026-12-29 21:14:18.701088+00:00"
+    },
+    {
+      "seq": 46,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "cleaning",
+      "detail": "Target cancelled \u00b7 reconcile outstanding work before removal",
+      "at": "2026-12-29 21:14:18.701797+00:00"
+    },
+    {
+      "seq": 47,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "Control plane \u00b7 destroy",
+      "at": "2026-12-29 21:14:18.739355+00:00"
+    },
+    {
+      "seq": 48,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:18.769808+00:00"
+    },
+    {
+      "seq": 49,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "waiting",
+      "detail": "Waiting for stop of mch_49666c2cddd57dfde0c6",
+      "at": "2026-12-29 21:14:18.770428+00:00"
+    },
+    {
+      "seq": 50,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "Control plane \u00b7 destroy",
+      "at": "2026-12-29 21:14:20.797627+00:00"
+    },
+    {
+      "seq": 51,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:20.836132+00:00"
+    },
+    {
+      "seq": 52,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "destroy \u00b7 succeeded",
+      "at": "2026-12-29 21:14:20.836495+00:00"
+    },
+    {
+      "seq": 53,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "Control plane \u00b7 destroy",
+      "at": "2026-12-29 21:14:20.874859+00:00"
+    },
+    {
+      "seq": 54,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:20.903809+00:00"
+    },
+    {
+      "seq": 55,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "waiting",
+      "detail": "Waiting for stop of mch_544949da69315c24a33b",
+      "at": "2026-12-29 21:14:20.904378+00:00"
+    },
+    {
+      "seq": 56,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "Control plane \u00b7 destroy",
+      "at": "2026-12-29 21:14:22.942155+00:00"
+    },
+    {
+      "seq": 57,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:22.981681+00:00"
+    },
+    {
+      "seq": 58,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "destroy \u00b7 succeeded",
+      "at": "2026-12-29 21:14:22.982129+00:00"
+    },
+    {
+      "seq": 59,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "Control plane \u00b7 destroy",
+      "at": "2026-12-29 21:14:23.018773+00:00"
+    },
+    {
+      "seq": 60,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:23.049222+00:00"
+    },
+    {
+      "seq": 61,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "waiting",
+      "detail": "Waiting for stop of mch_e542d00fc791eb331462",
+      "at": "2026-12-29 21:14:23.049973+00:00"
+    },
+    {
+      "seq": 62,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "Control plane \u00b7 destroy",
+      "at": "2026-12-29 21:14:25.087574+00:00"
+    },
+    {
+      "seq": 63,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:25.123480+00:00"
+    },
+    {
+      "seq": 64,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "destroy \u00b7 succeeded",
+      "at": "2026-12-29 21:14:25.124135+00:00"
+    },
+    {
+      "seq": 65,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "Control plane \u00b7 destroy",
+      "at": "2026-12-29 21:14:25.161755+00:00"
+    },
+    {
+      "seq": 66,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:25.188337+00:00"
+    },
+    {
+      "seq": 67,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "destroy \u00b7 succeeded",
+      "at": "2026-12-29 21:14:25.188729+00:00"
+    },
+    {
+      "seq": 68,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "Control plane \u00b7 destroy",
+      "at": "2026-12-29 21:14:25.226262+00:00"
+    },
+    {
+      "seq": 69,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:25.253926+00:00"
+    },
+    {
+      "seq": 70,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "destroy \u00b7 succeeded",
+      "at": "2026-12-29 21:14:25.254330+00:00"
+    },
+    {
+      "seq": 71,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "dispatch",
+      "detail": "Control plane \u00b7 destroy",
+      "at": "2026-12-29 21:14:25.293370+00:00"
+    },
+    {
+      "seq": 72,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "release",
+      "detail": "Slot 1",
+      "at": "2026-12-29 21:14:25.323366+00:00"
+    },
+    {
+      "seq": 73,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "operation",
+      "detail": "destroy \u00b7 succeeded",
+      "at": "2026-12-29 21:14:25.323793+00:00"
+    },
+    {
+      "seq": 74,
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "kind": "cancelled",
+      "detail": "Compute released \u00b7 ledger retained",
+      "at": "2026-12-29 21:14:25.361153+00:00"
+    }
+  ],
+  "inventory": {
+    "machines": 0,
+    "points": 0,
+    "writable": 0,
+    "frozen": 0
+  },
+  "monotonic_ns": 276306686277,
+  "loss": {
+    "operations_before": 1,
+    "gap_s": 50.792984,
+    "stale": true,
+    "disconnected": true,
+    "denied": true,
+    "operations_after": 1
+  },
+  "witness": {
+    "worker_id": "worker-0",
+    "state": {
+      "strategy": "baseline",
+      "marker": "5629eb77d1218e02d03d327cd06307e0",
+      "progress": 1,
+      "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+      "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+      "diff": "",
+      "passed": 3,
+      "total": 8,
+      "tests": [
+        {
+          "name": "Whole seconds",
+          "input": "7s",
+          "expected": 7000,
+          "actual": 7000,
+          "passed": true
+        },
+        {
+          "name": "Whole minutes",
+          "input": "2m",
+          "expected": 120000,
+          "actual": 120000,
+          "passed": true
+        },
+        {
+          "name": "Milliseconds",
+          "input": "250ms",
+          "expected": 250,
+          "actual": 15000000,
+          "passed": false
+        },
+        {
+          "name": "Padded milliseconds",
+          "input": "005ms",
+          "expected": 5,
+          "actual": 300000,
+          "passed": false
+        },
+        {
+          "name": "Minutes and seconds",
+          "input": "1m30s",
+          "expected": 90000,
+          "actual": 60000,
+          "passed": false
+        },
+        {
+          "name": "All four units",
+          "input": "1h2m3s4ms",
+          "expected": 3723004,
+          "actual": 3600000,
+          "passed": false
+        },
+        {
+          "name": "Reject trailing text",
+          "input": "5soops",
+          "expected": "ValueError",
+          "actual": 5000,
+          "passed": false
+        },
+        {
+          "name": "Reject missing unit",
+          "input": "12",
+          "expected": "ValueError",
+          "actual": "ValueError",
+          "passed": true
+        }
+      ]
+    },
+    "machine_id": "mch_544949da69315c24a33b"
+  },
+  "reconnect": {
+    "id": "linux",
+    "name": "Virtax single server",
+    "generation": 3,
+    "status": "ready",
+    "last_seen": "2026-12-29 21:14:14.978238+00:00",
+    "capacity": 1,
+    "used": 0,
+    "nodes": [
+      {
+        "id": "worker-0",
+        "name": "worker-0",
+        "arch": "x86-64",
+        "cpu": 4,
+        "memory_mib": 7774,
+        "in_use_mib": 922,
+        "membership": "serving",
+        "health": "alive",
+        "placement": "included",
+        "capacity": 1,
+        "used": 0,
+        "active_run_id": null
+      }
+    ],
+    "active_jobs": 1
+  },
+  "paused": {
+    "id": "run_17148665f9a646299f724d526d1e8a57",
+    "provider": "virtax",
+    "created_at": "2026-12-29 21:13:17.285113+00:00",
+    "budget_limit": 1,
+    "tenant": "atlas",
+    "task": "duration",
+    "deadline_at": "2026-12-29 21:23:17.285113+00:00",
+    "branches": [
+      {
+        "id": "br_d0015ad160724075bbf198dbb69f81b8",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "name": "main",
+        "generation": 1,
+        "machine_id": "mch_544949da69315c24a33b",
+        "worker_id": null,
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "checkpoint_id": null,
+        "created_at": "2026-12-29 21:13:24.082612+00:00",
+        "phase": "hibernated"
+      }
+    ],
+    "checkpoints": [],
+    "resources": [
+      {
+        "id": "mch_544949da69315c24a33b",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_f4d6ec66a1b74e1faf0b05537e9b562d",
+        "kind": "machine",
+        "disk_id": "dsk_8013193a8ea7614206e3",
+        "destroyed": false,
+        "removing": false
+      }
+    ],
+    "policy": {
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "version": 2,
+      "allowed": true,
+      "created_at": "2026-12-29 21:14:14.931765+00:00"
+    },
+    "policies": [
+      {
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "version": 1,
+        "allowed": true,
+        "created_at": "2026-12-29 21:13:17.285296+00:00"
+      },
+      {
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "version": 2,
+        "allowed": true,
+        "created_at": "2026-12-29 21:14:14.931765+00:00"
+      }
+    ],
+    "budget": {
+      "limit": 1,
+      "spent": 0,
+      "held": 0
+    },
+    "receipts": [],
+    "reservations": [],
+    "selected": null,
+    "operations": [
+      {
+        "seq": 1,
+        "id": "op_f4d6ec66a1b74e1faf0b05537e9b562d",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "start",
+        "params": {
+          "provider": "virtax"
+        },
+        "status": "succeeded",
+        "result": {
+          "image": "docker.io/library/python:3.12-slim",
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "disk_id": "dsk_8013193a8ea7614206e3",
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": "worker-0",
+          "machine_id": "mch_544949da69315c24a33b",
+          "architecture": "x86-64"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:13:17.285711+00:00",
+        "finished_at": "2026-12-29 21:13:24.083769+00:00",
+        "allocation": {
+          "disk_id": "dsk_8013193a8ea7614206e3",
+          "machine_id": "mch_544949da69315c24a33b",
+          "disk_intent": true,
+          "machine_requested": true
+        },
+        "elapsed_ms": 6798.06
+      },
+      {
+        "seq": 2,
+        "id": "op_3f06b4fefbc14e26811e927ed313ae81",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "policy",
+        "params": {
+          "allowed": true
+        },
+        "status": "succeeded",
+        "result": {
+          "allowed": true,
+          "version": 2
+        },
+        "error": null,
+        "attempts": 0,
+        "created_at": "2026-12-29 21:14:14.931394+00:00",
+        "finished_at": "2026-12-29 21:14:14.932124+00:00",
+        "allocation": null,
+        "elapsed_ms": 0.73
+      },
+      {
+        "seq": 3,
+        "id": "op_41c05d8a38834aa4b5c64a455cbcd35e",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "hibernate",
+        "params": {
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "phase": "hibernated",
+          "budget": {
+            "held": 0,
+            "limit": 1,
+            "spent": 0
+          },
+          "allowed": true,
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": null,
+          "machine_id": "mch_544949da69315c24a33b",
+          "receipt_count": 0,
+          "policy_version": 2
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:15.088113+00:00",
+        "finished_at": "2026-12-29 21:14:15.562853+00:00",
+        "allocation": null,
+        "elapsed_ms": 474.74
+      }
+    ]
+  },
+  "reviewed": {
+    "id": "run_17148665f9a646299f724d526d1e8a57",
+    "provider": "virtax",
+    "created_at": "2026-12-29 21:13:17.285113+00:00",
+    "budget_limit": 1,
+    "tenant": "atlas",
+    "task": "duration",
+    "deadline_at": "2026-12-29 21:23:17.285113+00:00",
+    "branches": [
+      {
+        "id": "br_d0015ad160724075bbf198dbb69f81b8",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "name": "main",
+        "generation": 1,
+        "machine_id": "mch_544949da69315c24a33b",
+        "worker_id": "worker-0",
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "checkpoint_id": null,
+        "created_at": "2026-12-29 21:13:24.082612+00:00",
+        "phase": "running"
+      },
+      {
+        "id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "name": "candidate-a",
+        "generation": 1,
+        "machine_id": "mch_e542d00fc791eb331462",
+        "worker_id": "worker-0",
+        "state": {
+          "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,7 +4,7 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n+    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n     if not match:\n         raise ValueError(\"invalid duration\")\n     number, unit = match.groups()\n",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 5,
+              "passed": true,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": "ValueError",
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": "ValueError",
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 6,
+          "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 2,
+          "strategy": "quick"
+        },
+        "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba",
+        "created_at": "2026-12-29 21:14:16.815209+00:00",
+        "phase": "running"
+      },
+      {
+        "id": "br_eaf91abf26624b13b543f0bb3d20e940",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "name": "candidate-b",
+        "generation": 1,
+        "machine_id": "mch_49666c2cddd57dfde0c6",
+        "worker_id": "worker-0",
+        "state": {
+          "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,8 +4,15 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n-    if not match:\n+    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n+    position = total = 0\n+    while position < len(text):\n+        match = token.match(text, position)\n+        if not match:\n+            raise ValueError(\"invalid duration\")\n+        number, unit = match.groups()\n+        total += int(number) * _MS[unit]\n+        position = match.end()\n+    if position == 0:\n         raise ValueError(\"invalid duration\")\n-    number, unit = match.groups()\n-    return int(number) * _MS[unit]\n+    return total\n",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 5,
+              "passed": true,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 90000,
+              "passed": true,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3723004,
+              "passed": true,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 8,
+          "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n    position = total = 0\n    while position < len(text):\n        match = token.match(text, position)\n        if not match:\n            raise ValueError(\"invalid duration\")\n        number, unit = match.groups()\n        total += int(number) * _MS[unit]\n        position = match.end()\n    if position == 0:\n        raise ValueError(\"invalid duration\")\n    return total\n",
+          "progress": 2,
+          "strategy": "robust"
+        },
+        "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba",
+        "created_at": "2026-12-29 21:14:17.193111+00:00",
+        "phase": "running"
+      }
+    ],
+    "checkpoints": [
+      {
+        "id": "cp_4963d9b0b7f4480985dcb7d57de270ba",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+        "generation": 1,
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "point_id": "pnt_aad53e3521c09eb6fbac",
+        "created_at": "2026-12-29 21:14:16.428265+00:00",
+        "simulated": false,
+        "shared_ready": null
+      },
+      {
+        "id": "cp_e548dde82d21407d89f9da6191fb50e4",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+        "generation": 1,
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "point_id": "pnt_07d35029b52b5bbdf1bc",
+        "created_at": "2026-12-29 21:14:17.508081+00:00",
+        "simulated": false,
+        "shared_ready": null
+      },
+      {
+        "id": "cp_fdd86e0de6e9421b92a686a10ee2715b",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+        "generation": 1,
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "point_id": "pnt_b2e19f91d6261cc193b5",
+        "created_at": "2026-12-29 21:14:18.143288+00:00",
+        "simulated": false,
+        "shared_ready": null
+      }
+    ],
+    "resources": [
+      {
+        "id": "mch_49666c2cddd57dfde0c6",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_42364bf01b504747a2622fab6f4e332b",
+        "kind": "machine",
+        "disk_id": "dsk_26f23dc493bf01b21f1e",
+        "destroyed": false,
+        "removing": false
+      },
+      {
+        "id": "mch_544949da69315c24a33b",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_f4d6ec66a1b74e1faf0b05537e9b562d",
+        "kind": "machine",
+        "disk_id": "dsk_8013193a8ea7614206e3",
+        "destroyed": false,
+        "removing": false
+      },
+      {
+        "id": "mch_e542d00fc791eb331462",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_96c69f424741432f961ab2ddd3be0806",
+        "kind": "machine",
+        "disk_id": "dsk_569110f8a689cb315d54",
+        "destroyed": false,
+        "removing": false
+      },
+      {
+        "id": "pnt_07d35029b52b5bbdf1bc",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_e942e13b7a614f16808f853da7d73c8a",
+        "kind": "point",
+        "disk_id": null,
+        "destroyed": false,
+        "removing": false
+      },
+      {
+        "id": "pnt_aad53e3521c09eb6fbac",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_cd5624ad70a64a41a2a94a6b316cb535",
+        "kind": "point",
+        "disk_id": null,
+        "destroyed": false,
+        "removing": false
+      },
+      {
+        "id": "pnt_b2e19f91d6261cc193b5",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_fe1213e4834349aaacceed855ffba1fa",
+        "kind": "point",
+        "disk_id": null,
+        "destroyed": false,
+        "removing": false
+      }
+    ],
+    "policy": {
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "version": 2,
+      "allowed": true,
+      "created_at": "2026-12-29 21:14:14.931765+00:00"
+    },
+    "policies": [
+      {
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "version": 1,
+        "allowed": true,
+        "created_at": "2026-12-29 21:13:17.285296+00:00"
+      },
+      {
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "version": 2,
+        "allowed": true,
+        "created_at": "2026-12-29 21:14:14.931765+00:00"
+      }
+    ],
+    "budget": {
+      "limit": 1,
+      "spent": 0,
+      "held": 0
+    },
+    "receipts": [],
+    "reservations": [],
+    "selected": null,
+    "operations": [
+      {
+        "seq": 1,
+        "id": "op_f4d6ec66a1b74e1faf0b05537e9b562d",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "start",
+        "params": {
+          "provider": "virtax"
+        },
+        "status": "succeeded",
+        "result": {
+          "image": "docker.io/library/python:3.12-slim",
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "disk_id": "dsk_8013193a8ea7614206e3",
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": "worker-0",
+          "machine_id": "mch_544949da69315c24a33b",
+          "architecture": "x86-64"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:13:17.285711+00:00",
+        "finished_at": "2026-12-29 21:13:24.083769+00:00",
+        "allocation": {
+          "disk_id": "dsk_8013193a8ea7614206e3",
+          "machine_id": "mch_544949da69315c24a33b",
+          "disk_intent": true,
+          "machine_requested": true
+        },
+        "elapsed_ms": 6798.06
+      },
+      {
+        "seq": 2,
+        "id": "op_3f06b4fefbc14e26811e927ed313ae81",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "policy",
+        "params": {
+          "allowed": true
+        },
+        "status": "succeeded",
+        "result": {
+          "allowed": true,
+          "version": 2
+        },
+        "error": null,
+        "attempts": 0,
+        "created_at": "2026-12-29 21:14:14.931394+00:00",
+        "finished_at": "2026-12-29 21:14:14.932124+00:00",
+        "allocation": null,
+        "elapsed_ms": 0.73
+      },
+      {
+        "seq": 3,
+        "id": "op_41c05d8a38834aa4b5c64a455cbcd35e",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "hibernate",
+        "params": {
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "phase": "hibernated",
+          "budget": {
+            "held": 0,
+            "limit": 1,
+            "spent": 0
+          },
+          "allowed": true,
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": null,
+          "machine_id": "mch_544949da69315c24a33b",
+          "receipt_count": 0,
+          "policy_version": 2
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:15.088113+00:00",
+        "finished_at": "2026-12-29 21:14:15.562853+00:00",
+        "allocation": null,
+        "elapsed_ms": 474.74
+      },
+      {
+        "seq": 4,
+        "id": "op_d3d49d822c4e46098791beaec48acafc",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "wake",
+        "params": {
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "phase": "running",
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "budget": {
+            "held": 0,
+            "limit": 1,
+            "spent": 0
+          },
+          "allowed": true,
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": "worker-0",
+          "machine_id": "mch_544949da69315c24a33b",
+          "receipt_count": 0,
+          "policy_version": 2
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:15.681011+00:00",
+        "finished_at": "2026-12-29 21:14:16.109945+00:00",
+        "allocation": null,
+        "elapsed_ms": 428.93
+      },
+      {
+        "seq": 5,
+        "id": "op_cd5624ad70a64a41a2a94a6b316cb535",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "checkpoint",
+        "params": {
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "evidence": "verified before capture",
+          "point_id": "pnt_aad53e3521c09eb6fbac",
+          "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:16.151201+00:00",
+        "finished_at": "2026-12-29 21:14:16.429013+00:00",
+        "allocation": {
+          "point_id": "pnt_aad53e3521c09eb6fbac"
+        },
+        "elapsed_ms": 277.81
+      },
+      {
+        "seq": 6,
+        "id": "op_96c69f424741432f961ab2ddd3be0806",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "fork",
+        "params": {
+          "name": "candidate-a",
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1,
+          "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba"
+        },
+        "status": "succeeded",
+        "result": {
+          "image": null,
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "disk_id": "dsk_569110f8a689cb315d54",
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "worker_id": "worker-0",
+          "machine_id": "mch_e542d00fc791eb331462",
+          "architecture": "x86-64"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:16.467767+00:00",
+        "finished_at": "2026-12-29 21:14:16.815802+00:00",
+        "allocation": {
+          "disk_id": "dsk_569110f8a689cb315d54",
+          "machine_id": "mch_e542d00fc791eb331462",
+          "disk_intent": true,
+          "machine_requested": true
+        },
+        "elapsed_ms": 348.04
+      },
+      {
+        "seq": 7,
+        "id": "op_42364bf01b504747a2622fab6f4e332b",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "fork",
+        "params": {
+          "name": "candidate-b",
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1,
+          "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba"
+        },
+        "status": "succeeded",
+        "result": {
+          "image": null,
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "disk_id": "dsk_26f23dc493bf01b21f1e",
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "worker_id": "worker-0",
+          "machine_id": "mch_49666c2cddd57dfde0c6",
+          "architecture": "x86-64"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:16.856862+00:00",
+        "finished_at": "2026-12-29 21:14:17.193795+00:00",
+        "allocation": {
+          "disk_id": "dsk_26f23dc493bf01b21f1e",
+          "machine_id": "mch_49666c2cddd57dfde0c6",
+          "disk_intent": true,
+          "machine_requested": true
+        },
+        "elapsed_ms": 336.93
+      },
+      {
+        "seq": 8,
+        "id": "op_e942e13b7a614f16808f853da7d73c8a",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "checkpoint",
+        "params": {
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "evidence": "verified before capture",
+          "point_id": "pnt_07d35029b52b5bbdf1bc",
+          "checkpoint_id": "cp_e548dde82d21407d89f9da6191fb50e4"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:17.234247+00:00",
+        "finished_at": "2026-12-29 21:14:17.508779+00:00",
+        "allocation": {
+          "point_id": "pnt_07d35029b52b5bbdf1bc"
+        },
+        "elapsed_ms": 274.53
+      },
+      {
+        "seq": 9,
+        "id": "op_42bef9b5797b46f59ecc3980b6deb890",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "mutate",
+        "params": {
+          "strategy": "quick",
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "state": {
+            "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,7 +4,7 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n+    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n     if not match:\n         raise ValueError(\"invalid duration\")\n     number, unit = match.groups()\n",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 250,
+                "passed": true,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 5,
+                "passed": true,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": "ValueError",
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": "ValueError",
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 6,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "worker_id": "worker-0"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:17.552203+00:00",
+        "finished_at": "2026-12-29 21:14:17.820695+00:00",
+        "allocation": null,
+        "elapsed_ms": 268.49
+      },
+      {
+        "seq": 10,
+        "id": "op_fe1213e4834349aaacceed855ffba1fa",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "checkpoint",
+        "params": {
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "evidence": "verified before capture",
+          "point_id": "pnt_b2e19f91d6261cc193b5",
+          "checkpoint_id": "cp_fdd86e0de6e9421b92a686a10ee2715b"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:17.861900+00:00",
+        "finished_at": "2026-12-29 21:14:18.144104+00:00",
+        "allocation": {
+          "point_id": "pnt_b2e19f91d6261cc193b5"
+        },
+        "elapsed_ms": 282.2
+      },
+      {
+        "seq": 11,
+        "id": "op_8c48e30d52404a5c8697d0fd865f03c0",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "mutate",
+        "params": {
+          "strategy": "robust",
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "state": {
+            "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,8 +4,15 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n-    if not match:\n+    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n+    position = total = 0\n+    while position < len(text):\n+        match = token.match(text, position)\n+        if not match:\n+            raise ValueError(\"invalid duration\")\n+        number, unit = match.groups()\n+        total += int(number) * _MS[unit]\n+        position = match.end()\n+    if position == 0:\n         raise ValueError(\"invalid duration\")\n-    number, unit = match.groups()\n-    return int(number) * _MS[unit]\n+    return total\n",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 250,
+                "passed": true,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 5,
+                "passed": true,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 90000,
+                "passed": true,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3723004,
+                "passed": true,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 8,
+            "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n    position = total = 0\n    while position < len(text):\n        match = token.match(text, position)\n        if not match:\n            raise ValueError(\"invalid duration\")\n        number, unit = match.groups()\n        total += int(number) * _MS[unit]\n        position = match.end()\n    if position == 0:\n        raise ValueError(\"invalid duration\")\n    return total\n",
+            "progress": 2,
+            "strategy": "robust"
+          },
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "worker_id": "worker-0"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:18.186710+00:00",
+        "finished_at": "2026-12-29 21:14:18.466738+00:00",
+        "allocation": null,
+        "elapsed_ms": 280.03
+      }
+    ]
+  },
+  "selected": {
+    "id": "run_17148665f9a646299f724d526d1e8a57",
+    "provider": "virtax",
+    "created_at": "2026-12-29 21:13:17.285113+00:00",
+    "budget_limit": 1,
+    "tenant": "atlas",
+    "task": "duration",
+    "deadline_at": "2026-12-29 21:23:17.285113+00:00",
+    "branches": [
+      {
+        "id": "br_d0015ad160724075bbf198dbb69f81b8",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "name": "main",
+        "generation": 1,
+        "machine_id": "mch_544949da69315c24a33b",
+        "worker_id": "worker-0",
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "checkpoint_id": null,
+        "created_at": "2026-12-29 21:13:24.082612+00:00",
+        "phase": "running"
+      },
+      {
+        "id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "name": "candidate-a",
+        "generation": 1,
+        "machine_id": "mch_e542d00fc791eb331462",
+        "worker_id": "worker-0",
+        "state": {
+          "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,7 +4,7 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n+    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n     if not match:\n         raise ValueError(\"invalid duration\")\n     number, unit = match.groups()\n",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 5,
+              "passed": true,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": "ValueError",
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": "ValueError",
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 6,
+          "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 2,
+          "strategy": "quick"
+        },
+        "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba",
+        "created_at": "2026-12-29 21:14:16.815209+00:00",
+        "phase": "running"
+      },
+      {
+        "id": "br_eaf91abf26624b13b543f0bb3d20e940",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "name": "candidate-b",
+        "generation": 1,
+        "machine_id": "mch_49666c2cddd57dfde0c6",
+        "worker_id": "worker-0",
+        "state": {
+          "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,8 +4,15 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n-    if not match:\n+    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n+    position = total = 0\n+    while position < len(text):\n+        match = token.match(text, position)\n+        if not match:\n+            raise ValueError(\"invalid duration\")\n+        number, unit = match.groups()\n+        total += int(number) * _MS[unit]\n+        position = match.end()\n+    if position == 0:\n         raise ValueError(\"invalid duration\")\n-    number, unit = match.groups()\n-    return int(number) * _MS[unit]\n+    return total\n",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 250,
+              "passed": true,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 5,
+              "passed": true,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 90000,
+              "passed": true,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3723004,
+              "passed": true,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 8,
+          "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n    position = total = 0\n    while position < len(text):\n        match = token.match(text, position)\n        if not match:\n            raise ValueError(\"invalid duration\")\n        number, unit = match.groups()\n        total += int(number) * _MS[unit]\n        position = match.end()\n    if position == 0:\n        raise ValueError(\"invalid duration\")\n    return total\n",
+          "progress": 2,
+          "strategy": "robust"
+        },
+        "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba",
+        "created_at": "2026-12-29 21:14:17.193111+00:00",
+        "phase": "running"
+      }
+    ],
+    "checkpoints": [
+      {
+        "id": "cp_4963d9b0b7f4480985dcb7d57de270ba",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+        "generation": 1,
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "point_id": "pnt_aad53e3521c09eb6fbac",
+        "created_at": "2026-12-29 21:14:16.428265+00:00",
+        "simulated": false,
+        "shared_ready": null
+      },
+      {
+        "id": "cp_e548dde82d21407d89f9da6191fb50e4",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+        "generation": 1,
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "point_id": "pnt_07d35029b52b5bbdf1bc",
+        "created_at": "2026-12-29 21:14:17.508081+00:00",
+        "simulated": false,
+        "shared_ready": null
+      },
+      {
+        "id": "cp_fdd86e0de6e9421b92a686a10ee2715b",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+        "generation": 1,
+        "state": {
+          "diff": "",
+          "tests": [
+            {
+              "name": "Whole seconds",
+              "input": "7s",
+              "actual": 7000,
+              "passed": true,
+              "expected": 7000
+            },
+            {
+              "name": "Whole minutes",
+              "input": "2m",
+              "actual": 120000,
+              "passed": true,
+              "expected": 120000
+            },
+            {
+              "name": "Milliseconds",
+              "input": "250ms",
+              "actual": 15000000,
+              "passed": false,
+              "expected": 250
+            },
+            {
+              "name": "Padded milliseconds",
+              "input": "005ms",
+              "actual": 300000,
+              "passed": false,
+              "expected": 5
+            },
+            {
+              "name": "Minutes and seconds",
+              "input": "1m30s",
+              "actual": 60000,
+              "passed": false,
+              "expected": 90000
+            },
+            {
+              "name": "All four units",
+              "input": "1h2m3s4ms",
+              "actual": 3600000,
+              "passed": false,
+              "expected": 3723004
+            },
+            {
+              "name": "Reject trailing text",
+              "input": "5soops",
+              "actual": 5000,
+              "passed": false,
+              "expected": "ValueError"
+            },
+            {
+              "name": "Reject missing unit",
+              "input": "12",
+              "actual": "ValueError",
+              "passed": true,
+              "expected": "ValueError"
+            }
+          ],
+          "total": 8,
+          "marker": "5629eb77d1218e02d03d327cd06307e0",
+          "passed": 3,
+          "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+          "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+          "progress": 1,
+          "strategy": "baseline"
+        },
+        "point_id": "pnt_b2e19f91d6261cc193b5",
+        "created_at": "2026-12-29 21:14:18.143288+00:00",
+        "simulated": false,
+        "shared_ready": null
+      }
+    ],
+    "resources": [
+      {
+        "id": "mch_49666c2cddd57dfde0c6",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_42364bf01b504747a2622fab6f4e332b",
+        "kind": "machine",
+        "disk_id": "dsk_26f23dc493bf01b21f1e",
+        "destroyed": false,
+        "removing": false
+      },
+      {
+        "id": "mch_544949da69315c24a33b",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_f4d6ec66a1b74e1faf0b05537e9b562d",
+        "kind": "machine",
+        "disk_id": "dsk_8013193a8ea7614206e3",
+        "destroyed": false,
+        "removing": false
+      },
+      {
+        "id": "mch_e542d00fc791eb331462",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_96c69f424741432f961ab2ddd3be0806",
+        "kind": "machine",
+        "disk_id": "dsk_569110f8a689cb315d54",
+        "destroyed": false,
+        "removing": false
+      },
+      {
+        "id": "pnt_07d35029b52b5bbdf1bc",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_e942e13b7a614f16808f853da7d73c8a",
+        "kind": "point",
+        "disk_id": null,
+        "destroyed": false,
+        "removing": false
+      },
+      {
+        "id": "pnt_aad53e3521c09eb6fbac",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_cd5624ad70a64a41a2a94a6b316cb535",
+        "kind": "point",
+        "disk_id": null,
+        "destroyed": false,
+        "removing": false
+      },
+      {
+        "id": "pnt_b2e19f91d6261cc193b5",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "operation_id": "op_fe1213e4834349aaacceed855ffba1fa",
+        "kind": "point",
+        "disk_id": null,
+        "destroyed": false,
+        "removing": false
+      }
+    ],
+    "policy": {
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "version": 2,
+      "allowed": true,
+      "created_at": "2026-12-29 21:14:14.931765+00:00"
+    },
+    "policies": [
+      {
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "version": 1,
+        "allowed": true,
+        "created_at": "2026-12-29 21:13:17.285296+00:00"
+      },
+      {
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "version": 2,
+        "allowed": true,
+        "created_at": "2026-12-29 21:14:14.931765+00:00"
+      }
+    ],
+    "budget": {
+      "limit": 1,
+      "spent": 0,
+      "held": 0
+    },
+    "receipts": [],
+    "reservations": [],
+    "selected": {
+      "run_id": "run_17148665f9a646299f724d526d1e8a57",
+      "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+      "generation": 1,
+      "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+      "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n    position = total = 0\n    while position < len(text):\n        match = token.match(text, position)\n        if not match:\n            raise ValueError(\"invalid duration\")\n        number, unit = match.groups()\n        total += int(number) * _MS[unit]\n        position = match.end()\n    if position == 0:\n        raise ValueError(\"invalid duration\")\n    return total\n",
+      "created_at": "2026-12-29 21:14:18.636054+00:00"
+    },
+    "operations": [
+      {
+        "seq": 1,
+        "id": "op_f4d6ec66a1b74e1faf0b05537e9b562d",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "start",
+        "params": {
+          "provider": "virtax"
+        },
+        "status": "succeeded",
+        "result": {
+          "image": "docker.io/library/python:3.12-slim",
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "disk_id": "dsk_8013193a8ea7614206e3",
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": "worker-0",
+          "machine_id": "mch_544949da69315c24a33b",
+          "architecture": "x86-64"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:13:17.285711+00:00",
+        "finished_at": "2026-12-29 21:13:24.083769+00:00",
+        "allocation": {
+          "disk_id": "dsk_8013193a8ea7614206e3",
+          "machine_id": "mch_544949da69315c24a33b",
+          "disk_intent": true,
+          "machine_requested": true
+        },
+        "elapsed_ms": 6798.06
+      },
+      {
+        "seq": 2,
+        "id": "op_3f06b4fefbc14e26811e927ed313ae81",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "policy",
+        "params": {
+          "allowed": true
+        },
+        "status": "succeeded",
+        "result": {
+          "allowed": true,
+          "version": 2
+        },
+        "error": null,
+        "attempts": 0,
+        "created_at": "2026-12-29 21:14:14.931394+00:00",
+        "finished_at": "2026-12-29 21:14:14.932124+00:00",
+        "allocation": null,
+        "elapsed_ms": 0.73
+      },
+      {
+        "seq": 3,
+        "id": "op_41c05d8a38834aa4b5c64a455cbcd35e",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "hibernate",
+        "params": {
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "phase": "hibernated",
+          "budget": {
+            "held": 0,
+            "limit": 1,
+            "spent": 0
+          },
+          "allowed": true,
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": null,
+          "machine_id": "mch_544949da69315c24a33b",
+          "receipt_count": 0,
+          "policy_version": 2
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:15.088113+00:00",
+        "finished_at": "2026-12-29 21:14:15.562853+00:00",
+        "allocation": null,
+        "elapsed_ms": 474.74
+      },
+      {
+        "seq": 4,
+        "id": "op_d3d49d822c4e46098791beaec48acafc",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "wake",
+        "params": {
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "phase": "running",
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "budget": {
+            "held": 0,
+            "limit": 1,
+            "spent": 0
+          },
+          "allowed": true,
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "worker_id": "worker-0",
+          "machine_id": "mch_544949da69315c24a33b",
+          "receipt_count": 0,
+          "policy_version": 2
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:15.681011+00:00",
+        "finished_at": "2026-12-29 21:14:16.109945+00:00",
+        "allocation": null,
+        "elapsed_ms": 428.93
+      },
+      {
+        "seq": 5,
+        "id": "op_cd5624ad70a64a41a2a94a6b316cb535",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "checkpoint",
+        "params": {
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "evidence": "verified before capture",
+          "point_id": "pnt_aad53e3521c09eb6fbac",
+          "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:16.151201+00:00",
+        "finished_at": "2026-12-29 21:14:16.429013+00:00",
+        "allocation": {
+          "point_id": "pnt_aad53e3521c09eb6fbac"
+        },
+        "elapsed_ms": 277.81
+      },
+      {
+        "seq": 6,
+        "id": "op_96c69f424741432f961ab2ddd3be0806",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "fork",
+        "params": {
+          "name": "candidate-a",
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1,
+          "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba"
+        },
+        "status": "succeeded",
+        "result": {
+          "image": null,
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "disk_id": "dsk_569110f8a689cb315d54",
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "worker_id": "worker-0",
+          "machine_id": "mch_e542d00fc791eb331462",
+          "architecture": "x86-64"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:16.467767+00:00",
+        "finished_at": "2026-12-29 21:14:16.815802+00:00",
+        "allocation": {
+          "disk_id": "dsk_569110f8a689cb315d54",
+          "machine_id": "mch_e542d00fc791eb331462",
+          "disk_intent": true,
+          "machine_requested": true
+        },
+        "elapsed_ms": 348.04
+      },
+      {
+        "seq": 7,
+        "id": "op_42364bf01b504747a2622fab6f4e332b",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "fork",
+        "params": {
+          "name": "candidate-b",
+          "branch_id": "br_d0015ad160724075bbf198dbb69f81b8",
+          "generation": 1,
+          "checkpoint_id": "cp_4963d9b0b7f4480985dcb7d57de270ba"
+        },
+        "status": "succeeded",
+        "result": {
+          "image": null,
+          "state": {
+            "diff": "",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 15000000,
+                "passed": false,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 300000,
+                "passed": false,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 60000,
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3600000,
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": 5000,
+                "passed": false,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 3,
+            "sha256": "240f04fd1a78a862c184458276ac2aa452b2179fe206eeb0ef852ce4864a0dee",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 1,
+            "strategy": "baseline"
+          },
+          "disk_id": "dsk_26f23dc493bf01b21f1e",
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "worker_id": "worker-0",
+          "machine_id": "mch_49666c2cddd57dfde0c6",
+          "architecture": "x86-64"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:16.856862+00:00",
+        "finished_at": "2026-12-29 21:14:17.193795+00:00",
+        "allocation": {
+          "disk_id": "dsk_26f23dc493bf01b21f1e",
+          "machine_id": "mch_49666c2cddd57dfde0c6",
+          "disk_intent": true,
+          "machine_requested": true
+        },
+        "elapsed_ms": 336.93
+      },
+      {
+        "seq": 8,
+        "id": "op_e942e13b7a614f16808f853da7d73c8a",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "checkpoint",
+        "params": {
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "evidence": "verified before capture",
+          "point_id": "pnt_07d35029b52b5bbdf1bc",
+          "checkpoint_id": "cp_e548dde82d21407d89f9da6191fb50e4"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:17.234247+00:00",
+        "finished_at": "2026-12-29 21:14:17.508779+00:00",
+        "allocation": {
+          "point_id": "pnt_07d35029b52b5bbdf1bc"
+        },
+        "elapsed_ms": 274.53
+      },
+      {
+        "seq": 9,
+        "id": "op_42bef9b5797b46f59ecc3980b6deb890",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "mutate",
+        "params": {
+          "strategy": "quick",
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "state": {
+            "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,7 +4,7 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n+    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n     if not match:\n         raise ValueError(\"invalid duration\")\n     number, unit = match.groups()\n",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 250,
+                "passed": true,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 5,
+                "passed": true,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": "ValueError",
+                "passed": false,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": "ValueError",
+                "passed": false,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 6,
+            "sha256": "079c4467df581d7e0e2c8a1c807d4f5cfea93526aa4206afa4c5af4ba6e089c2",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    match = re.fullmatch(r\"([0-9]+)(h|ms|m|s)\", text)\n    if not match:\n        raise ValueError(\"invalid duration\")\n    number, unit = match.groups()\n    return int(number) * _MS[unit]\n",
+            "progress": 2,
+            "strategy": "quick"
+          },
+          "branch_id": "br_64b1f3e5bf07489b9b08c1d5fd3c0b73",
+          "worker_id": "worker-0"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:17.552203+00:00",
+        "finished_at": "2026-12-29 21:14:17.820695+00:00",
+        "allocation": null,
+        "elapsed_ms": 268.49
+      },
+      {
+        "seq": 10,
+        "id": "op_fe1213e4834349aaacceed855ffba1fa",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "checkpoint",
+        "params": {
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "evidence": "verified before capture",
+          "point_id": "pnt_b2e19f91d6261cc193b5",
+          "checkpoint_id": "cp_fdd86e0de6e9421b92a686a10ee2715b"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:17.861900+00:00",
+        "finished_at": "2026-12-29 21:14:18.144104+00:00",
+        "allocation": {
+          "point_id": "pnt_b2e19f91d6261cc193b5"
+        },
+        "elapsed_ms": 282.2
+      },
+      {
+        "seq": 11,
+        "id": "op_8c48e30d52404a5c8697d0fd865f03c0",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "mutate",
+        "params": {
+          "strategy": "robust",
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "state": {
+            "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,8 +4,15 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n-    if not match:\n+    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n+    position = total = 0\n+    while position < len(text):\n+        match = token.match(text, position)\n+        if not match:\n+            raise ValueError(\"invalid duration\")\n+        number, unit = match.groups()\n+        total += int(number) * _MS[unit]\n+        position = match.end()\n+    if position == 0:\n         raise ValueError(\"invalid duration\")\n-    number, unit = match.groups()\n-    return int(number) * _MS[unit]\n+    return total\n",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 250,
+                "passed": true,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 5,
+                "passed": true,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 90000,
+                "passed": true,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3723004,
+                "passed": true,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 8,
+            "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n    position = total = 0\n    while position < len(text):\n        match = token.match(text, position)\n        if not match:\n            raise ValueError(\"invalid duration\")\n        number, unit = match.groups()\n        total += int(number) * _MS[unit]\n        position = match.end()\n    if position == 0:\n        raise ValueError(\"invalid duration\")\n    return total\n",
+            "progress": 2,
+            "strategy": "robust"
+          },
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "worker_id": "worker-0"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:18.186710+00:00",
+        "finished_at": "2026-12-29 21:14:18.466738+00:00",
+        "allocation": null,
+        "elapsed_ms": 280.03
+      },
+      {
+        "seq": 12,
+        "id": "op_7801177eecfa407eadb6d630670b18cf",
+        "run_id": "run_17148665f9a646299f724d526d1e8a57",
+        "kind": "select",
+        "params": {
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "generation": 1
+        },
+        "status": "succeeded",
+        "result": {
+          "state": {
+            "diff": "--- a/duration.py\n+++ b/duration.py\n@@ -4,8 +4,15 @@\n \n \n def duration_ms(text: str) -> int:\n-    match = re.match(r\"([0-9]+)(h|m|s)\", text)\n-    if not match:\n+    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n+    position = total = 0\n+    while position < len(text):\n+        match = token.match(text, position)\n+        if not match:\n+            raise ValueError(\"invalid duration\")\n+        number, unit = match.groups()\n+        total += int(number) * _MS[unit]\n+        position = match.end()\n+    if position == 0:\n         raise ValueError(\"invalid duration\")\n-    number, unit = match.groups()\n-    return int(number) * _MS[unit]\n+    return total\n",
+            "tests": [
+              {
+                "name": "Whole seconds",
+                "input": "7s",
+                "actual": 7000,
+                "passed": true,
+                "expected": 7000
+              },
+              {
+                "name": "Whole minutes",
+                "input": "2m",
+                "actual": 120000,
+                "passed": true,
+                "expected": 120000
+              },
+              {
+                "name": "Milliseconds",
+                "input": "250ms",
+                "actual": 250,
+                "passed": true,
+                "expected": 250
+              },
+              {
+                "name": "Padded milliseconds",
+                "input": "005ms",
+                "actual": 5,
+                "passed": true,
+                "expected": 5
+              },
+              {
+                "name": "Minutes and seconds",
+                "input": "1m30s",
+                "actual": 90000,
+                "passed": true,
+                "expected": 90000
+              },
+              {
+                "name": "All four units",
+                "input": "1h2m3s4ms",
+                "actual": 3723004,
+                "passed": true,
+                "expected": 3723004
+              },
+              {
+                "name": "Reject trailing text",
+                "input": "5soops",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              },
+              {
+                "name": "Reject missing unit",
+                "input": "12",
+                "actual": "ValueError",
+                "passed": true,
+                "expected": "ValueError"
+              }
+            ],
+            "total": 8,
+            "marker": "5629eb77d1218e02d03d327cd06307e0",
+            "passed": 8,
+            "sha256": "d7aedc448402fc14d024e706dc30f9ae62bbcad2484624cc66a23d6aec89679b",
+            "source": "import re\n\n_MS = {'h': 3600000, 'm': 60000, 's': 1000, 'ms': 1}\n\n\ndef duration_ms(text: str) -> int:\n    token = re.compile(r\"([0-9]+)(h|ms|m|s)\")\n    position = total = 0\n    while position < len(text):\n        match = token.match(text, position)\n        if not match:\n            raise ValueError(\"invalid duration\")\n        number, unit = match.groups()\n        total += int(number) * _MS[unit]\n        position = match.end()\n    if position == 0:\n        raise ValueError(\"invalid duration\")\n    return total\n",
+            "progress": 2,
+            "strategy": "robust"
+          },
+          "branch_id": "br_eaf91abf26624b13b543f0bb3d20e940",
+          "worker_id": "worker-0"
+        },
+        "error": null,
+        "attempts": 1,
+        "created_at": "2026-12-29 21:14:18.524123+00:00",
+        "finished_at": "2026-12-29 21:14:18.636867+00:00",
+        "allocation": null,
+        "elapsed_ms": 112.74
+      }
+    ]
+  }
+}

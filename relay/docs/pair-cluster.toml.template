@@ -1,0 +1,40 @@
+# One disposable, fixed-size multi-worker installation. No ingress.
+[release]
+url = "https://storage.googleapis.com/virtax-releases"
+version = "0.1.25"
+
+[cluster]
+name_servers = ["1.1.1.1", "8.8.8.8"]
+
+[[control]]
+name = "ctl-0"
+ssh = "ubuntu@__PUBLIC_A__"
+at = "__CONTROL__"
+
+[[worker]]
+name = "worker-0"
+ssh = "ubuntu@__PUBLIC_A__"
+at = "__WORKER_A__"
+outside = "__NIC_A__"
+stretches = ["pair:0..20GiB"]
+[worker.storage.target]
+paths = ["__CONTROL__:4420"]
+subsystem = "nqn.2026-12.dev.virtax:relay-pair-__NGUID__"
+host_nqn = "nqn.2026-12.dev.virtax:relay-worker-__HOST_ID_A__"
+host_id = "__HOST_ID_A__"
+[worker.storage.pools.pair]
+nguid = "__NGUID__"
+
+[[worker]]
+name = "worker-1"
+ssh = "ubuntu@__PUBLIC_B__"
+at = "__WORKER_B__"
+outside = "__NIC_B__"
+stretches = ["pair:20GiB..40GiB"]
+[worker.storage.target]
+paths = ["__CONTROL__:4420"]
+subsystem = "nqn.2026-12.dev.virtax:relay-pair-__NGUID__"
+host_nqn = "nqn.2026-12.dev.virtax:relay-worker-__HOST_ID_B__"
+host_id = "__HOST_ID_B__"
+[worker.storage.pools.pair]
+nguid = "__NGUID__"
