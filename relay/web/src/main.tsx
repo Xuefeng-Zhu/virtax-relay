@@ -37,6 +37,7 @@ import { Graph } from './Graph'
 import { describe, Inspector, Result, Sidebar, type DialogKind } from './Panels'
 import './style.css'
 import Fleet from './Fleet'
+import LiveFactory from './LiveFactory'
 
 function SignIn({
   error,
@@ -548,7 +549,9 @@ function App() {
   )
 }
 createRoot(document.getElementById('root')!).render(
-  document.documentElement.dataset.fleet === 'true' ? (
+  document.documentElement.dataset.liveLine === 'true' ? (
+    <LiveFactory />
+  ) : document.documentElement.dataset.fleet === 'true' ? (
     <Fleet
       cloud={document.documentElement.dataset.cloud === 'true'}
       native={document.documentElement.dataset.nativePool === 'true'}

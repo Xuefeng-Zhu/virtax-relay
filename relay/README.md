@@ -2,6 +2,8 @@
 
 **Give an agent a requirement and a test it has to pass.** Relay runs your examples against the actual change, sends failures back for an optional correction, and keeps the drafts for review. Download a verified patch and a local PR draft without giving Relay GitHub write access.
 
+**Inspect a live Software Factory run.** The [private operator workflow](docs/live-factory.md) starts fresh Vibe 5 Flash sessions in the browser-controlled workflow, checks their patches on separate Virtax workspaces and exports a local draft. Verify a downloaded live artifact offline with `python3 -BS -m scripts.verify_live /path/to/relay-pr.zip`. The ordinary sample below uses recorded proposals and cannot dispatch to AWS.
+
 **Follow one change across two reviews.** In [Workstreams](docs/workstreams.md), approve the examples, compare two failed patches, then permit one correction. A fresh run replays recorded Vibe proposals on separate local processes. The controller retests each file and keeps the failed attempts beside the selected diff. No account or model is needed. Replay the [exported review](examples/workstream/draft.zip) with Python 3.12+, Git and Node.js 24.
 
 ```sh
