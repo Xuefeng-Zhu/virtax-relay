@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import './catalog.css'
+import { GitHubPicker, type BookmarkRow, type Pin } from './GitHubPicker'
+import { Bookmark, ExternalLink, ShieldCheck } from 'lucide-react'
 
 type Pool = { id: string; name: string; status: string; generation: number }
 type CatalogProps = {
@@ -106,6 +108,9 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
   const [sources, setSources] = useState<ImportedSource[]>([])
   const [runs, setRuns] = useState<RunRow[]>([])
   const [enabled, setEnabled] = useState(false)
+  const [account, setAccount] = useState(false)
+  const [pins, setPins] = useState<BookmarkRow[]>([])
+  const [manual, setManual] = useState(false)
   const [canRun, setCanRun] = useState(false)
   const [loading, setLoading] = useState(true)
   const [pending, setPending] = useState(false)
@@ -131,6 +136,8 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
   const [selectedAttempt, setSelectedAttempt] = useState<number | null>(null)
   const [exporting, setExporting] = useState(false)
   const [exportMessage, setExportMessage] = useState('')
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const focusTitle = useRef(false)
   const importKey = useRef('')
   const runKey = useRef('')
   const autoPool = useRef(false)
@@ -170,11 +177,18 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
   const reload = useCallback(async () => {
     setError('')
     const [imported, listed] = await Promise.allSettled([
-      api<{ enabled: boolean; sources: ImportedSource[] }>('/api/repository/imports'),
+      api<{
+        enabled: boolean
+        sources: ImportedSource[]
+        github_account: boolean
+        pins: BookmarkRow[]
+      }>('/api/repository/imports'),
       api<{ enabled: boolean; runs: RunRow[] }>('/api/repository'),
     ])
     if (imported.status === 'fulfilled') {
       setEnabled(imported.value.enabled)
+      setAccount(imported.value.github_account)
+      setPins(imported.value.pins ?? [])
       setSources(imported.value.sources)
     } else {
       setError(message(imported.reason))
@@ -319,6 +333,34 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
   else if (!importConsent) importReason = 'Confirm reading this public file and its MIT notice.'
   else if (locked) importReason = 'Wait for the current operator action to finish.'
 
+  function pick(pin: Pin | null) {
+    setError('')
+    setRepo(pin?.repo ?? '')
+    setRevision(pin?.revision ?? '')
+    setPath(pin?.path ?? '')
+    setImportConsent(false)
+    importKey.current = ''
+  }
+
+  async function unpin(pin: BookmarkRow) {
+    if (locked) return
+    setPending(true)
+    setError('')
+    try {
+      const next = await api<{ pins: BookmarkRow[] }>(
+        '/api/repository/github/unpin',
+        'POST',
+        { ...pin, consent: true },
+        'relay.ui1:' + tenant + ':owner:' + crypto.randomUUID(),
+      )
+      setPins(next.pins)
+    } catch (err) {
+      setError(message(err))
+    } finally {
+      setPending(false)
+    }
+  }
+
   async function importRepository(event: FormEvent) {
     event.preventDefault()
     if (importReason) return
@@ -339,6 +381,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
         imported,
       ])
       setSelectedSha(sourceKey(imported))
+      focusTitle.current = true
       setImportOpen(false)
       setField(
         has(imported.fields, 'description')
@@ -421,6 +464,13 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
   const attempt =
     attempts.find((item) => item.number === selectedAttempt) ?? attempts[attempts.length - 1]
   const importVisible = importOpen ?? sources.length === 0
+  const browse = enabled && owner && !manual
+  useEffect(() => {
+    if (!focusTitle.current || !titleRef.current) return
+    focusTitle.current = false
+    titleRef.current.focus({ preventScroll: true })
+    window.scrollTo({ top: 0 })
+  }, [importVisible])
   const title =
     sources.length === 0 && runs.length === 0 ? 'Connect a repository' : 'Repository changes'
 
@@ -662,12 +712,20 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
       <nav className="catx-breadcrumb" aria-label="Breadcrumb">
         <a href="#/projects">Projects</a>
         <span>/</span>
-        <span aria-current="page">UI text</span>
+        <span aria-current="page">GitHub</span>
       </nav>
       <div className="catx-heading">
         <div>
-          <p className="catx-eyebrow">Software Factory · public GitHub</p>
-          <h1>{title}</h1>
+          <h1 tabIndex={-1} ref={titleRef}>
+            {importVisible ? 'Connect a repository' : title}
+          </h1>
+          <p className="catx-subtitle">
+            {importVisible
+              ? enabled
+                ? 'Choose a GitHub branch and save its current revision to this workspace.'
+                : 'Public GitHub access is off. You can inspect the sample form below.'
+              : 'Review the pinned file before requesting a change.'}
+          </p>
         </div>
         <a className="catx-button catx-secondary" href="#/projects">
           Back
@@ -680,81 +738,134 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
       )}
       <div className="catx-layout">
         <div className="catx-main">
-          {importVisible ? (
+          {loading && !sources.length ? (
+            <p className="catx-panel" role="status">
+              Checking workspace access…
+            </p>
+          ) : importVisible && enabled && !owner ? (
+            <section className="catx-panel">
+              <h2>Owner access required</h2>
+              <p>Ask the workspace owner to select a repository and pin a public revision.</p>
+              <a className="catx-button catx-secondary" href="#/projects">
+                Return to projects
+              </a>
+            </section>
+          ) : importVisible ? (
             <form className="catx-panel" onSubmit={(event) => void importRepository(event)}>
-              <h2>Pin a public UI text file</h2>
-              <p>
-                Use a public GitHub repository with an MIT license at its root. Choose a flat JSON
-                file up to 32 KiB ending in a newline. Supported names include en.json, en-US.json,
-                messages.json and package.nls.json.
-              </p>
-              <button
-                className="catx-button catx-secondary"
-                type="button"
-                onClick={() => {
-                  setRepo('microsoft/vscode')
-                  setRevision('138f619c86f1199955d53b4166bef66ef252935c')
-                  setPath('extensions/configuration-editing/package.nls.json')
-                }}
-              >
-                Use VS Code example
-              </button>
-              <div className="catx-form-grid">
-                <label htmlFor="catx-repo">
-                  Repository (owner/repo)
-                  <input
-                    id="catx-repo"
-                    value={repo}
-                    onChange={(event) => setRepo(event.target.value)}
-                    placeholder="owner/repo"
-                    autoComplete="off"
-                    required
-                  />
-                </label>
-                <label htmlFor="catx-revision">
-                  Commit
-                  <input
-                    id="catx-revision"
-                    value={revision}
-                    onChange={(event) => setRevision(event.target.value)}
-                    placeholder="40 lowercase git hex"
-                    autoComplete="off"
-                    required
-                  />
-                </label>
-                <label htmlFor="catx-path">
-                  File
-                  <input
-                    id="catx-path"
-                    value={path}
-                    onChange={(event) => setPath(event.target.value)}
-                    placeholder="extensions/foo/package.nls.json"
-                    autoComplete="off"
-                    required
-                  />
-                </label>
-              </div>
-              <label className="catx-check" htmlFor="catx-import-consent">
-                <input
-                  id="catx-import-consent"
-                  type="checkbox"
-                  checked={importConsent}
-                  onChange={(event) => setImportConsent(event.target.checked)}
+              {browse ? (
+                <GitHubPicker
+                  key={profile + account}
+                  api={api}
+                  locked={locked}
+                  tenant={tenant}
+                  account={account}
+                  onPick={pick}
+                  pins={pins}
+                  onPins={setPins}
                 />
-                <span>
-                  <strong>Read this public file</strong>
-                  <small>
-                    The anonymous HTTPS fetch retrieves this file’s data and its MIT notice. Import
-                    only with explicit consent.
-                  </small>
-                </span>
-              </label>
-              <button className="catx-button" type="submit" disabled={Boolean(importReason)}>
-                {pending ? 'Connecting…' : 'Connect repository'}
-              </button>
-              {importReason && <p className="catx-reason">{importReason}</p>}
+              ) : (
+                <>
+                  <h2>Pin a public UI text file</h2>
+                  <p>
+                    Use a public GitHub repository with an MIT license at its root. Choose a flat
+                    JSON file up to 32 KiB ending in a newline. Supported names include en.json,
+                    en-US.json, messages.json and package.nls.json.
+                  </p>
+                  <button
+                    className="catx-button catx-secondary"
+                    type="button"
+                    onClick={() => {
+                      setRepo('microsoft/vscode')
+                      setRevision('138f619c86f1199955d53b4166bef66ef252935c')
+                      setPath('extensions/configuration-editing/package.nls.json')
+                    }}
+                  >
+                    Use VS Code example
+                  </button>
+                  <div className="catx-form-grid">
+                    <label htmlFor="catx-repo">
+                      Repository (owner/repo)
+                      <input
+                        id="catx-repo"
+                        value={repo}
+                        onChange={(event) => setRepo(event.target.value)}
+                        placeholder="owner/repo"
+                        autoComplete="off"
+                        required
+                      />
+                    </label>
+                    <label htmlFor="catx-revision">
+                      Commit
+                      <input
+                        id="catx-revision"
+                        value={revision}
+                        onChange={(event) => setRevision(event.target.value)}
+                        placeholder="40 lowercase git hex"
+                        autoComplete="off"
+                        required
+                      />
+                    </label>
+                    <label htmlFor="catx-path">
+                      File
+                      <input
+                        id="catx-path"
+                        value={path}
+                        onChange={(event) => setPath(event.target.value)}
+                        placeholder="extensions/foo/package.nls.json"
+                        autoComplete="off"
+                        required
+                      />
+                    </label>
+                  </div>
+                </>
+              )}
+              {(!browse || path) && (
+                <>
+                  <label className="catx-check" htmlFor="catx-import-consent">
+                    <input
+                      id="catx-import-consent"
+                      type="checkbox"
+                      checked={importConsent}
+                      onChange={(event) => setImportConsent(event.target.checked)}
+                    />
+                    <span>
+                      <strong>Read this public file</strong>
+                      <small>
+                        The anonymous HTTPS fetch retrieves this file’s data and its MIT notice.
+                        Import only with explicit consent.
+                      </small>
+                    </span>
+                  </label>
+                  <button className="catx-button" type="submit" disabled={Boolean(importReason)}>
+                    {pending ? 'Connecting…' : browse ? 'Import file' : 'Connect repository'}
+                  </button>
+                  {importReason && <p className="catx-reason">{importReason}</p>}
+                </>
+              )}
+              {enabled && owner && (
+                <button
+                  className="catx-link ghp-switch"
+                  type="button"
+                  disabled={locked}
+                  onClick={() => {
+                    pick(null)
+                    setManual(!manual)
+                  }}
+                >
+                  {manual ? 'Browse GitHub instead' : 'Enter a commit and file manually'}
+                </button>
+              )}
               {importOpen && sources.length > 0 && (
-                <button className="catx-link" type="button" onClick={() => setImportOpen(false)}>
+                <button
+                  className="catx-link"
+                  type="button"
+                  disabled={locked}
+                  onClick={() => {
+                    pick(null)
+                    focusTitle.current = true
+                    setImportOpen(false)
+                  }}
+                >
                   Cancel
                 </button>
               )}
@@ -767,9 +878,10 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                   className="catx-link"
                   type="button"
                   onClick={() => {
+                    setManual(false)
+                    pick(null)
+                    focusTitle.current = true
                     setImportOpen(true)
-                    setImportConsent(false)
-                    importKey.current = ''
                   }}
                 >
                   Add or change source
@@ -922,7 +1034,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
           ) : null}
         </div>
         <aside className="catx-side">
-          {selected && (
+          {selected && !importVisible && (
             <section className="catx-panel">
               <h2>Pinned identity</h2>
               <dl className="catx-details">
@@ -936,7 +1048,22 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                 </div>
                 <div>
                   <dt>File</dt>
-                  <dd className="catx-break">{selected.path}</dd>
+                  <dd className="catx-break">
+                    <a
+                      href={
+                        'https://github.com/' +
+                        selected.repo +
+                        '/blob/' +
+                        selected.revision +
+                        '/' +
+                        selected.path
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {selected.path} ↗
+                    </a>
+                  </dd>
                 </div>
                 <div>
                   <dt>SHA-256</dt>
@@ -949,25 +1076,73 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
               </dl>
             </section>
           )}
-          <section className="catx-panel">
-            <h2>Access</h2>
-            <p>Local controller · simulated grant · no VM</p>
+          <section className="catx-panel ghp-info">
+            <h2>
+              <ShieldCheck size={17} />
+              Read-only access
+            </h2>
             <p>
               {enabled
-                ? 'Anonymous public import is enabled for this local preview.'
+                ? owner
+                  ? 'Save a public commit for review. This does not clone code, start a VM or write to GitHub.'
+                  : 'Ask a workspace owner to connect a repository.'
                 : 'Public import is disabled. An owner must opt in on the trusted machine.'}
             </p>
+            <details>
+              <summary>Which files can I import?</summary>
+              <p>
+                Flat English JSON up to 32 KiB with a trailing newline and a root MIT notice.
+                Supported names are en.json, en-US.json, messages.json and package.nls.json.
+              </p>
+            </details>
             {!canRun && (
               <p className="catx-note">Agent generation is off or already used for this session.</p>
             )}
-            <pre tabIndex={0}>
-              <code>RELAY_PUBLIC_IMPORT=1 RELAY_PUBLIC_AGENT=confirm ./demo --cloud</code>
-            </pre>
-            <p className="catx-note">
-              Only use this local preview on a trusted machine. Full access requires this terminal
-              opt-in and the owner role.
-            </p>
+            <details>
+              <summary>Local controller setup</summary>
+              <p>For public reads only, start Relay on a trusted computer with this command.</p>
+              <pre tabIndex={0}>
+                <code>RELAY_PUBLIC_IMPORT=1 ./demo --cloud</code>
+              </pre>
+              <p>
+                Account browsing needs a separate local opt-in. Model access requires its own
+                terminal confirmation.
+              </p>
+            </details>
           </section>
+          {pins.length > 0 && (
+            <section className="catx-panel ghp-info">
+              <h2>
+                <Bookmark size={16} />
+                Saved revisions
+              </h2>
+              {pins.map((pin) => (
+                <div className="ghp-stored" key={JSON.stringify(pin)}>
+                  <strong>{pin.repo}</strong>
+                  <div>
+                    {pin.branch} ·{' '}
+                    <a
+                      href={'https://github.com/' + pin.repo + '/tree/' + pin.revision}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <code>{pin.revision.slice(0, 9)}</code> <ExternalLink size={12} />
+                    </a>
+                  </div>
+                  {enabled && owner && (
+                    <button
+                      type="button"
+                      className="catx-link"
+                      disabled={locked}
+                      onClick={() => void unpin(pin)}
+                    >
+                      Remove bookmark
+                    </button>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
         </aside>
       </div>
       <section className="catx-panel catx-runs">

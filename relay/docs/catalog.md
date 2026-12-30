@@ -21,6 +21,21 @@ The [offline verifier](../scripts/verify_catalog.py) checks the export, applies 
 
 The two calls used Mistral Vibe CLI 3.2.9 with `mistral-5-0-flash`. The CLI reported $0 incremental cost for each under the existing subscription. No billing statement was checked. Timings exclude import, human confirmation, UI and acceptance. [Compare the pinned VS Code source](https://github.com/microsoft/vscode/blob/138f619c86f1199955d53b4166bef66ef252935c/extensions/configuration-editing/package.nls.json) and its [MIT notice](https://github.com/microsoft/vscode/blob/138f619c86f1199955d53b4166bef66ef252935c/LICENSE.txt). Only `description` changed. No PR was posted.
 
+## Pick a repository from GitHub
+
+The local preview is for a trusted single-user computer with an existing GitHub CLI sign-in. The account picker binds to one expected username in one sample workspace. Select only public, non-sensitive projects. The workspace profiles are switchable local fixtures. Do not expose this controller to other users.
+
+```sh
+login=$(gh api --hostname github.com --method GET user --jq .login) &&
+RELAY_PUBLIC_IMPORT=1 RELAY_GITHUB_ACCOUNT="atlas:$login" ./demo --cloud --port 8751
+```
+
+1. Open [Projects → Connect GitHub](http://127.0.0.1:8751/?profile=atlas-owner#/projects/catalog). **Show my repositories** checks the CLI login and lists public repositories owned by that user, 50 at a time. Search filters loaded names. Use **Load more repositories** for older ones. **Public URL** accepts a public GitHub repository link or owner/name. For anonymous use omit the account variable.
+2. Choose a repository and a branch. **Review revision** resolves the commit and scans file names in its tree. The picker offers the default branch, up to 30 suggestions and a custom branch. It shows up to 300 matching paths and flags partial results. **Save revision** checks the branch head again. A change blocks saving until you review it. The bookmark appears under Projects and points to that exact GitHub tree. Remove a bookmark locally from the GitHub page. Each workspace can retain 32 bookmarks.
+3. A bookmark stores only repository, branch and commit metadata. For a supported UI text change, choose a file, inspect the GitHub link, then separately authorize **Import file**. The controller fetches the pinned file and license anonymously. Changing the path or branch clears consent. Removing a bookmark leaves imported snapshots and past runs untouched. Agent generation remains disabled unless you follow the separate instructions below.
+
+The [account list](https://docs.github.com/en/rest/repos/repos#list-repositories-for-the-authenticated-user) uses fixed read-only GitHub CLI requests with the local CLI sign-in. The controller does not ask for a token or forward one to the browser, model or guest. Repository, branch, tree and file reads are anonymous and subject to [GitHub’s limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). A saved revision does not authorize arbitrary execution or GitHub writes. This is a local adapter, with no OAuth installation, private import, branch creation, push or remote PR creation.
+
 ## Run a fresh request
 
 Use a trusted single-user computer and the [local prerequisites](../README.md#run-locally). For generation, check your existing Vibe Pro session, remaining allowance and disabled pay-as-you-go setting first. Do not use a paid key. The CLI price limit and metadata checks do not establish billing eligibility. Leave both flags unset for the offline UI. Set only `RELAY_PUBLIC_IMPORT=1` for read-only imports without generation.
@@ -29,7 +44,7 @@ Use a trusted single-user computer and the [local prerequisites](../README.md#ru
 RELAY_PUBLIC_IMPORT=1 RELAY_PUBLIC_AGENT=confirm ./demo --cloud --port 8744
 ```
 
-1. Open [Relay](http://127.0.0.1:8744/) and choose **Open projects → Connect repository** as the Atlas sample owner. Enter `owner/repo`, a full lowercase 40-digit commit and the relative file path, or choose **Use VS Code example**. Confirm the public read. Compare the file and notice with upstream before sending any text to the agent.
+1. Open [Relay](http://127.0.0.1:8744/) and choose **Open projects → Connect GitHub → Enter a commit and file manually** as the Atlas sample owner. Enter `owner/repo`, a full lowercase 40-digit commit and the relative file path, or choose **Use VS Code example**. Confirm the public read. Compare the file and notice with upstream before sending any text to the agent.
 2. Choose a field. For the recorded example choose `description` and enter “Explain how this extension helps people edit configuration files. Use plain English.” Require `edit settings.json`, avoid `capabilities` and set a limit of `86`. Enable **Repair once if checks fail** to authorize up to two proposals.
 3. Choose **Connect compute → Inspect Atlas Linux**, select the simulated worker and allow dispatch, then **Link compute**. Select the ready pool if needed. This is a local permission check. The Vibe CLI runs on the controller. It does not run in Virtax.
 4. Check the scope, consent to sending public data, then **Prepare run**. At the waiting Relay terminal, compare the exact workspace, pool generation, pin, text, criteria and attempt cap. Type `RUN` followed by a space and the full run ID. Anything else declines. Only one new request across both public workflows can be confirmed per controller start.

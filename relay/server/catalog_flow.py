@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import catalog_checks, catalog_source, compute
+from . import catalog_checks, catalog_source, compute, github_routes
 from .access import Access
 from .catalog_source import _location
 from .controller import Conflict
@@ -128,6 +128,7 @@ class CatalogBody(CatalogBrief):
 
 
 def migrate(db):
+    github_routes.migrate(db)
     db.execute("""
         CREATE TABLE IF NOT EXISTS catalog_sources (
             tenant text NOT NULL, repo text NOT NULL, revision text NOT NULL,
@@ -195,6 +196,7 @@ def _import(database, actor, key, repo, revision, path):
 
 
 def install_catalog(app, database, Actor, Key):
+    github_routes.install(app, database, Actor, Key)
     router = APIRouter()  # include before any dynamic /api/repository/{id} routes
 
     @router.get("/api/repository/imports")
@@ -202,28 +204,21 @@ def install_catalog(app, database, Actor, Key):
         enabled = os.environ.get("RELAY_PUBLIC_IMPORT") == "1"
         with database.connect() as db, db.transaction():
             compute.validate_actor(db, actor, lock=True)
+            state = github_routes.workspace(db, actor)
             rows = db.execute(
                 "SELECT repo, revision, path, source FROM catalog_sources"
                 " WHERE tenant=%s ORDER BY repo, revision, path LIMIT %s",
                 (actor.tenant, MAX_SOURCES),
             ).fetchall()
         return {
+            **state,
             "enabled": enabled,
             "sources": [_brief(r["repo"], r["revision"], r["path"], r["source"]) for r in rows],
         }
 
     @router.post("/api/repository/import")
     def import_source(payload: ImportRequest, actor: Actor, key: Key):
-        if os.environ.get("RELAY_PUBLIC_IMPORT") != "1":
-            raise HTTPException(403, "forbidden")
-        if actor.role != "owner":
-            raise HTTPException(403, "forbidden")
-        if not re.fullmatch(
-            re.escape(f"relay.ui1:{actor.tenant}:owner:")
-            + r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
-            str(key),
-        ):
-            raise HTTPException(403, "invalid idempotency key")
+        github_routes.authorize(database, actor, key)
         repo, revision, path = payload.repo, payload.revision, payload.path
         if not REPO_RE.fullmatch(repo) or not REVISION_RE.fullmatch(revision):
             raise HTTPException(422, "invalid source reference")

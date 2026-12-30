@@ -472,3 +472,86 @@
     justify-content: flex-end;
   }
 }
+
+.fxPage .fxConnect {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 15px;
+  min-height: 40px;
+  border-radius: 8px;
+  color: white;
+  background: var(--ink);
+}
+.fxDemos,
+.fxDemos nav,
+.fxPins a,
+.fxPins span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.fxDemos {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  margin: 24px 0 16px;
+}
+.fxDemos p {
+  margin-top: 5px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.fxDemos nav {
+  margin-left: auto;
+  gap: 16px;
+}
+.fxDemos nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 540;
+  color: #374869;
+  text-decoration: underline;
+  text-decoration-color: #a6afbe;
+  text-underline-offset: 4px;
+}
+.fxDemos nav a:hover {
+  color: var(--ink);
+}
+.fxPins {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 22px 4px;
+}
+.fxPins h2 {
+  margin: 0 0 14px;
+}
+.fxPins a {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.fxPins a:hover strong {
+  text-decoration: underline;
+}
+.fxPins a strong {
+  flex: 1 1 230px;
+}
+.fxPins span {
+  color: var(--sub);
+  font-size: 13px;
+  gap: 5px;
+}
+@media (max-width: 850px) {
+  .fxDemos {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .fxDemos nav {
+    margin-left: 0;
+  }
+}
