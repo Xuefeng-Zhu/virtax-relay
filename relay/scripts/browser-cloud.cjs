@@ -51,7 +51,7 @@ async function trial(page, film) {
   }
   const choose = async (name) => {
     await press('Switch workspace')
-    await nav(name)
+    await act(name, () => page.getByRole('menuitem', { name, exact: true }).click())
   }
   const show = async (name, section, text, ms = 4600) => {
     await page.evaluate(() => document.fonts.ready)

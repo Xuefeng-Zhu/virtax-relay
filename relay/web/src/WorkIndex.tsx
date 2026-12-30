@@ -52,6 +52,10 @@ function shortId(id: string): string {
   return id.slice(3, 11)
 }
 
+export function workTitle(item: Entry) {
+  return item.title === 'Parse fortnight durations' ? 'Support fortnight units' : item.title
+}
+
 export function reviewLinks(items: Entry[]): ReviewLink[] {
   const titleCounts = new Map<string, number>()
   for (const item of items) {
@@ -67,7 +71,7 @@ export function reviewLinks(items: Entry[]): ReviewLink[] {
     const dup = (titleCounts.get(item.title) ?? 0) > 1
     links.push({
       id: item.id,
-      title: item.title === 'Parse fortnight durations' ? 'Support fortnight units' : item.title,
+      title: workTitle(item),
       subtitle: dup ? `vercel/ms · v${latest.number} · ${shortId(item.id)}` : 'vercel/ms',
       href: `#/projects/workstreams/${item.id}`,
       done: hasSelection,
@@ -232,8 +236,7 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
         out.push({
           id: item.id,
           href: `#/projects/workstreams/${item.id}`,
-          title:
-            item.title === 'Parse fortnight durations' ? 'Support fortnight units' : item.title,
+          title: workTitle(item),
           subtitle: `${latest.pool_id} · gen ${latest.pool_generation} · v${latest.number}`,
           stageLabel: '',
           tone: 'default',
@@ -257,7 +260,7 @@ export function WorkIndex({ index, view }: WorkIndexProps) {
       out.push({
         id: item.id,
         href: `#/projects/workstreams/${item.id}`,
-        title: item.title === 'Parse fortnight durations' ? 'Support fortnight units' : item.title,
+        title: workTitle(item),
         subtitle: `${latest.pool_id} · v${latest.number}${dup ? ` · ${shortId(item.id)}` : ''}`,
         stageLabel: info.label,
         tone: info.tone,

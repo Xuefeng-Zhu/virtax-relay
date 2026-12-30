@@ -83,7 +83,7 @@ async function exercise(page) {
           0,
           ...[
             ...document.querySelectorAll(
-              'dialog[open], [aria-label="Acceptance review"], .wkBar > *, .wkTabs a',
+              '[role="dialog"], [role="alertdialog"], [aria-label="Acceptance review"], .wkBar > *, .wkTabs a',
             ),
           ].map((el) => el.getBoundingClientRect().right),
         ),

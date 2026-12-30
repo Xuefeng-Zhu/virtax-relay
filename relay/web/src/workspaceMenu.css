@@ -1,0 +1,147 @@
+.relayAccounts {
+  box-sizing: border-box;
+  width: 288px;
+  max-width: calc(100vw - 32px);
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  max-height: min(var(--radix-dropdown-menu-content-available-height), calc(100dvh - 32px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d8dce2 transparent;
+  padding: 6px;
+  color: #191e28;
+  background: #ffffff;
+  border: 1px solid #e3e6ea;
+  border-radius: 12px;
+  box-shadow:
+    0 12px 32px rgb(25 30 40 / 12%),
+    0 2px 8px rgb(25 30 40 / 6%);
+  font-family: Geist, sans-serif;
+  font-size: 13px;
+}
+
+.relayAccounts * {
+  box-sizing: border-box;
+}
+
+.relayAccounts .relayAccounts__header {
+  padding: 8px 8px 10px;
+}
+
+.relayAccounts .relayAccounts__heading {
+  display: block;
+  margin: 0;
+  color: #191e28;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.relayAccounts .relayAccounts__scope {
+  width: fit-content;
+  margin: 6px 0 0;
+  padding: 3px 6px;
+  color: #8f351c;
+  background: #fff2eb;
+  border: 1px solid #ffd8c8;
+  border-radius: 5px;
+  font-family: Plex, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
+}
+
+.relayAccounts .relayAccounts__separator {
+  height: 1px;
+  margin: 5px 4px;
+  background: #eceef1;
+}
+
+.relayAccounts .relayAccounts__label {
+  display: block;
+  padding: 8px 8px 4px;
+  color: #596576;
+  font-family: Plex, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
+.relayAccounts .relayAccounts__item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 14px;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 8px;
+  color: #191e28;
+  border-radius: 7px;
+  outline: none;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.relayAccounts .relayAccounts__item[aria-current='page'],
+.relayAccounts .relayAccounts__item[data-highlighted] {
+  background: #fff2eb;
+}
+
+.relayAccounts .relayAccounts__item:focus-visible,
+.relayAccounts .relayAccounts__item[data-highlighted] {
+  outline: 2px solid #ff5729;
+  outline-offset: -2px;
+}
+
+.relayAccounts .relayAccounts__icon {
+  color: #596576;
+  stroke-width: 1.7;
+}
+
+.relayAccounts .relayAccounts__copy {
+  display: block;
+  min-width: 0;
+}
+
+.relayAccounts .relayAccounts__role {
+  text-transform: capitalize;
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.relayAccounts .relayAccounts__description {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #596576;
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.relayAccounts .relayAccounts__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: #ff5729;
+  opacity: 0.85;
+}
+
+.relayAccounts .relayAccounts__back {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.relayAccounts.landingPopover {
+  width: 204px;
+}
+.relayAccounts.landingPopover .relayAccounts__item {
+  display: flex;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 540;
+}

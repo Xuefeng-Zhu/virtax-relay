@@ -873,39 +873,26 @@ footer .lucide {
 .toast button {
   margin-left: 12px;
 }
-dialog {
-  border: 0;
-  border-radius: 15px;
-  padding: 0;
-  box-shadow: 0 25px 90px #12182840;
-  color: inherit;
-  width: min(460px, 94vw);
-  max-height: 85dvh;
-}
-dialog::backdrop {
-  background: #131b2e61;
-  backdrop-filter: blur(2px);
-}
-dialog .body {
+.relayDialog .body {
   padding: 22px;
 }
-dialog form {
+.relayDialog form {
   display: grid;
   gap: 17px;
   grid-template-columns: minmax(0, 1fr);
 }
-dialog p {
+.relayDialog p {
   line-height: 1.6;
   color: #525c6d;
 }
-dialog .events {
+.relayDialog .events {
   padding: 0;
 }
-dialog .event {
+.relayDialog .event {
   padding-block: 12px;
 }
-dialog .mono,
-dialog small {
+.relayDialog .mono,
+.relayDialog small {
   overflow-wrap: anywhere;
 }
 details {

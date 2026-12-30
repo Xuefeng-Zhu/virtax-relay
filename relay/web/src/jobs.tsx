@@ -1,5 +1,3 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { X } from 'lucide-react'
 import type { Command, Run, Role, Task } from './model'
 import type { InvoiceRun } from './Invoice'
 import type { Change, CloudRole, Placement, Workspace } from './workspace'
@@ -114,8 +112,7 @@ export function isInvoice(data: JobResponse): data is Detail<InvoiceRun> {
 }
 
 export type Intent = { path: string; key: string } & (
-  | { resource?: never; body: Command | FactoryRequest }
-  | Change
+  { resource?: never; body: Command | FactoryRequest } | Change
 )
 export type Send = (cmd: Command) => void
 export type Controls = { busy: boolean; send: Send }
@@ -126,35 +123,4 @@ export const taskName = {
   invoice: 'Reconcile purchase order',
 }
 
-export function Modal({
-  title,
-  close,
-  children,
-}: {
-  title: string
-  close: () => void
-  children: ReactNode
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const dialog = ref.current!
-    const trigger = document.activeElement
-    dialog.showModal()
-    return () => {
-      dialog.close()
-      if (trigger instanceof HTMLElement && trigger.isConnected)
-        trigger.focus({ preventScroll: true })
-    }
-  }, [])
-  return (
-    <dialog ref={ref} aria-label={title} onCancel={close}>
-      <div className="panelHead">
-        <h2>{title}</h2>
-        <button className="icon" aria-label="Close" onClick={close}>
-          <X />
-        </button>
-      </div>
-      <div className="body">{children}</div>
-    </dialog>
-  )
-}
+export { Modal } from './RelayDialog'

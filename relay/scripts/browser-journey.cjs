@@ -60,9 +60,11 @@ async function exercise(page) {
         await page.evaluate(
           () =>
             document.documentElement.scrollWidth <= innerWidth &&
-            [...document.querySelectorAll('.wkBar > *, .wkTabs a, dialog[open]')].every(
-              (el) => el.getBoundingClientRect().right <= innerWidth + 1,
-            ),
+            [
+              ...document.querySelectorAll(
+                '.wkBar > *, .wkTabs a, [role="dialog"], [role="alertdialog"]',
+              ),
+            ].every((el) => el.getBoundingClientRect().right <= innerWidth + 1),
         ),
         name + ' overflow at ' + width,
       )
@@ -279,7 +281,7 @@ async function exercise(page) {
   await click('Unlink')
   await page.locator('.clPool .clHealth[data-state=unlinked]').waitFor()
   await click('Switch workspace')
-  await nav('Cedar viewer')
+  await role('menuitem', 'Cedar viewer').click()
   await nav('Settings')
   await at('Workspace settings')
   check(

@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Check, ChevronRight, X } from 'lucide-react'
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
+import { Modal } from './RelayDialog'
+import { useState } from 'react'
+import { ArrowRight, Check, ChevronRight } from 'lucide-react'
 import { ActivityList, describe, needsReview, type DialogKind } from './Panels'
 import {
   feeExpression,
@@ -35,41 +37,6 @@ const labels: Record<DialogKind, string> = {
   start: 'New run',
   operation: 'Operation details',
   activity: 'Run activity',
-}
-
-function Sheet({
-  title,
-  close,
-  children,
-}: {
-  title: string
-  close: () => void
-  children: ReactNode
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
-  return (
-    <dialog
-      ref={ref}
-      aria-label={title}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
-    >
-      <div>
-        <div className="panelHead">
-          <h2>{title}</h2>
-          <button className="icon" onClick={close} aria-label="Close">
-            <X />
-          </button>
-        </div>
-        <div className="body">{children}</div>
-      </div>
-    </dialog>
-  )
 }
 
 type Props = {
@@ -257,10 +224,12 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
             {listing.role === 'operator' && (
               <label>
                 Task
-                <select value={task} onChange={(e) => setTask(e.target.value as Task)}>
-                  <option value="duration">Duration parser · duration.py</option>
-                  <option value="fee">Parking fee · fee.py</option>
-                </select>
+                <NativeSelect value={task} onChange={(e) => setTask(e.target.value as Task)}>
+                  <NativeSelectOption value="duration">
+                    Duration parser · duration.py
+                  </NativeSelectOption>
+                  <NativeSelectOption value="fee">Parking fee · fee.py</NativeSelectOption>
+                </NativeSelect>
               </label>
             )}
             <p>
@@ -305,17 +274,17 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
             </p>
             <label>
               Checkpoint
-              <select
+              <NativeSelect
                 value={point?.id}
                 onChange={(e) => pick(cps.find((c) => c.id === e.target.value))}
               >
                 {cps.map((c) => (
-                  <option key={c.id} value={c.id}>
+                  <NativeSelectOption key={c.id} value={c.id}>
                     {pointName(run, c.id)} · {owner(run, c.branch_id)} · {c.state.passed}/
                     {c.state.total} passed
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             {kind === 'fork' && (
               <label>
@@ -379,11 +348,15 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
             </p>
             <label>
               Parser strategy
-              <select value={strategy} onChange={(e) => setStrategy(e.target.value)}>
-                <option value="quick">Quick fix · handle milliseconds</option>
-                <option value="robust">Full fix · parse compound durations</option>
-                <option value="baseline">Original parser</option>
-              </select>
+              <NativeSelect value={strategy} onChange={(e) => setStrategy(e.target.value)}>
+                <NativeSelectOption value="quick">
+                  Quick fix · handle milliseconds
+                </NativeSelectOption>
+                <NativeSelectOption value="robust">
+                  Full fix · parse compound durations
+                </NativeSelectOption>
+                <NativeSelectOption value="baseline">Original parser</NativeSelectOption>
+              </NativeSelect>
             </label>
           </>
         )
@@ -407,7 +380,7 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
             </label>
             <label>
               Delivery scenario
-              <select
+              <NativeSelect
                 value={simulate}
                 onChange={(e) => {
                   setSimulate(e.target.value)
@@ -418,10 +391,14 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
                     setReport('report-' + (run.operations.length + 1))
                 }}
               >
-                <option value="normal">Normal delivery</option>
-                <option value="lost_ack">Lost acknowledgement · reconcile</option>
-                <option value="unknown">Unknown outcome · hold for review</option>
-              </select>
+                <NativeSelectOption value="normal">Normal delivery</NativeSelectOption>
+                <NativeSelectOption value="lost_ack">
+                  Lost acknowledgement · reconcile
+                </NativeSelectOption>
+                <NativeSelectOption value="unknown">
+                  Unknown outcome · hold for review
+                </NativeSelectOption>
+              </NativeSelect>
             </label>
             {!run.policy.allowed && (
               <p className="warn">
@@ -484,16 +461,16 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
             </p>
             <label>
               Passing branch
-              <select
+              <NativeSelect
                 value={candidate.id}
                 onChange={(e) => setCandidate(candidates.find((a) => a.id === e.target.value)!)}
               >
                 {candidates.map((a) => (
-                  <option key={a.id} value={a.id}>
+                  <NativeSelectOption key={a.id} value={a.id}>
                     {a.name} · {a.state.passed}/{a.state.total} tests passed
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <small className="mono">SHA-256 · {candidate.state.sha256}</small>
           </>
@@ -518,7 +495,7 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
     'wake',
   ].includes(kind)
   return (
-    <Sheet title={labels[kind]} close={close}>
+    <Modal dismissOutside title={labels[kind]} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -538,6 +515,6 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
           </div>
         )}
       </form>
-    </Sheet>
+    </Modal>
   )
 }

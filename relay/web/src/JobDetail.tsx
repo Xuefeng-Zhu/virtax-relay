@@ -1,3 +1,4 @@
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useEffect, useRef, useState } from 'react'
 import { AcceptanceReview, projectPasses } from './Factory'
 import {
@@ -765,11 +766,13 @@ function SyntheticCI({ data, send, busy }: Controls & { data: Detail }) {
               <>
                 <label>
                   CI response
-                  <select value={simulate} onChange={(e) => setSimulation(e.target.value)}>
-                    <option value="normal">Normal response</option>
-                    <option value="lost_ack">Drop response · lookup</option>
-                    <option value="unknown">Drop response · no lookup</option>
-                  </select>
+                  <NativeSelect value={simulate} onChange={(e) => setSimulation(e.target.value)}>
+                    <NativeSelectOption value="normal">Normal response</NativeSelectOption>
+                    <NativeSelectOption value="lost_ack">Drop response · lookup</NativeSelectOption>
+                    <NativeSelectOption value="unknown">
+                      Drop response · no lookup
+                    </NativeSelectOption>
+                  </NativeSelect>
                 </label>
                 <button
                   className="outline"

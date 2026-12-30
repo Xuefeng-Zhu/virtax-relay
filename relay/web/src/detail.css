@@ -240,11 +240,11 @@
   display: flex;
   min-height: 28px;
 }
-dialog:has(.jdInspector) {
+.relayDialog:has(.jdInspector) {
   width: min(540px, 94vw);
   overflow-wrap: anywhere;
 }
-dialog:has(.jdInspector) .body {
+.relayDialog:has(.jdInspector) .body {
   padding-top: 8px;
 }
 .jdInspector .jdPath {

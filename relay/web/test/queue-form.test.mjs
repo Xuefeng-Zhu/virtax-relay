@@ -27,11 +27,12 @@ test(
     import {flushSync} from 'react-dom'
     import {createRoot} from 'react-dom/client'
     import {QueueForm} from '/src/Fleet.tsx'
+    import {Modal} from '/src/RelayDialog.tsx'
     const root = createRoot(document.querySelector('main'))
     window.sent = []
-    window.show = props => flushSync(() => root.render(createElement(QueueForm, {
+    window.show = props => flushSync(() => root.render(createElement(Modal,{title:'New job',close:()=>{}},createElement(QueueForm, {
       role: 'owner', busy: false, send: body => window.sent.push(body), ...props
-    })))
+    }))))
   `
     const entry = process.cwd() + '/test/queue-entry.js'
     const [{ output }] = await build({
@@ -61,9 +62,7 @@ test(
       errors.push('unexpected request')
       return route.abort()
     })
-    await page.setContent(
-      '<div class="fleet clApp"><dialog open><main class="body"></main></dialog></div>',
-    )
+    await page.setContent('<div class="fleet clApp"><main></main></div>')
     await page.addStyleTag({ content: output.find((o) => o.fileName.endsWith('.css')).source })
     await page.addScriptTag({ content: output.find((o) => o.type === 'chunk').code })
     assert.deepEqual(errors, [])
@@ -73,7 +72,7 @@ test(
     const target = page.getByLabel('Compute pool')
     const submit = page.getByRole('button', { name: 'Queue job' })
     const fits = () =>
-      page.locator('dialog').evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth)
+      page.getByRole('dialog').evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth)
     await show([host, cluster])
     assert.equal(await target.inputValue(), '')
     assert(await submit.isDisabled())

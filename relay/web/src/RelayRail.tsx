@@ -11,10 +11,13 @@ import {
   X,
 } from 'lucide-react'
 import './relayRail.css'
+import { CommandPalette, type CommandPaletteItem } from './CommandPalette'
 
 type RelayRailProps = {
   active: string
   pages: { key: string; label: string }[]
+  destinations: CommandPaletteItem[]
+  scope: string
   workspace?: ReactNode
   mode: string
   role?: string
@@ -39,6 +42,8 @@ const secondaryPages = ['templates', 'evidence'] as const
 export function RelayRail({
   active,
   pages,
+  destinations,
+  scope,
   workspace,
   mode,
   role,
@@ -76,7 +81,11 @@ export function RelayRail({
   useEffect(() => {
     if (!open) return
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector('[role="dialog"],[role="menu"],[role="alertdialog"]')
+      ) {
         setOpen(false)
         menuRef.current?.focus()
       }
@@ -111,6 +120,20 @@ export function RelayRail({
       </div>
 
       {workspace ? <div className="rxWorkspaceSlot">{workspace}</div> : null}
+      <CommandPalette
+        scope={scope}
+        onNavigate={closeMenu}
+        items={[
+          ...[...primary, ...secondary].map((p) => ({
+            id: p.key,
+            label: p.label,
+            href: '#/' + p.key,
+            keywords: [p.key],
+            group: 'Go to' as const,
+          })),
+          ...destinations,
+        ]}
+      />
 
       <div className="rxMobileIdentity">
         <span className="rxAvatar" aria-hidden="true">

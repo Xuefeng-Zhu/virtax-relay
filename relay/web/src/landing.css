@@ -436,18 +436,7 @@
     margin: 0 -9px 0 -6px;
   }
   .lpMenu .lucide { width: 23px; height: 23px; }
-  .lpBar nav {
-    display: none;
-    position: absolute;
-    inset: 100% 0 auto;
-    height: auto;
-    background: var(--paper);
-    padding: 8px 5% 16px;
-    border-block: 1px solid var(--rule);
-    box-shadow: 0 12px 20px #191b2012;
-  }
-  .lpBar nav[data-open="true"] { display: block; }
-  .lpBar nav a { display: block; font-size: 15px; }
+  .lpBar nav { display: none; }
   .lpHero {
     display: flex;
     flex-direction: column;

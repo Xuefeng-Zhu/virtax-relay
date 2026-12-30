@@ -1,3 +1,5 @@
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
+import { ConfirmScope } from './RelayDialog'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import './catalog.css'
@@ -130,6 +132,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
   const [limit, setLimit] = useState(88)
   const [repair, setRepair] = useState(false)
   const [publicConsent, setPublicConsent] = useState(false)
+  const [reviewScope, review] = useState<string | null>(null)
   const [grant, setGrant] = useState<Grant | null>(null)
   const [row, setRow] = useState<RunRow | null>(null)
   const [detailNonce, setDetailNonce] = useState(0)
@@ -272,6 +275,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
   }, [selectedKey])
   useEffect(() => {
     setPublicConsent(false)
+    review(null)
     runKey.current = ''
   }, [
     field,
@@ -281,6 +285,8 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
     limit,
     repair,
     selectedKey,
+    selected?.sha256,
+    profile,
     grant?.id,
     grant?.generation,
   ])
@@ -395,23 +401,11 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
     }
   }
 
-  async function prepareRun(event: FormEvent) {
-    event.preventDefault()
-    if (
-      prepareReason ||
-      !selected ||
-      !grant ||
-      !window.confirm('Prepare this run with the disclosed public-only scope?')
-    )
-      return
-    if (!runKey.current) runKey.current = `relay.ui1:${tenant}:owner:${crypto.randomUUID()}`
-    setPending(true)
-    setError('')
-    try {
-      const created = await api<{ id: string }>(
-        '/api/repository',
-        'POST',
-        {
+  // The confirmation can remain open across a controller refresh. Never submit
+  // the updated scope on the strength of the original confirmation.
+  const proposal: CatalogBody | null =
+    selected && grant && !prepareReason
+      ? {
           kind: 'catalog',
           repo: selected.repo,
           revision: selected.revision,
@@ -424,9 +418,21 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
           pool_id: grant.id,
           pool_generation: grant.generation,
           consent: true,
-        },
-        runKey.current,
-      )
+        }
+      : null
+  const scope = proposal ? JSON.stringify([profile, proposal]) : null
+  useEffect(() => {
+    if (reviewScope && scope !== reviewScope) review(null)
+  }, [scope, reviewScope])
+
+  async function prepareRun() {
+    if (!proposal || !scope || scope !== reviewScope || prepareReason) return
+    review(null)
+    if (!runKey.current) runKey.current = `relay.ui1:${tenant}:owner:${crypto.randomUUID()}`
+    setPending(true)
+    setError('')
+    try {
+      const created = await api<{ id: string }>('/api/repository', 'POST', proposal, runKey.current)
       window.location.hash = `/projects/catalog/${created.id}`
     } catch (cause) {
       setError(message(cause))
@@ -871,7 +877,13 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
               )}
             </form>
           ) : selected ? (
-            <form className="catx-panel" onSubmit={(event) => void prepareRun(event)}>
+            <form
+              className="catx-panel"
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (scope) review(scope)
+              }}
+            >
               <div className="catx-section-heading">
                 <h2>Define the change</h2>
                 <button
@@ -890,31 +902,31 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
               <div className="catx-form-grid">
                 <label htmlFor="catx-source">
                   Connected source
-                  <select
+                  <NativeSelect
                     id="catx-source"
                     value={sourceKey(selected)}
                     onChange={(event) => setSelectedSha(event.target.value)}
                   >
                     {sources.map((source) => (
-                      <option key={sourceKey(source)} value={sourceKey(source)}>
+                      <NativeSelectOption key={sourceKey(source)} value={sourceKey(source)}>
                         {source.repo} · {source.revision.slice(0, 8)} · {source.path}
-                      </option>
+                      </NativeSelectOption>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
                 <label htmlFor="catx-field">
                   Field
-                  <select
+                  <NativeSelect
                     id="catx-field"
                     value={field}
                     onChange={(event) => setField(event.target.value)}
                   >
                     {Object.entries(selected.fields).map(([key, value]) => (
-                      <option key={key} value={key}>
+                      <NativeSelectOption key={key} value={key}>
                         {key} — {value}
-                      </option>
+                      </NativeSelectOption>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
               </div>
               <div className="catx-current">
@@ -979,7 +991,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
               </label>
               <label htmlFor="catx-pool">
                 Compute pool
-                <select
+                <NativeSelect
                   id="catx-pool"
                   value={grant?.id ?? ''}
                   onChange={(event) => {
@@ -987,13 +999,17 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                     setGrant(pool ? { id: pool.id, generation: pool.generation } : null)
                   }}
                 >
-                  <option value="">Select a ready pool</option>
+                  <NativeSelectOption value="">Select a ready pool</NativeSelectOption>
                   {pools.map((pool) => (
-                    <option key={pool.id} value={pool.id} disabled={pool.status !== 'ready'}>
+                    <NativeSelectOption
+                      key={pool.id}
+                      value={pool.id}
+                      disabled={pool.status !== 'ready'}
+                    >
                       {pool.name} · {pool.id} · {pool.status} · generation {pool.generation}
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
               {!grant && owner && (
                 <button
@@ -1030,6 +1046,40 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
                 {pending ? 'Preparing…' : 'Prepare run'}
               </button>
               {prepareReason && <p className="catx-reason">{prepareReason}</p>}
+              {proposal && scope && scope === reviewScope && (
+                <ConfirmScope
+                  title="Prepare this run?"
+                  description="Only the public field, its value and your request go to Vibe Pro. A repair can also include the rules, prior proposal and failed checks."
+                  action="Prepare run"
+                  onCancel={() => review(null)}
+                  onConfirm={() => void prepareRun()}
+                >
+                  <dl className="reviewScope">
+                    <dt>Repository</dt>
+                    <dd>{proposal.repo}</dd>
+                    <dt>Revision</dt>
+                    <dd>
+                      <code>{proposal.revision}</code>
+                    </dd>
+                    <dt>Source</dt>
+                    <dd>
+                      {proposal.path} · {proposal.field}
+                    </dd>
+                    <dt>Request</dt>
+                    <dd>{proposal.request}</dd>
+                    <dt>Checks</dt>
+                    <dd>
+                      Include “{requiredNorm}”, exclude “{forbiddenNorm}”, up to {limit} characters
+                    </dd>
+                    <dt>Compute</dt>
+                    <dd>
+                      {grantedPool?.name} · generation {proposal.pool_generation} · simulated
+                    </dd>
+                    <dt>Attempts</dt>
+                    <dd>{proposal.max_attempts} maximum</dd>
+                  </dl>
+                </ConfirmScope>
+              )}
             </form>
           ) : null}
         </div>

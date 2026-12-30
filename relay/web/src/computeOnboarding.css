@@ -80,7 +80,7 @@
   background: #fff4eb;
   border-left: 3px solid #d6703c;
 }
-dialog:has(.clWizard) {
+.relayDialog:has(.clWizard) {
   width: min(636px, 94vw);
   max-height: 94dvh;
 }

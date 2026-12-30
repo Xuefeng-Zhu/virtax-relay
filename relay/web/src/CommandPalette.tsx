@@ -1,0 +1,287 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  FileText,
+  FolderOpen,
+  House,
+  Code,
+  SquareCheck,
+  Search,
+  Server,
+  Settings,
+  BookOpen,
+  Files,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from './components/ui/dialog'
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from './components/ui/command'
+import './commandPalette.css'
+
+export interface CommandPaletteItem {
+  id: string
+  label: string
+  hint?: string
+  group: 'Go to' | 'Workstreams' | 'Tasks'
+  href: string
+  keywords?: string[]
+}
+
+export interface CommandPaletteProps {
+  items: CommandPaletteItem[]
+  scope: string
+  disabled?: boolean
+  onNavigate?: () => void
+}
+
+const GROUPS = ['Go to', 'Workstreams', 'Tasks'] as const
+
+type CommandPaletteGroup = (typeof GROUPS)[number]
+
+const HREF_PATTERN = /^#\/[a-z0-9/_-]+$/i
+
+const OPEN_OVERLAY_SELECTOR = [
+  '[role="dialog"]:not([hidden])',
+  '[role="alertdialog"]:not([hidden])',
+  '[role="menu"]:not([hidden])',
+  '[role="listbox"]:not([hidden])',
+].join(',')
+
+const HREF_ICONS: Record<string, LucideIcon> = {
+  fleet: House,
+  projects: FolderOpen,
+  runs: SquareCheck,
+  approvals: Code,
+  compute: Server,
+  templates: Files,
+  evidence: BookOpen,
+  settings: Settings,
+}
+
+function iconForHref(href: string): LucideIcon {
+  const segment = href.replace(/^#\/?/, '').split('/')[0]?.toLowerCase() ?? ''
+  return HREF_ICONS[segment] ?? FileText
+}
+
+function detectApplePlatform(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
+  const platform = nav.userAgentData?.platform ?? nav.platform ?? ''
+  return (
+    /mac|iphone|ipad|ipod/i.test(platform) || /Mac OS X|iPhone|iPad|iPod/i.test(nav.userAgent ?? '')
+  )
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  const tag = target.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
+  return (
+    target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !==
+    null
+  )
+}
+
+export function CommandPalette({
+  items,
+  scope,
+  disabled = false,
+  onNavigate,
+}: CommandPaletteProps) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [isApple, setIsApple] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
+  const navigatedRef = useRef(false)
+
+  useEffect(() => {
+    setIsApple(detectApplePlatform())
+  }, [])
+
+  const handleOpenChange = useCallback((next: boolean) => {
+    setOpen(next)
+    if (next) {
+      const active = document.activeElement
+      returnFocusRef.current =
+        active instanceof HTMLElement && active !== document.body ? active : null
+      navigatedRef.current = false
+    } else {
+      setQuery('')
+    }
+  }, [])
+
+  useEffect(() => {
+    const close = () => handleOpenChange(false)
+    window.addEventListener('hashchange', close)
+    return () => window.removeEventListener('hashchange', close)
+  }, [handleOpenChange, scope])
+
+  const openPalette = useCallback(() => {
+    if (disabled) return
+    handleOpenChange(true)
+  }, [disabled, handleOpenChange])
+
+  useEffect(() => {
+    if (disabled) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat) return
+      if (event.isComposing || event.keyCode === 229) return
+      if (event.key.toLowerCase() !== 'k') return
+      if (!event.metaKey && !event.ctrlKey) return
+      if (event.altKey || event.shiftKey) return
+      if (open) return
+      if (isEditableTarget(event.target)) return
+      if (document.querySelector(OPEN_OVERLAY_SELECTOR)) return
+      event.preventDefault()
+      openPalette()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [disabled, open, openPalette])
+
+  const handleCloseAutoFocus = useCallback((event: Event) => {
+    event.preventDefault()
+    const navigated = navigatedRef.current
+    navigatedRef.current = false
+    const previous = returnFocusRef.current
+    returnFocusRef.current = null
+    if (navigated) return
+    const candidates = [previous, triggerRef.current]
+    for (const candidate of candidates) {
+      if (candidate && candidate.isConnected && candidate.getClientRects().length > 0) {
+        candidate.focus()
+        return
+      }
+    }
+  }, [])
+
+  const handleSelect = useCallback(
+    (item: CommandPaletteItem) => {
+      if (HREF_PATTERN.test(item.href)) {
+        navigatedRef.current = location.hash !== item.href
+        window.location.hash = item.href
+        onNavigate?.()
+      }
+      handleOpenChange(false)
+    },
+    [handleOpenChange, onNavigate],
+  )
+
+  const groups = useMemo(() => {
+    const byGroup = new Map<CommandPaletteGroup, CommandPaletteItem[]>()
+    for (const group of GROUPS) byGroup.set(group, [])
+    for (const item of items) {
+      byGroup.get(item.group)?.push(item)
+    }
+    return GROUPS.filter((group) => (byGroup.get(group)?.length ?? 0) > 0).map((group) => ({
+      group,
+      items: byGroup.get(group) ?? [],
+    }))
+  }, [items])
+
+  const shortcutLabel = isApple ? '⌘ K' : 'Ctrl K'
+  const ariaKeyshortcuts = isApple ? 'Meta+K' : 'Control+K'
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        <button
+          ref={triggerRef}
+          type="button"
+          className="relayQuick"
+          aria-label="Open command palette"
+          aria-keyshortcuts={ariaKeyshortcuts}
+          disabled={disabled}
+        >
+          <Search size={15} aria-hidden="true" className="relayQuickIcon" />
+          <span className="relayQuickLabel">Search</span>
+          <kbd className="relayQuickKbd" aria-hidden="true">
+            {shortcutLabel}
+          </kbd>
+        </button>
+      </DialogTrigger>
+      <DialogContent
+        className="relayPalette"
+        showCloseButton={false}
+        onCloseAutoFocus={handleCloseAutoFocus}
+      >
+        <DialogHeader>
+          <DialogTitle className="relayPaletteSrOnly">Command palette</DialogTitle>
+          <DialogDescription className="relayPaletteSrOnly">{scope}</DialogDescription>
+        </DialogHeader>
+        <Command>
+          <CommandInput
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Search pages and work…"
+            aria-label="Search pages and work"
+          />
+          <CommandList>
+            <CommandEmpty>No results found.</CommandEmpty>
+            {groups.map(({ group, items: groupItems }) => (
+              <CommandGroup key={group} heading={group}>
+                {groupItems.map((item) => {
+                  const Icon = iconForHref(item.href)
+                  return (
+                    <CommandItem
+                      key={item.id}
+                      value={item.id}
+                      keywords={[item.label, ...(item.keywords ?? [])]}
+                      onSelect={() => handleSelect(item)}
+                    >
+                      <Icon size={15} aria-hidden="true" className="relayPaletteItemIcon" />
+                      <span className="relayPaletteItemLabel">{item.label}</span>
+                      {item.hint ? <span className="relayPaletteItemHint">{item.hint}</span> : null}
+                      <ArrowRight size={13} aria-hidden="true" className="relayPaletteItemArrow" />
+                    </CommandItem>
+                  )
+                })}
+              </CommandGroup>
+            ))}
+          </CommandList>
+        </Command>
+        <div className="relayPaletteFooter">
+          <span className="relayPaletteFooterKeys" aria-hidden="true">
+            <span className="relayPaletteFooterKey">
+              <kbd>↑</kbd>
+              <kbd>↓</kbd>
+              Navigate
+            </span>
+            <span className="relayPaletteFooterKey">
+              <kbd>↵</kbd>
+              Open
+            </span>
+            <span className="relayPaletteFooterKey">
+              <kbd>Esc</kbd>
+              Close
+            </span>
+          </span>
+          <span className="relayPaletteFooterScope">{scope}</span>
+          <DialogClose asChild>
+            <button type="button" className="relayPaletteClose">
+              <X size={14} aria-hidden="true" />
+              Close
+            </button>
+          </DialogClose>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

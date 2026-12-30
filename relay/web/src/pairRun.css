@@ -57,9 +57,6 @@
   width: 28%;
   background: #f0f5f9;
 }
-.prRun .graph dialog {
-  color: var(--ink);
-}
 @container (max-width: 560px) {
   .prRun.flWork .flEvidence table :is(th, td):last-child {
     display: none;

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { LandingMenu } from './LandingMenu'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -6,12 +6,10 @@ import {
   Download,
   GitBranch,
   Layers,
-  Menu,
   Network,
   Play,
   Server,
   Timer,
-  X,
 } from 'lucide-react'
 import { LandingReview } from './LandingReview'
 import './landing.css'
@@ -27,41 +25,23 @@ function Brand() {
   )
 }
 
+const sections = [
+  { label: 'How it works', href: '#how-it-works' },
+  { label: 'Evidence', href: '#evidence' },
+  { label: 'Compute', href: '#compute' },
+] as const
 function Navigation() {
-  const [open, setOpen] = useState(false)
-  const toggle = useRef<HTMLButtonElement>(null)
   return (
-    <header
-      className="lpHeader"
-      onClick={(event) => {
-        if ((event.target as Element).closest('a')) setOpen(false)
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
-      }}
-      onKeyDown={(event) => {
-        if (open && event.key === 'Escape') {
-          setOpen(false)
-          toggle.current?.focus()
-        }
-      }}
-    >
+    <header className="lpHeader">
       <div className="lpWrap lpBar">
         <Brand />
-        <button
-          className="lpMenu"
-          ref={toggle}
-          aria-controls="landing-nav"
-          aria-expanded={open}
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? <X /> : <Menu />}
-        </button>
-        <nav id="landing-nav" aria-label="Main" data-open={open}>
-          <a href="#how-it-works">How it works</a>
-          <a href="#evidence">Evidence</a>
-          <a href="#compute">Compute</a>
+        <LandingMenu links={sections} />
+        <nav id="landing-nav" aria-label="Main">
+          {sections.map(({ label, href }) => (
+            <a key={href} href={href}>
+              {label}
+            </a>
+          ))}
         </nav>
         <a className="lpWorkspaces" href="#profiles">
           Sample workspaces <ArrowUpRight />

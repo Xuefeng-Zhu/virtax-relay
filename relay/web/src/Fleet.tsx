@@ -1,3 +1,4 @@
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import {
   Connection,
   Enrollment,
@@ -17,7 +18,7 @@ import {
   rememberInterruption,
 } from './nativeGrant'
 import { Workstream } from './Workstream'
-import { useWorkIndex, WorkIndex } from './WorkIndex'
+import { useWorkIndex, WorkIndex, workTitle } from './WorkIndex'
 import { RelayRail } from './RelayRail'
 import { Catalog } from './Catalog'
 import { Repository } from './Repository'
@@ -56,6 +57,7 @@ import {
   readOnly,
   readProfile,
   readyPool,
+  tenantName,
   type Change,
   type Pool,
   type Profile,
@@ -272,20 +274,26 @@ export function QueueForm({
     <>
       <label>
         Model
-        <select name="model" key={task} defaultValue={task === 'fee' ? 'recorded' : 'fixture'}>
-          <option value="fixture">Local fixture</option>
-          {task === 'fee' && <option value="recorded">Recorded model replay</option>}
-        </select>
+        <NativeSelect
+          name="model"
+          key={task}
+          defaultValue={task === 'fee' ? 'recorded' : 'fixture'}
+        >
+          <NativeSelectOption value="fixture">Local fixture</NativeSelectOption>
+          {task === 'fee' && (
+            <NativeSelectOption value="recorded">Recorded model replay</NativeSelectOption>
+          )}
+        </NativeSelect>
       </label>
       {eligible && <PriorityField value={priority} change={(p) => configure(task, p)} />}
       <div className={priority ? undefined : 'flPair'}>
         {!priority && (
           <label>
             Effect budget
-            <select name="budget" defaultValue={2}>
-              <option value={1}>1 unit</option>
-              <option value={2}>2 units</option>
-            </select>
+            <NativeSelect name="budget" defaultValue={2}>
+              <NativeSelectOption value={1}>1 unit</NativeSelectOption>
+              <NativeSelectOption value={2}>2 units</NativeSelectOption>
+            </NativeSelect>
           </label>
         )}
         <label>
@@ -335,15 +343,19 @@ export function QueueForm({
       {!pools && titleField}
       <label>
         Task
-        <select
+        <NativeSelect
           aria-label="Task"
           value={task}
           onChange={(e) => configure(e.target.value as FleetTask)}
         >
-          {role !== 'agent' && <option value="duration">Duration parser · duration.py</option>}
-          <option value="fee">Parking fee · fee.py</option>
-          {role !== 'agent' && <option value="invoice">Invoice reconciliation</option>}
-        </select>
+          {role !== 'agent' && (
+            <NativeSelectOption value="duration">Duration parser · duration.py</NativeSelectOption>
+          )}
+          <NativeSelectOption value="fee">Parking fee · fee.py</NativeSelectOption>
+          {role !== 'agent' && (
+            <NativeSelectOption value="invoice">Invoice reconciliation</NativeSelectOption>
+          )}
+        </NativeSelect>
       </label>
       {destination}
       {!pools && options}
@@ -846,6 +858,40 @@ function Dashboard({
   return (
     <div className={profile ? 'fleet clApp rxWorkspace' : 'fleet lnApp rxWorkspace'}>
       <RelayRail
+        key={native ? 'native' : (profile ?? 'fleet')}
+        scope={
+          ws && !native
+            ? tenantName[ws.tenant] + ' · ' + ws.role
+            : native
+              ? 'Private Virtax'
+              : 'Relay Fleet'
+        }
+        destinations={[
+          ...index.items.map((item) => ({
+            id: item.id,
+            label: workTitle(item),
+            hint: 'v' + item.version + ' · ' + item.id.slice(3, 11),
+            keywords: [item.id, item.title, 'vercel/ms'],
+            group: 'Workstreams' as const,
+            href: '#/projects/workstreams/' + item.id,
+          })),
+          ...(queue?.jobs ?? []).map((job) => ({
+            id: job.id,
+            label: job.manifest.title,
+            hint: job.status + ' · ' + job.id.slice(4, 12),
+            keywords: [job.id, job.status, job.manifest.task],
+            group: 'Tasks' as const,
+            href: '#/runs/' + job.id,
+          })),
+          ...(ws?.simulated && !native ? (library ?? []) : []).map((run) => ({
+            id: run.id,
+            label: run.name,
+            hint: 'v' + run.version + ' · ' + run.id.slice(3, 11),
+            keywords: [run.id, run.status, 'template'],
+            group: 'Tasks' as const,
+            href: '#/templates/' + run.id,
+          })),
+        ]}
         active={screen.lineId ? 'approvals' : activePage}
         pages={native ? nativePages : profile ? samplePages : cloudPages}
         mode={

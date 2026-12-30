@@ -1,3 +1,4 @@
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { ReviewDesk } from './ReviewDesk'
 import { reviewLinks, type useWorkIndex } from './WorkIndex'
 import { Button } from './ui'
@@ -438,7 +439,7 @@ export function Workstream({
           Allow one recorded repair for B when failed tests match the original feedback.
         </label>
         <label htmlFor="ws-pool">Compute grant</label>
-        <select
+        <NativeSelect
           id="ws-pool"
           value={selectedPool ? poolChoice : ''}
           onChange={(event) => {
@@ -447,13 +448,17 @@ export function Workstream({
           }}
           required
         >
-          <option value="">Select a Ready grant</option>
+          <NativeSelectOption value="">Select a Ready grant</NativeSelectOption>
           {pools.map((pool) => (
-            <option key={pool.id} value={pool.id + ':' + pool.generation} disabled={!ready(pool)}>
+            <NativeSelectOption
+              key={pool.id}
+              value={pool.id + ':' + pool.generation}
+              disabled={!ready(pool)}
+            >
               {pool.name} · {pool.status} · generation {pool.generation}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
         <p className="wsHint">
           {!readyPools.length
             ? isOwner

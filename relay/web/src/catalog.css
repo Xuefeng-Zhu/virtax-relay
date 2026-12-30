@@ -598,3 +598,18 @@
   gap: 8px;
   line-height: 1.5;
 }
+.reviewScope {
+  display:grid;
+  grid-template-columns: max-content minmax(0,1fr);
+  gap: 9px 16px;
+  padding:16px 0;
+  font-size:13px;
+  line-height:1.45;
+}
+.reviewScope dt { color:var(--sub) }
+.reviewScope dd { overflow-wrap:anywhere }
+.reviewScope code { font: 12px Plex,monospace }
+@media(max-width:400px){
+  .reviewScope { grid-template-columns:minmax(0,1fr);gap:3px }
+  .reviewScope dd {margin-bottom:8px}
+}

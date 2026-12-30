@@ -1,3 +1,4 @@
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { PageHeading, EmptyState } from './ui'
 import type { ReactNode } from 'react'
 import {
@@ -757,17 +758,17 @@ export function Overview({
             </div>
             <label className="ovSelect">
               <Filter />
-              <select
+              <NativeSelect
                 aria-label="Run filter"
                 value={view.key}
                 onChange={(e) => filter({ ...view, key: e.target.value as FilterKey })}
               >
                 {(Object.keys(filters) as FilterKey[]).map((k) => (
-                  <option key={k} value={k}>
+                  <NativeSelectOption key={k} value={k}>
                     {filterLabels[k]} ({entries.filter(filters[k]).length})
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           </div>
           {jobs.length > 0 ? (

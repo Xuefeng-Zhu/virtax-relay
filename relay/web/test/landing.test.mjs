@@ -130,7 +130,10 @@ test('the landing page guides visitors without contacting a worker', { skip }, a
       trials.length + ' trials',
     ),
   )
-  const anchor = (id) => page.locator(`header a[href="#${id}"]:visible`).first()
+  const anchor = (id) =>
+    page
+      .locator(`header a[href="#${id}"]:visible, [role="menuitem"][href="#${id}"]:visible`)
+      .first()
   for (const id of ['how-it-works', 'evidence', 'compute']) {
     await anchor(id).click()
     await page.waitForFunction((id) => {

@@ -314,7 +314,7 @@
   color: #9b3318;
   border-radius: 8px;
 }
-dialog .tmError {
+.relayDialog .tmError {
   margin-top: 14px;
 }
 @media (max-width: 940px) {
@@ -406,7 +406,7 @@ dialog .tmError {
   .tmForm {
     gap: 12px;
   }
-  dialog:has(.tmForm) {
+  .relayDialog:has(.tmForm) {
     max-height: 94dvh;
   }
   .tmForm .tmScope {

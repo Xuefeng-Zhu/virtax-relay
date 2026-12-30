@@ -140,9 +140,6 @@ a.clPlacement:hover,
   font-size: 11px;
   text-transform: capitalize;
 }
-dialog:has(.clDirectory) {
-  width: min(780px, 94vw);
-}
 .clTitle,
 .clCheckHead {
   justify-content: space-between;
@@ -352,7 +349,7 @@ dialog:has(.clDirectory) {
 .clPool .clNote {
   padding-inline: 22px;
 }
-dialog:has(.clWizard) {
+.relayDialog:has(.clWizard) {
   width: min(568px, 94vw);
 }
 .clWizard {
@@ -446,7 +443,7 @@ dialog:has(.clWizard) {
   background: #f5f7fa;
   font-weight: 470;
 }
-.clApp dialog select {
+.relayDialog select {
   min-width: 0;
 }
 @media (max-width: 1080px) {
@@ -629,7 +626,7 @@ dialog:has(.clWizard) {
     display: flex;
     padding: 16px;
   }
-  .clApp dialog .body {
+  .relayDialog .body {
     padding: 15px;
   }
   .clWizard label code {

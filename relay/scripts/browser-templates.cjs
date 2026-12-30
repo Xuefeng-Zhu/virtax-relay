@@ -45,9 +45,9 @@ async function trial(page) {
         await page.evaluate(
           () =>
             document.documentElement.scrollWidth <= innerWidth &&
-            [...document.querySelectorAll('.ovLinks a, dialog[open]')].every(
-              (n) => n.getBoundingClientRect().right <= innerWidth + 1,
-            ),
+            [
+              ...document.querySelectorAll('.ovLinks a, [role="dialog"], [role="alertdialog"]'),
+            ].every((n) => n.getBoundingClientRect().right <= innerWidth + 1),
         ),
       )
       if (capture)
@@ -60,7 +60,7 @@ async function trial(page) {
   }
   const switchTo = async (name) => {
     await click('Switch workspace')
-    await link(name).click()
+    await page.getByRole('menuitem', { name, exact: true }).click()
     await link('Templates').click()
     await page.locator('.tm .panelHead').first().waitFor()
   }

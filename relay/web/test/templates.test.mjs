@@ -150,9 +150,10 @@ test(
     const button = (name) => page.getByRole('button', { name, exact: true })
     const fits = () =>
       page.evaluate(() =>
-        [document.documentElement, ...document.querySelectorAll('dialog,.tm .box,.tm form')].every(
-          (el) => el.scrollWidth <= el.clientWidth + 1,
-        ),
+        [
+          document.documentElement,
+          ...document.querySelectorAll('[role=dialog],.tm .box,.tm form'),
+        ].every((el) => el.scrollWidth <= el.clientWidth + 1),
       )
     await show({ ...ws, simulated: false })
     await page.getByText('Open Templates from', { exact: false }).waitFor()

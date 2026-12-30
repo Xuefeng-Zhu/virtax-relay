@@ -1,3 +1,4 @@
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
@@ -383,7 +384,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
             GitHub branch
           </label>
           <div className="ghp-inline">
-            <select
+            <NativeSelect
               id={uid + '-branch'}
               className="ghp-select"
               value={branch}
@@ -394,13 +395,13 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
               }}
             >
               {branchOptions.map((b) => (
-                <option key={b} value={b}>
+                <NativeSelectOption key={b} value={b}>
                   {b}
                   {b === inspect.default_branch ? ' (default)' : ''}
-                </option>
+                </NativeSelectOption>
               ))}
-              <option value={OTHER}>Other branch…</option>
-            </select>
+              <NativeSelectOption value={OTHER}>Other branch…</NativeSelectOption>
+            </NativeSelect>
             <button
               type="button"
               className="ghp-btn ghp-btn-accent"
@@ -499,7 +500,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
               <label className="ghp-label" htmlFor={uid + '-file'}>
                 GitHub file
               </label>
-              <select
+              <NativeSelect
                 id={uid + '-file'}
                 className="ghp-select"
                 value={picked}
@@ -511,17 +512,17 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                   else onPick(null)
                 }}
               >
-                <option value="">
+                <NativeSelectOption value="">
                   {visiblePaths.length
                     ? 'Select a file (' + visiblePaths.length + ')'
                     : 'No matching paths'}
-                </option>
+                </NativeSelectOption>
                 {visiblePaths.map((p) => (
-                  <option key={p} value={p}>
+                  <NativeSelectOption key={p} value={p}>
                     {p}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
               {picked && (
                 <p className="ghp-note">
                   <a

@@ -1,3 +1,4 @@
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
@@ -294,17 +295,21 @@ function Launch({ version, ws, disabled, post }: { version: Version; ws: Workspa
           <span />
           {items.map((row, i) => (
             <div className="tmRow" key={i}>
-              <select
+              <NativeSelect
                 aria-label={'Item ' + (i + 1)}
                 value={row.sku}
                 onChange={(e) => edit(i, { sku: e.target.value as Item['sku'] })}
               >
                 {skus.map((s) => (
-                  <option key={s} value={s} disabled={items.some((r) => r !== row && r.sku === s)}>
+                  <NativeSelectOption
+                    key={s}
+                    value={s}
+                    disabled={items.some((r) => r !== row && r.sku === s)}
+                  >
                     {s}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
               {(['ordered', 'received'] as const).map((field) => (
                 <input
                   key={field}

@@ -37,7 +37,7 @@
   width: 12px;
   height: 12px;
 }
-dialog:has(.jdAudit) {
+.relayDialog:has(.jdAudit) {
   width: min(610px, 94vw);
 }
 .jdAudit {

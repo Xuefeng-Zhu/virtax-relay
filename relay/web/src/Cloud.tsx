@@ -1,3 +1,5 @@
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
+import { WorkspaceMenu } from './WorkspaceMenu'
 import { PageHeading } from './ui'
 import { useState } from 'react'
 import {
@@ -124,17 +126,18 @@ export function Directory({
   )
 }
 
+const sampleProfiles = tenants.map((tenant) => ({
+  label: tenantName[tenant],
+  profiles: roles.map((role) => {
+    const id = tenant + '-' + role
+    return { id, role, description: roleDescriptions[role], href: '/?profile=' + id + '#/fleet' }
+  }),
+}))
+
 export function ProfileSwitch({ ws, disabled }: { ws: Workspace; disabled: boolean }) {
-  const [show, toggle] = useState(false)
   return (
-    <>
-      <button
-        className="clSwitch"
-        aria-label="Switch workspace"
-        aria-haspopup="dialog"
-        onClick={() => toggle(true)}
-        disabled={disabled}
-      >
+    <WorkspaceMenu groups={sampleProfiles} current={ws.profile} disabled={disabled}>
+      <button className="clSwitch" aria-label="Switch workspace" disabled={disabled}>
         <span className="clMonogram">
           <Layers aria-hidden />
         </span>
@@ -144,15 +147,7 @@ export function ProfileSwitch({ ws, disabled }: { ws: Workspace; disabled: boole
         </span>
         <ChevronDown />
       </button>
-      {show && !disabled && (
-        <Modal title="Switch workspace" close={() => toggle(false)}>
-          <Directory current={ws.profile} />
-          <a className="button outline" href="/">
-            Back to setup <ArrowRight />
-          </a>
-        </Modal>
-      )}
-    </>
+    </WorkspaceMenu>
   )
 }
 
@@ -285,21 +280,21 @@ export function PoolSelect({
   return (
     <label>
       Compute pool
-      <select
+      <NativeSelect
         aria-label="Compute pool"
         required
         value={value}
         onChange={(e) => change(e.target.value)}
       >
-        <option value="" disabled>
+        <NativeSelectOption value="" disabled>
           Choose a ready pool
-        </option>
+        </NativeSelectOption>
         {linked.map((p) => (
-          <option key={p.id} value={p.id} disabled={!readyPool(p)}>
+          <NativeSelectOption key={p.id} value={p.id} disabled={!readyPool(p)}>
             {p.name} · {p.status} · {p.nodes.length} {p.nodes.length === 1 ? 'node' : 'nodes'}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
+      </NativeSelect>
       <small className="clHint">
         {linked.some(readyPool)
           ? native

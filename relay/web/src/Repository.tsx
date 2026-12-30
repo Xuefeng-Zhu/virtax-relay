@@ -1,3 +1,4 @@
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import './repository.css'
 
@@ -713,7 +714,7 @@ export function Repository(props: {
             <div className="prx-grid">
               <label className="prx-field">
                 <span className="prx-label">Repository</span>
-                <select
+                <NativeSelect
                   className="prx-select"
                   value={repo}
                   onChange={(e) => {
@@ -722,13 +723,13 @@ export function Repository(props: {
                     setRevision('')
                   }}
                 >
-                  <option value="">Select a repository…</option>
-                  <option value={REPO}>{REPO}</option>
-                </select>
+                  <NativeSelectOption value="">Select a repository…</NativeSelectOption>
+                  <NativeSelectOption value={REPO}>{REPO}</NativeSelectOption>
+                </NativeSelect>
               </label>
               <label className="prx-field">
                 <span className="prx-label">Revision</span>
-                <select
+                <NativeSelect
                   className="prx-select"
                   value={revision}
                   disabled={!repo}
@@ -737,9 +738,11 @@ export function Repository(props: {
                     setConsent(false)
                   }}
                 >
-                  <option value="">Select a revision…</option>
-                  {repo && <option value={PIN}>{SHORT_PIN} (MIT license)</option>}
-                </select>
+                  <NativeSelectOption value="">Select a revision…</NativeSelectOption>
+                  {repo && (
+                    <NativeSelectOption value={PIN}>{SHORT_PIN} (MIT license)</NativeSelectOption>
+                  )}
+                </NativeSelect>
               </label>
             </div>
 
@@ -763,7 +766,7 @@ export function Repository(props: {
               <label className="prx-label" htmlFor="prx-attempt-cap">
                 Test feedback
               </label>
-              <select
+              <NativeSelect
                 id="prx-attempt-cap"
                 className="prx-select"
                 value={attemptCap}
@@ -774,11 +777,11 @@ export function Repository(props: {
                   setFormError(null)
                 }}
               >
-                <option value={0}>One draft with examples</option>
-                <option value={1}>Withhold examples, no repairs</option>
-                <option value={2}>Allow one repair</option>
-                <option value={3}>Allow up to two repairs</option>
-              </select>
+                <NativeSelectOption value={0}>One draft with examples</NativeSelectOption>
+                <NativeSelectOption value={1}>Withhold examples, no repairs</NativeSelectOption>
+                <NativeSelectOption value={2}>Allow one repair</NativeSelectOption>
+                <NativeSelectOption value={3}>Allow up to two repairs</NativeSelectOption>
+              </NativeSelect>
               {attemptCap > 0 && (
                 <p className="prx-hint">
                   Keep examples out of the first prompt. Add one optional alias (ftn, fnt or fnite).
@@ -844,7 +847,7 @@ export function Repository(props: {
                   <span className="prx-hint">No compute linked.</span>
                 )
               ) : (
-                <select
+                <NativeSelect
                   className="prx-select"
                   aria-label="Pool grant"
                   value={poolId ? `${poolId}:${poolGen}` : ''}
@@ -853,13 +856,16 @@ export function Repository(props: {
                     updatePool(id, Number(gen))
                   }}
                 >
-                  <option value="">Select a pool…</option>
+                  <NativeSelectOption value="">Select a pool…</NativeSelectOption>
                   {pools.map((p) => (
-                    <option key={`${p.id}:${p.generation}`} value={`${p.id}:${p.generation}`}>
+                    <NativeSelectOption
+                      key={`${p.id}:${p.generation}`}
+                      value={`${p.id}:${p.generation}`}
+                    >
                       {p.name} — {p.status} (gen {p.generation})
-                    </option>
+                    </NativeSelectOption>
                   ))}
-                </select>
+                </NativeSelect>
               )}
               {owner && pools.length > 0 && readyPools.length === 0 && (
                 <button type="button" className="prx-btn" onClick={link}>

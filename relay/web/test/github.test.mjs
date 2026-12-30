@@ -27,9 +27,11 @@ test(
         import {createRoot} from 'react-dom/client'
         import '/src/style.css'
         import {Catalog} from '/src/Catalog.tsx'
-        createRoot(document.getElementById('root')).render(createElement(Catalog,{
-          profile:'atlas-owner',pools:[],busy:false,link:()=>{}
+        const root = createRoot(document.getElementById('root'))
+        window.newGrant = generation=>root.render(createElement(Catalog,{
+          profile:'atlas-owner',pools:[{id:'linux',name:'Atlas Linux',generation,status:'ready'}],busy:false,link:()=>{}
         }))
+        window.newGrant(1)
       `
           },
         },
@@ -54,7 +56,7 @@ test(
         return route.fulfill({ contentType: 'text/html', body: '<div id="root"></div>' })
       if (url.origin === origin && r.headers()['x-relay-profile'] === 'atlas-owner') {
         if (r.method() === 'GET') {
-          if (url.pathname === api) return route.fulfill({ json: { enabled: false, runs: [] } })
+          if (url.pathname === api) return route.fulfill({ json: { enabled: true, runs: [] } })
           if (url.pathname === api + '/imports')
             return route.fulfill({
               json: { enabled: true, github_account: true, sources: [], pins: [] },
@@ -68,6 +70,11 @@ test(
           const op = url.pathname.slice(api.length)
           requested.push({ op, body })
           if (body.consent === true) {
+            if (op === '')
+              return route.fulfill({
+                status: 409,
+                json: { detail: 'Test destination refused the run.' },
+              })
             if (op === '/github/owned')
               return route.fulfill({ json: { login: 'fixture', repos: [repo], more: false } })
             if (op === '/github/inspect')
@@ -156,6 +163,50 @@ test(
     })
     assert.equal(requested.filter((x) => x.op === '/import').length, 1)
     assert.equal(await page.evaluate(() => window.scrollY), 0)
+    const approval = page.getByRole('alertdialog', { name: 'Prepare this run?' })
+    const prepare = button('Prepare run')
+    const approve = page.getByRole('checkbox', { name: /Public-only Mistral/ })
+    const submissions = () => requested.filter((r) => r.op === '')
+    await approve.check()
+    await prepare.click()
+    await approval.waitFor()
+    assert((await approval.innerText()).includes(revision))
+    if (process.env.RELAY_CAPTURE_DIR) {
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 844 })
+        await page.screenshot({ path: process.env.RELAY_CAPTURE_DIR + '/scope-' + width + '.png' })
+      }
+    }
+    assert(
+      await approval
+        .getByRole('button', { name: 'Cancel' })
+        .evaluate((b) => b === document.activeElement),
+    )
+    assert(
+      await approval.evaluate(
+        (d) => d.clientWidth >= d.scrollWidth && d.getBoundingClientRect().right <= innerWidth,
+      ),
+    )
+    await page.keyboard.press('Escape')
+    await approval.waitFor({ state: 'detached' })
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Prepare run')
+    assert.equal(submissions().length, 0)
+    await prepare.click()
+    await approval.waitFor()
+    await page.evaluate(() => window.newGrant(2))
+    await approval.waitFor({ state: 'detached' })
+    assert(await prepare.isDisabled())
+    assert.equal(submissions().length, 0)
+    await page.getByLabel('Compute pool').selectOption('linux')
+    await approve.check()
+    await prepare.click()
+    await approval.waitFor()
+    assert.match(await approval.innerText(), /generation 2/)
+    await approval.getByRole('button', { name: 'Prepare run' }).click()
+    await page.getByText('Test destination refused the run.').waitFor()
+    assert.equal(submissions().length, 1)
+    assert.equal(submissions()[0].body.pool_generation, 2)
+    assert.equal(submissions()[0].body.revision, revision)
     assert.deepEqual(errors, [])
   },
 )

@@ -1,3 +1,4 @@
+import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useState } from 'react'
 import { CheckCircle2, GitPullRequest, RotateCcw, Server } from 'lucide-react'
 import {
@@ -149,15 +150,15 @@ function Publication({ run, operator, busy, send, open, publication }: CIProps) 
           {operator &&
             (approved && approval ? (
               <div className="proofActions">
-                <select
+                <NativeSelect
                   aria-label="CI response"
                   value={failure}
                   onChange={(e) => setFailure(e.currentTarget.value)}
                 >
-                  <option value="normal">Normal response</option>
-                  <option value="lost_ack">Drop response · lookup</option>
-                  <option value="unknown">Drop response · no lookup</option>
-                </select>
+                  <NativeSelectOption value="normal">Normal response</NativeSelectOption>
+                  <NativeSelectOption value="lost_ack">Drop response · lookup</NativeSelectOption>
+                  <NativeSelectOption value="unknown">Drop response · no lookup</NativeSelectOption>
+                </NativeSelect>
                 <button
                   className="dark"
                   disabled={busy}
