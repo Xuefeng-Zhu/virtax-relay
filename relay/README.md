@@ -2,9 +2,27 @@
 
 **Follow one task from a requirement to a reviewable patch.** Approve the plan, run competing changes against the same revision and compare their results. Relay keeps the failed attempts alongside the selected file. Download a PR draft without giving Relay GitHub write access.
 
-**Start locally** with `./demo --cloud --port 8744` and [open Relay](http://127.0.0.1:8744/). Choose **Open projects → New task**. The sample uses a pinned public project, recorded proposals, a simulated compute grant and real local process forks and tests. [Prerequisites](#run-locally) · [Run the two-review walkthrough](docs/workstreams.md#two-reviews)
+**Start locally** with `./demo --cloud --port 8744` and [open Relay](http://127.0.0.1:8744/). Choose **Open projects → Create order task**. Three orders match a filter, but only two fit on screen. Choose an export scope or select **Decide later**. Open the question under **Home → Needs you**, answer it and approve the exact plan before starting a run. Compare missing orders and totals, then open the downloaded row that explains the difference. A local browser checks the selected behavior before you can export a runnable PR draft. [Prerequisites](#run-locally) · [Walkthrough and replay](docs/order-acceptance.md)
 
-**Pick a GitHub repository.** On your own trusted computer, use the [read-only GitHub setup](docs/catalog.md#pick-a-repository-from-github) to browse your signed-in account’s public repositories or paste a public GitHub URL. Save a branch at an exact revision. Only supported UI text files can proceed to the change editor. No private access, automatic model call or push.
+**Test a change on a public GitHub form.** After [local setup](#run-locally), run `./journey-demo` and open [Projects → New GitHub task](http://127.0.0.1:8794/). Pin a public revision, choose a customer field, answer a question and approve the plan. Inspect what Chrome accepted, rejected or shortened. The [walkthrough](docs/github-journey.md) uses two offline CLI roles, a real GitHub read and a local patch. It never runs repository scripts or sends a form.
+
+**Start with a GitHub URL and a request.** [Run the interactive Next.js workflow](docs/brief.md). Pick a public branch in Relay. Review a proposed plan and any material question. After you start, QA explores the app, reports a failure to the coding agent and evaluates the rebuilt patch. [Compare the same screen region and state](docs/brief.md#review-browser-evidence) before and after the change. If QA and the browser disagree, review the evidence before spending another attempt. A passing patch waits for your decision on a local PR draft. [Inspect the two recorded trials](output/brief/README.zh-CN.md).
+
+**Use a preselected revision.** Use the [reviewed public project launcher](docs/public-next.md) for an independent QA session in Chrome, a bounded code change and a fresh local build. Inspect the same interaction before and after, then decide whether to approve a local draft.
+
+**Start an unattended Next.js repair.** Follow the [private Shopfront setup](docs/unattended-shop.md). Approve the cart policy once, start the run from Projects and return to review the tested patch. Two CLI roles use fresh sessions. Relay checks the proposed code, rebuilds and repeats the browser journey automatically. This lane is limited to one public revision and a constrained edit.
+
+**Bring your own agent CLI.** [Configure coding and QA separately](docs/agent-cli.md) for the browser workflows. Start with the offline executable example or connect your trusted CLI through a local adapter. The plan pins both roles. Review them before starting. The built-in Vibe adapter remains an explicit option.
+
+**Run a live browser repair.** In the [private order workflow](docs/order-agent.md), describe the shipment export you need and confirm its columns. A QA agent plans an extra browser journey and reviews downloaded orders. The coding agent uses those findings to edit the exporter. Relay independently compares the files to the order ledger and leaves the patch for your approval. The app and orders are synthetic.
+
+**Test a change across two Next.js pages.** [Launch the private cross-page workflow](docs/cross-pages.md). Add a Completed page to a pinned public app. QA inspects the original page, chooses data and actions, then revisits the changed app to plan the return journey. Review what survived a reload alongside the two-file diff. Only an owner can select the result for a local PR draft.
+
+**Run a React or Next.js change through Chrome.** [Start the private app broker](docs/github-app.md) to choose a reviewed public GitHub app or a matching fork. Describe a duplicate-task rule. Relay verifies the commit and lockfile, installs dependencies, builds the app and exercises its full task lifecycle. The coding agent can repair a failed patch once before you review the diff and browser evidence. This local workflow supports two specific application layouts and a bounded code change.
+
+**Change a real GitHub form.** [Start the private form broker](docs/github-form.md), choose a public MIT HTML file from your account or a public URL and describe one input rule. The coding agent writes a patch. A separate QA session judges observations from offline Chrome and can request one automatic repair. Review the exact change before downloading a local draft. [Replay the recorded Clean Blog task](docs/github-form.md#replay-without-a-model) without calling a model.
+
+**Browse GitHub or change UI text.** Use the [read-only GitHub setup](docs/catalog.md#pick-a-repository-from-github) to pin a public branch. The existing text editor supports selected UI text files. Neither path grants private access or pushes to GitHub.
 
 **Inspect a live Software Factory run.** The [private operator workflow](docs/live-factory.md) starts fresh Vibe 5 Flash sessions in the browser-controlled workflow, checks their patches on separate Virtax workspaces and exports a local draft. Verify a downloaded live artifact offline with `python3 -BS -m scripts.verify_live /path/to/relay-pr.zip`. The ordinary sample below uses recorded proposals and cannot dispatch to AWS.
 
@@ -24,12 +42,13 @@ python3 -m scripts.verify_repository examples/ms/draft.zip
 
 | Workflow | What actually ran | Review |
 | --- | --- | --- |
+| **Northwind Orders** | Chrome exports CSVs from two local Python/SQLite apps. Switching the approved export scope reverses which patch qualifies. Both share synthetic orders and test roles. | [Reproduce the comparison](docs/order-acceptance.md) |
 | **vercel/ms with test feedback** | Vibe 5 Flash added fortnight parsing. The first patch passed 48/56 checks. After eight failures for the extra alias, the second passed 56/56. Offline replay also probes 20 cases. | [Both code drafts](examples/ms-repair/draft.zip) · [Reproduce](docs/code-repair.md) |
 | **Connect repository** | The VS Code extension description missed the requested phrase and ran 90 characters over the limit. With that feedback, Vibe 5 Flash produced an 83-character revision that passed all four checks. | [Both attempts](examples/catalog/draft.zip) · [Connect a public file](docs/catalog.md) |
 | **vercel/ms with one draft** | The agent changed a pinned JavaScript parser. The verifier replays 42 checks and runs ten additional probes. | [Parser draft](examples/ms/draft.zip) · [Reproduce](docs/public-repository.md) |
 | **Timers / Parking** | Compare two fixed local patches against your own examples. No account or model is required. | [Start locally](#first-run) |
 
-Public workflows use a local controller and simulated compute grants. Live generation needs a trusted Vibe Pro setup and explicit terminal approval. The offline checks can verify artifacts and behavior. They cannot authenticate a model call or bill. The [private Virtax workflow](docs/fleet-links.md) and [recorded native trials](#what-survives-an-interruption) are separate.
+Public workflows use a local controller and simulated compute grants. Live browser tasks require trusted adapters and explicit terminal approval. The legacy text and native handoff paths retain their existing provider requirements. The offline checks can verify artifacts and behavior. They cannot authenticate a model call or bill. The [private Virtax workflow](docs/fleet-links.md) and [recorded native trials](#what-survives-an-interruption) are separate.
 
 ## First run
 
@@ -41,6 +60,7 @@ Install the [local prerequisites](#run-locally). Start the local controller from
 
 Open [Relay](http://127.0.0.1:8744/). Choose one path. For a live request, first review [the public file limits and terminal options](docs/catalog.md#run-a-fresh-request). External reads and model generation start disabled.
 
+- **Open projects → Create order task** or **Tasks → New task → Export filtered orders** opens a [browser acceptance task](docs/order-acceptance.md). Review the export scope, link simulated compute, then save, approve and run. Use **Preview A** or **Preview B** to download files yourself. Both implementations are fixed and reviewed. Only the selected draft is exported.
 - **Open projects → New task** opens a pinned public parser. Connect sample compute, approve the spec and click **Run candidates**. Only a passing branch is eligible for selection. [Reproduce the failed review, revision and PR draft](docs/workstreams.md#two-reviews).
 - **Open projects** opens the local Atlas sample. In **Timers**, specify that `2m15s` must return `135000` milliseconds. Choose **Link sample compute → Inspect Atlas Linux**, select the worker and explicitly allow simulated dispatch. Choose **Link compute**, then **Start run**. Inspect candidate B's regression tests and your acceptance examples. **Select result → Download duration.py** saves the verified file. You can stop here. Optional synthetic CI needs a separate approval. Cancel an unpublished job or clean up a published one to release its allocation.
 - **Set up a VM** walks through the [owner instructions](docs/fleet-links.md#connect-one-linux-vm) for an empty Virtax server. The guide can read a local compatibility file. Live access requires a separate private gateway, a verified forward and explicit consent. Choose the shared-storage path before installation for two workers.
@@ -53,7 +73,7 @@ For the automated Projects walkthrough use a fresh disposable ledger and run `no
 
 **Define your own checks** in the sample workspace under [Templates](docs/templates.md). Review an inventory rule, pause a delivery check, tighten the rule and resume the original version. Download and verify the JSON report. This runs locally on synthetic inputs with simulated placement.
 
-**Find your work.** Home prioritizes decisions and tasks you can continue. Projects contains the pinned parser and a separate read-only catalog. Tasks offers Board and List views. Search by title, task ID or any run ID. Reviews links plan approvals and result selections to that same task. Compute shows grants and placement history. Settings shows your sample identity and access. Built-in sample jobs and inventory exercises retain their separate controls.
+**Find your work.** Home prioritizes decisions and tasks you can continue. Projects contains Northwind Orders, the pinned parser and a separate read-only catalog. Tasks offers Board and List views. Search by title, task ID or any run ID. Reviews links plan approvals and result selections to that same task. Compute shows grants and placement history. Settings shows your sample identity and access. Built-in sample jobs and inventory exercises retain their separate controls.
 
 **Follow a run.** Collapse the desktop sidebar to keep more of the comparison in view. Hover or focus an icon for its label. Open a task from Tasks, Reviews or Compute and choose **Runs** for version history or **Activity → Run** for its ID, revision, checks, fork origin and events. A completed evaluation may still need a selection. Downloading the draft is a separate local action. Fleet jobs use **Run audit**. Private Live uses the same [execution fields](docs/workstreams.md#execution-record) with its own authorization.
 
@@ -105,7 +125,7 @@ python3 -I -S scripts/verify_intermission.py
 
 ## Run locally
 
-**Fresh synthetic workflow.** Use a non-root macOS or Linux account with [uv](https://docs.astral.sh/uv/) and Node.js 22.12+ with npm. Leave `RELAY_DATABASE_URL` and `RELAY_OPERATORS_FILE` unset. First use needs downloads and npm install scripts unless dependencies are cached. The launcher installs managed Python 3.13, builds the UI and starts private PostgreSQL. No Docker, API key or model account is needed.
+**Fresh synthetic workflow.** Use a non-root macOS or Linux account with [uv](https://docs.astral.sh/uv/) and Node.js 22.12+ with npm. Leave `RELAY_DATABASE_URL` and `RELAY_OPERATORS_FILE` unset. First use needs downloads and npm install scripts unless dependencies are cached. The launcher installs managed Python 3.13, builds the UI and starts private PostgreSQL. No Docker, API key or model account is needed. The orders workflow also requires a local installation of Google Chrome and a Python environment with SQLite. Its interactive walkthrough was tested on macOS.
 
 For the original single-workspace demo, stop any preview on the same port. In terminal 1 start [Fleet](http://127.0.0.1:8744/#/fleet) and wait for the local URL.
 

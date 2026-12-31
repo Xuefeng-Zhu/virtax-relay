@@ -1,0 +1,77 @@
+#!/usr/bin/python3 -I
+import csv
+import hashlib
+import io
+import json
+import sys
+from decimal import Decimal
+
+req = json.load(sys.stdin)
+assert req["protocol"] == "relay-cli/1"
+assert req["tools"] is False
+assert req["max_cost_usd"] == 0
+assert req["model"].startswith("fixture-")
+prompt = req["prompt"]
+assert hashlib.sha256(prompt.encode()).hexdigest() == req["prompt_sha256"]
+role = req["role"]
+
+if role == "qa":
+    if prompt.startswith("You are a fresh browser QA planner"):
+        text = '{"probe":"all-3"}'
+    else:
+        data = json.loads(prompt)
+        actual = {
+            int(row["Order ID"]): int(Decimal(row["Total"]) * 100)
+            for row in csv.DictReader(io.StringIO(data["downloads"]["shipped"]))
+        }
+        missing = []
+        shortfall = 0
+        for r in data["reference_rows"]:
+            if r[3] == "shipped":
+                rid = int(r[0])
+                cents = int(Decimal(r[4]) * 100)
+                if rid not in actual:
+                    missing.append(rid)
+                shortfall += cents - actual.get(rid, 0)
+        text = json.dumps(
+            {
+                "decision": "repair" if missing else "pass",
+                "missing_ids": sorted(missing),
+                "shortfall_cents": shortfall,
+            }
+        )
+else:
+    keys = labels = source = None
+    for line in prompt.splitlines():
+        if line.startswith("Approved field order keys: "):
+            rest = line[len("Approved field order keys: ") : -1]
+            keys_json, labels_json = rest.split("; exact labels: ", 1)
+            keys = json.loads(keys_json)
+            labels = json.loads(labels_json)
+        elif line.startswith("Previous full source: "):
+            source = json.loads(line[len("Previous full source: ") :])
+    page = "None" if ("HEADER = " + json.dumps(labels)) in source else "page"
+    text = "\n".join(
+        [
+            "HEADER = " + json.dumps(labels),
+            f"for r in rows(db, status, {page}):",
+            "    writer.writerow([" + ", ".join(f"r[{json.dumps(k)}]" for k in keys) + "])",
+        ]
+    )
+
+print(
+    json.dumps(
+        dict(
+            protocol=req["protocol"],
+            role=req["role"],
+            model=req["model"],
+            prompt_sha256=req["prompt_sha256"],
+            text=text,
+            version="1.2.3",
+            steps=1,
+            tools=False,
+            cost_usd=0,
+            usage=dict(input_tokens=1, output_tokens=1, total_tokens=2, cached_input_tokens=0),
+        )
+    )
+)

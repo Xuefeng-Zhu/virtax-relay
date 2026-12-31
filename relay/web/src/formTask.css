@@ -1,0 +1,375 @@
+.gfPage {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 3vw, 46px) 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  color: #20242d;
+  font-size: 14px;
+  line-height: 1.52;
+  overflow-wrap: anywhere;
+}
+.gfPage * {
+  min-width: 0;
+}
+.gfPage :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.gfPage h1 {
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+.gfPage h2 {
+  font-size: 16px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.gfPage h3 {
+  font-size: 14px;
+  margin-top: 10px;
+}
+.gfPage p {
+  font-size: 13px;
+  color: #546072;
+}
+.gfPage code,
+.gfPage pre {
+  font:
+    12px/1.6 'IBM Plex Mono',
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gfPage pre {
+  background: #f4f5f7;
+  border-radius: 6px;
+  padding: 12px;
+  margin: 8px 0;
+}
+.gfPage summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4b5665;
+}
+.gfPage .gfHead,
+.gfHead > div,
+.gfActions,
+.gfSource,
+.gfSource span,
+.gfBottom,
+.gfCheck,
+.gfChange > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.gfHead {
+  justify-content: space-between;
+  row-gap: 14px;
+}
+.gfHead > div:first-of-type {
+  flex: 1 1 340px;
+}
+.gfHead p {
+  flex-basis: 100%;
+}
+.gfActions {
+  justify-content: flex-end;
+}
+.gfSource {
+  padding: 12px 0;
+  border-block: 1px solid #e3e6ea;
+  gap: 9px;
+  color: #596473;
+  font-size: 13px;
+}
+.gfSource a {
+  color: #20242d;
+  font-weight: 550;
+  text-decoration: none;
+}
+.gfSource a:hover {
+  text-decoration: underline;
+}
+.gfSource span {
+  gap: 6px;
+}
+.gfSource span:first-of-type {
+  margin-left: auto;
+}
+.gfSource svg,
+.gfMatrix svg {
+  vertical-align: middle;
+}
+.gfGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 29%);
+  gap: 24px;
+  align-items: start;
+}
+.gfPanel,
+.gfGrid aside,
+.gfPanel > label,
+.gfGrid aside label,
+.gfChange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.gfPanel,
+.gfGrid aside {
+  background: white;
+  border: 1px solid #dfe3e9;
+  border-radius: 10px;
+  padding: 21px;
+}
+.gfGrid aside {
+  background: #f8f9fb;
+  gap: 9px;
+}
+.gfPanel > label,
+.gfGrid aside label {
+  font-weight: 560;
+  gap: 6px;
+}
+.gfPage :is(textarea, input, select) {
+  font-weight: 400;
+  font-size: 14px;
+}
+.gfPage .gfBrief {
+  color: #333d4d;
+  font-size: 15px;
+}
+.gfPage .gfError,
+.gfProgress {
+  padding: 12px;
+  background: #fff5eb;
+  color: #893513;
+  border-left: 3px solid #e76829;
+}
+.gfRow {
+  display: grid;
+  grid-template-columns: 1fr 100px 32px;
+  align-items: center;
+  gap: 8px;
+}
+.gfRow input {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+}
+.gfRow + .gfRow {
+  margin-top: -6px;
+}
+.gfBottom {
+  justify-content: space-between;
+  border-top: 1px solid #e3e5e8;
+  padding-top: 16px;
+}
+.gfCheck {
+  max-width: 100%;
+  flex-wrap: nowrap;
+  font-size: 13px;
+  gap: 8px;
+}
+.gfCheck input[type='checkbox'] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: #252933;
+}
+.gfMatrix {
+  overflow: auto;
+  border: 1px solid #e0e4ea;
+  border-radius: 7px;
+}
+.gfMatrix table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.gfMatrix :is(td, th) {
+  padding: 10px 11px;
+  text-align: left;
+}
+.gfMatrix thead {
+  background: #f6f7f9;
+}
+.gfMatrix tbody :is(th, td) {
+  border-top: 1px solid #e5e8ed;
+}
+.gfMatrix small {
+  display: block;
+  font-weight: 400;
+}
+.gfMatrix .gfPass {
+  color: #046347;
+  background: #ebfaf4;
+}
+.gfMatrix .gfFail {
+  color: #a63523;
+  background: #fff4ee;
+}
+.gfChange {
+  margin-top: 10px;
+}
+.gfChange > div {
+  background: #f6f7f8;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.gfChange > div[data-success='true'] {
+  background: #eff7f3;
+}
+.gfLog {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+}
+.gfLog li {
+  display: flex;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid #e7e9ed;
+}
+.gfLog time {
+  font-variant-numeric: tabular-nums;
+  color: #586478;
+  flex: 0 0 96px;
+}
+@media (max-width: 1000px) {
+  .gfGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+@media (max-width: 590px) {
+  .gfPage {
+    padding: 16px 12px 34px;
+    gap: 14px;
+  }
+  .gfPage h1 {
+    font-size: 23px;
+  }
+  .gfPanel,
+  .gfGrid aside {
+    padding: 14px;
+  }
+  .gfRow {
+    grid-template-columns: 1fr 90px 30px;
+    gap: 4px;
+  }
+  .gfSource span:first-of-type {
+    margin-left: 0;
+  }
+  .gfHead .gfActions {
+    justify-content: flex-start;
+    gap: 7px;
+  }
+  .gfMatrix :is(td, th) {
+    padding: 9px;
+  }
+  .gfLog li {
+    gap: 5px;
+  }
+  .gfLog time {
+    flex-basis: 80px;
+    font-size: 12px;
+  }
+  .gfPage .aoGate code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+.gfTrial {
+  margin: 6px 0;
+  display: grid;
+  gap: 7px;
+}
+.gfTrial input {
+  margin-top: 6px;
+}
+.gfTrial output {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.gfPage .gfLimit {
+  padding: 8px 0;
+  color: #86420d;
+  border-block: 1px solid #e7ddd6;
+}
+.gfMatrix th code {
+  white-space: pre;
+  overflow-wrap: normal;
+  font-size: 12px;
+}
+.gfPage .gfMatrix table {
+  table-layout: auto;
+}
+@media (max-width: 640px) {
+  .gfSource > svg {
+    display: none;
+  }
+  .gfCompared table,
+  .gfCompared tbody {
+    display: block;
+    width: 100%;
+  }
+  .gfCompared thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .gfCompared tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(23%, 1fr));
+    white-space: normal;
+    align-items: stretch;
+  }
+  .gfPage .gfCompared tbody th {
+    grid-column: 1/-1;
+    padding: 6px 10px;
+    background: #f6f7fa;
+    font-weight: 550;
+  }
+  .gfPage .gfCompared th code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .gfPage .gfCompared td {
+    font-size: 12px;
+    padding: 7px 2px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .gfCompared td:before {
+    display: block;
+    content: attr(data-title);
+    font-size: 11px;
+    font-weight: 450;
+  }
+  .gfCompared td svg {
+    width: 12px;
+  }
+  .gfPage textarea {
+    min-height: 112px;
+  }
+}
+@media (max-width: 360px) {
+  .gfCompared td svg {
+    display: none;
+  }
+}

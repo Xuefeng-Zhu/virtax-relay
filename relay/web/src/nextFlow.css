@@ -1,0 +1,368 @@
+.nfBrief,
+.nfFrames,
+.nfFind {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.nfBrief {
+  grid-template-columns: minmax(230px, 36%) minmax(0, 1fr);
+  padding: 22px 0;
+  border-top: 1px solid #e1e6ec;
+}
+.nfBrief label,
+.nfReview strong {
+  font-size: 14px;
+  font-weight: 600;
+  display: block;
+  margin: 0 0 9px;
+}
+.nfBrief select,
+.nfBrief [data-slot='native-select-wrapper'],
+.nfBrief textarea {
+  width: 100%;
+  display: block;
+}
+.nfBrief textarea {
+  resize: vertical;
+  min-height: 102px;
+}
+.nfBrief p,
+.nfReview p,
+.nfReview small {
+  color: #526072;
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 6px 0;
+}
+.nfReview h2 {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+  margin: 3px 0 8px;
+}
+.nfReview summary,
+.nfReview code {
+  overflow-wrap: anywhere;
+}
+.nfFind {
+  gap: 0;
+  border: 1px solid #dce2e7;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.nfFind > div {
+  padding: 16px 20px;
+}
+.nfReview [data-pass='true'] {
+  background: #effaf3;
+  color: #146547;
+}
+.nfChecks {
+  border: 1px solid #dce2e7;
+  overflow: hidden;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+.nfChecks > * {
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr) 108px 108px;
+  border: 0;
+  background: white;
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: #172232;
+}
+.nfChecks button {
+  border-top: 1px solid #e5e9ef;
+  cursor: pointer;
+  padding: 0;
+}
+.nfChecks button[aria-pressed='true'],
+.nfChecks button:hover {
+  background: #f6f8fb;
+  box-shadow: inset 3px 0 #fa632d;
+}
+.nfChecks button:focus-visible {
+  outline: 2px solid #325fca;
+  outline-offset: -3px;
+}
+.nfChecks span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 16px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.nfChecks span + span {
+  text-align: center;
+}
+.nfChecks small {
+  display: block;
+  margin: 2px 0;
+  font-weight: 400;
+}
+.nfChecks [data-pass='false'] {
+  color: #993d1b;
+}
+.nfLabels {
+  background: #f8f9fb;
+  color: #596476;
+  font-size: 12px;
+}
+.nfStep {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.nfStep [data-slot='native-select-wrapper'],
+.nfStep select {
+  max-width: 100%;
+}
+.nfFrames img {
+  display: block;
+  width: 100%;
+  border: 1px solid #dadee5;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+.nfFrames details {
+  font-size: 13px;
+  cursor: pointer;
+}
+.nfReview pre {
+  padding: 14px;
+  background: #f7f8fa;
+  border: 1px solid #e5e9ef;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.nfDiff span {
+  display: block;
+  padding: 0 8px;
+}
+.nfDiff [data-add='true'] {
+  background: #e3f6eb;
+  color: #125c40;
+}
+.nfDiff [data-del='true'] {
+  background: #ffede8;
+  color: #88362a;
+}
+@media (max-width: 760px) {
+  .nfBrief,
+  .nfFrames,
+  .nfFind {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nfChecks > * {
+    grid-template-columns: minmax(0, 1fr) 60px 48px;
+    font-size: 12px;
+  }
+  .nfChecks small {
+    font-size: 11px;
+  }
+  .nfChecks span {
+    padding: 9px 4px;
+  }
+  .nfChecks span:first-child {
+    padding-left: 9px;
+  }
+  .nfBrief {
+    gap: 12px;
+  }
+  .nfReview .nfDiff {
+    padding: 5px;
+    font-size: 11px;
+  }
+}
+.nfTrace {
+  border-bottom: 1px solid #e1e6ec;
+  padding: 4px 0 18px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.nfTrace summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.nfTrace div {
+  margin-top: 16px;
+}
+.nfTrace ol {
+  padding-left: 24px;
+  overflow-wrap: anywhere;
+}
+.nfReview .nfStep [data-slot='native-select-wrapper'] {
+  width: min(100%, 390px);
+  min-width: 0;
+}
+.nfReview .nfFrames a:focus-visible {
+  outline: 2px solid #325fca;
+  display: block;
+}
+
+.nfMoment,
+.nfScope {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  margin: 16px 0 10px;
+  overflow-wrap: anywhere;
+}
+.nfReview .nfMoment strong {
+  margin: 0;
+}
+.nfMoment span,
+.nfScope {
+  color: #546175;
+  font-size: 13px;
+}
+.nfScope details[open] {
+  flex-basis: 100%;
+}
+.nfFind ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.nfFind li {
+  font:
+    500 14px/1.55 'IBM Plex Mono',
+    monospace;
+  white-space: pre-wrap;
+}
+.nfScope summary:focus-visible,
+.nfScope button:focus-visible,
+#nf-evidence:focus-visible {
+  outline: 2px solid #345eca;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+.nfReview .nfChecks button,
+.nfReview .nfChecks button span,
+.nfReview .nfChecks button small {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.52;
+}
+.nfReview .nfChecks button span:first-child {
+  display: block;
+}
+.nfChecks .nfSide {
+  display: none;
+}
+.nfChecks button [data-pass='true']:last-child {
+  background: #eff9f3;
+  color: #166345;
+}
+.nfReview p.nfAction {
+  overflow-wrap: anywhere;
+  margin: 0 0 14px;
+}
+.nfReview .nfStep {
+  flex-wrap: wrap;
+}
+.nfReview .nfFrames > div {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .nfChecks .nfLabels {
+    display: none;
+  }
+  .nfReview .nfChecks button {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 14px;
+    gap: 0;
+    padding: 0;
+  }
+  .nfReview .nfChecks button:first-of-type {
+    border-top: 0;
+  }
+  .nfReview .nfChecks button span:first-child {
+    grid-column: 1/-1;
+    padding: 12px 14px 8px;
+  }
+  .nfReview .nfChecks button span + span {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 13px;
+    padding: 9px 5px;
+    border-top: 1px solid #e8ebef;
+  }
+  .nfChecks .nfSide {
+    display: inline;
+    font-weight: 450;
+    color: #4c5667;
+  }
+  .nfReview .nfChecks small {
+    display: block;
+    font-size: 13px;
+  }
+  .nfReview .nfChecks button:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline-offset: -2px;
+  }
+  .nfMoment {
+    margin-top: 10px;
+  }
+  .nfReview .nfStep [data-slot='native-select-wrapper'] {
+    width: 100%;
+  }
+  .nfReview .nfStep select {
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+}
+
+.nfReview .nfChoice,
+.nfReview .nfChecks .nfScope {
+  color: #495c70;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.nfReview .nfChecks .nfScope {
+  font-weight: 600;
+  margin: 0 0 3px;
+}
+.nfReview .nfScoped button span + span small {
+  display: block;
+  width: 100%;
+  font-weight: 400;
+  color: #394558;
+  line-height: 1.45;
+}
+@media (min-width: 761px) {
+  .nfReview .nfScoped > * {
+    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+  }
+  .nfReview .nfScoped button span + span {
+    align-items: flex-start;
+    flex-direction: column;
+    text-align: left;
+  }
+}
+@media (max-width: 760px) {
+  .nfReview .nfScoped button span + span {
+    padding-inline: 12px;
+    align-content: flex-start;
+    justify-content: flex-start;
+    text-align: left;
+  }
+}

@@ -16,11 +16,14 @@ import {
 } from 'lucide-react'
 import './githubPicker.css'
 
-export type Pin = { repo: string; revision: string; path: string }
+export type Pin = { repo: string; revision: string; path: string; branch?: string }
 
 export type BookmarkRow = { repo: string; branch: string; revision: string }
 type Inventory = { login: string; repos: string[]; more: boolean }
 type Props = {
+  app?: boolean
+  html?: boolean
+  journey?: boolean
   account: boolean
   pins: BookmarkRow[]
   onPins: (rows: BookmarkRow[]) => void
@@ -31,12 +34,40 @@ type Props = {
 }
 
 type Inspect = { repo: string; default_branch: string; branches: string[] }
-type Files = { repo: string; branch: string; revision: string; paths: string[]; truncated: boolean }
+type Files = {
+  repo: string
+  branch: string
+  revision: string
+  paths: string[]
+  truncated?: boolean
+  reason?: string
+  framework?: string
+  signals?: string[]
+  license_path?: string
+}
 
 const OTHER = ':custom'
 const seg = (s: string) => s.split('/').map(encodeURIComponent).join('/')
 
-export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPins }: Props) {
+export function GitHubPicker({
+  app = false,
+  html = false,
+  journey = false,
+  locked,
+  api,
+  tenant,
+  account,
+  onPick,
+  pins,
+  onPins,
+}: Props) {
+  const example = journey
+    ? 'yegor256/tacit'
+    : app
+      ? 'mee-akankshaa/nextjs-todo-app'
+      : html
+        ? 'StartBootstrap/startbootstrap-clean-blog'
+        : 'microsoft/vscode'
   const uid = useId()
   const [repoInput, setRepoInput] = useState('')
   const [inspect, setInspect] = useState<Inspect | null>(null)
@@ -174,7 +205,11 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
     setStatus('Listing candidate paths…')
     try {
       const res = await api<Files>(
-        '/api/repository/github/files',
+        app
+          ? '/api/repository/github/app-files'
+          : html
+            ? '/api/repository/github/html-files'
+            : '/api/repository/github/files',
         'POST',
         { repo: inspect.repo, branch: name, consent: true },
         newKey(),
@@ -184,7 +219,12 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
       setStatus('')
     } catch (err) {
       if (seq.current !== my) return
-      setError(err instanceof Error ? err.message : 'Could not list repository files.')
+      const message = err instanceof Error ? err.message : 'Could not list repository files.'
+      setError(
+        app && message.includes('no matching reviewed project')
+          ? 'This branch does not match a reviewed app. Choose another branch or select Change to try Next.js Todo App or React TodoMVC. No dependencies were installed.'
+          : message,
+      )
       setStatus('')
       onPick(null)
     } finally {
@@ -348,7 +388,7 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                   className="ghp-input"
                   type="text"
                   value={repoInput}
-                  placeholder="microsoft/vscode"
+                  placeholder={example}
                   disabled={busy}
                   autoComplete="off"
                   spellCheck={false}
@@ -368,12 +408,44 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                   className="ghp-btn"
                   disabled={busy}
                   onClick={() => {
-                    setRepoInput('microsoft/vscode')
+                    setRepoInput(example)
                     reset()
                   }}
                 >
-                  Try VS Code
+                  {journey
+                    ? 'Try Tacit'
+                    : app
+                      ? 'Try Next.js'
+                      : html
+                        ? 'Try Clean Blog'
+                        : 'Try VS Code'}
                 </Button>
+                {journey && (
+                  <Button
+                    type="button"
+                    className="ghp-btn"
+                    disabled={busy}
+                    onClick={() => {
+                      setRepoInput('picocss/examples')
+                      reset()
+                    }}
+                  >
+                    Try Pico
+                  </Button>
+                )}
+                {app && (
+                  <Button
+                    type="button"
+                    className="ghp-btn"
+                    disabled={busy}
+                    onClick={() => {
+                      setRepoInput('tastejs/todomvc')
+                      reset()
+                    }}
+                  >
+                    Try React
+                  </Button>
+                )}
                 <Button
                   variant="default"
                   type="button"
@@ -450,7 +522,8 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
             />
           )}
           <p className="ghp-note">
-            Choose a branch to check its current commit and available UI text files.
+            Choose a branch to check its current commit and available{' '}
+            {app ? 'reviewed entry points' : html ? 'HTML pages' : 'UI text files'}.
           </p>
         </div>
       )}
@@ -476,13 +549,42 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
           </div>
           {files.truncated && (
             <p className="ghp-note">
-              GitHub or Relay limited this list. Use manual entry for a missing file.
+              GitHub or Relay limited this list.{' '}
+              {!html && !app && 'Use manual entry for a missing file.'}
             </p>
           )}
-          {!files.paths.length ? (
+          {journey && (
+            <div className="jCapabilities">
+              <strong>
+                {files.framework === 'static'
+                  ? 'Static HTML'
+                  : files.framework === 'node'
+                    ? 'Node project'
+                    : files.framework + ' configuration'}{' '}
+                · {files.paths.length} HTML {files.paths.length === 1 ? 'page' : 'pages'}
+              </strong>
+              <p>
+                {files.signals?.slice(0, 4).join(' · ') || 'No recognized build files'} ·{' '}
+                {files.license_path ? files.license_path + ' found' : 'Root license missing'}
+              </p>
+              {files.reason ? (
+                <p role="alert">
+                  Read only · {files.reason}. Try a smaller repository with a root MIT license and a
+                  plain HTML form.
+                </p>
+              ) : (
+                <p>
+                  Chrome can test a native field after import. Builds, scripts and server-side
+                  checks are off. The license is verified when you import.
+                </p>
+              )}
+            </div>
+          )}
+          {journey && files.reason ? null : !files.paths.length ? (
             <p className="ghp-note">
-              You can save this revision for review. This branch has no supported UI text files in
-              the returned tree.
+              You can save this revision for review. This branch has no supported{' '}
+              {app ? 'reviewed entry points' : html ? 'HTML pages' : 'UI text files'} in the
+              returned tree.
             </p>
           ) : (
             <>
@@ -523,7 +625,13 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                 onChange={(e) => {
                   const v = e.target.value
                   setPicked(v)
-                  if (files && v) onPick({ repo: files.repo, revision: files.revision, path: v })
+                  if (files && v)
+                    onPick({
+                      repo: files.repo,
+                      revision: files.revision,
+                      path: v,
+                      ...(html || app ? { branch: files.branch } : {}),
+                    })
                   else onPick(null)
                 }}
               >
@@ -553,7 +661,9 @@ export function GitHubPicker({ locked, api, tenant, account, onPick, pins, onPin
                 </p>
               )}
               <p className="ghp-note">
-                Relay checks the file format and MIT notice when you confirm import.
+                {app
+                  ? 'Verification reads the reviewed files at this commit and checks their hashes, including the lockfile and MIT license. Nothing runs yet.'
+                  : 'Relay checks the file format and MIT notice when you confirm import.'}
               </p>
             </>
           )}

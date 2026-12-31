@@ -1,0 +1,247 @@
+.shopReview .gfHead p,
+.shopBar,
+.shopShot header,
+.shopAction,
+.shopAction h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.shopReview .gfHead a {
+  display: inline-flex;
+  align-items: center;
+  color: #2d3849;
+  gap: 3px;
+  text-decoration: none;
+  font-weight: 500;
+}
+.shopReview .gfHead a:hover {
+  text-decoration: underline;
+}
+.shopStory,
+.shopPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.shopIntro {
+  background: #f6f7f9;
+  color: #435166;
+  padding: 11px 14px;
+  border-radius: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 13px;
+  gap: 6px 12px;
+}
+.shopIntro b {
+  color: #20242d;
+}
+.shopIntro span {
+  flex: 1 1 290px;
+}
+.shopDetails ol {
+  font-size: 13px;
+  color: #435166;
+  list-style: decimal;
+  padding-left: 22px;
+}
+.shopDetails li {
+  padding: 3px;
+}
+.shopStory {
+  border-bottom: 1px solid #e4e6eb;
+  padding-bottom: 18px;
+}
+.shopStory > div {
+  display: flex;
+  gap: 9px;
+  padding-right: 14px;
+}
+.shopStory svg {
+  flex: none;
+  color: #ae4421;
+  margin-top: 2px;
+}
+.shopStory > div + div svg {
+  color: #197448;
+}
+.shopStory p {
+  margin-top: 4px;
+}
+.shopBar,
+.shopAction,
+.shopShot header {
+  justify-content: space-between;
+}
+.shopBar > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.shopReview .shopBar button[aria-pressed='true'],
+.shopReview .shopBar button[aria-pressed='true']:is(:hover, :focus-visible) {
+  background: #242933;
+  color: #fff;
+}
+.shopOutcome {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+}
+.shopExpected {
+  display: block;
+  color: #59677a;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.shopShot {
+  border: 1px solid #dfe2e8;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.shopShot header,
+.shopShot p {
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.shopShot header span {
+  color: #5c6877;
+  font-size: 12px;
+}
+.shopShot + article header,
+.shopShot + article p {
+  background: #edf8f1;
+  color: #225e43;
+}
+.shopCrop {
+  width: 100%;
+  display: block;
+  position: relative;
+  aspect-ratio: 2.65;
+  background: #fafafa;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  cursor: zoom-in;
+  border-block: 1px solid #e6e8eb;
+}
+.shopCrop:focus-visible {
+  outline: 2px solid #bc510a;
+  outline-offset: -3px;
+}
+.shopCrop img {
+  position: absolute;
+  top: -188%;
+  left: -110%;
+  width: 218%;
+  height: auto;
+  max-width: none;
+}
+.shopCrop.basket img {
+  width: 100%;
+  left: 0;
+  top: -12%;
+}
+.shopCrop svg {
+  position: absolute;
+  right: 10px;
+  top: 9px;
+  background: #fff;
+  color: #26313f;
+  box-sizing: content-box;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid #e0e3e7;
+}
+.shopZoom[data-slot='dialog-content'] {
+  width: min(92vw, 1050px);
+  max-width: none;
+  max-height: 92dvh;
+  overflow: auto;
+}
+.shopZoom img {
+  display: block;
+  width: 100%;
+}
+.shopZoom code {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.shopDetails details {
+  border-top: 1px solid #e4e6eb;
+  padding: 12px 0;
+}
+.shopDetails summary svg {
+  display: inline;
+  vertical-align: middle;
+}
+.shopDetails details p {
+  margin-top: 10px;
+}
+.shopRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  font-size: 12px;
+  gap: 14px;
+  border-bottom: 1px solid #eef0f3;
+  padding: 8px;
+}
+.shopRow [data-bad='true'] {
+  color: #ac361f;
+}
+.shopRow span:last-child:not([data-bad='true']) {
+  color: #176445;
+}
+.shopReview .shopAdd {
+  background: #e0f5e8;
+  color: #155c36;
+}
+.shopReview .shopRemove {
+  background: #ffe8e1;
+  color: #99392e;
+}
+.shopAction {
+  padding: 18px 0 8px;
+  border-top: 1px solid #d8dde4;
+  gap: 16px;
+}
+.shopAction > div {
+  flex: 1 1 335px;
+}
+.shopAction p {
+  margin-top: 5px;
+}
+@media (max-width: 760px) {
+  .shopStory,
+  .shopPair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .shopBar > div {
+    gap: 0;
+  }
+  .shopBar button[data-slot='button'] {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .shopReview .gfHead h1 {
+    font-size: 24px;
+  }
+  .shopShot header,
+  .shopShot p {
+    padding: 9px 10px;
+  }
+  .shopRow {
+    gap: 6px;
+    padding-inline: 0;
+  }
+  .shopAction button {
+    width: 100%;
+  }
+}

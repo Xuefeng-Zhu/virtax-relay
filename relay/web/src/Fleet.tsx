@@ -24,6 +24,7 @@ import {
   readyGeneration,
   rememberInterruption,
 } from './nativeGrant'
+import {clearBriefSession} from './BriefTask'
 import { Workstream } from './Workstream'
 import { useWorkIndex, WorkIndex, workTitle, isReview, taskHref } from './WorkIndex'
 import { RelayRail } from './RelayRail'
@@ -469,6 +470,7 @@ function Dashboard({
   profile?: Profile
   native?: boolean
 }) {
+  useEffect(()=>{if(profile!=='atlas-owner')clearBriefSession();return ()=>clearBriefSession()},[profile])
   const [snapshot, setQueue] = useState<Queue>()
   const [readAt, setReadAt] = useState<number>()
   const workspace = useRef('')
@@ -476,8 +478,8 @@ function Dashboard({
   function currentScreen() {
     const line =
       profile && !native
-        ? (location.hash.match(/^#\/tasks\/(ws_[0-9a-f]{32})$/) ??
-          location.hash.match(/^#\/tasks\/new$/) ??
+        ? (location.hash.match(/^#\/tasks\/(ws_[0-9a-f]{32})(?:\?v=[1-9]\d*)?$/) ??
+          location.hash.match(/^#\/tasks\/new(?:\/orders)?$/) ??
           location.hash.match(/^#\/projects\/workstreams(?:\/(ws_[0-9a-f]{32}))?$/))
         : null
     const catalog =
@@ -867,6 +869,7 @@ function Dashboard({
   const index = useWorkIndex(
     ws?.simulated && !native ? profile : undefined,
     page + id + (screen.lineId ?? ''),
+    offline ? [] : ws?.pools.filter(readyPool),
   )
   const pending = (queue?.jobs.filter(needsReview).length ?? 0) + index.pending
   const work = (view: 'fleet' | 'runs' | 'compute' | 'approvals') =>
@@ -1207,7 +1210,7 @@ function Dashboard({
           ) : page === 'projects' && ws?.simulated && profile && !native ? (
             screen.line ? (
               <Workstream
-                key={profile + screen.lineId}
+                key={profile + location.hash}
                 rid={screen.lineId}
                 index={index}
                 jobReviews={queue.jobs
@@ -1228,6 +1231,10 @@ function Dashboard({
               <Catalog
                 key={profile + screen.catalogId}
                 rid={screen.catalogId}
+                forms={index.formAgent}
+                briefGate={index.briefGate} nextFlow={index.nextFlow}
+                shop={index.shop}
+                currentPair={index.briefGate || index.nextFlow || index.shop || index.formAgent === 'app' || index.formAgent === 'pages' ? index.profiles?.github_app : index.profiles?.github_form}
                 pools={ws.pools}
                 busy={busy}
                 link={add}
@@ -1265,7 +1272,13 @@ function Dashboard({
           ) : page === 'approvals' ? (
             <InboxView
               work={work('approvals')}
-              hasWork={index.items.some(isReview) || index.error || index.loading}
+              hasWork={
+                index.items.some((item) =>
+                  isReview(item, offline ? [] : ws?.pools.filter(readyPool)),
+                ) ||
+                index.error ||
+                index.loading
+              }
               queue={queue}
               observations={observations}
               open={open}

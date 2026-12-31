@@ -1,5 +1,4 @@
 import {
-  Check,
   ChevronRight,
   GitBranch,
   LockKeyhole,
@@ -27,6 +26,10 @@ import {
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
+import { TaskProgress, PlanChanges, type Guidance, type Answer } from './TaskPlan'
+import { AgentBinding, agentLabel, type AgentPair } from './AgentBinding'
+import { OrderPlan, OrderReview } from './OrderReview'
+import { AgentPlan, AgentTrail, TerminalGate, exampleBrief, initialFields } from './AgentOrders'
 import { ReviewDesk } from './ReviewDesk'
 import {
   reviewLinks,
@@ -38,6 +41,11 @@ import {
 } from './WorkIndex'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import './workstream.css'
+import { JourneyReview, type JourneySource, type Decision } from './JourneyTask'
+import type { AppSource } from './AppTask'
+import { NextRun } from './NextFlow'
+import { ShopRun } from './ShopRun'
+import { FormReview, type FormSource } from './FormTask'
 import { PathView } from './PathView'
 
 type Example = { input: string; expected: number }
@@ -50,8 +58,34 @@ type Check = {
   after: unknown
   passed: boolean
 }
-type Attempt = { sha256: string; diff: string; passed: boolean; checks: Check[] }
+type ModelObservation = {
+  model: string
+  elapsed_ms: number
+  cost_usd: number
+  usage: { total_tokens?: number }
+}
+type Attempt = {
+  columns?: string[]
+  observed?: { valid: boolean; reason: string }[]
+  proposal?: { html?: string; guard?: string }
+  browser?: { chrome: string; frames: { key: string; png: string }[] }
+  build?: { build_ms: number; entry_sha256: string }
+  source?: string
+  meta?: ModelObservation
+  samples?: Record<string, string>
+  sha256: string
+  diff: string
+  passed: boolean
+  checks: Check[]
+}
 type Report = {
+  reviews?: Array<{
+    step: string
+    verdict: { decision: string; shortfall_cents: number; missing_ids: number[] }
+  }>
+  install?: { installer: string; lock_sha256: string; install_ms: number; packages: number }
+  first?: number
+  probe?: string
   mode: 'local-fork'
   branches: { name: 'A' | 'B'; attempts: Attempt[] }[]
   proof: {
@@ -64,7 +98,18 @@ type Report = {
   }
   reason: string
 }
-type Version = {
+export type Version = import('./BriefTask').BriefFields & {
+  agents?: AgentPair
+  journey?: Decision
+  question?: string
+  blueprint?: 'orders' | 'orders_live' | 'github_form' | 'github_app'
+  snapshot?: FormSource | AppSource
+  source_ref?: string
+  field_id?: string
+  brief?: string
+  columns?: string[]
+  scope?: 'matching' | 'page'
+  guidance?: Guidance
   tasks: Record<string, string[]>
   spent: number
   budget: number
@@ -89,17 +134,33 @@ type Version = {
   run_id: string | null
   report: Report | null
   selection: { branch: 'A' | 'B'; sha256: string } | null
-  events: { kind: string; at: string; branch?: string; attempt?: number }[]
+  events: {
+    kind: string
+    at: string
+    branch?: string
+    attempt?: number | Attempt
+    step?: string
+    meta?: ModelObservation
+    probe?: string
+    verdict?: { decision: 'pass' | 'repair'; missing_ids: number[]; shortfall_cents: number }
+    feedback?: Pick<Check, 'input' | 'expected' | 'after'>[]
+  }[]
 }
 type Stream = {
+  armed?: boolean
   task?: TaskProjection
   id: `ws_${string}`
   versions: Version[]
-  title: 'Parse fortnight durations'
+  title: string
   version: number
 }
 type Environment = { ready: boolean; reason: string }
-type ListResponse = { items: Stream[]; environment: Environment }
+type ListResponse = {
+  items: Stream[]
+  environment: Environment
+  order_environment?: Environment
+  order_agent?: boolean
+}
 const reason = async (response: Response) => {
   const data = await response.json().catch(() => ({}))
   return typeof data.detail === 'string'
@@ -126,30 +187,6 @@ function exampleError(rows: Example[], index: number) {
   if (!Number.isInteger(expected) || Math.abs(expected) > 2_000_000_000_000)
     return 'Use whole milliseconds from −2 trillion to 2 trillion.'
   return ''
-}
-
-function SpecProgress({ step, compact = false }: { step: number; compact?: boolean }) {
-  const steps = ['Spec', 'Approval', 'Run', 'Compare', 'Export']
-  if (compact)
-    return (
-      <span aria-current="step">
-        {steps[step]} · Step {step + 1} of {steps.length}
-      </span>
-    )
-  return (
-    <ol className="wsProgress" aria-label="Task progress">
-      {steps.map((label, i) => (
-        <li
-          key={label}
-          aria-current={i === step ? 'step' : undefined}
-          className={i < step ? 'wsDone' : ''}
-        >
-          <span>{i < step ? <Check aria-label="Complete" size={13} /> : i + 1}</span>
-          {label}
-        </li>
-      ))}
-    </ol>
-  )
 }
 
 function ReportView({ report }: { report: Report }) {
@@ -251,6 +288,9 @@ function ReportView({ report }: { report: Report }) {
   )
 }
 
+// Tab memory only. No request text or notes in URLs or browser storage.
+const revisions = new Map<string, { answer: Answer; pool: string }>()
+
 export function Workstream({
   profile,
   pools,
@@ -282,12 +322,22 @@ export function Workstream({
     defaults.map((example) => ({ ...example })),
   )
   const [repair, setRepair] = useState(true)
+  const [answer, setAnswer] = useState<Answer>({ answer: 'matching', consistent: false, note: '' })
+  const scope = answer.answer ?? 'matching'
+  const pinnedVersion = location.hash.match(/\?v=([1-9]\d*)$/)?.[1]
+  const [agentAvailable, setAgentAvailable] = useState(false)
+  const [useAgent, setUseAgent] = useState(false)
+  const [brief, setBrief] = useState(exampleBrief)
+  const [columns, setColumns] = useState(initialFields)
+  const creatingOrder = !rid && location.hash === '#/tasks/new/orders'
   const [poolChoice, setPoolId] = useState(() => {
     const available = pools.filter((pool) => ready(pool))
     return available.length === 1 ? available[0].id + ':' + available[0].generation : ''
   })
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
+  const [conflict, setConflict] = useState('')
+  const conflictTarget = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(true)
   const [pending, setPending] = useState(false)
   const keys = useRef(new Map<string, string>())
@@ -299,15 +349,23 @@ export function Workstream({
     (item) => item.input === '2ftn' && item.expected === 2419200000,
   )
   const errors = examples.map((_, i) => exampleError(examples, i))
-  const validSpec =
-    examples.length >= 2 && examples.length <= 5 && fixedRow >= 0 && !errors.some(Boolean)
+  const binding = editing || !latest ? index.profiles?.orders_live : latest.agents
+  const live = creatingOrder ? agentAvailable && useAgent : latest?.blueprint === 'orders_live'
+  const orders = creatingOrder || latest?.blueprint === 'orders' || live
+  const guardDecision = orders || !!latest?.journey || latest?.field_id === 'shopAuto' || latest?.field_id === 'publicNext' || latest?.field_id==='nextTask'
+  const baseLabel = orders ? 'Northwind · 766fd0d' : 'vercel/ms@1c6264b'
+  const validSpec = live
+    ? isOwner && brief.trim().length >= 12 && columns.length >= 3
+    : orders ||
+      (examples.length >= 2 && examples.length <= 5 && fixedRow >= 0 && !errors.some(Boolean))
 
   const request = useCallback(
-    async <T,>(path: string, method = 'GET', body?: unknown): Promise<T> => {
+    async <T,>(path: string, method = 'GET', body?: unknown, permit?: string): Promise<T> => {
       const headers: Record<string, string> = {
         'X-Relay-Profile': profile,
         Accept: 'application/json',
       }
+      if (permit && method==='POST' && path.endsWith('/run')) headers['X-Relay-Shop-Permit']=permit
       const init: RequestInit = { method, headers }
       if (body !== undefined) {
         const payload = JSON.stringify(body)
@@ -322,6 +380,8 @@ export function Workstream({
         init.body = payload
       }
       const response = await fetch(path, init)
+      if (response.status === 409)
+        throw Object.assign(new Error(await reason(response)), { status: 409 })
       if (!response.ok) throw new Error(await reason(response))
       return (await response.json()) as T
     },
@@ -337,18 +397,30 @@ export function Workstream({
         const result = await request<Stream>(`/api/workstreams/${id}`)
         if (version !== readVersion.current) return
         setStream(result)
+        setConflict('')
       } else {
         const result = await request<ListResponse>('/api/workstreams')
         if (version !== readVersion.current) return
         setItems(result.items)
-        setEnvironment(result.environment)
+        setAgentAvailable(result.order_agent === true)
+        setEnvironment(
+          creatingOrder
+            ? (result.order_environment ?? {
+                ready: false,
+                reason: 'The order app is unavailable on this server.',
+              })
+            : result.environment,
+        )
         setStream(null)
       }
       setError('')
     } catch (cause) {
-      if (version === readVersion.current) setError(errorText(cause))
+      if (version === readVersion.current) {
+        setStream((current) => (current?.armed ? { ...current, armed: false } : current))
+        setError(errorText(cause))
+      }
     }
-  }, [id, request])
+  }, [id, request, creatingOrder])
 
   useEffect(() => {
     setLoading(true)
@@ -363,7 +435,19 @@ export function Workstream({
       setPoolId(available[0].id + ':' + available[0].generation)
   }, [pools, poolChoice])
   useEffect(() => {
-    if (latest?.stage !== 'running' && latest?.stage !== 'queued') return
+    if (conflict || pending) return
+    if (
+      latest?.plan_state!=='pending' &&
+      latest?.stage !== 'running' &&
+      latest?.stage !== 'queued' &&
+      !(
+        (live || latest?.blueprint === 'github_form' || latest?.blueprint === 'github_app') &&
+        latest?.stage === 'approved' &&
+        isOwner &&
+        !editing
+      )
+    )
+      return
     let stopped = false
     async function poll() {
       await reload()
@@ -374,8 +458,95 @@ export function Workstream({
       stopped = true
       window.clearTimeout(timer)
     }
-  }, [latest?.stage, latest?.number, reload])
+  }, [
+    latest?.stage,latest?.plan_state,
+    latest?.number,
+    reload,
+    live,
+    isOwner,
+    editing,
+    latest?.blueprint,
+    pending,
+    conflict,
+  ])
 
+  // A decision belongs to the revision on screen. Never retarget it after refocus.
+  const verifyCurrent = useCallback(
+    async (rejected?: string) => {
+      if (!id || !latest) return
+      const token = ++readVersion.current
+      try {
+        const fresh = await request<Stream>('/api/workstreams/' + id)
+        if (token !== readVersion.current) return
+        const now = fresh.versions.find((v) => v.number === fresh.version)
+        if (
+          !now ||
+          now.digest !== latest.digest ||
+          now.stage !== latest.stage ||
+          now.number !== latest.number
+        ) {
+          setConflict(
+            'This task changed in another window. ' +
+              (now ? 'The current plan is v' + now.number + '. ' : '') +
+              'Review it before making a new decision.',
+          )
+          index.reload()
+        } else if (rejected) {
+          setConflict(
+            /stale version|digest/i.test(rejected)
+              ? 'This plan could not be confirmed. Reopen the current plan to check its version.'
+              : rejected,
+          )
+        } else if (!editing) setStream(fresh)
+      } catch {
+        if (token === readVersion.current)
+          setConflict('Unable to confirm this plan. Check the connection before continuing.')
+      }
+    },
+    [id, latest, request, editing, index.reload],
+  )
+  useEffect(() => {
+    if (
+      !guardDecision ||
+      pending ||
+      conflict ||
+      !latest ||
+      !['review', 'approved', 'tested', 'selected', 'blocked'].includes(latest.stage)
+    )
+      return
+    const check = () => {
+      if (document.visibilityState === 'visible') void verifyCurrent()
+    }
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [guardDecision, latest, pending, conflict, verifyCurrent])
+  useEffect(() => {
+    if (!conflict) return
+    conflictTarget.current?.focus({ preventScroll: true })
+    conflictTarget.current?.scrollIntoView({ block: 'center' })
+  }, [conflict])
+  const conflictNotice = conflict && stream && (
+    <div role="alert" ref={conflictTarget} tabIndex={-1} className="wsConflict">
+      <div>
+        <strong>Decision paused</strong>
+        <p>{conflict}</p>
+      </div>
+      <Button
+        type="button"
+        onClick={() => {
+          setEditing(false)
+          if (pinnedVersion) location.hash = taskHref(stream)
+          void reload()
+        }}
+      >
+        Open current plan
+      </Button>
+    </div>
+  )
   const showingReview = !!latest?.report && !editing
   const runId = latest?.run_id
   useEffect(() => {
@@ -386,12 +557,13 @@ export function Workstream({
     if (showingReview) window.scrollTo(0, 0)
     if (editing) heading.current?.focus({ preventScroll: true })
   }, [showingReview, editing])
-  const post = async (path: string, body: unknown) => {
+  const post = async (path: string, body: unknown, permit?: string) => {
+    if (pending || conflict) return null
     readVersion.current++
     setPending(true)
     setError('')
     try {
-      const next = await request<Stream>(path, 'POST', body)
+      const next = await request<Stream>(path, 'POST', body, permit)
       readVersion.current++
       setStream(next)
       if (path.endsWith('/run') && next.versions.at(-1)?.stage === 'queued')
@@ -403,7 +575,16 @@ export function Workstream({
         window.scrollTo(0, 0)
       return next
     } catch (cause) {
-      setError(errorText(cause))
+      if (
+        guardDecision &&
+        latest &&
+        cause instanceof Error &&
+        'status' in cause &&
+        cause.status === 409
+      ) {
+        setConflict('The server declined this decision. Checking the current version…')
+        await verifyCurrent(cause.message)
+      } else setError(errorText(cause))
       return null
     } finally {
       setPending(false)
@@ -413,34 +594,88 @@ export function Workstream({
     const pool = pools.find((candidate) => candidate.id === version.pool_id)
     return ready(pool) && pool.generation === version.pool_generation
   }
+  const revisionKey =
+    latest?.guidance && stream
+      ? [profile, stream.id, latest.number, latest.digest, latest.stage].join(':')
+      : ''
+  const unchanged = !!(
+    editing &&
+    latest?.guidance &&
+    answer.answer === latest.guidance.answer &&
+    answer.consistent === latest.guidance.consistent &&
+    answer.note.trim() === latest.guidance.note.trim() &&
+    poolChoice === latest.pool_id + ':' + latest.pool_generation
+  )
+  const saved = revisionKey && revisions.get(revisionKey)
+  useEffect(() => {
+    if (!editing || !revisionKey) return
+    revisions.delete(revisionKey)
+    if (!unchanged) {
+      if (revisions.size >= 12) revisions.delete(revisions.keys().next().value!)
+      revisions.set(revisionKey, { answer, pool: poolChoice })
+    }
+  }, [editing, revisionKey, answer, poolChoice, unchanged])
   const startRevision = () => {
     window.scrollTo(0, 0)
     if (!latest) return
     setExamples(latest.examples.map((example) => ({ ...example })))
     setRepair(latest.repair)
+    if (latest.scope)
+      setAnswer({
+        answer: latest.guidance ? latest.guidance.answer : latest.scope,
+        consistent: latest.guidance?.consistent ?? false,
+        note: latest.guidance?.note ?? '',
+      })
+    if (latest.brief) setBrief(latest.brief)
+    if (latest.columns) setColumns(latest.columns)
     const grant = grantMatches(latest)
       ? pools.find((p) => p.id === latest.pool_id)
       : readyPools.length === 1
         ? readyPools[0]
         : undefined
     setPoolId(grant ? grant.id + ':' + grant.generation : '')
+    if (saved) {
+      setAnswer(saved.answer)
+      setPoolId(saved.pool)
+    }
     poolTouched.current = true
     setEditing(true)
     setError('')
   }
   const submitSpec = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (unchanged) return
     if (!canEdit) {
       setError('Owner or operator role required.')
       return
     }
     if (!validSpec || !selectedPool || !ready(selectedPool) || (!editing && !environment?.ready)) {
-      setError('Enter 2–5 valid rows and select an exact current Ready grant.')
+      setError(
+        orders
+          ? 'Check the local browser and select a current Ready grant.'
+          : 'Enter 2–5 valid rows and select an exact current Ready grant.',
+      )
       return
     }
     const body = {
-      examples: examples.map((example) => ({ input: example.input, expected: example.expected })),
-      repair,
+      ...(live
+        ? {
+            blueprint: 'orders_live',
+            brief: brief.trim(),
+            columns,
+            scope: 'matching',
+            examples: [],
+            repair: true,
+          }
+        : orders
+          ? { blueprint: 'orders', scope, examples: [], repair: false, guidance: answer }
+          : {
+              examples: examples.map((example) => ({
+                input: example.input,
+                expected: example.expected,
+              })),
+              repair,
+            }),
       pool_id: selectedPool.id,
       pool_generation: selectedPool.generation,
     }
@@ -453,6 +688,8 @@ export function Workstream({
           })
         : await post('/api/workstreams', body)
     if (next && editing) {
+      revisions.delete(revisionKey)
+      if (pinnedVersion) location.hash = taskHref(next) + '?v=' + next.version
       setEditing(false)
       window.scrollTo(0, 0)
     } else if (next) window.location.hash = taskHref(next)
@@ -487,7 +724,7 @@ export function Workstream({
 
   const grantOkay = latest ? grantMatches(latest) : false
   const finalCandidates = (latest?.report?.branches ?? []).flatMap((branch) => {
-    const attempt = branch.attempts[branch.attempts.length - 1]
+    const attempt = branch.attempts?.at(-1)
     return attempt?.passed ? [{ branch: branch.name, attempt }] : []
   })
   const selection = latest?.selection
@@ -521,104 +758,151 @@ export function Workstream({
       onSubmit={submitSpec}
       aria-label={editing ? 'Revise specification' : 'Create task'}
     >
-      <fieldset className="wsFields" disabled={!canEdit || busy || pending}>
+      <fieldset className="wsFields" disabled={!canEdit || busy || pending || !!conflict}>
         <div className="wsDraft">
-          <h2>Acceptance examples</h2>
-          <p>Enter 2–5 cases for the duration parser. One fortnight equals 14 days.</p>
-          <div className="wsLabels" aria-hidden>
-            <span>Input</span>
-            <span>Expected (ms)</span>
-          </div>
-          {examples.map((example, index) => {
-            const fixed = index === fixedRow
-            const message = errors[index]
-            const hint = message ? 'example-error-' + index : undefined
-            return (
-              <div className="wsExampleRow" key={index}>
-                <Input
-                  id={'ws-input-' + index}
-                  aria-label={'Input ' + (index + 1)}
-                  value={example.input}
-                  readOnly={fixed}
-                  aria-invalid={!!message}
-                  aria-describedby={hint}
-                  placeholder="3fn"
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  onChange={(event) => updateExample(index, { input: event.target.value })}
-                  required
-                />
-                <Input
-                  id={'ws-expected-' + index}
-                  type="number"
-                  aria-label={'Expected ms ' + (index + 1)}
-                  readOnly={fixed}
-                  aria-invalid={!!message}
-                  aria-describedby={hint}
-                  value={Number.isFinite(example.expected) ? example.expected : ''}
-                  onChange={(event) =>
-                    updateExample(index, { expected: event.target.valueAsNumber })
-                  }
-                  required
-                />
-                {fixed ? (
-                  <Hint label="Required for this replay">
-                    <span className="wsLocked" tabIndex={0}>
-                      <LockKeyhole size={15} aria-label="Required example" />
-                    </span>
-                  </Hint>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={examples.length <= 2}
-                    onClick={() =>
-                      setExamples((current) => current.filter((_, at) => at !== index))
-                    }
-                    aria-label={'Remove example ' + (index + 1)}
-                  >
-                    <X size={16} aria-hidden />
+          {orders ? (
+            <>
+              {creatingOrder && agentAvailable && (
+                <div className="aoMode" role="group" aria-label="Execution mode">
+                  <Button aria-pressed={!live} size="sm" onClick={() => setUseAgent(false)}>
+                    Compare fixed options
                   </Button>
-                )}
-                {message && (
-                  <small id={hint} role="alert">
-                    {message}
-                  </small>
-                )}
+                  <Button aria-pressed={live} size="sm" onClick={() => setUseAgent(true)}>
+                    {agentLabel(binding)}
+                  </Button>
+                </div>
+              )}
+              {live ? (
+                <AgentPlan
+                  brief={brief}
+                  columns={columns}
+                  onBrief={setBrief}
+                  onColumns={setColumns}
+                />
+              ) : (
+                <OrderPlan scope={scope} draft={answer} change={setAnswer} revision={editing} />
+              )}
+            </>
+          ) : (
+            <>
+              <h2>Acceptance examples</h2>
+              <p>Enter 2–5 cases for the duration parser. One fortnight equals 14 days.</p>
+              <div className="wsLabels" aria-hidden>
+                <span>Input</span>
+                <span>Expected (ms)</span>
               </div>
-            )
-          })}
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={examples.length >= 5}
-            onClick={() => setExamples((current) => [...current, { input: '', expected: 0 }])}
-          >
-            <Plus size={15} aria-hidden /> Add example
-          </Button>
-          <div className="wsRepair">
-            <h2>Repair policy</h2>
-            <label className="wsCheck">
-              <Input
-                type="checkbox"
-                checked={repair}
-                onChange={(event) => setRepair(event.target.checked)}
-              />
-              <span>Allow one repair on branch B</span>
-            </label>
-            <p>
-              The locked case <code>2ftn</code> tests a missing alias. The recorded repair runs only
-              if the failures match its original feedback.
-            </p>
-          </div>
+              {examples.map((example, index) => {
+                const fixed = index === fixedRow
+                const message = errors[index]
+                const hint = message ? 'example-error-' + index : undefined
+                return (
+                  <div className="wsExampleRow" key={index}>
+                    <Input
+                      id={'ws-input-' + index}
+                      aria-label={'Input ' + (index + 1)}
+                      value={example.input}
+                      readOnly={fixed}
+                      aria-invalid={!!message}
+                      aria-describedby={hint}
+                      placeholder="3fn"
+                      spellCheck={false}
+                      autoCapitalize="none"
+                      onChange={(event) => updateExample(index, { input: event.target.value })}
+                      required
+                    />
+                    <Input
+                      id={'ws-expected-' + index}
+                      type="number"
+                      aria-label={'Expected ms ' + (index + 1)}
+                      readOnly={fixed}
+                      aria-invalid={!!message}
+                      aria-describedby={hint}
+                      value={Number.isFinite(example.expected) ? example.expected : ''}
+                      onChange={(event) =>
+                        updateExample(index, { expected: event.target.valueAsNumber })
+                      }
+                      required
+                    />
+                    {fixed ? (
+                      <Hint label="Required for this replay">
+                        <span className="wsLocked" tabIndex={0}>
+                          <LockKeyhole size={15} aria-label="Required example" />
+                        </span>
+                      </Hint>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={examples.length <= 2}
+                        onClick={() =>
+                          setExamples((current) => current.filter((_, at) => at !== index))
+                        }
+                        aria-label={'Remove example ' + (index + 1)}
+                      >
+                        <X size={16} aria-hidden />
+                      </Button>
+                    )}
+                    {message && (
+                      <small id={hint} role="alert">
+                        {message}
+                      </small>
+                    )}
+                  </div>
+                )
+              })}
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={examples.length >= 5}
+                onClick={() => setExamples((current) => [...current, { input: '', expected: 0 }])}
+              >
+                <Plus size={15} aria-hidden /> Add example
+              </Button>
+              <div className="wsRepair">
+                <h2>Repair policy</h2>
+                <label className="wsCheck">
+                  <Input
+                    type="checkbox"
+                    checked={repair}
+                    onChange={(event) => setRepair(event.target.checked)}
+                  />
+                  <span>Allow one repair on branch B</span>
+                </label>
+                <p>
+                  The locked case <code>2ftn</code> tests a missing alias. The recorded repair runs
+                  only if the failures match its original feedback.
+                </p>
+              </div>
+            </>
+          )}
         </div>
         <aside className="wsContext" aria-label="Run settings">
           <h2>Run settings</h2>
+          {live && (
+            <div className="wsLocal">
+              <AgentBinding pair={binding} />
+              <p>
+                Up to six agent sessions with terminal consent. QA plans the browser test and
+                reviews each download set. The coding agent can write a patch and repair it once.
+                Use synthetic data only.
+              </p>
+            </div>
+          )}
           <div className="wsFacts">
             <span>Base</span>
-            <code>vercel/ms@1c6264b</code>
+            <code>{baseLabel}</code>
             <span>Evaluation limit</span>
-            <strong>{repair ? 3 : 2} attempts</strong>
+            <strong>
+              {live
+                ? 'Up to 3 browser runs'
+                : orders
+                  ? answer.consistent
+                    ? '2 runs · 6 checks + file comparison each'
+                    : '2 browser runs'
+                  : repair
+                    ? '3 attempts'
+                    : '2 attempts'}
+            </strong>
           </div>
           {!editing && (
             <div className="wsLocal">
@@ -627,14 +911,22 @@ export function Workstream({
                 <Badge variant={environment?.ready ? 'positive' : 'neutral'}>
                   {environment
                     ? environment.ready
-                      ? 'Verified'
+                      ? orders
+                        ? 'Detected'
+                        : 'Verified'
                       : 'Unavailable'
                     : loading
                       ? 'Checking'
                       : 'Unknown'}
                 </Badge>
               </div>
-              {environment && <p>{environment.reason}</p>}
+              {environment && (
+                <p>
+                  {orders && environment.ready
+                    ? 'Local browser detected. Each candidate will be tested on launch.'
+                    : environment.reason}
+                </p>
+              )}
             </div>
           )}
           <label htmlFor="ws-pool">Compute grant</label>
@@ -672,18 +964,27 @@ export function Workstream({
                   ? 'This grant changed. Confirm a current pool before saving.'
                   : 'Simulated grant. Saving a spec does not start a run.'}
           </p>
+          {unchanged && (
+            <p role="status">
+              Change the answer, file rule, note or compute grant to save a new version.
+            </p>
+          )}
           <div className="wsSave">
             {connect}
             <Button
               variant={connect ? 'outline' : 'default'}
               type="submit"
-              disabled={!validSpec || !ready(selectedPool) || (!editing && !environment?.ready)}
+              disabled={
+                unchanged || !validSpec || !ready(selectedPool) || (!editing && !environment?.ready)
+              }
             >
               {pending ? 'Saving…' : editing ? 'Save new version' : 'Save spec'}
             </Button>
             {editing && (
               <Button
+                type="button"
                 onClick={() => {
+                  revisions.delete(revisionKey)
                   setEditing(false)
                   setError('')
                 }}
@@ -706,7 +1007,7 @@ export function Workstream({
             <li key={`${event.at}-${index}`}>
               <time dateTime={event.at}>{new Date(event.at).toLocaleTimeString()}</time> ·{' '}
               {event.kind.replaceAll('_', ' ')} {event.branch}
-              {event.attempt}
+              {typeof event.attempt === 'number' ? event.attempt : event.step}
             </li>
           ))}
         </ol>
@@ -733,23 +1034,34 @@ export function Workstream({
                   {version.repair ? 'allowed' : 'disabled'} · approved by{' '}
                   {version.approved_by ?? 'nobody'} · run {version.run_id ?? 'none'}
                 </p>
-                <Table className="wsTable">
-                  <TableCaption>Locked examples</TableCaption>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead scope="col">Input</TableHead>
-                      <TableHead scope="col">Expected ms</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {version.examples.map((example, index) => (
-                      <TableRow key={index}>
-                        <TableCell>{example.input}</TableCell>
-                        <TableCell>{example.expected}</TableCell>
+                {version.guidance ? (
+                  <PlanChanges v={version} />
+                ) : version.blueprint === 'github_form' || version.blueprint === 'github_app' ? (
+                  <p>{version.brief}</p>
+                ) : version.scope ? (
+                  <p>
+                    Export scope ·{' '}
+                    {version.scope === 'matching' ? 'All matching orders' : 'Current page only'}
+                  </p>
+                ) : (
+                  <Table className="wsTable">
+                    <TableCaption>Locked examples</TableCaption>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead scope="col">Input</TableHead>
+                        <TableHead scope="col">Expected ms</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {version.examples.map((example, index) => (
+                        <TableRow key={index}>
+                          <TableCell>{example.input}</TableCell>
+                          <TableCell>{example.expected}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
                 {version.stage === 'selected' && (
                   <Button
                     className="wsSecondary"
@@ -759,7 +1071,14 @@ export function Workstream({
                     Download v{version.number} draft
                   </Button>
                 )}
-                {version.report && <ReportView report={version.report} />}
+                {version.report &&
+                  (version.scope ||
+                  version.blueprint === 'github_form' ||
+                  version.blueprint === 'github_app' ? (
+                    <PathView v={version} />
+                  ) : (
+                    <ReportView report={version.report} />
+                  ))}
                 <ol>
                   {version.events.map((event, index) => (
                     <li key={`${event.at}-${index}`}>
@@ -774,55 +1093,71 @@ export function Workstream({
     </>
   )
   const activeRun = latest && ['queued', 'running', 'held'].includes(latest.stage)
+  const previous = stream?.versions.find((v) => v.number === (latest?.number ?? 0) - 1)
+  const unanswered = latest?.guidance?.answer === null
   const readback = latest && (
     <div className="wsReadback">
       <section>
-        <h2>Acceptance criteria</h2>
-        <Table className="wsTable">
-          <TableCaption className="ruiSrOnly">Acceptance examples</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">Input</TableHead>
-              <TableHead scope="col">Expected (ms)</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {latest.examples.map((example, i) => (
-              <TableRow key={i}>
-                <TableCell>{example.input}</TableCell>
-                <TableCell>{example.expected}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <details className="wsDesign">
-          <summary>Review design and dependencies</summary>
-          <p>
-            Proposals A and B run from separate copies of the same pinned revision.{' '}
-            {latest.repair
-              ? 'B gets one recorded repair if its failures match the original feedback.'
-              : 'No repair is allowed.'}
-          </p>
-          <p>
-            Local POSIX fork and independent Node checks. No native VM, model calls or GitHub
-            writes.
-          </p>
-          <p>
-            Base <code>vercel/ms@1c6264b795492e8fdecbc82cb8802fcfbfc08d26</code>
-          </p>
-          <p>
-            Spec SHA-256 <code>{latest.digest}</code>
-          </p>
-          {!activeRun && <PathView v={latest} />}
-        </details>
+        <PlanChanges v={latest} previous={previous} />
+        {unanswered ? (
+          <p>Choose the scope before reviewing the acceptance checks.</p>
+        ) : live ? (
+          <div>
+            <AgentBinding pair={latest.agents} pinned />
+            <AgentPlan brief={latest.brief!} columns={latest.columns!} />
+          </div>
+        ) : latest.scope ? (
+          <OrderPlan scope={latest.scope} />
+        ) : (
+          <>
+            <h2>Acceptance criteria</h2>
+            <Table className="wsTable">
+              <TableCaption className="ruiSrOnly">Acceptance examples</TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">Input</TableHead>
+                  <TableHead scope="col">Expected (ms)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {latest.examples.map((example, i) => (
+                  <TableRow key={i}>
+                    <TableCell>{example.input}</TableCell>
+                    <TableCell>{example.expected}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <details className="wsDesign">
+              <summary>Review design and dependencies</summary>
+              <p>
+                Proposals A and B run from separate copies of the same pinned revision.{' '}
+                {latest.repair
+                  ? 'B gets one recorded repair if its failures match the original feedback.'
+                  : 'No repair is allowed.'}
+              </p>
+              <p>
+                Local POSIX fork and independent Node checks. No native VM, model calls or GitHub
+                writes.
+              </p>
+              <p>
+                Base <code>vercel/ms@1c6264b795492e8fdecbc82cb8802fcfbfc08d26</code>
+              </p>
+              <p>
+                Spec SHA-256 <code>{latest.digest}</code>
+              </p>
+              {!activeRun && <PathView v={latest} />}
+            </details>
+          </>
+        )}
       </section>
       <aside className="wsContext" aria-label="Approval scope">
         <h2>Spec v{latest.number}</h2>
         <div className="wsFacts">
           <span>Blueprint</span>
-          <strong>Fortnight v1</strong>
+          <strong>{live ? 'Agent review v1' : orders ? 'Order export v1' : 'Fortnight v1'}</strong>
           <span>Base</span>
-          <code>vercel/ms@1c6264b</code>
+          <code>{baseLabel}</code>
           <span>Spec SHA-256</span>
           <Hint label={latest.digest}>
             <code tabIndex={0}>{latest.digest.slice(0, 12)}</code>
@@ -845,8 +1180,106 @@ export function Workstream({
       </aside>
     </div>
   )
-  if (stream && latest?.report && !editing) {
-    const links = reviewLinks([stream, ...index.items.filter((item) => item.id !== stream.id)])
+  if (pinnedVersion && stream && latest && String(latest.number) !== pinnedVersion) {
+    const archived = stream.versions.find((v) => String(v.number) === pinnedVersion)
+    return (
+      <section className="wsPage wsWorkspace">
+        <h1>{stream.title}</h1>
+        <p role="status">
+          {archived
+            ? 'Version ' + pinnedVersion + ' is read-only.'
+            : 'This version is unavailable.'}{' '}
+          No decisions can be made from this link.
+        </p>
+        {archived && <PlanChanges v={archived} />}
+        <a href={taskHref(stream)}>Open current plan · v{latest.number}</a>
+        {history}
+      </section>
+    )
+  }
+  if (
+    stream &&
+    (latest?.blueprint === 'github_form' || latest?.blueprint === 'github_app') &&
+    latest.snapshot &&
+    latest.source_ref
+  ) {
+    if (latest.field_id === 'publicNext' || latest.field_id==='nextTask') return <NextRun key={latest.digest} v={latest} owner={isOwner && stream.task?.state!=='unknown'} busy={busy || pending || !!conflict} grant={grantOkay} ready={downloadReady} error={error} id={stream.id} conflict={conflictNotice} history={<><ExecutionDetails execution={latest.execution} />{history}</>} download={()=>void download()} action={(op,extra,permit)=>void post('/api/workstreams/'+stream.id+'/'+op,{version:latest.number,digest:latest.digest,...extra},permit).then(next=>{if(next&&op==='revise'&&pinnedVersion)location.hash=taskHref(next)+'?v='+next.version})}/>
+    if (latest.field_id === 'shopAuto') return <ShopRun key={latest.digest} v={latest} owner={isOwner && stream.task?.state!=='unknown'} busy={busy || pending || !!conflict} grant={grantOkay} ready={downloadReady} error={error} id={stream.id} conflict={conflictNotice} history={<><ExecutionDetails execution={latest.execution} />{history}</>} download={()=>void download()} action={(op,extra,permit)=>void post('/api/workstreams/'+stream.id+'/'+op,{version:latest.number,digest:latest.digest,...extra},permit)}/>
+    if (latest.journey)
+      return (
+        <JourneyReview
+          key={latest.digest}
+          v={latest}
+          src={{ ...latest.snapshot, ref: latest.source_ref } as JourneySource}
+          currentPair={index.profiles?.github_form}
+          tenant={tenant}
+          api={request}
+          id={stream.id}
+          owner={isOwner && stream.task?.state !== 'unknown'}
+          armed={!!stream.armed}
+          grant={grantOkay}
+          ready={downloadReady}
+          busy={busy || pending}
+          previous={stream.versions.at(-2)}
+          conflict={conflictNotice}
+          {...{ pools, link, error }}
+          download={() => void download()}
+          action={(op, extra) =>
+            void post('/api/workstreams/' + stream.id + '/' + op, {
+              version: latest.number,
+              digest: latest.digest,
+              ...extra,
+            })
+          }
+          history={
+            <>
+              <ExecutionDetails execution={latest.execution} />
+              {history}
+            </>
+          }
+        />
+      )
+    return (
+      <FormReview
+        key={latest.digest}
+        v={latest}
+        currentPair={
+          latest.blueprint === 'github_app'
+            ? index.profiles?.github_app
+            : index.profiles?.github_form
+        }
+        src={{ ...latest.snapshot, ref: latest.source_ref }}
+        id={stream.id}
+        owner={isOwner && stream.task?.state !== 'unknown'}
+        armed={!!stream.armed}
+        grant={grantOkay}
+        ready={downloadReady}
+        pools={pools}
+        link={link}
+        error={error}
+        busy={busy || pending}
+        action={(op, extra) =>
+          void post('/api/workstreams/' + stream.id + '/' + op, {
+            version: latest.number,
+            digest: latest.digest,
+            ...extra,
+          })
+        }
+        download={() => void download()}
+        history={
+          <>
+            <ExecutionDetails execution={latest.execution} />
+            {history}
+          </>
+        }
+      />
+    )
+  }
+  if (stream && latest?.report && !editing && !orders) {
+    const links = reviewLinks(
+      [stream, ...index.items.filter((item) => item.id !== stream.id)],
+      readyPools,
+    )
     const title = links.find((item) => item.id === stream.id)?.title ?? stream.title
     const downloadButton = (
       <Button
@@ -948,7 +1381,7 @@ export function Workstream({
             ),
           },
         ]}
-        progress={<SpecProgress step={downloadReady ? 4 : 3} compact />}
+        progress={<TaskProgress v={latest} compact />}
         branches={latest.report.branches}
         examples={latest.examples}
         selected={downloadReady ? selection?.branch : undefined}
@@ -1096,24 +1529,34 @@ export function Workstream({
   const reviewing = stream?.task?.state !== 'unknown' && latest?.stage === 'review'
   const approved = stream?.task?.state !== 'unknown' && latest?.stage === 'approved'
   const awaitingDecision = reviewing || approved
-  const decision = !grantOkay
-    ? 'Compute grant changed'
-    : reviewing
-      ? 'Review this spec'
-      : 'Spec approved'
-  const explanation = !grantOkay
-    ? readyPools.length
-      ? 'Revise the spec to confirm a current pool and request a new approval.'
-      : isOwner
-        ? 'Reconnect compute, then revise this spec for the new grant.'
-        : 'Ask the owner to reconnect compute and approve a new version.'
-    : reviewing
-      ? isOwner
-        ? 'Approval locks this version. You decide when to start the run.'
-        : 'Only the workspace owner can approve this version.'
-      : canEdit
-        ? 'Run the recorded proposals in isolated local processes.'
-        : 'Ask an owner or operator to start the run.'
+  const decision = unanswered
+    ? 'Answer before approval'
+    : !grantOkay
+      ? 'Compute grant changed'
+      : reviewing
+        ? 'Review this spec'
+        : 'Spec approved'
+  const explanation = unanswered
+    ? canEdit
+      ? 'Save your answer as a new plan version.'
+      : 'Ask the owner or an operator to confirm the export scope.'
+    : !grantOkay
+      ? readyPools.length
+        ? 'Revise the spec to confirm a current pool and request a new approval.'
+        : isOwner
+          ? 'Reconnect compute, then revise this spec for the new grant.'
+          : 'Ask the owner to reconnect compute and approve a new version.'
+      : reviewing
+        ? isOwner
+          ? 'Approval locks this version. You decide when to start the run.'
+          : 'Only the workspace owner can approve this version.'
+        : canEdit
+          ? orders
+            ? live
+              ? 'The QA agent tests the current export before the coding agent edits it. You decide which result to approve.'
+              : 'Run the order apps locally and check actual browser downloads.'
+            : 'Run the recorded proposals in isolated local processes.'
+          : 'Ask an owner or operator to start the run.'
   return (
     <div className="wsPage wsWorkspace" data-request-id={rid} aria-busy={busy || pending}>
       <div className="wsTop">
@@ -1129,30 +1572,54 @@ export function Workstream({
           variant="ghost"
           size="sm"
           aria-label="Reload"
-          onClick={() => void reload()}
+          onClick={() => (editing ? void verifyCurrent() : void reload())}
           disabled={loading || pending}
         >
           <RotateCw size={14} aria-hidden /> <span>Reload</span>
         </Button>
       </div>
-      <header className="wsIntro">
-        <div className="wsOrigin">
-          <GitBranch size={16} aria-hidden /> vercel/ms <span>/</span> <code>index.js</code>{' '}
-          <Badge>Local replay</Badge>
-          <span className="taskBlueprint">Fortnight v1</span>
-        </div>
-        <h1 ref={heading} tabIndex={-1}>
-          Support fortnight units
-        </h1>
-        <p>
-          Parse fortnight, fortnights, fn and ftn as 14 days. Keep existing units and formatting.
-        </p>
-      </header>
+      {orders ? (
+        <header className="wsIntro">
+          <div className="wsOrigin">
+            <GitBranch size={16} /> Northwind Orders <span>/</span> <code>exporter.py</code>
+            <Badge>
+              {live ? agentLabel(binding, 'Agent CLI · Local browser') : 'Local web app'}
+            </Badge>
+            <span className="taskBlueprint">SQLite · 766fd0d</span>
+          </div>
+          <h1 ref={heading} tabIndex={-1}>
+            {live ? 'Reconcile filtered shipments' : 'Export filtered orders'}
+          </h1>
+          <p>
+            {live
+              ? 'Repair the export, verify its contents in Chrome and review the patch before delivery.'
+              : 'Let admins export the orders they need as CSV. Keep the list available to viewers.'}
+          </p>
+        </header>
+      ) : (
+        (!rid || stream) && (
+          <header className="wsIntro">
+            <div className="wsOrigin">
+              <GitBranch size={16} aria-hidden /> vercel/ms <span>/</span> <code>index.js</code>{' '}
+              <Badge>Local replay</Badge>
+              <span className="taskBlueprint">Fortnight v1</span>
+            </div>
+            <h1 ref={heading} tabIndex={-1}>
+              Support fortnight units
+            </h1>
+            <p>
+              Parse fortnight, fortnights, fn and ftn as 14 days. Keep existing units and
+              formatting.
+            </p>
+          </header>
+        )
+      )}
       {error && (
         <p className="wsError" role="alert">
           {error}
         </p>
       )}
+      {(!id || latest) && <TaskProgress v={latest} editing={editing} />}
       {id && !stream ? (
         loading ? (
           <Loading>Loading task…</Loading>
@@ -1161,43 +1628,103 @@ export function Workstream({
         )
       ) : id && !latest ? (
         <p>Spec unavailable. Reload this task.</p>
+      ) : orders && stream && latest?.report && !editing ? (
+        <OrderReview
+          key={latest.digest}
+          profile={profile}
+          id={stream.id}
+          previous={previous}
+          v={latest}
+          busy={pending || busy || !!conflict}
+          conflict={conflictNotice}
+          owner={isOwner && stream.task?.state !== 'unknown'}
+          editable={canEdit && (!live || isOwner)}
+          grant={grantOkay}
+          ready={downloadReady}
+          downloaded={requested === stream.id + ':' + latest.digest}
+          revise={startRevision}
+          hasDraft={!!saved}
+          download={() => void download()}
+          history={
+            <>
+              <ExecutionDetails execution={latest.execution} />
+              {timeline}
+              {history}
+            </>
+          }
+          select={(branch, sha256) =>
+            void post('/api/workstreams/' + stream.id + '/select', {
+              version: latest.number,
+              digest: latest.digest,
+              branch,
+              sha256,
+            })
+          }
+        />
       ) : (
         <>
-          <SpecProgress step={!id || editing ? 0 : reviewing ? 1 : 2} />
           {(!id || editing) && (
             <>
               {editing && latest && (
                 <div className="wsRevision">
                   Revising v{latest.number} · A new version needs its own approval.
+                  {latest.guidance && (
+                    <p>
+                      Saving creates a plan for review. Unsaved edits stay in this tab while you
+                      browse. Cancel revision discards them.
+                    </p>
+                  )}
+                  {latest.guidance && <div>{latest.guidance.question}</div>}
                 </div>
               )}
+              {conflictNotice}
               {specForm}
               <p className="wsProvenance">
-                Recorded Vibe 5 Flash proposals · Local processes only · No model calls or GitHub
-                writes
+                {orders
+                  ? live
+                    ? 'Agent CLI · Local browser QA · Simulated pool · No GitHub writes'
+                    : 'Local adaptation of cloudflare/d1-northwind · Simulated grant · No cloud or GitHub writes'
+                  : 'Recorded Vibe 5 Flash proposals · Local processes only · No model calls or GitHub writes'}
               </p>
             </>
           )}
-          {!id && items.length > 0 && (
-            <section className="wsSaved" aria-labelledby="ws-saved">
-              <h2 id="ws-saved">Saved tasks</h2>
-              {items.map((item) => {
-                const version = latestVersion(item)
-                return (
-                  <a key={item.id} href={taskHref(item)}>
-                    <strong>Support fortnight units</strong>
-                    <code>
-                      v{item.version} · {item.id.slice(3, 11)}
-                    </code>
-                    <Badge>
-                      {version ? stageInfo(version, item.task, readyPools).label : 'Unavailable'}
-                    </Badge>
-                    <ChevronRight size={16} aria-hidden />
-                  </a>
-                )
-              })}
-            </section>
-          )}
+          {!id &&
+            items.some((item) =>
+              orders
+                ? item.task?.blueprint === (live ? 'orders_live' : 'orders')
+                : !item.task?.blueprint?.startsWith('orders'),
+            ) && (
+              <section className="wsSaved" aria-labelledby="ws-saved">
+                <h2 id="ws-saved">Saved tasks</h2>
+                {items
+                  .filter((item) =>
+                    orders
+                      ? item.task?.blueprint === (live ? 'orders_live' : 'orders')
+                      : !item.task?.blueprint?.startsWith('orders'),
+                  )
+                  .map((item) => {
+                    const version = latestVersion(item)
+                    return (
+                      <a key={item.id} href={taskHref(item)}>
+                        <strong>
+                          {item.task?.blueprint?.startsWith('orders')
+                            ? item.title
+                            : 'Support fortnight units'}
+                        </strong>
+                        <code>
+                          v{item.version} · {item.id.slice(3, 11)}
+                        </code>
+                        <Badge>
+                          {version
+                            ? stageInfo(version, item.task, readyPools).label
+                            : 'Unavailable'}
+                        </Badge>
+                        <ChevronRight size={16} aria-hidden />
+                      </a>
+                    )
+                  })}
+              </section>
+            )}
           {!editing && stream && latest && (
             <>
               {stream.task?.state === 'unknown' && (
@@ -1205,6 +1732,13 @@ export function Workstream({
                   This task record needs review. Check its history before continuing.
                 </p>
               )}
+              {awaitingDecision && orders && (latest.guidance || live) && readback}
+              {!conflict && saved && (
+                <p className="wsRevision" role="status">
+                  Unsaved edits for v{latest.number} in this tab. Resume the draft to review them.
+                </p>
+              )}
+              {conflictNotice}
               {awaitingDecision && (
                 <section className="wsDecision" aria-label="Lifecycle actions">
                   <div className="wsDecisionText" role="status">
@@ -1216,16 +1750,26 @@ export function Workstream({
                     </p>
                   </div>
                   <div className="wsDecisionActions">
-                    {canEdit && (
-                      <Button disabled={busy || pending} onClick={startRevision}>
-                        Revise spec
+                    {canEdit && (!live || isOwner) && (
+                      <Button
+                        variant={unanswered ? 'default' : 'outline'}
+                        disabled={busy || pending || !!conflict}
+                        onClick={startRevision}
+                      >
+                        {unanswered
+                          ? 'Answer question'
+                          : latest.guidance
+                            ? saved
+                              ? 'Resume draft'
+                              : 'Edit plan'
+                            : 'Revise spec'}
                       </Button>
                     )}
                     {!grantOkay && connect}
-                    {reviewing && (
+                    {reviewing && !unanswered && (
                       <Button
                         variant="default"
-                        disabled={!isOwner || !grantOkay || busy || pending}
+                        disabled={!isOwner || !grantOkay || busy || pending || !!conflict}
                         onClick={() =>
                           void post('/api/workstreams/' + stream.id + '/approve', {
                             version: latest.number,
@@ -1239,7 +1783,14 @@ export function Workstream({
                     {approved && (
                       <Button
                         variant="default"
-                        disabled={!canEdit || !grantOkay || busy || pending}
+                        disabled={
+                          !canEdit ||
+                          !grantOkay ||
+                          busy ||
+                          pending ||
+                          !!conflict ||
+                          (live && (!stream.armed || !isOwner))
+                        }
                         onClick={() =>
                           void post('/api/workstreams/' + stream.id + '/run', {
                             version: latest.number,
@@ -1247,11 +1798,14 @@ export function Workstream({
                           })
                         }
                       >
-                        Run candidates
+                        {live ? 'Start agent run' : 'Run candidates'}
                       </Button>
                     )}
                   </div>
                 </section>
+              )}
+              {live && approved && isOwner && grantOkay && (
+                <TerminalGate v={latest} id={stream.id} armed={!!stream.armed} />
               )}
               {activeRun && (
                 <section aria-label="Run progress" className="wsLive">
@@ -1264,17 +1818,23 @@ export function Workstream({
                     <Loading rows={1}>
                       {latest.stage === 'queued'
                         ? 'Queued for a Fleet slot…'
-                        : 'Testing each candidate in isolation…'}
+                        : live
+                          ? 'Running coding and browser checks…'
+                          : 'Testing each candidate in isolation…'}
                     </Loading>
                   )}
+                  {live && <AgentTrail v={latest} />}
                   <ExecutionDetails execution={latest.execution} />
-                  <PathView v={latest} />
+                  {!live && <PathView v={latest} />}
                 </section>
               )}
-              {readback}
+              {!(awaitingDecision && orders && (latest.guidance || live)) && readback}
               <p className="wsProvenance">
-                Recorded Vibe 5 Flash proposals · Local processes only · No model calls or GitHub
-                writes
+                {orders
+                  ? live
+                    ? 'Agent CLI · Local browser QA · Simulated pool · No GitHub writes'
+                    : 'Local adaptation of cloudflare/d1-northwind · Simulated grant · No cloud or GitHub writes'
+                  : 'Recorded Vibe 5 Flash proposals · Local processes only · No model calls or GitHub writes'}
               </p>
               {timeline}
               {history}

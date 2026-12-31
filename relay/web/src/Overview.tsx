@@ -362,14 +362,18 @@ function Summary({
   const decisions = inbox.length + workPending
   const counts = [
     workPending && workPending + (workPending === 1 ? ' task' : ' tasks'),
-    count('approval') + ' awaiting approval',
-    unknown + ' held outcome' + (unknown === 1 ? '' : 's'),
+    count('approval') && count('approval') + ' awaiting approval',
+    unknown && unknown + ' held outcome' + (unknown === 1 ? '' : 's'),
     count('selection') && count('selection') + ' to compare',
     count('approved') && count('approved') + ' approved',
     count('blocked') + count('pending') && count('blocked') + count('pending') + ' to inspect',
   ].filter(Boolean)
   return (
-    <section className="ovSummary" aria-label="Operations summary">
+    <section
+      className="ovSummary"
+      data-task-focus={queue.workspace?.simulated && !native}
+      aria-label="Operations summary"
+    >
       <div className="ovAttention">
         <Inbox />
         {native ? (
@@ -388,6 +392,19 @@ function Summary({
             </div>
             <a href={trial ? '#/fleet/' + trial.id : '#/compute'}>
               {trial ? 'View run' : 'View worker'} <ArrowRight />
+            </a>
+          </>
+        ) : queue.workspace?.simulated && workPending && !inbox.length ? (
+          <>
+            <div>
+              <h2>Review queue</h2>
+              <p>
+                {workPending === 1 ? '1 item needs review' : workPending + ' items need review'} ·
+                View history and drafts
+              </p>
+            </div>
+            <a href="#/approvals">
+              Open inbox <ArrowRight />
             </a>
           </>
         ) : !decisions && waiting ? (

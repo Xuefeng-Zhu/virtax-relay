@@ -1,0 +1,240 @@
+.bt {
+  overflow-wrap: anywhere;
+}
+.bt .srLayout > div,
+.bt form,
+.bt fieldset {
+  min-width: 0;
+}
+.bt .srLayout > div p,
+.bt li,
+.bt small,
+.btCoverage small,
+.btDraft p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #49576b;
+  margin: 6px 0;
+}
+.bt .srLayout > div p.gfError {
+  color: #a4321b;
+}
+.bt label,
+.bt legend {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 18px 0 8px;
+}
+.bt fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0 0 20px;
+}
+.bt legend,
+.bt h2 {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+  font-weight: 630;
+  margin: 15px 0 9px;
+}
+.bt .srLayout > div form > label:first-child {
+  margin-top: 0;
+}
+.bt .btConsent,
+.bt .btOption,
+.btRow,
+.btPin,
+.btDraft h2,
+.btCoverage button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bt .btConsent,
+.bt .btOption {
+  align-items: flex-start;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.bt .btConsent {
+  font-size: 13px;
+  font-weight: 450;
+}
+.bt input:is([type='radio'], [type='checkbox']) {
+  flex: none;
+  margin: 4px 0;
+  accent-color: #c84318;
+}
+.bt .btOption {
+  padding: 14px 16px;
+  border: 1px solid #dde3ea;
+  border-radius: 10px;
+  margin: 9px 0;
+}
+.bt .btOption[data-checked='true'] {
+  background: #fffbf8;
+  border-color: #db7043;
+}
+.bt .btOption small,
+.btCoverage small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  margin-bottom: 0;
+}
+.btRow input,
+.btRow [data-slot='native-select-wrapper'] {
+  flex: 1;
+  min-width: 0;
+}
+.btRow select,
+.bt textarea {
+  width: 100%;
+}
+.bt summary,
+.btDraft summary {
+  font-size: 13px;
+  cursor: pointer;
+  color: #38465a;
+}
+.btPin {
+  flex-wrap: wrap;
+  margin: 15px 0 8px;
+}
+.btPin a,
+.bt .btLink {
+  font-size: 13px;
+  color: #334769;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bt .btLink {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 8px 1px;
+  text-align: left;
+}
+.bt summary code,
+.btDraft code {
+  overflow-wrap: anywhere;
+}
+.bt ol,
+.bt ul {
+  padding-left: 21px;
+}
+.bt .srLayout {
+  align-items: start;
+}
+.btCoverage button {
+  width: 100%;
+  padding: 13px 8px;
+  border: 0;
+  border-bottom: 1px solid #e7eaf0;
+  color: inherit;
+  text-align: left;
+  justify-content: space-between;
+  background: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+}
+.btCoverage button:hover {
+  background: #f7f8fb;
+}
+.btCoverage button span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.btDraft pre {
+  white-space: pre-wrap;
+  font: 13px/1.6 inherit;
+  overflow-wrap: anywhere;
+}
+.btDraft {
+  background: #f7f9fc;
+  border-radius: 10px;
+  padding: 18px;
+}
+.btCoverage,
+.btDraft {
+  margin: 16px 0;
+}
+@media (max-width: 610px) {
+  .btRow,
+  .btCoverage button {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .btCoverage button {
+    align-items: flex-start;
+  }
+  .bt .btOption {
+    padding: 10px;
+  }
+  .bt .srDecision form {
+    width: 100%;
+  }
+  .bt h1 {
+    overflow-wrap: anywhere;
+  }
+  .btRow [data-slot='native-select-wrapper'] {
+    width: 100%;
+  }
+}
+.gfPage.bt label.btOption input[type='radio'],
+.gfPage.bt label.btConsent input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  max-width: 16px;
+  flex: 0 0 16px;
+  padding: 0;
+}
+.btOption > span,
+.btConsent > span {
+  min-width: 0;
+  flex: 1;
+}
+.bt .gfHead h1 {
+  max-width: 880px;
+  font-size: clamp(22px, 2vw, 29px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.btDraft pre {
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+}
+.nfReview .btCoverage button > span:first-child {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bt .gfHead > div {
+  min-width: 0;
+}
+.bt .gfHead > div > p {
+  flex-basis: 100%;
+}
+.bt .gfHead > div > h1 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.btRequest summary {
+  cursor: pointer;
+  color: #48596d;
+  font-size: 13px;
+  margin: 10px 0;
+}
+.bt .btReplacement {
+  color: #4e5b6b;
+  border-left: 2px solid #e87136;
+  padding-left: 12px;
+  line-height: 1.5;
+  font-size: 14px;
+}

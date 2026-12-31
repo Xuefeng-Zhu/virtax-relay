@@ -3,6 +3,8 @@ import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import './pathView.css'
 export type PathVersion = {
+  blueprint?: string
+  field_id?: string
   tasks: Record<string, string[]>
   repair: boolean
   stage: string
@@ -18,6 +20,8 @@ export type PathVersion = {
 
 type Status = 'pass' | 'failed' | 'queued' | 'waiting' | 'skipped' | 'blocked'
 export function PathView({ v }: { v: PathVersion }) {
+  const live =
+    v.blueprint === 'orders_live' || v.blueprint === 'github_form' || v.blueprint === 'github_app'
   const branches = v.report?.branches ?? []
   const attemptsOf = (n: string) => {
     const attempt = branches.find((b) => b.name === n[0])?.attempts[Number(n[1]) - 1]
@@ -45,7 +49,18 @@ export function PathView({ v }: { v: PathVersion }) {
   const node = (n: string, label: string) => {
     const st = statusOf(n),
       total = checksOf(n)
-    const deps = (v.tasks[n] ?? []).join(', ') || 'none'
+    const deps =
+      live && n === 'B1'
+        ? v.blueprint === 'github_form' || v.blueprint === 'github_app'
+          ? v.field_id === 'completedPage'
+            ? 'Original app inspected in Chrome'
+            : 'baseline QA complete (examples withheld)'
+          : 'browser findings from A1'
+        : live && n === 'B2'
+          ? 'a failed first patch'
+          : live && n === 'select'
+            ? 'a passing patch and independent QA verdict'
+            : (v.tasks[n] ?? []).join(', ') || 'none'
     return (
       <Hint key={n} label={deps === 'none' ? 'First step' : `Requires ${deps}`}>
         <div
@@ -90,25 +105,43 @@ export function PathView({ v }: { v: PathVersion }) {
       <div className="wsPath-meta">
         <span>{v.stage}</span>
         {v.run_id && <span>Run {v.run_id.slice(0, 11)}</span>}
-        {v.approved_by && <span>Approved by {v.approved_by}</span>}
+        {v.approved_by && (
+          <span>
+            {live ? 'Plan approved by' : 'Approved by'} {v.approved_by}
+          </span>
+        )}
       </div>
       <div className="wsPath-dag">
         {node('review', 'Review')}
         {link}
         {node('prepare', 'Workspace')}
         {link}
-        <div className="wsPath-lanes">
-          <div className="wsPath-lane">{node('A1', 'A1')}</div>
-          <div className="wsPath-lane">
-            {node('B1', 'B1')}
+        {live ? (
+          <>
+            {node('A1', 'A1 · Original')}
+            {link}
+            {node('B1', 'B1 · Patch')}
             {hasB2 && (
               <>
                 {link}
-                {node('B2', 'B2')}
+                {node('B2', 'B2 · Repair')}
               </>
             )}
+          </>
+        ) : (
+          <div className="wsPath-lanes">
+            <div className="wsPath-lane">{node('A1', 'A1')}</div>
+            <div className="wsPath-lane">
+              {node('B1', 'B1')}
+              {hasB2 && (
+                <>
+                  {link}
+                  {node('B2', 'B2')}
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         {link}
         {node('select', 'Selection')}
         {link}
@@ -116,7 +149,9 @@ export function PathView({ v }: { v: PathVersion }) {
       </div>
       {skipped && (
         <p className="wsPath-note">
-          The failed cases differed from the recorded feedback. B2 was skipped.
+          {live
+            ? 'The first patch passed browser and QA review. No second edit was needed.'
+            : 'The failed cases differed from the recorded feedback. B2 was skipped.'}
         </p>
       )}
       {v.selection && (

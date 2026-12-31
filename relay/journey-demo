@@ -1,0 +1,41 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+umask 077
+
+[ -f web/dist/index.html ] || { echo "missing web/dist/index.html" >&2; exit 1; }
+[ -d web/node_modules/playwright ] || { echo "missing web/node_modules/playwright" >&2; exit 1; }
+
+PYTHON=
+for cand in .venv/bin/python .venv-sqlite/bin/python; do
+    [ -x "$cand" ] || continue
+    if "$cand" -c 'import sqlite3, psycopg, fastapi' >/dev/null 2>&1; then
+        PYTHON="$(cd "$(dirname "$cand")" && pwd)/$(basename "$cand")"
+        break
+    fi
+done
+[ -n "$PYTHON" ] || { echo "no python with sqlite3, psycopg, fastapi found" >&2; exit 1; }
+
+AGENT_CLI="$PWD/tests/fixtures/journey-agent-cli"
+[ -x "$AGENT_CLI" ] || { echo "missing executable $AGENT_CLI" >&2; exit 1; }
+
+dir=$(mktemp -d)
+trap 'rm -f "$dir/agents.json"; rmdir "$dir" 2>/dev/null || true' EXIT
+
+"$PYTHON" - "$AGENT_CLI" "$dir/agents.json" <<'PY'
+import hashlib, json, sys
+cli, out = sys.argv[1], sys.argv[2]
+sha = hashlib.sha256(open(cli, "rb").read()).hexdigest()
+def agent(role):
+    return {"id": "offline-" + role, "model": "fixture-" + role,
+            "executable": cli, "sha256": sha}
+with open(out, "w") as f:
+    json.dump({"coding": agent("coding"), "qa": agent("qa")}, f)
+PY
+
+echo "Journey demo running at http://127.0.0.1:8794/"
+echo "Open that URL in a browser; press Ctrl-C here to stop."
+echo "Temporary agent config is removed automatically on exit."
+
+"$PYTHON" -m server.journey_broker --agent-config "$dir/agents.json" --port 8794

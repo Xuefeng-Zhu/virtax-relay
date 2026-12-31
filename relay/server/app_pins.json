@@ -1,0 +1,60 @@
+{
+  "next": {
+    "repo": "mee-akankshaa/nextjs-todo-app",
+    "revision": "f61a7f23295c8ec18fe86479ce2e1327d0f7cc3c",
+    "root": "",
+    "path": "lib/todoReducer.ts",
+    "license": "LICENSE",
+    "files": {
+      "LICENSE": "d028d29264328a6aff236224b977b2c94444580f7d1de7366253a4fb8c1cc30d",
+      "app/globals.css": "0ec57b766739c03dbc1b76a267483d139e237c31f9e8be4a216b7ddb8a90685a",
+      "app/layout.tsx": "cf6f5bf074d24c4fc0fc16668666ba65e971455ab015af31569826bae656838d",
+      "app/page.tsx": "9c4b116da9c3b2d6920a2015f3fb00bc32f0e41144a07b25378723d3cc91f246",
+      "components/ThemeToggle.tsx": "1309ff9bc40cdf7bc0d49929cc9dccf8b6664cb06c6db4de57dfe60f9df0832f",
+      "components/TodoApp.tsx": "647bfcaadb9c8a05ba9dbb06f6bab8fd9d2d4ae85c53fe222e6fd90b32c96ee2",
+      "components/TodoForm.tsx": "fa0f8790735e220547c52f437b799dea4bbe445615b4b1e04aa1514931c77e8a",
+      "components/TodoItem.tsx": "fe19319e327a1891a70fa449615d3124e6f7be38d626b23841b6550ace1dc1af",
+      "components/TodoList.tsx": "832b7b0148a0012a8fa2eaeaba4a7b0d534150a6b6cce43f95b5e78b70fa557f",
+      "components/TodoToolbar.tsx": "0c7f31cde45d583dbe6f2f26d399d3a376c7437ded260c5d3b7fb17523173d97",
+      "hooks/useTheme.ts": "6b5ab378a2918c6cabee554956026af7c97570662122b3d251001432a1855d64",
+      "hooks/useTodos.ts": "254f3eed74b4f0809ba4ee117eeaacf5439b1498141fdf0460bd90a313037444",
+      "lib/date.ts": "8e58b653f7ce1ee598c63a4398ccd1fb5714630a3372742a47f7bdcbdc804698",
+      "lib/storage.ts": "55dfafbfc6db0ced6988539ba36caa4899af2f343113f47dde9203cd9b75dfb7",
+      "lib/todoReducer.test.ts": "186c23ca520155df2afcef43ec1f08a2fc3d94eef81256ccb7de586359b7868e",
+      "lib/todoReducer.ts": "16e3f6a0c6965e30e413011e5c5f6a69320d81ac52edcacad3506c93b76e3b73",
+      "lib/todoSelectors.ts": "f4324103870b152ec04fea93585874aac5f95dda80dc3040480e394c7cbae8bd",
+      "lib/types.ts": "d121826063ad058f5e33e5681281460a4aa6c042f525ae99bff89ca95fd8f41c",
+      "next.config.mjs": "d205791e4d9479366360d994885cd73e45c1deaba21efc5d1def723577fb5aa7",
+      "package-lock.json": "31292dfd9a56412ff992ac546fce52efb94dd3792e7364de1776a2846d5b0cb0",
+      "package.json": "eda2307c951f9660cc65035e7009daec0b0dbe24cff52f9575120f4f94eea624",
+      "postcss.config.mjs": "367fbca6f16a783112387d94ee7bb91ec72e3b36b6d61228f6247cda6ee46d47",
+      "tailwind.config.ts": "cc29be30fe52f1e56bb01bba42c067dacc43c6afb74558b279967a4dcc0d78fb",
+      "tsconfig.json": "bdd62096603b489b8abd7a967abc052a3fa4fe1fc301c5fe482a8eddda99ecf3"
+    }
+  },
+  "react": {
+    "repo": "tastejs/todomvc",
+    "revision": "ff43b02e59dfa604386bb382034b2cd07c2bcd8a",
+    "root": "examples/react/",
+    "path": "examples/react/src/todo/reducer.js",
+    "license": "license.md",
+    "files": {
+      "examples/react/package.json": "22919dc47cf8bfedf540d1f695997f3f6e41605b0b82408c7e900e4dd2ee5fff",
+      "examples/react/public/index.html": "f0ca369f97add6e96052e7d8a24784628a88796a13fbbe230f1438cd567cf6e2",
+      "examples/react/src/index.js": "5f7a9a0fa40f0680b927efc306b6a5a2a780e0eae0c2b16be55ffba36ddabd7e",
+      "examples/react/src/todo/app.css": "3f75fd17df69bdbec69f014ea7f81daec632d8215876ed53f43ab16172ad0c4d",
+      "examples/react/src/todo/app.jsx": "9062e9b90d3ef5c292e84cc2e765797d1336373271d7c5f39944d704f98d661f",
+      "examples/react/src/todo/components/footer.jsx": "36cdfa5e44e268eac560551a035cf51335883a761ef94eae4f9c20dcb48d5fdf",
+      "examples/react/src/todo/components/header.jsx": "0c266389617ea90e8d0a7d25762d8023410ee3ce89ff99b8210efe3180f12b23",
+      "examples/react/src/todo/components/input.jsx": "ccd8d46861920a85e27fcd903bfd6dfb5687cfb3e309c038a9939708e1647f06",
+      "examples/react/src/todo/components/item.jsx": "49c48717b33728e6c001070e95ee29a290d8da9909f7cdf12000d20adc28a086",
+      "examples/react/src/todo/components/main.jsx": "09164b4bb70f4162ca2d32e3961133653fd0f9934244ba21eb85477218008a28",
+      "examples/react/src/todo/constants.js": "9ed0dc00e202fc727747beea153a68863f72bf399c2974132300303dad6d7325",
+      "examples/react/src/todo/reducer.js": "57a59689cf665b27f2fd1172857f9bcf249475c5b6fa5b9da78e92c0f9b8cf2b",
+      "license.md": "32238c5c6759b589ea768661b6eb0fcb42449b74d57cdf09928743f2e1eb748d",
+      "examples/react/package-lock.json": "aea2330afc769b02493c52c1c88b3086ad04395e69458002c93b5efd4793a694",
+      "examples/react/webpack.common.js": "03c261f4a4ec439362f4c0f518f3724f0596161a8f0e5dfdd94696115ce1bf3b",
+      "examples/react/webpack.prod.js": "ffb8d4d06570190b01a6736faedc380c0f5a811de48262f7b68b8e9ab78aa5a6"
+    }
+  }
+}

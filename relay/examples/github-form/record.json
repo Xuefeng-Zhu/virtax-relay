@@ -1,0 +1,1371 @@
+{
+  "id": "ws_20c78ad2dbc044cea49e2257b50ac600",
+  "title": "StartBootstrap/startbootstrap-clean-blog · Validate phone",
+  "version": 1,
+  "versions": [
+    {
+      "brief": "Make the callback number mandatory for US customers. Accept digits only. Reject incomplete and overlong numbers, spaces and punctuation.",
+      "spent": 3,
+      "stage": "tested",
+      "tasks": {
+        "A1": [
+          "prepare"
+        ],
+        "B1": [
+          "prepare"
+        ],
+        "B2": [
+          "B1"
+        ],
+        "draft": [
+          "select"
+        ],
+        "review": [],
+        "select": [
+          "A1",
+          "B2"
+        ],
+        "prepare": [
+          "review"
+        ]
+      },
+      "budget": 3,
+      "digest": "2d96d3f1baef3e94508d51cfaffee5ef39277067e5d1b4143aaa74e99765dced",
+      "engine": "fleet",
+      "events": [
+        {
+          "at": "2026-12-31T06:35:09.968798+00:00",
+          "kind": "created"
+        },
+        {
+          "at": "2026-12-31T06:35:14.094210+00:00",
+          "kind": "approved"
+        },
+        {
+          "at": "2026-12-31T06:35:45.966799+00:00",
+          "kind": "queued",
+          "run_id": "wr_cdd71cd40a5545db8ffcf8563667e35d"
+        },
+        {
+          "at": "2026-12-31T06:35:45.999971+00:00",
+          "kind": "run_claimed",
+          "run_id": "wr_cdd71cd40a5545db8ffcf8563667e35d"
+        },
+        {
+          "at": "2026-12-31T06:35:46.039106+00:00",
+          "kind": "reserved",
+          "branch": "A",
+          "attempt": 1
+        },
+        {
+          "at": "2026-12-31T06:35:46.044014+00:00",
+          "kind": "agent_intent",
+          "step": "QA"
+        },
+        {
+          "at": "2026-12-31T06:35:54.410228+00:00",
+          "kind": "agent_result",
+          "meta": {
+            "model": "mistral-5-0-flash",
+            "steps": 1,
+            "usage": {
+              "input_tokens": 6069,
+              "total_tokens": 6231,
+              "output_tokens": 162,
+              "cached_input_tokens": 0
+            },
+            "version": "3.2.9",
+            "cost_usd": 0,
+            "elapsed_ms": 6359,
+            "prompt_sha256": "889dad175603085231436454583bfa548c84ddc2c0815a8a3ba48f67e4fcd86d",
+            "response_sha256": "774f958deec5b02dd6d95db6d282d75d329e49d0c997f40fae3b51eae9b8614e"
+          },
+          "step": "QA",
+          "first": 1
+        },
+        {
+          "at": "2026-12-31T06:35:58.734430+00:00",
+          "kind": "browser_result",
+          "step": "A1",
+          "attempt": {
+            "diff": "",
+            "meta": null,
+            "checks": [
+              {
+                "after": true,
+                "group": "Browser",
+                "input": "2065550123",
+                "passed": true,
+                "expected": true
+              },
+              {
+                "after": true,
+                "group": "Browser",
+                "input": "12065550123",
+                "passed": true,
+                "expected": true
+              },
+              {
+                "after": true,
+                "group": "Browser",
+                "input": "",
+                "passed": false,
+                "expected": false
+              },
+              {
+                "after": true,
+                "group": "Browser",
+                "input": "206555012",
+                "passed": false,
+                "expected": false
+              },
+              {
+                "after": true,
+                "group": "Browser",
+                "input": "120655501234",
+                "passed": false,
+                "expected": false
+              },
+              {
+                "after": true,
+                "group": "Browser",
+                "input": "206-555-0123",
+                "passed": false,
+                "expected": false
+              },
+              {
+                "after": true,
+                "group": "Browser",
+                "input": "20655A0123",
+                "passed": false,
+                "expected": false
+              },
+              {
+                "after": true,
+                "group": "Browser",
+                "input": "206 555 0123",
+                "passed": false,
+                "expected": false
+              }
+            ],
+            "passed": false,
+            "sha256": "02784423b73d7d6fcf017b7fe8a043f2920ea9489b1283b71dca410be22517dc",
+            "source": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\" />\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\" />\n        <meta name=\"description\" content=\"\" />\n        <meta name=\"author\" content=\"\" />\n        <title>Clean Blog - Start Bootstrap Theme</title>\n        <link rel=\"icon\" type=\"image/x-icon\" href=\"assets/favicon.ico\" />\n        <!-- Font Awesome icons (free version)-->\n        <script src=\"https://use.fontawesome.com/releases/v6.3.0/js/all.js\" crossorigin=\"anonymous\"></script>\n        <!-- Google fonts-->\n        <link href=\"https://fonts.googleapis.com/css?family=Lora:400,700,400italic,700italic\" rel=\"stylesheet\" type=\"text/css\" />\n        <link href=\"https://fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800\" rel=\"stylesheet\" type=\"text/css\" />\n        <!-- Core theme CSS (includes Bootstrap)-->\n        <link href=\"css/styles.css\" rel=\"stylesheet\" />\n    </head>\n    <body>\n        <!-- Navigation-->\n        <nav class=\"navbar navbar-expand-lg navbar-light\" id=\"mainNav\">\n            <div class=\"container px-4 px-lg-5\">\n                <a class=\"navbar-brand\" href=\"index.html\">Start Bootstrap</a>\n                <button class=\"navbar-toggler\" type=\"button\" data-bs-toggle=\"collapse\" data-bs-target=\"#navbarResponsive\" aria-controls=\"navbarResponsive\" aria-expanded=\"false\" aria-label=\"Toggle navigation\">\n                    Menu\n                    <i class=\"fas fa-bars\"></i>\n                </button>\n                <div class=\"collapse navbar-collapse\" id=\"navbarResponsive\">\n                    <ul class=\"navbar-nav ms-auto py-4 py-lg-0\">\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"index.html\">Home</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"about.html\">About</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"post.html\">Sample Post</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"contact.html\">Contact</a></li>\n                    </ul>\n                </div>\n            </div>\n        </nav>\n        <!-- Page Header-->\n        <header class=\"masthead\" style=\"background-image: url('assets/img/contact-bg.jpg')\">\n            <div class=\"container position-relative px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <div class=\"page-heading\">\n                            <h1>Contact Me</h1>\n                            <span class=\"subheading\">Have questions? I have answers.</span>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </header>\n        <!-- Main Content-->\n        <main class=\"mb-4\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <p>Want to get in touch? Fill out the form below to send me a message and I will get back to you as soon as possible!</p>\n                        <div class=\"my-5\">\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- * * SB Forms Contact Form * *-->\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- This form is pre-integrated with SB Forms.-->\n                            <!-- To make this form functional, sign up at-->\n                            <!-- https://startbootstrap.com/solution/contact-forms-->\n                            <!-- to get an API token!-->\n                            <form id=\"contactForm\" data-sb-form-api-token=\"API_TOKEN\">\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"name\" type=\"text\" placeholder=\"Enter your name...\" data-sb-validations=\"required\" />\n                                    <label for=\"name\">Name</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"name:required\">A name is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"email\" type=\"email\" placeholder=\"Enter your email...\" data-sb-validations=\"required,email\" />\n                                    <label for=\"email\">Email address</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:required\">An email is required.</div>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:email\">Email is not valid.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" />\n                                    <label for=\"phone\">Phone Number</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"phone:required\">A phone number is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <textarea class=\"form-control\" id=\"message\" placeholder=\"Enter your message here...\" style=\"height: 12rem\" data-sb-validations=\"required\"></textarea>\n                                    <label for=\"message\">Message</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"message:required\">A message is required.</div>\n                                </div>\n                                <br />\n                                <!-- Submit success message-->\n                                <!---->\n                                <!-- This is what your users will see when the form-->\n                                <!-- has successfully submitted-->\n                                <div class=\"d-none\" id=\"submitSuccessMessage\">\n                                    <div class=\"text-center mb-3\">\n                                        <div class=\"fw-bolder\">Form submission successful!</div>\n                                        To activate this form, sign up at\n                                        <br />\n                                        <a href=\"https://startbootstrap.com/solution/contact-forms\">https://startbootstrap.com/solution/contact-forms</a>\n                                    </div>\n                                </div>\n                                <!-- Submit error message-->\n                                <!---->\n                                <!-- This is what your users will see when there is-->\n                                <!-- an error submitting the form-->\n                                <div class=\"d-none\" id=\"submitErrorMessage\"><div class=\"text-center text-danger mb-3\">Error sending message!</div></div>\n                                <!-- Submit Button-->\n                                <button class=\"btn btn-primary text-uppercase disabled\" id=\"submitButton\" type=\"submit\">Send</button>\n                            </form>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </main>\n        <!-- Footer-->\n        <footer class=\"border-top\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <ul class=\"list-inline text-center\">\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-twitter fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-facebook-f fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-github fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                        </ul>\n                        <div class=\"small text-center text-muted fst-italic\">Copyright &copy; Your Website 2023</div>\n                    </div>\n                </div>\n            </div>\n        </footer>\n        <!-- Bootstrap core JS-->\n        <script src=\"https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js\"></script>\n        <!-- Core theme JS-->\n        <script src=\"js/scripts.js\"></script>\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <!-- * *                               SB Forms JS                               * *-->\n        <!-- * * Activate your form at https://startbootstrap.com/solution/contact-forms * *-->\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <script src=\"https://cdn.startbootstrap.com/sb-forms-latest.js\"></script>\n    </body>\n</html>\n",
+            "observed": [
+              {
+                "index": 0,
+                "valid": true,
+                "reason": "valid"
+              },
+              {
+                "index": 1,
+                "valid": true,
+                "reason": "valid"
+              },
+              {
+                "index": 2,
+                "valid": true,
+                "reason": "valid"
+              },
+              {
+                "index": 3,
+                "valid": true,
+                "reason": "valid"
+              },
+              {
+                "index": 4,
+                "valid": true,
+                "reason": "valid"
+              },
+              {
+                "index": 5,
+                "valid": true,
+                "reason": "valid"
+              },
+              {
+                "index": 6,
+                "valid": true,
+                "reason": "valid"
+              },
+              {
+                "index": 7,
+                "valid": true,
+                "reason": "valid"
+              }
+            ],
+            "proposal": null
+          }
+        },
+        {
+          "at": "2026-12-31T06:35:58.742064+00:00",
+          "kind": "qa_intent",
+          "step": "A1"
+        },
+        {
+          "at": "2026-12-31T06:36:05.377558+00:00",
+          "kind": "qa_result",
+          "meta": {
+            "model": "mistral-5-0-flash",
+            "steps": 1,
+            "usage": {
+              "input_tokens": 6236,
+              "total_tokens": 6454,
+              "output_tokens": 218,
+              "cached_input_tokens": 0
+            },
+            "version": "3.2.9",
+            "cost_usd": 0,
+            "elapsed_ms": 5329,
+            "prompt_sha256": "08d92436d4aabb90b13b42ed6fb604b9d3714f9381f9ef81f665c3ca36ad5a3b",
+            "response_sha256": "591395812232e20034c7902ba2de437e47b678fc50bad70b4dafb99468081c54"
+          },
+          "step": "A1",
+          "verdict": {
+            "failed": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "decision": "repair"
+          }
+        },
+        {
+          "at": "2026-12-31T06:36:05.392880+00:00",
+          "kind": "reserved",
+          "branch": "B",
+          "attempt": 1
+        },
+        {
+          "at": "2026-12-31T06:36:05.405968+00:00",
+          "kind": "agent_intent",
+          "step": "B1",
+          "feedback": []
+        },
+        {
+          "at": "2026-12-31T06:36:19.297739+00:00",
+          "kind": "agent_result",
+          "meta": {
+            "model": "mistral-5-0-flash",
+            "steps": 1,
+            "usage": {
+              "input_tokens": 6221,
+              "total_tokens": 6439,
+              "output_tokens": 218,
+              "cached_input_tokens": 0
+            },
+            "version": "3.2.9",
+            "cost_usd": 0,
+            "elapsed_ms": 10612,
+            "prompt_sha256": "a4661cdbbac45f9794e0d50b37aba0914a0f46affae1b95d74863dfacd940bac",
+            "response_sha256": "0f0ccc18337a63ada50a957dde6fbec6f477c8da988b7d82af762dc52244ff6f"
+          },
+          "step": "B1",
+          "proposal": {
+            "html": "required pattern=\"[0-9]{10}\" inputmode=\"numeric\""
+          }
+        },
+        {
+          "at": "2026-12-31T06:36:22.476224+00:00",
+          "kind": "browser_result",
+          "step": "B1",
+          "attempt": {
+            "diff": "--- a/dist/contact.html\n+++ b/dist/contact.html\n@@ -74,7 +74,7 @@\n                                     <div class=\"invalid-feedback\" data-sb-feedback=\"email:email\">Email is not valid.</div>\n                                 </div>\n                                 <div class=\"form-floating\">\n-                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" />\n+                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" required pattern=\"[0-9]{10}\" inputmode=\"numeric\"/>\n                                     <label for=\"phone\">Phone Number</label>\n                                     <div class=\"invalid-feedback\" data-sb-feedback=\"phone:required\">A phone number is required.</div>\n                                 </div>\n",
+            "meta": {
+              "model": "mistral-5-0-flash",
+              "steps": 1,
+              "usage": {
+                "input_tokens": 6221,
+                "total_tokens": 6439,
+                "output_tokens": 218,
+                "cached_input_tokens": 0
+              },
+              "version": "3.2.9",
+              "cost_usd": 0,
+              "elapsed_ms": 10612,
+              "prompt_sha256": "a4661cdbbac45f9794e0d50b37aba0914a0f46affae1b95d74863dfacd940bac",
+              "response_sha256": "0f0ccc18337a63ada50a957dde6fbec6f477c8da988b7d82af762dc52244ff6f"
+            },
+            "checks": [
+              {
+                "after": true,
+                "group": "Browser",
+                "input": "2065550123",
+                "passed": true,
+                "expected": true
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "12065550123",
+                "passed": false,
+                "expected": true
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "",
+                "passed": true,
+                "expected": false
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "206555012",
+                "passed": true,
+                "expected": false
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "120655501234",
+                "passed": true,
+                "expected": false
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "206-555-0123",
+                "passed": true,
+                "expected": false
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "20655A0123",
+                "passed": true,
+                "expected": false
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "206 555 0123",
+                "passed": true,
+                "expected": false
+              }
+            ],
+            "passed": false,
+            "sha256": "74af7d6fb64e09a75c68e444cef2531e32601663b3ae3e64e00e8219594afc4d",
+            "source": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\" />\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\" />\n        <meta name=\"description\" content=\"\" />\n        <meta name=\"author\" content=\"\" />\n        <title>Clean Blog - Start Bootstrap Theme</title>\n        <link rel=\"icon\" type=\"image/x-icon\" href=\"assets/favicon.ico\" />\n        <!-- Font Awesome icons (free version)-->\n        <script src=\"https://use.fontawesome.com/releases/v6.3.0/js/all.js\" crossorigin=\"anonymous\"></script>\n        <!-- Google fonts-->\n        <link href=\"https://fonts.googleapis.com/css?family=Lora:400,700,400italic,700italic\" rel=\"stylesheet\" type=\"text/css\" />\n        <link href=\"https://fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800\" rel=\"stylesheet\" type=\"text/css\" />\n        <!-- Core theme CSS (includes Bootstrap)-->\n        <link href=\"css/styles.css\" rel=\"stylesheet\" />\n    </head>\n    <body>\n        <!-- Navigation-->\n        <nav class=\"navbar navbar-expand-lg navbar-light\" id=\"mainNav\">\n            <div class=\"container px-4 px-lg-5\">\n                <a class=\"navbar-brand\" href=\"index.html\">Start Bootstrap</a>\n                <button class=\"navbar-toggler\" type=\"button\" data-bs-toggle=\"collapse\" data-bs-target=\"#navbarResponsive\" aria-controls=\"navbarResponsive\" aria-expanded=\"false\" aria-label=\"Toggle navigation\">\n                    Menu\n                    <i class=\"fas fa-bars\"></i>\n                </button>\n                <div class=\"collapse navbar-collapse\" id=\"navbarResponsive\">\n                    <ul class=\"navbar-nav ms-auto py-4 py-lg-0\">\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"index.html\">Home</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"about.html\">About</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"post.html\">Sample Post</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"contact.html\">Contact</a></li>\n                    </ul>\n                </div>\n            </div>\n        </nav>\n        <!-- Page Header-->\n        <header class=\"masthead\" style=\"background-image: url('assets/img/contact-bg.jpg')\">\n            <div class=\"container position-relative px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <div class=\"page-heading\">\n                            <h1>Contact Me</h1>\n                            <span class=\"subheading\">Have questions? I have answers.</span>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </header>\n        <!-- Main Content-->\n        <main class=\"mb-4\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <p>Want to get in touch? Fill out the form below to send me a message and I will get back to you as soon as possible!</p>\n                        <div class=\"my-5\">\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- * * SB Forms Contact Form * *-->\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- This form is pre-integrated with SB Forms.-->\n                            <!-- To make this form functional, sign up at-->\n                            <!-- https://startbootstrap.com/solution/contact-forms-->\n                            <!-- to get an API token!-->\n                            <form id=\"contactForm\" data-sb-form-api-token=\"API_TOKEN\">\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"name\" type=\"text\" placeholder=\"Enter your name...\" data-sb-validations=\"required\" />\n                                    <label for=\"name\">Name</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"name:required\">A name is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"email\" type=\"email\" placeholder=\"Enter your email...\" data-sb-validations=\"required,email\" />\n                                    <label for=\"email\">Email address</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:required\">An email is required.</div>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:email\">Email is not valid.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" required pattern=\"[0-9]{10}\" inputmode=\"numeric\"/>\n                                    <label for=\"phone\">Phone Number</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"phone:required\">A phone number is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <textarea class=\"form-control\" id=\"message\" placeholder=\"Enter your message here...\" style=\"height: 12rem\" data-sb-validations=\"required\"></textarea>\n                                    <label for=\"message\">Message</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"message:required\">A message is required.</div>\n                                </div>\n                                <br />\n                                <!-- Submit success message-->\n                                <!---->\n                                <!-- This is what your users will see when the form-->\n                                <!-- has successfully submitted-->\n                                <div class=\"d-none\" id=\"submitSuccessMessage\">\n                                    <div class=\"text-center mb-3\">\n                                        <div class=\"fw-bolder\">Form submission successful!</div>\n                                        To activate this form, sign up at\n                                        <br />\n                                        <a href=\"https://startbootstrap.com/solution/contact-forms\">https://startbootstrap.com/solution/contact-forms</a>\n                                    </div>\n                                </div>\n                                <!-- Submit error message-->\n                                <!---->\n                                <!-- This is what your users will see when there is-->\n                                <!-- an error submitting the form-->\n                                <div class=\"d-none\" id=\"submitErrorMessage\"><div class=\"text-center text-danger mb-3\">Error sending message!</div></div>\n                                <!-- Submit Button-->\n                                <button class=\"btn btn-primary text-uppercase disabled\" id=\"submitButton\" type=\"submit\">Send</button>\n                            </form>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </main>\n        <!-- Footer-->\n        <footer class=\"border-top\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <ul class=\"list-inline text-center\">\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-twitter fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-facebook-f fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-github fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                        </ul>\n                        <div class=\"small text-center text-muted fst-italic\">Copyright &copy; Your Website 2023</div>\n                    </div>\n                </div>\n            </div>\n        </footer>\n        <!-- Bootstrap core JS-->\n        <script src=\"https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js\"></script>\n        <!-- Core theme JS-->\n        <script src=\"js/scripts.js\"></script>\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <!-- * *                               SB Forms JS                               * *-->\n        <!-- * * Activate your form at https://startbootstrap.com/solution/contact-forms * *-->\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <script src=\"https://cdn.startbootstrap.com/sb-forms-latest.js\"></script>\n    </body>\n</html>\n",
+            "observed": [
+              {
+                "index": 0,
+                "valid": true,
+                "reason": "valid"
+              },
+              {
+                "index": 1,
+                "valid": false,
+                "reason": "pattern"
+              },
+              {
+                "index": 2,
+                "valid": false,
+                "reason": "missing"
+              },
+              {
+                "index": 3,
+                "valid": false,
+                "reason": "pattern"
+              },
+              {
+                "index": 4,
+                "valid": false,
+                "reason": "pattern"
+              },
+              {
+                "index": 5,
+                "valid": false,
+                "reason": "pattern"
+              },
+              {
+                "index": 6,
+                "valid": false,
+                "reason": "pattern"
+              },
+              {
+                "index": 7,
+                "valid": false,
+                "reason": "pattern"
+              }
+            ],
+            "proposal": {
+              "html": "required pattern=\"[0-9]{10}\" inputmode=\"numeric\""
+            }
+          }
+        },
+        {
+          "at": "2026-12-31T06:36:22.484694+00:00",
+          "kind": "qa_intent",
+          "step": "B1"
+        },
+        {
+          "at": "2026-12-31T06:36:30.100664+00:00",
+          "kind": "qa_result",
+          "meta": {
+            "model": "mistral-5-0-flash",
+            "steps": 1,
+            "usage": {
+              "input_tokens": 6237,
+              "total_tokens": 6351,
+              "output_tokens": 114,
+              "cached_input_tokens": 0
+            },
+            "version": "3.2.9",
+            "cost_usd": 0,
+            "elapsed_ms": 5841,
+            "prompt_sha256": "4996108be0a1e2a4bbe9ed5cb442a1e1bb441af5070f949316e416f04d10dad8",
+            "response_sha256": "367ceee07726c01edce78d27e9412d0054b76952a27b5c6982c57c0b0b67de7b"
+          },
+          "step": "B1",
+          "verdict": {
+            "failed": [
+              1
+            ],
+            "decision": "repair"
+          }
+        },
+        {
+          "at": "2026-12-31T06:36:30.108061+00:00",
+          "kind": "reserved",
+          "branch": "B",
+          "attempt": 2
+        },
+        {
+          "at": "2026-12-31T06:36:30.112863+00:00",
+          "kind": "agent_intent",
+          "step": "B2",
+          "feedback": [
+            {
+              "after": false,
+              "group": "Browser",
+              "input": "12065550123",
+              "passed": false,
+              "expected": true
+            }
+          ]
+        },
+        {
+          "at": "2026-12-31T06:36:38.687536+00:00",
+          "kind": "agent_result",
+          "meta": {
+            "model": "mistral-5-0-flash",
+            "steps": 1,
+            "usage": {
+              "input_tokens": 6270,
+              "total_tokens": 6579,
+              "output_tokens": 309,
+              "cached_input_tokens": 0
+            },
+            "version": "3.2.9",
+            "cost_usd": 0,
+            "elapsed_ms": 7138,
+            "prompt_sha256": "425490821b2a144958730a7435bb06afe5edb1406da46076ff92295cdb5edeb3",
+            "response_sha256": "013fc0c85054a262f89c880b0d8c34b3a71571af38152e9cb48f053c600c7803"
+          },
+          "step": "B2",
+          "proposal": {
+            "html": "required pattern=\"[0-9]{10,11}\" inputmode=\"numeric\""
+          }
+        },
+        {
+          "at": "2026-12-31T06:36:50.121656+00:00",
+          "kind": "browser_result",
+          "step": "B2",
+          "attempt": {
+            "diff": "--- a/dist/contact.html\n+++ b/dist/contact.html\n@@ -74,7 +74,7 @@\n                                     <div class=\"invalid-feedback\" data-sb-feedback=\"email:email\">Email is not valid.</div>\n                                 </div>\n                                 <div class=\"form-floating\">\n-                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" />\n+                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" required pattern=\"[0-9]{10,11}\" inputmode=\"numeric\"/>\n                                     <label for=\"phone\">Phone Number</label>\n                                     <div class=\"invalid-feedback\" data-sb-feedback=\"phone:required\">A phone number is required.</div>\n                                 </div>\n",
+            "meta": {
+              "model": "mistral-5-0-flash",
+              "steps": 1,
+              "usage": {
+                "input_tokens": 6270,
+                "total_tokens": 6579,
+                "output_tokens": 309,
+                "cached_input_tokens": 0
+              },
+              "version": "3.2.9",
+              "cost_usd": 0,
+              "elapsed_ms": 7138,
+              "prompt_sha256": "425490821b2a144958730a7435bb06afe5edb1406da46076ff92295cdb5edeb3",
+              "response_sha256": "013fc0c85054a262f89c880b0d8c34b3a71571af38152e9cb48f053c600c7803"
+            },
+            "checks": [
+              {
+                "after": true,
+                "group": "Browser",
+                "input": "2065550123",
+                "passed": true,
+                "expected": true
+              },
+              {
+                "after": true,
+                "group": "Browser",
+                "input": "12065550123",
+                "passed": true,
+                "expected": true
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "",
+                "passed": true,
+                "expected": false
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "206555012",
+                "passed": true,
+                "expected": false
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "120655501234",
+                "passed": true,
+                "expected": false
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "206-555-0123",
+                "passed": true,
+                "expected": false
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "20655A0123",
+                "passed": true,
+                "expected": false
+              },
+              {
+                "after": false,
+                "group": "Browser",
+                "input": "206 555 0123",
+                "passed": true,
+                "expected": false
+              }
+            ],
+            "passed": true,
+            "sha256": "196d91b76f63f54c48e1d1a8484ce5a37ea9f9ca8e9f85d2aa2557c19dd46abf",
+            "source": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\" />\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\" />\n        <meta name=\"description\" content=\"\" />\n        <meta name=\"author\" content=\"\" />\n        <title>Clean Blog - Start Bootstrap Theme</title>\n        <link rel=\"icon\" type=\"image/x-icon\" href=\"assets/favicon.ico\" />\n        <!-- Font Awesome icons (free version)-->\n        <script src=\"https://use.fontawesome.com/releases/v6.3.0/js/all.js\" crossorigin=\"anonymous\"></script>\n        <!-- Google fonts-->\n        <link href=\"https://fonts.googleapis.com/css?family=Lora:400,700,400italic,700italic\" rel=\"stylesheet\" type=\"text/css\" />\n        <link href=\"https://fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800\" rel=\"stylesheet\" type=\"text/css\" />\n        <!-- Core theme CSS (includes Bootstrap)-->\n        <link href=\"css/styles.css\" rel=\"stylesheet\" />\n    </head>\n    <body>\n        <!-- Navigation-->\n        <nav class=\"navbar navbar-expand-lg navbar-light\" id=\"mainNav\">\n            <div class=\"container px-4 px-lg-5\">\n                <a class=\"navbar-brand\" href=\"index.html\">Start Bootstrap</a>\n                <button class=\"navbar-toggler\" type=\"button\" data-bs-toggle=\"collapse\" data-bs-target=\"#navbarResponsive\" aria-controls=\"navbarResponsive\" aria-expanded=\"false\" aria-label=\"Toggle navigation\">\n                    Menu\n                    <i class=\"fas fa-bars\"></i>\n                </button>\n                <div class=\"collapse navbar-collapse\" id=\"navbarResponsive\">\n                    <ul class=\"navbar-nav ms-auto py-4 py-lg-0\">\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"index.html\">Home</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"about.html\">About</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"post.html\">Sample Post</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"contact.html\">Contact</a></li>\n                    </ul>\n                </div>\n            </div>\n        </nav>\n        <!-- Page Header-->\n        <header class=\"masthead\" style=\"background-image: url('assets/img/contact-bg.jpg')\">\n            <div class=\"container position-relative px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <div class=\"page-heading\">\n                            <h1>Contact Me</h1>\n                            <span class=\"subheading\">Have questions? I have answers.</span>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </header>\n        <!-- Main Content-->\n        <main class=\"mb-4\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <p>Want to get in touch? Fill out the form below to send me a message and I will get back to you as soon as possible!</p>\n                        <div class=\"my-5\">\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- * * SB Forms Contact Form * *-->\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- This form is pre-integrated with SB Forms.-->\n                            <!-- To make this form functional, sign up at-->\n                            <!-- https://startbootstrap.com/solution/contact-forms-->\n                            <!-- to get an API token!-->\n                            <form id=\"contactForm\" data-sb-form-api-token=\"API_TOKEN\">\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"name\" type=\"text\" placeholder=\"Enter your name...\" data-sb-validations=\"required\" />\n                                    <label for=\"name\">Name</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"name:required\">A name is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"email\" type=\"email\" placeholder=\"Enter your email...\" data-sb-validations=\"required,email\" />\n                                    <label for=\"email\">Email address</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:required\">An email is required.</div>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:email\">Email is not valid.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" required pattern=\"[0-9]{10,11}\" inputmode=\"numeric\"/>\n                                    <label for=\"phone\">Phone Number</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"phone:required\">A phone number is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <textarea class=\"form-control\" id=\"message\" placeholder=\"Enter your message here...\" style=\"height: 12rem\" data-sb-validations=\"required\"></textarea>\n                                    <label for=\"message\">Message</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"message:required\">A message is required.</div>\n                                </div>\n                                <br />\n                                <!-- Submit success message-->\n                                <!---->\n                                <!-- This is what your users will see when the form-->\n                                <!-- has successfully submitted-->\n                                <div class=\"d-none\" id=\"submitSuccessMessage\">\n                                    <div class=\"text-center mb-3\">\n                                        <div class=\"fw-bolder\">Form submission successful!</div>\n                                        To activate this form, sign up at\n                                        <br />\n                                        <a href=\"https://startbootstrap.com/solution/contact-forms\">https://startbootstrap.com/solution/contact-forms</a>\n                                    </div>\n                                </div>\n                                <!-- Submit error message-->\n                                <!---->\n                                <!-- This is what your users will see when there is-->\n                                <!-- an error submitting the form-->\n                                <div class=\"d-none\" id=\"submitErrorMessage\"><div class=\"text-center text-danger mb-3\">Error sending message!</div></div>\n                                <!-- Submit Button-->\n                                <button class=\"btn btn-primary text-uppercase disabled\" id=\"submitButton\" type=\"submit\">Send</button>\n                            </form>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </main>\n        <!-- Footer-->\n        <footer class=\"border-top\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <ul class=\"list-inline text-center\">\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-twitter fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-facebook-f fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-github fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                        </ul>\n                        <div class=\"small text-center text-muted fst-italic\">Copyright &copy; Your Website 2023</div>\n                    </div>\n                </div>\n            </div>\n        </footer>\n        <!-- Bootstrap core JS-->\n        <script src=\"https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js\"></script>\n        <!-- Core theme JS-->\n        <script src=\"js/scripts.js\"></script>\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <!-- * *                               SB Forms JS                               * *-->\n        <!-- * * Activate your form at https://startbootstrap.com/solution/contact-forms * *-->\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <script src=\"https://cdn.startbootstrap.com/sb-forms-latest.js\"></script>\n    </body>\n</html>\n",
+            "observed": [
+              {
+                "index": 0,
+                "valid": true,
+                "reason": "valid"
+              },
+              {
+                "index": 1,
+                "valid": true,
+                "reason": "valid"
+              },
+              {
+                "index": 2,
+                "valid": false,
+                "reason": "missing"
+              },
+              {
+                "index": 3,
+                "valid": false,
+                "reason": "pattern"
+              },
+              {
+                "index": 4,
+                "valid": false,
+                "reason": "pattern"
+              },
+              {
+                "index": 5,
+                "valid": false,
+                "reason": "pattern"
+              },
+              {
+                "index": 6,
+                "valid": false,
+                "reason": "pattern"
+              },
+              {
+                "index": 7,
+                "valid": false,
+                "reason": "pattern"
+              }
+            ],
+            "proposal": {
+              "html": "required pattern=\"[0-9]{10,11}\" inputmode=\"numeric\""
+            }
+          }
+        },
+        {
+          "at": "2026-12-31T06:36:50.166441+00:00",
+          "kind": "qa_intent",
+          "step": "B2"
+        },
+        {
+          "at": "2026-12-31T06:37:03.863778+00:00",
+          "kind": "qa_result",
+          "meta": {
+            "model": "mistral-5-0-flash",
+            "steps": 1,
+            "usage": {
+              "input_tokens": 6236,
+              "total_tokens": 6292,
+              "output_tokens": 56,
+              "cached_input_tokens": 0
+            },
+            "version": "3.2.9",
+            "cost_usd": 0,
+            "elapsed_ms": 8474,
+            "prompt_sha256": "567d625a7543075db6441ab5877ee9fa4822fc166364f5ef62706ddea62b1644",
+            "response_sha256": "e51398d15e3f4d5d7087648f3e8a5315aa8548e1ed4eec5f5be463b494253632"
+          },
+          "step": "B2",
+          "verdict": {
+            "failed": [],
+            "decision": "pass"
+          }
+        },
+        {
+          "at": "2026-12-31T06:37:04.339147+00:00",
+          "kind": "tested"
+        }
+      ],
+      "number": 1,
+      "repair": true,
+      "report": {
+        "mode": "local-fork",
+        "first": 1,
+        "proof": {
+          "marker": "aaf25bcae75dd3d3aab91f294846251e08aaa4294641b600ae44658564c670f4",
+          "branches": [
+            {
+              "pid": 84800,
+              "seq": 1,
+              "name": "A",
+              "nonce": "0f35c234d4b111530c5f9ffb4f86827730d29a84ba253c56b4720fba5d4f9c6e",
+              "marker": "aaf25bcae75dd3d3aab91f294846251e08aaa4294641b600ae44658564c670f4",
+              "sha256": "02784423b73d7d6fcf017b7fe8a043f2920ea9489b1283b71dca410be22517dc",
+              "opening": "39248512e3abd6a2ea930790b714c63abc2b24c5d11e0bd5d7eff5d8b69916d6"
+            },
+            {
+              "pid": 84806,
+              "seq": 2,
+              "name": "B",
+              "nonce": "aaec0e215097887591672ed0ddc081a6883c719909f4852b240ddf9608c1a644",
+              "marker": "aaf25bcae75dd3d3aab91f294846251e08aaa4294641b600ae44658564c670f4",
+              "sha256": "196d91b76f63f54c48e1d1a8484ce5a37ea9f9ca8e9f85d2aa2557c19dd46abf",
+              "opening": "39248512e3abd6a2ea930790b714c63abc2b24c5d11e0bd5d7eff5d8b69916d6"
+            },
+            {
+              "pid": 84808,
+              "seq": 0,
+              "name": "cold",
+              "nonce": "2f726090953a4a97239e7127143cf0661eb45116e122e8302b7e8297c3738a10",
+              "marker": "0ff0fdb42459e156d587aceb39d4e509dd32d4dc488df4ec0dc5eabe4baf0481",
+              "sha256": "02784423b73d7d6fcf017b7fe8a043f2920ea9489b1283b71dca410be22517dc",
+              "opening": "3519db27ec65ec284f542fa9e766ee1ead3d9f866de7a63fa7847c47c6ed7768"
+            }
+          ],
+          "isolated": true,
+          "elapsed_ms": 336.066,
+          "base_sha256": "02784423b73d7d6fcf017b7fe8a043f2920ea9489b1283b71dca410be22517dc",
+          "cold_marker": "0ff0fdb42459e156d587aceb39d4e509dd32d4dc488df4ec0dc5eabe4baf0481",
+          "observations": [
+            {
+              "pid": 84800,
+              "seq": 1,
+              "name": "A",
+              "nonce": "d8b1e0425aaeb328fb954ca9d7772e2a1e81ef8f227ab60b801bdbf50719cfc8",
+              "marker": "aaf25bcae75dd3d3aab91f294846251e08aaa4294641b600ae44658564c670f4",
+              "sha256": "02784423b73d7d6fcf017b7fe8a043f2920ea9489b1283b71dca410be22517dc",
+              "opening": "39248512e3abd6a2ea930790b714c63abc2b24c5d11e0bd5d7eff5d8b69916d6"
+            },
+            {
+              "pid": 84806,
+              "seq": 1,
+              "name": "B",
+              "nonce": "4997b80e615b327941a4687ec4a8474f4eec4553590b99fc757cac8e64e5b176",
+              "marker": "aaf25bcae75dd3d3aab91f294846251e08aaa4294641b600ae44658564c670f4",
+              "sha256": "74af7d6fb64e09a75c68e444cef2531e32601663b3ae3e64e00e8219594afc4d",
+              "opening": "39248512e3abd6a2ea930790b714c63abc2b24c5d11e0bd5d7eff5d8b69916d6"
+            },
+            {
+              "pid": 84806,
+              "seq": 2,
+              "name": "B",
+              "nonce": "cbc60afaac45d6d4c84378f8531e76c457cdb33125e5cdb48b07425d988e9b1e",
+              "marker": "aaf25bcae75dd3d3aab91f294846251e08aaa4294641b600ae44658564c670f4",
+              "sha256": "196d91b76f63f54c48e1d1a8484ce5a37ea9f9ca8e9f85d2aa2557c19dd46abf",
+              "opening": "39248512e3abd6a2ea930790b714c63abc2b24c5d11e0bd5d7eff5d8b69916d6"
+            }
+          ]
+        },
+        "reason": "Post-QA source isolation",
+        "qa_meta": {
+          "model": "mistral-5-0-flash",
+          "steps": 1,
+          "usage": {
+            "input_tokens": 6069,
+            "total_tokens": 6231,
+            "output_tokens": 162,
+            "cached_input_tokens": 0
+          },
+          "version": "3.2.9",
+          "cost_usd": 0,
+          "elapsed_ms": 6359,
+          "prompt_sha256": "889dad175603085231436454583bfa548c84ddc2c0815a8a3ba48f67e4fcd86d",
+          "response_sha256": "774f958deec5b02dd6d95db6d282d75d329e49d0c997f40fae3b51eae9b8614e"
+        },
+        "reviews": [
+          {
+            "meta": {
+              "model": "mistral-5-0-flash",
+              "steps": 1,
+              "usage": {
+                "input_tokens": 6236,
+                "total_tokens": 6454,
+                "output_tokens": 218,
+                "cached_input_tokens": 0
+              },
+              "version": "3.2.9",
+              "cost_usd": 0,
+              "elapsed_ms": 5329,
+              "prompt_sha256": "08d92436d4aabb90b13b42ed6fb604b9d3714f9381f9ef81f665c3ca36ad5a3b",
+              "response_sha256": "591395812232e20034c7902ba2de437e47b678fc50bad70b4dafb99468081c54"
+            },
+            "step": "A1",
+            "verdict": {
+              "failed": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "decision": "repair"
+            }
+          },
+          {
+            "meta": {
+              "model": "mistral-5-0-flash",
+              "steps": 1,
+              "usage": {
+                "input_tokens": 6237,
+                "total_tokens": 6351,
+                "output_tokens": 114,
+                "cached_input_tokens": 0
+              },
+              "version": "3.2.9",
+              "cost_usd": 0,
+              "elapsed_ms": 5841,
+              "prompt_sha256": "4996108be0a1e2a4bbe9ed5cb442a1e1bb441af5070f949316e416f04d10dad8",
+              "response_sha256": "367ceee07726c01edce78d27e9412d0054b76952a27b5c6982c57c0b0b67de7b"
+            },
+            "step": "B1",
+            "verdict": {
+              "failed": [
+                1
+              ],
+              "decision": "repair"
+            }
+          },
+          {
+            "meta": {
+              "model": "mistral-5-0-flash",
+              "steps": 1,
+              "usage": {
+                "input_tokens": 6236,
+                "total_tokens": 6292,
+                "output_tokens": 56,
+                "cached_input_tokens": 0
+              },
+              "version": "3.2.9",
+              "cost_usd": 0,
+              "elapsed_ms": 8474,
+              "prompt_sha256": "567d625a7543075db6441ab5877ee9fa4822fc166364f5ef62706ddea62b1644",
+              "response_sha256": "e51398d15e3f4d5d7087648f3e8a5315aa8548e1ed4eec5f5be463b494253632"
+            },
+            "step": "B2",
+            "verdict": {
+              "failed": [],
+              "decision": "pass"
+            }
+          }
+        ],
+        "branches": [
+          {
+            "name": "A",
+            "attempts": [
+              {
+                "diff": "",
+                "meta": null,
+                "checks": [
+                  {
+                    "after": true,
+                    "group": "Browser",
+                    "input": "2065550123",
+                    "passed": true,
+                    "expected": true
+                  },
+                  {
+                    "after": true,
+                    "group": "Browser",
+                    "input": "12065550123",
+                    "passed": true,
+                    "expected": true
+                  },
+                  {
+                    "after": true,
+                    "group": "Browser",
+                    "input": "",
+                    "passed": false,
+                    "expected": false
+                  },
+                  {
+                    "after": true,
+                    "group": "Browser",
+                    "input": "206555012",
+                    "passed": false,
+                    "expected": false
+                  },
+                  {
+                    "after": true,
+                    "group": "Browser",
+                    "input": "120655501234",
+                    "passed": false,
+                    "expected": false
+                  },
+                  {
+                    "after": true,
+                    "group": "Browser",
+                    "input": "206-555-0123",
+                    "passed": false,
+                    "expected": false
+                  },
+                  {
+                    "after": true,
+                    "group": "Browser",
+                    "input": "20655A0123",
+                    "passed": false,
+                    "expected": false
+                  },
+                  {
+                    "after": true,
+                    "group": "Browser",
+                    "input": "206 555 0123",
+                    "passed": false,
+                    "expected": false
+                  }
+                ],
+                "passed": false,
+                "sha256": "02784423b73d7d6fcf017b7fe8a043f2920ea9489b1283b71dca410be22517dc",
+                "source": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\" />\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\" />\n        <meta name=\"description\" content=\"\" />\n        <meta name=\"author\" content=\"\" />\n        <title>Clean Blog - Start Bootstrap Theme</title>\n        <link rel=\"icon\" type=\"image/x-icon\" href=\"assets/favicon.ico\" />\n        <!-- Font Awesome icons (free version)-->\n        <script src=\"https://use.fontawesome.com/releases/v6.3.0/js/all.js\" crossorigin=\"anonymous\"></script>\n        <!-- Google fonts-->\n        <link href=\"https://fonts.googleapis.com/css?family=Lora:400,700,400italic,700italic\" rel=\"stylesheet\" type=\"text/css\" />\n        <link href=\"https://fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800\" rel=\"stylesheet\" type=\"text/css\" />\n        <!-- Core theme CSS (includes Bootstrap)-->\n        <link href=\"css/styles.css\" rel=\"stylesheet\" />\n    </head>\n    <body>\n        <!-- Navigation-->\n        <nav class=\"navbar navbar-expand-lg navbar-light\" id=\"mainNav\">\n            <div class=\"container px-4 px-lg-5\">\n                <a class=\"navbar-brand\" href=\"index.html\">Start Bootstrap</a>\n                <button class=\"navbar-toggler\" type=\"button\" data-bs-toggle=\"collapse\" data-bs-target=\"#navbarResponsive\" aria-controls=\"navbarResponsive\" aria-expanded=\"false\" aria-label=\"Toggle navigation\">\n                    Menu\n                    <i class=\"fas fa-bars\"></i>\n                </button>\n                <div class=\"collapse navbar-collapse\" id=\"navbarResponsive\">\n                    <ul class=\"navbar-nav ms-auto py-4 py-lg-0\">\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"index.html\">Home</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"about.html\">About</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"post.html\">Sample Post</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"contact.html\">Contact</a></li>\n                    </ul>\n                </div>\n            </div>\n        </nav>\n        <!-- Page Header-->\n        <header class=\"masthead\" style=\"background-image: url('assets/img/contact-bg.jpg')\">\n            <div class=\"container position-relative px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <div class=\"page-heading\">\n                            <h1>Contact Me</h1>\n                            <span class=\"subheading\">Have questions? I have answers.</span>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </header>\n        <!-- Main Content-->\n        <main class=\"mb-4\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <p>Want to get in touch? Fill out the form below to send me a message and I will get back to you as soon as possible!</p>\n                        <div class=\"my-5\">\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- * * SB Forms Contact Form * *-->\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- This form is pre-integrated with SB Forms.-->\n                            <!-- To make this form functional, sign up at-->\n                            <!-- https://startbootstrap.com/solution/contact-forms-->\n                            <!-- to get an API token!-->\n                            <form id=\"contactForm\" data-sb-form-api-token=\"API_TOKEN\">\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"name\" type=\"text\" placeholder=\"Enter your name...\" data-sb-validations=\"required\" />\n                                    <label for=\"name\">Name</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"name:required\">A name is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"email\" type=\"email\" placeholder=\"Enter your email...\" data-sb-validations=\"required,email\" />\n                                    <label for=\"email\">Email address</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:required\">An email is required.</div>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:email\">Email is not valid.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" />\n                                    <label for=\"phone\">Phone Number</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"phone:required\">A phone number is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <textarea class=\"form-control\" id=\"message\" placeholder=\"Enter your message here...\" style=\"height: 12rem\" data-sb-validations=\"required\"></textarea>\n                                    <label for=\"message\">Message</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"message:required\">A message is required.</div>\n                                </div>\n                                <br />\n                                <!-- Submit success message-->\n                                <!---->\n                                <!-- This is what your users will see when the form-->\n                                <!-- has successfully submitted-->\n                                <div class=\"d-none\" id=\"submitSuccessMessage\">\n                                    <div class=\"text-center mb-3\">\n                                        <div class=\"fw-bolder\">Form submission successful!</div>\n                                        To activate this form, sign up at\n                                        <br />\n                                        <a href=\"https://startbootstrap.com/solution/contact-forms\">https://startbootstrap.com/solution/contact-forms</a>\n                                    </div>\n                                </div>\n                                <!-- Submit error message-->\n                                <!---->\n                                <!-- This is what your users will see when there is-->\n                                <!-- an error submitting the form-->\n                                <div class=\"d-none\" id=\"submitErrorMessage\"><div class=\"text-center text-danger mb-3\">Error sending message!</div></div>\n                                <!-- Submit Button-->\n                                <button class=\"btn btn-primary text-uppercase disabled\" id=\"submitButton\" type=\"submit\">Send</button>\n                            </form>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </main>\n        <!-- Footer-->\n        <footer class=\"border-top\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <ul class=\"list-inline text-center\">\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-twitter fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-facebook-f fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-github fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                        </ul>\n                        <div class=\"small text-center text-muted fst-italic\">Copyright &copy; Your Website 2023</div>\n                    </div>\n                </div>\n            </div>\n        </footer>\n        <!-- Bootstrap core JS-->\n        <script src=\"https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js\"></script>\n        <!-- Core theme JS-->\n        <script src=\"js/scripts.js\"></script>\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <!-- * *                               SB Forms JS                               * *-->\n        <!-- * * Activate your form at https://startbootstrap.com/solution/contact-forms * *-->\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <script src=\"https://cdn.startbootstrap.com/sb-forms-latest.js\"></script>\n    </body>\n</html>\n",
+                "observed": [
+                  {
+                    "index": 0,
+                    "valid": true,
+                    "reason": "valid"
+                  },
+                  {
+                    "index": 1,
+                    "valid": true,
+                    "reason": "valid"
+                  },
+                  {
+                    "index": 2,
+                    "valid": true,
+                    "reason": "valid"
+                  },
+                  {
+                    "index": 3,
+                    "valid": true,
+                    "reason": "valid"
+                  },
+                  {
+                    "index": 4,
+                    "valid": true,
+                    "reason": "valid"
+                  },
+                  {
+                    "index": 5,
+                    "valid": true,
+                    "reason": "valid"
+                  },
+                  {
+                    "index": 6,
+                    "valid": true,
+                    "reason": "valid"
+                  },
+                  {
+                    "index": 7,
+                    "valid": true,
+                    "reason": "valid"
+                  }
+                ],
+                "proposal": null
+              }
+            ]
+          },
+          {
+            "name": "B",
+            "attempts": [
+              {
+                "diff": "--- a/dist/contact.html\n+++ b/dist/contact.html\n@@ -74,7 +74,7 @@\n                                     <div class=\"invalid-feedback\" data-sb-feedback=\"email:email\">Email is not valid.</div>\n                                 </div>\n                                 <div class=\"form-floating\">\n-                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" />\n+                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" required pattern=\"[0-9]{10}\" inputmode=\"numeric\"/>\n                                     <label for=\"phone\">Phone Number</label>\n                                     <div class=\"invalid-feedback\" data-sb-feedback=\"phone:required\">A phone number is required.</div>\n                                 </div>\n",
+                "meta": {
+                  "model": "mistral-5-0-flash",
+                  "steps": 1,
+                  "usage": {
+                    "input_tokens": 6221,
+                    "total_tokens": 6439,
+                    "output_tokens": 218,
+                    "cached_input_tokens": 0
+                  },
+                  "version": "3.2.9",
+                  "cost_usd": 0,
+                  "elapsed_ms": 10612,
+                  "prompt_sha256": "a4661cdbbac45f9794e0d50b37aba0914a0f46affae1b95d74863dfacd940bac",
+                  "response_sha256": "0f0ccc18337a63ada50a957dde6fbec6f477c8da988b7d82af762dc52244ff6f"
+                },
+                "checks": [
+                  {
+                    "after": true,
+                    "group": "Browser",
+                    "input": "2065550123",
+                    "passed": true,
+                    "expected": true
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "12065550123",
+                    "passed": false,
+                    "expected": true
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "",
+                    "passed": true,
+                    "expected": false
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "206555012",
+                    "passed": true,
+                    "expected": false
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "120655501234",
+                    "passed": true,
+                    "expected": false
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "206-555-0123",
+                    "passed": true,
+                    "expected": false
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "20655A0123",
+                    "passed": true,
+                    "expected": false
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "206 555 0123",
+                    "passed": true,
+                    "expected": false
+                  }
+                ],
+                "passed": false,
+                "sha256": "74af7d6fb64e09a75c68e444cef2531e32601663b3ae3e64e00e8219594afc4d",
+                "source": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\" />\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\" />\n        <meta name=\"description\" content=\"\" />\n        <meta name=\"author\" content=\"\" />\n        <title>Clean Blog - Start Bootstrap Theme</title>\n        <link rel=\"icon\" type=\"image/x-icon\" href=\"assets/favicon.ico\" />\n        <!-- Font Awesome icons (free version)-->\n        <script src=\"https://use.fontawesome.com/releases/v6.3.0/js/all.js\" crossorigin=\"anonymous\"></script>\n        <!-- Google fonts-->\n        <link href=\"https://fonts.googleapis.com/css?family=Lora:400,700,400italic,700italic\" rel=\"stylesheet\" type=\"text/css\" />\n        <link href=\"https://fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800\" rel=\"stylesheet\" type=\"text/css\" />\n        <!-- Core theme CSS (includes Bootstrap)-->\n        <link href=\"css/styles.css\" rel=\"stylesheet\" />\n    </head>\n    <body>\n        <!-- Navigation-->\n        <nav class=\"navbar navbar-expand-lg navbar-light\" id=\"mainNav\">\n            <div class=\"container px-4 px-lg-5\">\n                <a class=\"navbar-brand\" href=\"index.html\">Start Bootstrap</a>\n                <button class=\"navbar-toggler\" type=\"button\" data-bs-toggle=\"collapse\" data-bs-target=\"#navbarResponsive\" aria-controls=\"navbarResponsive\" aria-expanded=\"false\" aria-label=\"Toggle navigation\">\n                    Menu\n                    <i class=\"fas fa-bars\"></i>\n                </button>\n                <div class=\"collapse navbar-collapse\" id=\"navbarResponsive\">\n                    <ul class=\"navbar-nav ms-auto py-4 py-lg-0\">\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"index.html\">Home</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"about.html\">About</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"post.html\">Sample Post</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"contact.html\">Contact</a></li>\n                    </ul>\n                </div>\n            </div>\n        </nav>\n        <!-- Page Header-->\n        <header class=\"masthead\" style=\"background-image: url('assets/img/contact-bg.jpg')\">\n            <div class=\"container position-relative px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <div class=\"page-heading\">\n                            <h1>Contact Me</h1>\n                            <span class=\"subheading\">Have questions? I have answers.</span>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </header>\n        <!-- Main Content-->\n        <main class=\"mb-4\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <p>Want to get in touch? Fill out the form below to send me a message and I will get back to you as soon as possible!</p>\n                        <div class=\"my-5\">\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- * * SB Forms Contact Form * *-->\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- This form is pre-integrated with SB Forms.-->\n                            <!-- To make this form functional, sign up at-->\n                            <!-- https://startbootstrap.com/solution/contact-forms-->\n                            <!-- to get an API token!-->\n                            <form id=\"contactForm\" data-sb-form-api-token=\"API_TOKEN\">\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"name\" type=\"text\" placeholder=\"Enter your name...\" data-sb-validations=\"required\" />\n                                    <label for=\"name\">Name</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"name:required\">A name is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"email\" type=\"email\" placeholder=\"Enter your email...\" data-sb-validations=\"required,email\" />\n                                    <label for=\"email\">Email address</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:required\">An email is required.</div>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:email\">Email is not valid.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" required pattern=\"[0-9]{10}\" inputmode=\"numeric\"/>\n                                    <label for=\"phone\">Phone Number</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"phone:required\">A phone number is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <textarea class=\"form-control\" id=\"message\" placeholder=\"Enter your message here...\" style=\"height: 12rem\" data-sb-validations=\"required\"></textarea>\n                                    <label for=\"message\">Message</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"message:required\">A message is required.</div>\n                                </div>\n                                <br />\n                                <!-- Submit success message-->\n                                <!---->\n                                <!-- This is what your users will see when the form-->\n                                <!-- has successfully submitted-->\n                                <div class=\"d-none\" id=\"submitSuccessMessage\">\n                                    <div class=\"text-center mb-3\">\n                                        <div class=\"fw-bolder\">Form submission successful!</div>\n                                        To activate this form, sign up at\n                                        <br />\n                                        <a href=\"https://startbootstrap.com/solution/contact-forms\">https://startbootstrap.com/solution/contact-forms</a>\n                                    </div>\n                                </div>\n                                <!-- Submit error message-->\n                                <!---->\n                                <!-- This is what your users will see when there is-->\n                                <!-- an error submitting the form-->\n                                <div class=\"d-none\" id=\"submitErrorMessage\"><div class=\"text-center text-danger mb-3\">Error sending message!</div></div>\n                                <!-- Submit Button-->\n                                <button class=\"btn btn-primary text-uppercase disabled\" id=\"submitButton\" type=\"submit\">Send</button>\n                            </form>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </main>\n        <!-- Footer-->\n        <footer class=\"border-top\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <ul class=\"list-inline text-center\">\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-twitter fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-facebook-f fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-github fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                        </ul>\n                        <div class=\"small text-center text-muted fst-italic\">Copyright &copy; Your Website 2023</div>\n                    </div>\n                </div>\n            </div>\n        </footer>\n        <!-- Bootstrap core JS-->\n        <script src=\"https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js\"></script>\n        <!-- Core theme JS-->\n        <script src=\"js/scripts.js\"></script>\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <!-- * *                               SB Forms JS                               * *-->\n        <!-- * * Activate your form at https://startbootstrap.com/solution/contact-forms * *-->\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <script src=\"https://cdn.startbootstrap.com/sb-forms-latest.js\"></script>\n    </body>\n</html>\n",
+                "observed": [
+                  {
+                    "index": 0,
+                    "valid": true,
+                    "reason": "valid"
+                  },
+                  {
+                    "index": 1,
+                    "valid": false,
+                    "reason": "pattern"
+                  },
+                  {
+                    "index": 2,
+                    "valid": false,
+                    "reason": "missing"
+                  },
+                  {
+                    "index": 3,
+                    "valid": false,
+                    "reason": "pattern"
+                  },
+                  {
+                    "index": 4,
+                    "valid": false,
+                    "reason": "pattern"
+                  },
+                  {
+                    "index": 5,
+                    "valid": false,
+                    "reason": "pattern"
+                  },
+                  {
+                    "index": 6,
+                    "valid": false,
+                    "reason": "pattern"
+                  },
+                  {
+                    "index": 7,
+                    "valid": false,
+                    "reason": "pattern"
+                  }
+                ],
+                "proposal": {
+                  "html": "required pattern=\"[0-9]{10}\" inputmode=\"numeric\""
+                }
+              },
+              {
+                "diff": "--- a/dist/contact.html\n+++ b/dist/contact.html\n@@ -74,7 +74,7 @@\n                                     <div class=\"invalid-feedback\" data-sb-feedback=\"email:email\">Email is not valid.</div>\n                                 </div>\n                                 <div class=\"form-floating\">\n-                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" />\n+                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" required pattern=\"[0-9]{10,11}\" inputmode=\"numeric\"/>\n                                     <label for=\"phone\">Phone Number</label>\n                                     <div class=\"invalid-feedback\" data-sb-feedback=\"phone:required\">A phone number is required.</div>\n                                 </div>\n",
+                "meta": {
+                  "model": "mistral-5-0-flash",
+                  "steps": 1,
+                  "usage": {
+                    "input_tokens": 6270,
+                    "total_tokens": 6579,
+                    "output_tokens": 309,
+                    "cached_input_tokens": 0
+                  },
+                  "version": "3.2.9",
+                  "cost_usd": 0,
+                  "elapsed_ms": 7138,
+                  "prompt_sha256": "425490821b2a144958730a7435bb06afe5edb1406da46076ff92295cdb5edeb3",
+                  "response_sha256": "013fc0c85054a262f89c880b0d8c34b3a71571af38152e9cb48f053c600c7803"
+                },
+                "checks": [
+                  {
+                    "after": true,
+                    "group": "Browser",
+                    "input": "2065550123",
+                    "passed": true,
+                    "expected": true
+                  },
+                  {
+                    "after": true,
+                    "group": "Browser",
+                    "input": "12065550123",
+                    "passed": true,
+                    "expected": true
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "",
+                    "passed": true,
+                    "expected": false
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "206555012",
+                    "passed": true,
+                    "expected": false
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "120655501234",
+                    "passed": true,
+                    "expected": false
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "206-555-0123",
+                    "passed": true,
+                    "expected": false
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "20655A0123",
+                    "passed": true,
+                    "expected": false
+                  },
+                  {
+                    "after": false,
+                    "group": "Browser",
+                    "input": "206 555 0123",
+                    "passed": true,
+                    "expected": false
+                  }
+                ],
+                "passed": true,
+                "sha256": "196d91b76f63f54c48e1d1a8484ce5a37ea9f9ca8e9f85d2aa2557c19dd46abf",
+                "source": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\" />\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\" />\n        <meta name=\"description\" content=\"\" />\n        <meta name=\"author\" content=\"\" />\n        <title>Clean Blog - Start Bootstrap Theme</title>\n        <link rel=\"icon\" type=\"image/x-icon\" href=\"assets/favicon.ico\" />\n        <!-- Font Awesome icons (free version)-->\n        <script src=\"https://use.fontawesome.com/releases/v6.3.0/js/all.js\" crossorigin=\"anonymous\"></script>\n        <!-- Google fonts-->\n        <link href=\"https://fonts.googleapis.com/css?family=Lora:400,700,400italic,700italic\" rel=\"stylesheet\" type=\"text/css\" />\n        <link href=\"https://fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800\" rel=\"stylesheet\" type=\"text/css\" />\n        <!-- Core theme CSS (includes Bootstrap)-->\n        <link href=\"css/styles.css\" rel=\"stylesheet\" />\n    </head>\n    <body>\n        <!-- Navigation-->\n        <nav class=\"navbar navbar-expand-lg navbar-light\" id=\"mainNav\">\n            <div class=\"container px-4 px-lg-5\">\n                <a class=\"navbar-brand\" href=\"index.html\">Start Bootstrap</a>\n                <button class=\"navbar-toggler\" type=\"button\" data-bs-toggle=\"collapse\" data-bs-target=\"#navbarResponsive\" aria-controls=\"navbarResponsive\" aria-expanded=\"false\" aria-label=\"Toggle navigation\">\n                    Menu\n                    <i class=\"fas fa-bars\"></i>\n                </button>\n                <div class=\"collapse navbar-collapse\" id=\"navbarResponsive\">\n                    <ul class=\"navbar-nav ms-auto py-4 py-lg-0\">\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"index.html\">Home</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"about.html\">About</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"post.html\">Sample Post</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"contact.html\">Contact</a></li>\n                    </ul>\n                </div>\n            </div>\n        </nav>\n        <!-- Page Header-->\n        <header class=\"masthead\" style=\"background-image: url('assets/img/contact-bg.jpg')\">\n            <div class=\"container position-relative px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <div class=\"page-heading\">\n                            <h1>Contact Me</h1>\n                            <span class=\"subheading\">Have questions? I have answers.</span>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </header>\n        <!-- Main Content-->\n        <main class=\"mb-4\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <p>Want to get in touch? Fill out the form below to send me a message and I will get back to you as soon as possible!</p>\n                        <div class=\"my-5\">\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- * * SB Forms Contact Form * *-->\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- This form is pre-integrated with SB Forms.-->\n                            <!-- To make this form functional, sign up at-->\n                            <!-- https://startbootstrap.com/solution/contact-forms-->\n                            <!-- to get an API token!-->\n                            <form id=\"contactForm\" data-sb-form-api-token=\"API_TOKEN\">\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"name\" type=\"text\" placeholder=\"Enter your name...\" data-sb-validations=\"required\" />\n                                    <label for=\"name\">Name</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"name:required\">A name is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"email\" type=\"email\" placeholder=\"Enter your email...\" data-sb-validations=\"required,email\" />\n                                    <label for=\"email\">Email address</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:required\">An email is required.</div>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:email\">Email is not valid.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" required pattern=\"[0-9]{10,11}\" inputmode=\"numeric\"/>\n                                    <label for=\"phone\">Phone Number</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"phone:required\">A phone number is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <textarea class=\"form-control\" id=\"message\" placeholder=\"Enter your message here...\" style=\"height: 12rem\" data-sb-validations=\"required\"></textarea>\n                                    <label for=\"message\">Message</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"message:required\">A message is required.</div>\n                                </div>\n                                <br />\n                                <!-- Submit success message-->\n                                <!---->\n                                <!-- This is what your users will see when the form-->\n                                <!-- has successfully submitted-->\n                                <div class=\"d-none\" id=\"submitSuccessMessage\">\n                                    <div class=\"text-center mb-3\">\n                                        <div class=\"fw-bolder\">Form submission successful!</div>\n                                        To activate this form, sign up at\n                                        <br />\n                                        <a href=\"https://startbootstrap.com/solution/contact-forms\">https://startbootstrap.com/solution/contact-forms</a>\n                                    </div>\n                                </div>\n                                <!-- Submit error message-->\n                                <!---->\n                                <!-- This is what your users will see when there is-->\n                                <!-- an error submitting the form-->\n                                <div class=\"d-none\" id=\"submitErrorMessage\"><div class=\"text-center text-danger mb-3\">Error sending message!</div></div>\n                                <!-- Submit Button-->\n                                <button class=\"btn btn-primary text-uppercase disabled\" id=\"submitButton\" type=\"submit\">Send</button>\n                            </form>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </main>\n        <!-- Footer-->\n        <footer class=\"border-top\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <ul class=\"list-inline text-center\">\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-twitter fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-facebook-f fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-github fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                        </ul>\n                        <div class=\"small text-center text-muted fst-italic\">Copyright &copy; Your Website 2023</div>\n                    </div>\n                </div>\n            </div>\n        </footer>\n        <!-- Bootstrap core JS-->\n        <script src=\"https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js\"></script>\n        <!-- Core theme JS-->\n        <script src=\"js/scripts.js\"></script>\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <!-- * *                               SB Forms JS                               * *-->\n        <!-- * * Activate your form at https://startbootstrap.com/solution/contact-forms * *-->\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <script src=\"https://cdn.startbootstrap.com/sb-forms-latest.js\"></script>\n    </body>\n</html>\n",
+                "observed": [
+                  {
+                    "index": 0,
+                    "valid": true,
+                    "reason": "valid"
+                  },
+                  {
+                    "index": 1,
+                    "valid": true,
+                    "reason": "valid"
+                  },
+                  {
+                    "index": 2,
+                    "valid": false,
+                    "reason": "missing"
+                  },
+                  {
+                    "index": 3,
+                    "valid": false,
+                    "reason": "pattern"
+                  },
+                  {
+                    "index": 4,
+                    "valid": false,
+                    "reason": "pattern"
+                  },
+                  {
+                    "index": 5,
+                    "valid": false,
+                    "reason": "pattern"
+                  },
+                  {
+                    "index": 6,
+                    "valid": false,
+                    "reason": "pattern"
+                  },
+                  {
+                    "index": 7,
+                    "valid": false,
+                    "reason": "pattern"
+                  }
+                ],
+                "proposal": {
+                  "html": "required pattern=\"[0-9]{10,11}\" inputmode=\"numeric\""
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "run_id": "wr_cdd71cd40a5545db8ffcf8563667e35d",
+      "pool_id": "linux",
+      "examples": [
+        {
+          "input": "2065550123",
+          "expected": 1
+        },
+        {
+          "input": "12065550123",
+          "expected": 1
+        },
+        {
+          "input": "",
+          "expected": 0
+        },
+        {
+          "input": "206555012",
+          "expected": 0
+        },
+        {
+          "input": "120655501234",
+          "expected": 0
+        },
+        {
+          "input": "206-555-0123",
+          "expected": 0
+        },
+        {
+          "input": "20655A0123",
+          "expected": 0
+        },
+        {
+          "input": "206 555 0123",
+          "expected": 0
+        }
+      ],
+      "field_id": "phone",
+      "snapshot": {
+        "path": "dist/contact.html",
+        "repo": "StartBootstrap/startbootstrap-clean-blog",
+        "text": "<!DOCTYPE html>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\" />\n        <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\" />\n        <meta name=\"description\" content=\"\" />\n        <meta name=\"author\" content=\"\" />\n        <title>Clean Blog - Start Bootstrap Theme</title>\n        <link rel=\"icon\" type=\"image/x-icon\" href=\"assets/favicon.ico\" />\n        <!-- Font Awesome icons (free version)-->\n        <script src=\"https://use.fontawesome.com/releases/v6.3.0/js/all.js\" crossorigin=\"anonymous\"></script>\n        <!-- Google fonts-->\n        <link href=\"https://fonts.googleapis.com/css?family=Lora:400,700,400italic,700italic\" rel=\"stylesheet\" type=\"text/css\" />\n        <link href=\"https://fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800\" rel=\"stylesheet\" type=\"text/css\" />\n        <!-- Core theme CSS (includes Bootstrap)-->\n        <link href=\"css/styles.css\" rel=\"stylesheet\" />\n    </head>\n    <body>\n        <!-- Navigation-->\n        <nav class=\"navbar navbar-expand-lg navbar-light\" id=\"mainNav\">\n            <div class=\"container px-4 px-lg-5\">\n                <a class=\"navbar-brand\" href=\"index.html\">Start Bootstrap</a>\n                <button class=\"navbar-toggler\" type=\"button\" data-bs-toggle=\"collapse\" data-bs-target=\"#navbarResponsive\" aria-controls=\"navbarResponsive\" aria-expanded=\"false\" aria-label=\"Toggle navigation\">\n                    Menu\n                    <i class=\"fas fa-bars\"></i>\n                </button>\n                <div class=\"collapse navbar-collapse\" id=\"navbarResponsive\">\n                    <ul class=\"navbar-nav ms-auto py-4 py-lg-0\">\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"index.html\">Home</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"about.html\">About</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"post.html\">Sample Post</a></li>\n                        <li class=\"nav-item\"><a class=\"nav-link px-lg-3 py-3 py-lg-4\" href=\"contact.html\">Contact</a></li>\n                    </ul>\n                </div>\n            </div>\n        </nav>\n        <!-- Page Header-->\n        <header class=\"masthead\" style=\"background-image: url('assets/img/contact-bg.jpg')\">\n            <div class=\"container position-relative px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <div class=\"page-heading\">\n                            <h1>Contact Me</h1>\n                            <span class=\"subheading\">Have questions? I have answers.</span>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </header>\n        <!-- Main Content-->\n        <main class=\"mb-4\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <p>Want to get in touch? Fill out the form below to send me a message and I will get back to you as soon as possible!</p>\n                        <div class=\"my-5\">\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- * * SB Forms Contact Form * *-->\n                            <!-- * * * * * * * * * * * * * * *-->\n                            <!-- This form is pre-integrated with SB Forms.-->\n                            <!-- To make this form functional, sign up at-->\n                            <!-- https://startbootstrap.com/solution/contact-forms-->\n                            <!-- to get an API token!-->\n                            <form id=\"contactForm\" data-sb-form-api-token=\"API_TOKEN\">\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"name\" type=\"text\" placeholder=\"Enter your name...\" data-sb-validations=\"required\" />\n                                    <label for=\"name\">Name</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"name:required\">A name is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"email\" type=\"email\" placeholder=\"Enter your email...\" data-sb-validations=\"required,email\" />\n                                    <label for=\"email\">Email address</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:required\">An email is required.</div>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"email:email\">Email is not valid.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" />\n                                    <label for=\"phone\">Phone Number</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"phone:required\">A phone number is required.</div>\n                                </div>\n                                <div class=\"form-floating\">\n                                    <textarea class=\"form-control\" id=\"message\" placeholder=\"Enter your message here...\" style=\"height: 12rem\" data-sb-validations=\"required\"></textarea>\n                                    <label for=\"message\">Message</label>\n                                    <div class=\"invalid-feedback\" data-sb-feedback=\"message:required\">A message is required.</div>\n                                </div>\n                                <br />\n                                <!-- Submit success message-->\n                                <!---->\n                                <!-- This is what your users will see when the form-->\n                                <!-- has successfully submitted-->\n                                <div class=\"d-none\" id=\"submitSuccessMessage\">\n                                    <div class=\"text-center mb-3\">\n                                        <div class=\"fw-bolder\">Form submission successful!</div>\n                                        To activate this form, sign up at\n                                        <br />\n                                        <a href=\"https://startbootstrap.com/solution/contact-forms\">https://startbootstrap.com/solution/contact-forms</a>\n                                    </div>\n                                </div>\n                                <!-- Submit error message-->\n                                <!---->\n                                <!-- This is what your users will see when there is-->\n                                <!-- an error submitting the form-->\n                                <div class=\"d-none\" id=\"submitErrorMessage\"><div class=\"text-center text-danger mb-3\">Error sending message!</div></div>\n                                <!-- Submit Button-->\n                                <button class=\"btn btn-primary text-uppercase disabled\" id=\"submitButton\" type=\"submit\">Send</button>\n                            </form>\n                        </div>\n                    </div>\n                </div>\n            </div>\n        </main>\n        <!-- Footer-->\n        <footer class=\"border-top\">\n            <div class=\"container px-4 px-lg-5\">\n                <div class=\"row gx-4 gx-lg-5 justify-content-center\">\n                    <div class=\"col-md-10 col-lg-8 col-xl-7\">\n                        <ul class=\"list-inline text-center\">\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-twitter fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-facebook-f fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                            <li class=\"list-inline-item\">\n                                <a href=\"#!\">\n                                    <span class=\"fa-stack fa-lg\">\n                                        <i class=\"fas fa-circle fa-stack-2x\"></i>\n                                        <i class=\"fab fa-github fa-stack-1x fa-inverse\"></i>\n                                    </span>\n                                </a>\n                            </li>\n                        </ul>\n                        <div class=\"small text-center text-muted fst-italic\">Copyright &copy; Your Website 2023</div>\n                    </div>\n                </div>\n            </div>\n        </footer>\n        <!-- Bootstrap core JS-->\n        <script src=\"https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js\"></script>\n        <!-- Core theme JS-->\n        <script src=\"js/scripts.js\"></script>\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <!-- * *                               SB Forms JS                               * *-->\n        <!-- * * Activate your form at https://startbootstrap.com/solution/contact-forms * *-->\n        <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->\n        <script src=\"https://cdn.startbootstrap.com/sb-forms-latest.js\"></script>\n    </body>\n</html>\n",
+        "branch": "master",
+        "fields": [
+          {
+            "id": "name",
+            "tag": "<input class=\"form-control\" id=\"name\" type=\"text\" placeholder=\"Enter your name...\" data-sb-validations=\"required\" />",
+            "kind": "text"
+          },
+          {
+            "id": "email",
+            "tag": "<input class=\"form-control\" id=\"email\" type=\"email\" placeholder=\"Enter your email...\" data-sb-validations=\"required,email\" />",
+            "kind": "email"
+          },
+          {
+            "id": "phone",
+            "tag": "<input class=\"form-control\" id=\"phone\" type=\"tel\" placeholder=\"Enter your phone number...\" data-sb-validations=\"required\" />",
+            "kind": "tel"
+          }
+        ],
+        "sha256": "02784423b73d7d6fcf017b7fe8a043f2920ea9489b1283b71dca410be22517dc",
+        "license": "The MIT License (MIT)\n\nCopyright (c) 2013-2023 Start Bootstrap LLC\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n",
+        "revision": "1ebc4f8f3b6194335df237a2a7837955a5a4a9aa",
+        "license_path": "LICENSE"
+      },
+      "blueprint": "github_form",
+      "selection": null,
+      "source_ref": "1d4f4773fe36e3dd312fc400681abc10e4c0124c97e7efa63a1405de19930d62",
+      "approved_by": "atlas-owner",
+      "pool_generation": 1,
+      "execution": {
+        "run_id": "wr_cdd71cd40a5545db8ffcf8563667e35d",
+        "source": "workstream",
+        "workflow_version": 1,
+        "stage": "tested",
+        "status": "completed",
+        "spec_digest": "2d96d3f1baef3e94508d51cfaffee5ef39277067e5d1b4143aaa74e99765dced",
+        "spec_version": 1,
+        "revision": "1ebc4f8f3b6194335df237a2a7837955a5a4a9aa",
+        "runtime": "local-fork",
+        "capabilities": [],
+        "branches": [
+          {
+            "id": "br_1782dae73a964e48bf83de9e6ea61b7d",
+            "name": "A",
+            "generation": 1,
+            "attempts": [
+              {
+                "number": 1,
+                "sha256": "02784423b73d7d6fcf017b7fe8a043f2920ea9489b1283b71dca410be22517dc",
+                "passed": false,
+                "checks_passed": 2,
+                "checks_total": 8
+              }
+            ]
+          },
+          {
+            "id": "br_1b701ab781a54a13a1154ea4e46fb9e1",
+            "name": "B",
+            "generation": 1,
+            "attempts": [
+              {
+                "number": 1,
+                "sha256": "74af7d6fb64e09a75c68e444cef2531e32601663b3ae3e64e00e8219594afc4d",
+                "passed": false,
+                "checks_passed": 7,
+                "checks_total": 8
+              },
+              {
+                "number": 2,
+                "sha256": "196d91b76f63f54c48e1d1a8484ce5a37ea9f9ca8e9f85d2aa2557c19dd46abf",
+                "passed": true,
+                "checks_passed": 8,
+                "checks_total": 8
+              }
+            ]
+          }
+        ],
+        "checkpoints": [
+          {
+            "id": "cp_3fb6037196e4486599e33c60983ef61b",
+            "kind": "local-fork",
+            "readiness": "exhausted",
+            "branch_id": "br_0ba8e9c423ce4ea5950608cb3c4710a5",
+            "generation": 1,
+            "restored_verified": false
+          }
+        ],
+        "events": [
+          {
+            "seq": 1,
+            "kind": "queued",
+            "at": "2026-12-30T22:35:45.965037-08:00"
+          },
+          {
+            "seq": 2,
+            "kind": "dispatch",
+            "at": "2026-12-30T22:35:46.005361-08:00"
+          },
+          {
+            "seq": 3,
+            "kind": "reserved",
+            "at": "2026-12-30T22:35:46.039014-08:00"
+          },
+          {
+            "seq": 4,
+            "kind": "reserved",
+            "at": "2026-12-30T22:36:05.392768-08:00"
+          },
+          {
+            "seq": 5,
+            "kind": "reserved",
+            "at": "2026-12-30T22:36:30.107985-08:00"
+          },
+          {
+            "seq": 6,
+            "kind": "branch",
+            "at": "2026-12-30T22:37:04.337806-08:00"
+          },
+          {
+            "seq": 7,
+            "kind": "checkpoint",
+            "at": "2026-12-30T22:37:04.338443-08:00"
+          },
+          {
+            "seq": 8,
+            "kind": "branch",
+            "at": "2026-12-30T22:37:04.338597-08:00"
+          },
+          {
+            "seq": 9,
+            "kind": "branch",
+            "at": "2026-12-30T22:37:04.338722-08:00"
+          },
+          {
+            "seq": 10,
+            "kind": "tested",
+            "at": "2026-12-30T22:37:04.339127-08:00"
+          },
+          {
+            "seq": 11,
+            "kind": "release",
+            "at": "2026-12-30T22:37:04.357102-08:00"
+          }
+        ],
+        "selected": null
+      }
+    }
+  ],
+  "task": {
+    "id": "ws_20c78ad2dbc044cea49e2257b50ac600",
+    "project": "StartBootstrap/startbootstrap-clean-blog",
+    "revision": "1ebc4f8f3b6194335df237a2a7837955a5a4a9aa",
+    "blueprint": "github_form",
+    "blueprint_version": 1,
+    "environment": "local-fork",
+    "state": "tested",
+    "lane": "review",
+    "run_ids": [
+      "wr_cdd71cd40a5545db8ffcf8563667e35d"
+    ],
+    "delivery": "none"
+  },
+  "armed": false
+}

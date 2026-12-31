@@ -10,11 +10,20 @@ import { ConfirmScope } from './RelayDialog'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import './catalog.css'
+import { BriefCreate, type BriefOffer } from './BriefTask'
+import { NextCreate, type NextOffer } from './NextFlow'
+import { ShopCreate, type ShopOffer } from './ShopRun'
+import { FormImport } from './FormTask'
 import { GitHubPicker, type BookmarkRow, type Pin } from './GitHubPicker'
 import { Bookmark, ExternalLink, ShieldCheck } from 'lucide-react'
 
 type Pool = { id: string; name: string; status: string; generation: number }
 type CatalogProps = {
+  briefGate?: BriefOffer
+  nextFlow?: NextOffer
+  shop?: ShopOffer
+  currentPair?: import('./AgentBinding').AgentPair
+  forms?: boolean | 'app' | 'journey' | 'pages'
   profile: string
   pools: readonly Pool[]
   busy: boolean
@@ -111,12 +120,24 @@ function originalValue(body: CatalogBody): string {
   return ''
 }
 
-export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
+export function Catalog({
+  profile,
+  pools,
+  busy,
+  link,
+  rid,
+  currentPair,
+  briefGate,
+  nextFlow,
+  shop,
+  forms = false,
+}: CatalogProps) {
   const owner = profile.endsWith('-owner')
   const tenant = profile.replace(/-[a-z]+$/, '') || 'local'
   const [sources, setSources] = useState<ImportedSource[]>([])
   const [runs, setRuns] = useState<RunRow[]>([])
   const [enabled, setEnabled] = useState(false)
+  const [textOnly, setTextOnly] = useState(false)
   const [account, setAccount] = useState(false)
   const [pins, setPins] = useState<BookmarkRow[]>([])
   const [manual, setManual] = useState(false)
@@ -154,11 +175,12 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
   const locked = busy || pending
 
   const api = useCallback(
-    async <T,>(url: string, method = 'GET', body?: unknown, key?: string): Promise<T> => {
+    async <T,>(url: string, method = 'GET', body?: unknown, key?: string, permit?:string): Promise<T> => {
       const response = await fetch(url, {
         method,
         headers: {
           'X-Relay-Profile': profile,
+          ...(permit && url==='/api/workstreams'?{'X-Relay-Next-Permit':permit,'X-Relay-Reviewed':(body as {source_ref:string}).source_ref}:{}),
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
           ...(key ? { 'Idempotency-Key': key } : {}),
         },
@@ -213,7 +235,7 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
       setEnabled(false)
       setCanRun(false)
     }
-  }, [api])
+  }, [api, profile])
 
   useEffect(() => {
     if (rid) return
@@ -727,8 +749,28 @@ export function Catalog({ profile, pools, busy, link, rid }: CatalogProps) {
       </section>
     )
 
+  if (briefGate && owner && !textOnly) return <BriefCreate offer={briefGate} {...{currentPair, pools, busy, link, api}} onText={()=>setTextOnly(true)}/>
+  if (nextFlow && owner && !textOnly) return <NextCreate offer={nextFlow} {...{currentPair, pools, busy, link, api}} onText={()=>setTextOnly(true)}/>
+  if (shop && owner && !textOnly) return <ShopCreate offer={shop} {...{currentPair, pools, busy, link, api}} onText={()=>setTextOnly(true)}/>
+  if (forms && enabled && owner && !textOnly)
+    return (
+      <FormImport
+        app={forms === 'app' || forms === 'pages'}
+        pages={forms === 'pages'}
+        journey={forms === 'journey'}
+        currentPair={currentPair}
+        {...{ api, account, pins, tenant, pools, link, busy }}
+        onPins={setPins}
+        onText={() => setTextOnly(true)}
+      />
+    )
   return (
     <section className="catx">
+      {forms && enabled && owner && (
+        <Button variant="link" onClick={() => setTextOnly(false)}>
+          Back to browser QA
+        </Button>
+      )}
       <Trail
         className="catx-breadcrumb"
         items={[

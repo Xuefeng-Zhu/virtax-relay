@@ -1,7 +1,16 @@
+import type { Profiles } from './AgentBinding'
+import { orderImpact } from './orderEvidence'
+import type { Version } from './Workstream'
 import { Loading } from './components/ui/skeleton'
 import { Badge } from './components/ui/badge'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './components/ui/dropdown-menu'
 import './workIndex.css'
 import { StatusTag } from './ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -22,7 +31,12 @@ import {
   Server,
 } from 'lucide-react'
 
-export interface EntryVersion {
+import type { BriefFields, BriefOffer } from './BriefTask'
+export interface EntryVersion extends BriefFields {
+  guidance?: { answer: 'matching' | 'page' | null; question: string }
+  scope?: 'matching' | 'page'
+  brief?: string
+  digest?: string
   number: number
   stage: string
   pool_id: string
@@ -62,7 +76,49 @@ export interface ReviewLink {
   done: boolean
 }
 
-const PENDING_STAGES = new Set(['review', 'tested', 'held', 'blocked'])
+const groups = ['Answer a question', 'Review plan', 'Review result', 'Blocked'] as const
+type Decision = (typeof groups)[number]
+type Grants = WorkIndexProps['grants']
+
+function needsGrant(v: EntryVersion, grants: Grants) {
+  return (
+    grants &&
+    ['review', 'approved', 'tested'].includes(v.stage) &&
+    !grants.some((g) => v.pool_id === g.id && v.pool_generation === g.generation)
+  )
+}
+
+export function decisionFor(item: Entry, grants?: Grants): Decision | undefined {
+  const v = latestVersion(item)
+  if (!v) return
+  if (
+    item.task?.state === 'unknown' ||
+    ['blocked', 'held'].includes(v.stage) ||
+    needsGrant(v, grants)
+  )
+    return 'Blocked'
+  if (v.plan_state==='pending') return
+  if (v.stage === 'review') return (v.design?.plan.question && v.decision == null) || v.guidance?.answer === null ? 'Answer a question' : 'Review plan'
+  if (v.stage === 'tested') return 'Review result'
+}
+
+function contextFor(v: EntryVersion, decision?: Decision) {
+  if (decision === 'Blocked')
+    return v.stage === 'held'
+      ? 'Outcome unknown. Inspect the last operation before proceeding.'
+      : v.stage === 'blocked'
+        ? 'No passing result. Review the failures and revise the plan.'
+        : 'Verify the current authorization and task history.'
+  if (decision === 'Answer a question') return v.design?.plan.question?.ask || v.guidance?.question
+  if(v.design && decision==='Review result') return 'Review the local PR draft · '+(v.effective_scope?.goal || v.design.plan.goal)
+  if(v.design) return v.effective_scope?.goal || v.design.plan.goal
+  if (decision === 'Review result' && v.scope && 'report' in v) return orderImpact(v as Version)
+  if (v.brief) return v.brief
+  if (v.scope)
+    return v.scope === 'matching'
+      ? 'Include all filtered orders, even those on other pages.'
+      : 'Limit the CSV to the current page.'
+}
 
 export function latestVersion(entry: Entry): EntryVersion | undefined {
   if (entry.task) return entry.versions.find((v) => v.number === entry.version)
@@ -78,6 +134,8 @@ function shortId(id: string): string {
 }
 
 export function workTitle(item: Entry) {
+  const latest = latestVersion(item)
+  if (latest?.design?.plan.goal && latest.brief) return latest.effective_scope?.goal || latest.design.plan.goal
   return item.title === 'Parse fortnight durations' ? 'Support fortnight units' : item.title
 }
 
@@ -100,17 +158,15 @@ function priority(item: Entry) {
   return order.indexOf(item.task?.state ?? latestVersion(item)?.stage ?? 'unknown')
 }
 
-export function isReview(item: Entry) {
+export function isReview(item: Entry, grants?: Grants) {
   const latest = latestVersion(item)
   return (
     !!latest &&
-    (item.task?.state === 'unknown' ||
-      PENDING_STAGES.has(latest.stage) ||
-      (latest.stage === 'selected' && latest.selection != null))
+    (decisionFor(item, grants) || (latest.stage === 'selected' && latest.selection != null))
   )
 }
 
-export function reviewLinks(items: Entry[]): ReviewLink[] {
+export function reviewLinks(items: Entry[], grants?: Grants): ReviewLink[] {
   const titleCounts = new Map<string, number>()
   for (const item of items) {
     titleCounts.set(item.title, (titleCounts.get(item.title) ?? 0) + 1)
@@ -119,7 +175,7 @@ export function reviewLinks(items: Entry[]): ReviewLink[] {
   for (const item of items) {
     const latest = latestVersion(item)
     if (!latest) continue
-    if (!isReview(item)) continue
+    if (!isReview(item, grants)) continue
     const hasSelection =
       latest.stage === 'selected' &&
       latest.selection != null &&
@@ -128,7 +184,10 @@ export function reviewLinks(items: Entry[]): ReviewLink[] {
     links.push({
       id: item.id,
       title: workTitle(item),
-      subtitle: dup ? `vercel/ms · v${latest.number} · ${shortId(item.id)}` : 'vercel/ms',
+      subtitle: [
+        item.task?.project ?? 'vercel/ms',
+        ...(dup ? ['v' + latest.number, shortId(item.id)] : []),
+      ].join(' · '),
       href: taskHref(item),
       done: hasSelection,
     })
@@ -136,10 +195,19 @@ export function reviewLinks(items: Entry[]): ReviewLink[] {
   return links.sort((a, b) => Number(a.done) - Number(b.done))
 }
 
-export function useWorkIndex(profile: string | undefined, routeKey: string) {
+function countDecisions(items: Entry[], grants?: Grants) {
+  return items.filter((item) => decisionFor(item, grants)).length
+}
+
+export function useWorkIndex(profile: string | undefined, routeKey: string, grants?: Grants) {
   const [result, setResult] = useState<{
     profile: string | undefined
     items: Entry[]
+    formAgent?: boolean | 'app' | 'journey' | 'pages'
+    briefGate?: BriefOffer
+    nextFlow?: import('./NextFlow').NextOffer
+    shop?: import('./ShopRun').ShopOffer
+    profiles?: Profiles
     error: boolean
     loading: boolean
   }>({ profile: undefined, items: [], error: false, loading: false })
@@ -156,6 +224,11 @@ export function useWorkIndex(profile: string | undefined, routeKey: string) {
     setResult((prev) => ({
       profile,
       items: prev.profile === profile ? prev.items : [],
+      briefGate: prev.profile === profile ? prev.briefGate : undefined,
+      nextFlow: prev.profile === profile ? prev.nextFlow : undefined,
+      shop: prev.profile === profile ? prev.shop : undefined,
+      profiles: prev.profile === profile ? prev.profiles : undefined,
+      formAgent: prev.profile === profile && prev.formAgent,
       error: false,
       loading: true,
     }))
@@ -165,11 +238,37 @@ export function useWorkIndex(profile: string | undefined, routeKey: string) {
     })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json() as Promise<{ items: Entry[] }>
+        return res.json() as Promise<{
+          items: Entry[]
+          brief_gate?: BriefOffer
+          next_flow?: import('./NextFlow').NextOffer
+          shop_auto?: import('./ShopRun').ShopOffer
+          agent_profiles?: Profiles
+          form_agent?: boolean
+          journey_agent?: boolean
+          app_agent?: boolean
+          pages_agent?: boolean
+        }>
       })
       .then((data) => {
         if (controller.signal.aborted || profileRef.current !== profile) return
-        setResult({ profile, items: data.items, error: false, loading: false })
+        setResult({
+          profile,
+          items: data.items,
+          profiles: data.agent_profiles,
+          briefGate:data.brief_gate,
+          nextFlow: data.next_flow,
+          shop: data.shop_auto,
+          formAgent: data.pages_agent
+            ? 'pages'
+            : data.journey_agent
+              ? 'journey'
+              : data.app_agent === true
+                ? 'app'
+                : data.form_agent === true,
+          error: false,
+          loading: false,
+        })
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return
@@ -202,22 +301,29 @@ export function useWorkIndex(profile: string | undefined, routeKey: string) {
     const timer = window.setTimeout(reload, 1500)
     return () => window.clearTimeout(timer)
   }, [loading, items, reload])
-  const pending = useMemo(() => {
-    let count = 0
-    for (const item of items) {
-      const latest = latestVersion(item)
-      if (latest && (item.task?.state === 'unknown' || PENDING_STAGES.has(latest.stage))) count++
-    }
-    return count
-  }, [items])
+  const pending = countDecisions(items, grants)
 
-  return { items, error, loading, reload, pending }
+  return {
+    items,
+    error,
+    loading,
+    reload,
+    pending,
+    briefGate: match ? result.briefGate : undefined,
+    nextFlow: match ? result.nextFlow : undefined,
+    shop: match ? result.shop : undefined,
+    profiles: match ? result.profiles : undefined,
+    formAgent: match && result.formAgent,
+  }
 }
 
 type Tone = 'default' | 'blocked' | 'held' | 'done' | 'active'
 type IconKind = 'review' | 'tested' | 'held' | 'blocked' | 'selected' | 'ready' | 'running' | 'pool'
 
 interface RowData {
+  decision?: Decision
+  context?: string
+  project?: string
   id: string
   href: string
   title: string
@@ -238,12 +344,7 @@ export function stageInfo(
   grants?: WorkIndexProps['grants'],
 ): { label: string; tone: Tone; icon: IconKind } {
   if (task?.state === 'unknown') return { label: 'Check record', tone: 'held', icon: 'held' }
-  if (
-    grants &&
-    ['review', 'approved', 'tested'].includes(latest.stage) &&
-    !grants.some((g) => latest.pool_id === g.id && latest.pool_generation === g.generation)
-  )
-    return { label: 'Check grant', tone: 'held', icon: 'held' }
+  if (needsGrant(latest, grants)) return { label: 'Check grant', tone: 'held', icon: 'held' }
   if (task?.lane === 'verifying')
     return { label: 'Checking fixes', tone: 'active', icon: 'running' }
   if (latest.stage === 'selected' && latest.selection) {
@@ -251,6 +352,8 @@ export function stageInfo(
   }
   switch (latest.stage) {
     case 'review':
+      if (latest.guidance?.answer === null)
+        return { label: 'Answer question', tone: 'default', icon: 'held' }
       return { label: 'Review spec', tone: 'default', icon: 'review' }
     case 'tested':
       return { label: 'Choose result', tone: 'default', icon: 'tested' }
@@ -309,7 +412,7 @@ function TaskBoard({ rows }: { rows: RowData[] }) {
                 <strong>{r.title}</strong>
                 <span className="taskRepo">
                   <GitBranch size={13} aria-hidden />
-                  vercel/ms
+                  {r.project ?? 'vercel/ms'}
                 </span>
                 <span className={'taskHint taskHint--' + r.tone}>{r.stageLabel}</span>
                 {!!r.runIds?.length && (
@@ -359,11 +462,12 @@ export function WorkIndex({
   }
 
   const [query, setQuery] = useState('')
-  const { items, error, loading, reload, pending } = index
+  const { items, error, loading, reload } = index
+  const pending = countDecisions(items, grants)
 
   const rows = useMemo<RowData[]>(() => {
     if (view === 'approvals') {
-      const links = reviewLinks(items)
+      const links = reviewLinks(items, grants)
       const entryMap = new Map(items.map((e) => [e.id, e]))
       const out: RowData[] = []
       for (const link of links) {
@@ -377,6 +481,7 @@ export function WorkIndex({
           href: link.href,
           title: link.title,
           subtitle: link.subtitle,
+          version: latest.number,
           stageLabel: info.label,
           runId: latest.run_id,
           tone: info.tone,
@@ -404,8 +509,7 @@ export function WorkIndex({
       }
       return out
     }
-    const list =
-      view === 'fleet' ? [...items].sort((a, b) => priority(a) - priority(b)).slice(0, 4) : items
+    const list = view === 'fleet' ? [...items].sort((a, b) => priority(a) - priority(b)) : items
     const titleCounts = new Map<string, number>()
     for (const item of items) {
       titleCounts.set(item.title, (titleCounts.get(item.title) ?? 0) + 1)
@@ -419,6 +523,7 @@ export function WorkIndex({
       const task = item.task?.id === item.id ? item.task : undefined
       out.push({
         lane: task?.lane,
+        project: task?.project,
         runIds: task?.run_ids,
         version: item.version,
         id: item.id,
@@ -441,9 +546,10 @@ export function WorkIndex({
     return out
   }, [items, view, grants])
 
+  const grouped = view === 'fleet' || view === 'approvals'
   const boardAvailable = rows.every((r) => r.lane && lanes.includes(r.lane))
   const board = taskView && boardAvailable && mode === 'board'
-  const showSearch = rows.length >= 4 || (taskView && rows.length > 0)
+  const showSearch = (view !== 'fleet' && rows.length >= 4) || (taskView && rows.length > 0)
   const trimmed = query.trim().toLowerCase()
   const filtered =
     showSearch && trimmed
@@ -458,6 +564,42 @@ export function WorkIndex({
         )
       : rows
 
+  const byId = new Map(items.map((item) => [item.id, item]))
+  const decisions = grouped
+    ? filtered.map((row) => {
+        const item = byId.get(row.id)!
+        const version = latestVersion(item)!
+        const decision = decisionFor(item, grants)
+        return {
+          ...row,
+          decision,
+          context: contextFor(version, decision),
+          href: decision && version.guidance ? row.href + '?v=' + version.number : row.href,
+        }
+      })
+    : []
+  const recent = decisions.filter((r) => !r.decision)
+  const recentGroups = [
+    { name: 'In progress', rows: recent.filter((r) => r.tone !== 'done') },
+    {
+      name: view === 'fleet' ? 'Recent results' : 'Completed reviews',
+      rows: recent
+        .filter((r) => r.tone === 'done')
+        .slice(
+          0,
+          view === 'fleet'
+            ? Math.max(0, 4 - pending - recent.filter((r) => r.tone !== 'done').length)
+            : undefined,
+        ),
+    },
+  ]
+  const collections: { name: string; rows: RowData[] }[] = grouped
+    ? [
+        ...groups.map((name) => ({ name, rows: decisions.filter((r) => r.decision === name) })),
+        ...recentGroups,
+      ]
+    : [{ name: '', rows: filtered }]
+
   if (!taskView && !loading && !error && rows.length === 0) return null
 
   const heading =
@@ -467,11 +609,13 @@ export function WorkIndex({
         ? 'Task grants'
         : taskView
           ? 'Project tasks'
-          : rows.every((row) => row.tone === 'done')
-            ? 'Recent results'
-            : 'Continue working'
+          : pending
+            ? 'Needs you'
+            : rows.every((row) => row.tone === 'done')
+              ? 'Recent results'
+              : 'Continue working'
 
-  const showPending = pending > 0 && view !== 'compute' && !taskView
+  const showPending = pending > 0 && view !== 'compute'
 
   return (
     <section className="wi-section" aria-label={heading}>
@@ -480,7 +624,11 @@ export function WorkIndex({
           <span>
             {view === 'approvals' && !pending && rows.length > 0 ? 'Completed reviews' : heading}
           </span>
-          {showPending && <span className="wi-count">{pending}</span>}
+          {showPending && (
+            <span className="wi-count">
+              {taskView ? (pending === 1 ? '1 needs review' : pending + ' need review') : pending}
+            </span>
+          )}
         </h2>
         {taskView && (
           <div className="taskControls">
@@ -507,12 +655,38 @@ export function WorkIndex({
               </div>
             )}
             {canCreate && (
-              <Button asChild variant="default">
-                <a href="#/tasks/new">
-                  <Plus aria-hidden />
-                  New task
-                </a>
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="default">
+                    <Plus aria-hidden />
+                    New task
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={8}
+                  collisionPadding={12}
+                  className="relayAccounts taskChooser"
+                  aria-label="Choose a task"
+                >
+                  <DropdownMenuItem asChild>
+                    <a href="#/tasks/new/orders" className="relayAccounts__item">
+                      <FlaskConical aria-hidden size={16} />
+                      <span>
+                        Export filtered orders<small>Northwind Orders · Browser review</small>
+                      </span>
+                    </a>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <a href="#/tasks/new" className="relayAccounts__item">
+                      <GitBranch aria-hidden size={16} />
+                      <span>
+                        Support fortnight units<small>vercel/ms · Recorded repair</small>
+                      </span>
+                    </a>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
           </div>
         )}
@@ -524,7 +698,7 @@ export function WorkIndex({
             <h3>No project tasks yet</h3>
             <p>
               {canCreate
-                ? 'Start with vercel/ms. Review the plan before running two recorded fixes locally.'
+                ? 'Choose a project to test a web app or compare two local library patches.'
                 : 'A workspace owner or operator can create a task.'}
             </p>
           </div>
@@ -568,55 +742,82 @@ export function WorkIndex({
 
       {board && filtered.length > 0 && <TaskBoard rows={filtered} />}
       {!board && filtered.length > 0 && (
-        <div className="wi-list">
-          {filtered.map((row) => {
-            const Icon = ROW_ICONS[row.icon]
-            return (
-              <a
-                key={row.id}
-                data-run-id={row.runId ?? undefined}
-                href={row.href}
-                className={`wi-row wi-row--${row.tone}`}
-              >
-                {(row.tone === 'blocked' || row.tone === 'held') && (
-                  <span className="wi-accent" aria-hidden="true" />
-                )}
-                <span className="wi-row-icon">
-                  <Icon
-                    width={14}
-                    height={14}
-                    aria-hidden="true"
-                    className={row.icon === 'running' ? 'wi-spin' : undefined}
-                  />
-                </span>
-                <span className="wi-row-main">
-                  <span className="wi-row-title">{row.title}</span>
-                  <span className="wi-row-subtitle">
-                    {row.subtitle}
-                    {row.runId && ' · ' + row.runId.slice(0, 11)}
-                  </span>
-                </span>
-                {row.badge && <Badge className="wi-badge">{row.badge}</Badge>}
-                {row.stageLabel && (
-                  <StatusTag
-                    tone={
-                      row.tone === 'done'
-                        ? 'positive'
-                        : row.tone === 'blocked'
-                          ? 'danger'
-                          : row.tone === 'held'
-                            ? 'warning'
-                            : 'neutral'
-                    }
-                  >
-                    {row.stageLabel}
-                  </StatusTag>
-                )}
-                <ArrowRight className="wi-row-arrow" width={15} height={15} aria-hidden="true" />
-              </a>
-            )
-          })}
-        </div>
+        <>
+          {collections
+            .filter((group) => group.rows.length)
+            .map((group) => (
+              <div key={group.name} className="wi-group">
+                {group.name &&
+                  (showPending || collections.filter((c) => c.rows.length).length > 1) && (
+                    <h3>
+                      {group.name} <span>{group.rows.length}</span>
+                    </h3>
+                  )}
+                <div className="wi-list">
+                  {group.rows.map((row) => {
+                    const Icon = ROW_ICONS[row.icon]
+                    return (
+                      <a
+                        key={row.id}
+                        data-run-id={row.runId ?? undefined}
+                        href={row.href}
+                        className={`wi-row wi-row--${row.tone}`}
+                      >
+                        {(row.tone === 'blocked' || row.tone === 'held') && (
+                          <span className="wi-accent" aria-hidden="true" />
+                        )}
+                        <span className="wi-row-icon">
+                          <Icon
+                            width={14}
+                            height={14}
+                            aria-hidden="true"
+                            className={row.icon === 'running' ? 'wi-spin' : undefined}
+                          />
+                        </span>
+                        <span className="wi-row-main">
+                          <span className="wi-row-title">
+                            {row.title}
+                            {row.decision &&
+                              view === 'approvals' &&
+                              !row.subtitle.includes(' · v') && <small>v{row.version}</small>}
+                          </span>
+                          {row.decision && row.context && (
+                            <span className="wi-context">{row.context}</span>
+                          )}
+                          <span className="wi-row-subtitle">
+                            {row.subtitle}
+                            {row.runId && ' · ' + row.runId.slice(0, 11)}
+                          </span>
+                        </span>
+                        {row.badge && <Badge className="wi-badge">{row.badge}</Badge>}
+                        {row.stageLabel && (
+                          <StatusTag
+                            tone={
+                              row.tone === 'done'
+                                ? 'positive'
+                                : row.tone === 'blocked'
+                                  ? 'danger'
+                                  : row.tone === 'held'
+                                    ? 'warning'
+                                    : 'neutral'
+                            }
+                          >
+                            {row.stageLabel}
+                          </StatusTag>
+                        )}
+                        <ArrowRight
+                          className="wi-row-arrow"
+                          width={15}
+                          height={15}
+                          aria-hidden="true"
+                        />
+                      </a>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+        </>
       )}
 
       {showSearch && trimmed && filtered.length === 0 && (

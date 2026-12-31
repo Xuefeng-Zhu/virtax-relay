@@ -1,0 +1,279 @@
+.jCapabilities,
+.jOrigin {
+  background: #f6f7f9;
+  border-left: 2px solid #a3afbd;
+  padding: 12px 14px;
+  font-size: 13px;
+  display: grid;
+  gap: 3px;
+}
+.jOrigin {
+  display: block;
+  color: #526072;
+}
+.jOrigin span,
+.jBrief span {
+  font-weight: 600;
+  color: #2b3442;
+  margin-right: 8px;
+}
+.jRule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.jQuestion {
+  background: #fff9f4;
+  border-left: 2px solid #ed6335;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+.jQuestion > div:first-child,
+.jAnswers,
+.jNext,
+.jVerdict,
+.jValues,
+.jInspect a,
+.jDiff summary {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.jQuestion > div:first-child {
+  color: #953e19;
+  font-size: 12px;
+  font-weight: 550;
+}
+.jQuestion h2:focus {
+  outline: none;
+}
+.jAnswers {
+  margin-top: 6px;
+}
+.jCriteria {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: #e6e9ed;
+  border: 1px solid #e6e9ed;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.jCriteria > div {
+  display: grid;
+  gap: 3px;
+  padding: 10px 14px;
+  background: #fff;
+}
+.jCriteria span,
+.jBrief span,
+.jValues span,
+.jMatrix small {
+  color: #606a79;
+  font-size: 12px;
+}
+.jCriteria strong,
+.jValues b {
+  color: #202731;
+  font-weight: 550;
+}
+.jValues b {
+  display: block;
+  font-size: 14px;
+}
+.jBrief {
+  display: grid;
+  gap: 6px;
+}
+.jScope,
+.jEvidence,
+.jInspect,
+.jTrail,
+.jSetup .gfPanel {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.jPlan,
+.jNext,
+.jEvidence,
+.jScope,
+.jLive {
+  padding: 18px 0;
+  border-block-start: 1px solid #e2e5ea;
+}
+.jPlan .jScope {
+  border: 0;
+  padding-bottom: 0;
+}
+.jNext,
+.jVerdict,
+.jValues {
+  justify-content: space-between;
+}
+.jNext p {
+  flex: 1 1 250px;
+}
+.jJourneyGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(285px, 1fr);
+  align-items: start;
+  gap: 26px;
+}
+.jMatrix {
+  display: grid;
+  align-items: stretch;
+  gap: 1px 0;
+  background: #e6e9ed;
+  border-block: 1px solid #e6e9ed;
+  margin: 14px 0 8px;
+  font-size: 13px;
+}
+.jMatrix > span,
+.jMatrixRow > span,
+.jMatrixRow > div {
+  padding: 10px 8px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.jMatrix > span {
+  font-size: 12px;
+  color: #546173;
+  background: #f7f8fa;
+  font-weight: 550;
+}
+.jMatrix > span:not(:first-child),
+.jMatrixRow > span {
+  text-align: center;
+}
+.jMatrixRow {
+  display: contents;
+}
+.jMatrixRow > div strong {
+  font-weight: 550;
+}
+.jMatrixRow button {
+  border: 0;
+  padding: 8px 3px;
+  cursor: pointer;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  background: #fff6f2;
+  color: #9d351f;
+  font-size: 12px;
+  font-weight: 550;
+}
+.jMatrixRow button[data-pass='true'] {
+  background: #f1faf6;
+  color: #116443;
+}
+.jMatrixRow button:hover,
+.jMatrixRow button:focus-visible,
+.jMatrixRow button[aria-pressed='true'] {
+  outline: 2px solid #374355;
+  outline-offset: -2px;
+}
+.jMatrixRow button:focus-visible {
+  outline-color: #c34316;
+}
+.jInspect {
+  gap: 10px;
+  border: 1px solid #e2e5ea;
+  padding: 14px;
+  border-radius: 10px;
+}
+.jInspect img {
+  width: 100%;
+  display: block;
+  max-height: 350px;
+  object-fit: contain;
+  border-block: 1px solid #e6e9ed;
+}
+.jInspect a {
+  font-size: 13px;
+  color: #2f4468;
+  text-underline-offset: 3px;
+}
+.jInspect h3,
+.jJourneyGrid h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.jTrail {
+  gap: 0;
+}
+.jTrail h3 {
+  margin-bottom: 8px;
+}
+.jTrail > div {
+  border-top: 1px solid #e6e9ed;
+  display: grid;
+  grid-template-columns: 86px 1fr;
+  gap: 12px;
+  padding: 12px 0;
+  font-size: 13px;
+}
+.jTrail > div > strong {
+  font-weight: 550;
+}
+.jDiff summary,
+.jPlan summary {
+  color: #263448;
+}
+.jDiff summary svg {
+  color: #6c7382;
+}
+@media (max-width: 850px) {
+  .jJourneyGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+@media (max-width: 600px) {
+  .jCriteria {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jAnswers > * {
+    flex-grow: 1;
+  }
+  .jQuestion {
+    padding: 12px;
+  }
+  .jQuestion > div:first-child {
+    display: grid;
+    grid-template-columns: 17px 1fr;
+  }
+  .jMatrix > span,
+  .jMatrixRow > span,
+  .jMatrixRow > div {
+    padding: 9px 2px;
+  }
+  .jMatrixRow button {
+    flex-direction: column;
+    min-height: 56px;
+    padding: 6px 0;
+    font-size: 11px;
+  }
+  .jMatrix > span {
+    font-size: 11px;
+  }
+  .jMatrix small {
+    font-size: 11px;
+  }
+  .jTrail > div {
+    grid-template-columns: 54px 1fr;
+  }
+  .jMatrix {
+    font-size: 12px;
+  }
+  .jNext > * {
+    flex-grow: 1;
+  }
+}

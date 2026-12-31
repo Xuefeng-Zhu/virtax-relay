@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Orders · Northwind</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#18212d;background:white}
+header,nav,footer,.actions{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+header{background:#132e35;color:#fff;padding:14px 5%}header b{font-size:16px;letter-spacing:-.4px;display:flex;align-items:center;gap:9px}
+header span{font-size:12px;color:#c6d7d7}main{max-width:1000px;margin:auto;padding:25px 5% 15px}
+button,select{font:inherit;font-size:13px;border:1px solid #cbd3d5;border-radius:6px;padding:8px 11px;color:inherit;background:white;cursor:pointer;min-height:36px}
+header select{background:#214249;border-color:#527279}button:hover:not(:disabled){background:#eff7f6}
+button:disabled{opacity:.48;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #38b9ad;outline-offset:1px}
+button#export{background:#066658;color:white;border-color:#066658;font-weight:600}#export:hover{background:#094b42}
+h1{font-size:24px;letter-spacing:-.8px;margin:0}p{margin:3px 0;color:#556568}label{display:flex;align-items:center;gap:8px;font-size:13px}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;white-space:nowrap;text-align:left;font-size:13px}
+.scroll{overflow:auto;margin:22px 0 16px;border:1px solid #dce3e4;border-radius:8px}
+td,th{padding:14px 12px}td{border-top:1px solid #e2e7e9}th{font-size:12px;font-weight:500;color:#4c5b61;background:#f4f7f7}
+td:nth-last-child(-n+2),th:nth-last-child(-n+2){text-align:right}td:first-child{font-weight:600}
+td span{color:#0d6753;background:#e5f6ed;border-radius:4px;padding:4px 7px;text-transform:capitalize;font-size:12px}
+span.pending{color:#8b5806;background:#fbf2df}footer,output{font-size:13px}output{display:block;margin-top:18px;color:#175e4c;font-weight:500;min-height:24px}
+footer div{display:flex;gap:6px}small{display:block;font-size:12px;color:#627276;margin-top:4px}
+@media(max-width:550px){main{padding:16px 12px}header{padding:12px;gap:8px}header span{display:none}header b{font-size:14px}header label{font-size:0;gap:0}
+.actions{width:100%;gap:4px}nav label{gap:5px}.scroll{margin:14px 0}td,th{padding:12px 9px}select,button{font-size:12px;padding:7px}h1{font-size:21px}}
+@media(max-width:510px){
+  .scroll{border:0;border-radius:0;overflow:visible}
+  table,tbody{display:block;white-space:normal}
+  thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  tbody tr{border:1px solid #dce3e4;border-radius:8px;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center}
+  tbody tr+tr{margin-top:8px}
+  tbody td{border:0;padding:0;overflow-wrap:anywhere;font-size:12px}
+  td:first-child{grid-column:1;grid-row:1}
+  td:nth-child(4){grid-column:2;grid-row:1;text-align:right}
+  td:nth-child(2){font-weight:600}
+  td:nth-child(3){grid-column:1;grid-row:3;color:#596673}
+  td:nth-child(5){grid-column:2;grid-row:3;color:#596673}
+  td:nth-child(5)::after{content:" items"}
+  td:nth-child(6){grid-column:2;grid-row:2;font-variant-numeric:tabular-nums}
+  td[colspan]{grid-column:1/-1}
+  .actions{flex-wrap:wrap;row-gap:8px}
+  footer{gap:6px}
+  footer,output{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header><b><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#76e4cd" d="M1 20 8 4l4 9 3-7 8 14H1Z"/><path fill="#132e35" d="m5 18 3-7 3 7Z"/></svg>Northwind <span>Order desk</span></b>
+<label>Test role<select id="role" aria-label="Test role"><option value="admin">Admin</option><option value="viewer">Viewer</option></select></label></header>
+<main>
+<nav aria-label="Order actions">
+<div><h1>Orders</h1><p id="count">Loading orders…</p></div>
+<div class="actions"><label>Status<select id="filter"><option value="all">All orders</option><option value="shipped" selected>Shipped</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option></select></label>
+<button type="button" id="export" disabled>Export CSV</button></div>
+</nav>
+<div class="scroll"><table aria-label="Orders"><thead><tr><th>Order</th><th>Customer</th><th>City</th><th>Status</th><th>Items</th><th>Total</th></tr></thead><tbody id="rows"></tbody></table></div>
+<footer><span id="page"></span><div><button id="prev" disabled>Previous</button><button id="next" disabled>Next</button></div></footer>
+<output id="notice" aria-live="polite"></output>
+<small>Synthetic orders · Role switcher for testing only</small>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+let page = 1, sequence = 0, total = 0
+// The same app speaks to the loopback launcher or to an isolated preview port.
+async function request(action) {
+  const query = {role:$('role').value,status:$('filter').value,page,action}
+  if(location.protocol !== 'about:'){
+    const res = await fetch('/api?' + new URLSearchParams(query))
+    return res.json()
+  }
+  return new Promise((resolve,reject)=>{
+    const ch = new MessageChannel()
+    const timer=setTimeout(()=>{ch.port1.close();reject(new Error('Preview timed out'))},10000)
+    ch.port1.onmessage = event => {
+      clearTimeout(timer)
+      ch.port1.close()
+      resolve(event.data)
+    }
+    parent.postMessage({kind:'northwind',query},'*',[ch.port2])
+  })
+}
+function lock(busy){
+  $('role').disabled = $('filter').disabled = busy
+  $('export').hidden = $('role').value !== 'admin'
+  $('export').disabled = busy
+  $('prev').disabled = busy || page <= 1
+  $('next').disabled = busy || page*2 >= total
+}
+async function refresh(){
+  const ticket = ++sequence
+  lock(true)
+  $('notice').textContent=''
+  $('rows').replaceChildren()
+  try{
+    const data = await request('list')
+    if(ticket!==sequence)return
+    if(data.code!==200)throw new Error()
+    total=data.total
+    $('count').textContent=total+' matching orders'
+    $('page').textContent='Page '+page+' of '+Math.max(1,Math.ceil(total/2))
+    for(const entry of data.rows){
+      const tr=$('rows').insertRow()
+      tr.dataset.order=entry.id
+      for(const value of ['#'+entry.id,entry.customer,entry.city,entry.status,entry.items,'$'+entry.total]){
+        const cell=tr.insertCell()
+        const target = value===entry.status ? cell.appendChild(document.createElement('span')) : cell
+        if(target!==cell)target.className=value
+        target.textContent=value
+      }
+    }
+    if(!data.rows.length){
+      const td=$('rows').insertRow().insertCell()
+      td.colSpan=6
+      td.textContent='No orders match this filter.'
+    }
+    lock(false)
+  }catch{
+    $('count').textContent='Order list unavailable'
+    $('notice').textContent='Close this preview and reopen it to try again.'
+  }
+}
+$('next').onclick=()=>{page++;refresh()}
+$('prev').onclick=()=>{page--;refresh()}
+$('filter').onchange=$('role').onchange=()=>{page=1;refresh()}
+$('export').onclick=async()=>{
+  lock(true)
+  try{
+    const result=await request('export')
+    if(result.code!==200)throw new Error()
+    const anchor=document.createElement('a')
+    anchor.href=URL.createObjectURL(new Blob([result.csv],{type:'text/csv;charset=utf-8'}))
+    anchor.download='orders-'+$('filter').value+'.csv'
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    setTimeout(()=>URL.revokeObjectURL(anchor.href),1000)
+    $('notice').textContent='CSV requested · '+(result.csv.trimEnd().split(/\r?\n/).length-1)+' orders'
+  }catch{$('notice').textContent='Export unavailable.'}
+  finally{lock(false)}
+}
+refresh()
+</script>
+</body>
+</html>

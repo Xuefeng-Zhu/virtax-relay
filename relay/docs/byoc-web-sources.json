@@ -625,7 +625,7 @@
     ]
   },
   "web/src/Fleet.tsx": {
-    "current_sha256": "4765c5ddf19169fac8f3baabe437781afe7439eda79f7dda0df3695439e0da16",
+    "current_sha256": "0724fbba9d3e08a082ff7abd3eb0c22edb8e95d30aa09e07aaa1687a9c560ed9",
     "restore": [
       [
         0,
@@ -939,137 +939,137 @@
       ],
       [
         866,
-        898,
+        899,
         "  const pending = queue?.jobs.filter(needsReview).length\n"
       ],
       [
-        899,
-        1022,
+        900,
+        1023,
         "    <div className={profile ? 'fleet clApp' : 'fleet'}>\n      <header>\n        <nav className=\"flWrap ovNav\" aria-label=\"Workspace\">\n          <a href=\"#/fleet\" className=\"brand\" aria-label=\"Relay home\">\n            <img src=\"/symbol.svg\" alt=\"\" />\n            Relay\n          </a>\n          <div className=\"ovLinks\">\n            {(native ? nativePages : profile ? cloudPages : pages).map(({ key, label, Icon }) => (\n              <a\n                key={key}\n                aria-label={label}\n                aria-current={page === key ? 'page' : undefined}\n                href={'#/' + key}\n              >\n                <Icon />\n                {label}\n                {key === 'approvals' && !!pending && (\n                  <span aria-label={pending + ' for review'}>{pending}</span>\n                )}\n              </a>\n            ))}\n          </div>\n          <span className=\"mode\">\n            <i />\n            {native\n              ? offline\n                ? 'AWS · Offline'\n                : 'AWS Virtax'\n              : page === 'evidence'\n                ? 'Recorded trials'\n                : profile\n                  ? 'Local simulation'\n                  : selected && isInvoice(selected)\n                    ? 'Local Python'\n                    : 'Local emulator'}\n          </span>\n          {ws && !native && <ProfileSwitch ws={ws} disabled={sending || settling || !!unknown} />}\n          {token && (\n            <button className=\"outline\" onClick={lock} aria-label=\"Sign out\">\n              <LogOut />\n              <span>Sign out</span>\n            </button>\n          )}\n          {queue && !readOnly(queue.role) && (!native || !queue.jobs.length) && (\n            <button className=\"dark\" disabled={busy || !hasCompute} onClick={() => start()}>\n              <Plus />\n              New job\n            </button>\n          )}\n        </nav>\n      </header>\n      <main className=\"flWrap\" ref={main} tabIndex={-1}>\n"
       ],
       [
-        1025,
         1026,
+        1027,
         "            <button className=\"outline\" onClick={() => reload((x) => x + 1)}>\n"
       ],
       [
-        1027,
         1028,
+        1029,
         "            </button>\n"
       ],
       [
-        1033,
         1034,
+        1035,
         "            <button className=\"outline\" onClick={() => report('')}>\n"
       ],
       [
-        1035,
         1036,
+        1037,
         "            </button>\n"
       ],
       [
-        1046,
         1047,
+        1048,
         "            <button\n"
       ],
       [
-        1052,
-        1054,
+        1053,
+        1055,
         "            </button>\n            <button className=\"outline\" onClick={() => retry(undefined)}>\n"
       ],
       [
-        1055,
         1056,
+        1057,
         "            </button>\n"
       ],
       [
-        1061,
-        1063,
+        1062,
+        1064,
         ""
       ],
       [
-        1069,
-        1087,
+        1070,
+        1088,
         "        {page === 'evidence' ? (\n          <Records />\n"
       ],
       [
-        1090,
-        1120,
+        1091,
+        1121,
         "              <div className=\"ovBack\">\n                <a href={'#/' + page}>\n                  <ArrowLeft /> Back to {page === 'approvals' ? 'inbox' : 'fleet'}\n                </a>\n                <span>/</span>\n                <code>{short(id)}</code>\n              </div>\n              {ws && selected?.job.placement && (\n                <PlacementBanner placement={selected.job.placement} native={native} />\n"
       ],
       [
-        1121,
-        1150,
+        1122,
+        1151,
         "              {selected ? (\n"
       ],
       [
-        1153,
-        1158,
+        1154,
+        1159,
         ""
       ],
       [
-        1159,
         1160,
+        1161,
         "                  busy={busy || readOnly(queue.role)}\n"
       ],
       [
-        1170,
-        1175,
+        1171,
+        1176,
         "                  <a href=\"#/fleet\" className=\"button outline\">\n                    View all runs\n                  </a>\n"
       ],
       [
-        1177,
         1178,
+        1179,
         "                <p role=\"status\" className=\"ovLoading\">\n                  <LoaderCircle className=\"spin\" /> Loading run…\n                </p>\n"
       ],
       [
-        1180,
-        1182,
+        1181,
+        1183,
         ""
       ],
       [
-        1183,
-        1263,
+        1184,
+        1265,
         "            <Compute ws={ws} jobs={queue.jobs} busy={busy} add={add} change={change} />\n          ) : page === 'approvals' ? (\n            <InboxView queue={queue} observations={observations} open={open} />\n          ) : (\n            <Overview\n              queue={queue}\n              observations={observations}\n              open={open}\n              busy={busy}\n              start={start}\n              add={add}\n              view={view}\n              filter={filter}\n"
       ],
       [
-        1264,
-        1320,
+        1266,
+        1328,
         ""
       ],
       [
-        1322,
-        1323,
+        1330,
+        1331,
         "          !offline && (\n            <p role=\"status\" className=\"ovLoading\">\n              <LoaderCircle className=\"spin\" /> Loading the queue…\n            </p>\n          )\n"
       ],
       [
-        1331,
         1339,
-        ""
-      ],
-      [
         1347,
-        1348,
         ""
       ],
       [
-        1352,
-        1353,
+        1355,
+        1356,
+        ""
+      ],
+      [
+        1360,
+        1361,
         "    </div>\n"
       ],
       [
-        1401,
-        1402,
+        1409,
+        1410,
         ""
       ],
       [
-        1434,
-        1435,
+        1442,
+        1443,
         "          <input name=\"access\" type=\"password\" autoComplete=\"off\" required autoFocus />\n"
       ],
       [
-        1441,
-        1444,
+        1449,
+        1452,
         "        <button className=\"dark\">Sign in</button>\n"
       ]
     ]
@@ -1720,7 +1720,7 @@
     ]
   },
   "web/src/Overview.tsx": {
-    "current_sha256": "5e2cd4ce6f5ade0c4564a6c02f8db4d9999e501b58c34ccf312465d4ea7a6285",
+    "current_sha256": "33d021419a8560d44e85d848528406ad35efa8a0f0c0177b15eedbbd2bdd65cf",
     "restore": [
       [
         0,
@@ -1834,187 +1834,192 @@
       ],
       [
         363,
-        364,
-        ""
+        366,
+        "    count('approval') + ' awaiting approval',\n    unknown + ' held outcome' + (unknown === 1 ? '' : 's'),\n"
       ],
       [
-        385,
-        386,
+        371,
+        376,
+        "    <section className=\"ovSummary\" aria-label=\"Operations summary\">\n"
+      ],
+      [
+        389,
+        390,
         "                  : 'AWS Virtax · Fixed task · No model or publish requests'}\n"
       ],
       [
-        390,
-        416,
+        394,
+        433,
         ""
       ],
       [
-        422,
-        431,
+        439,
+        448,
         "                {inbox.length\n                  ? inbox.length + ' run' + (inbox.length === 1 ? ' needs' : 's need') + ' review'\n                  : 'No pending decisions'}\n"
       ],
       [
-        459,
-        464,
+        476,
+        481,
         "            : c.active + '/' + c.queue_limit + ' active in tenant'}{' '}\n"
       ],
       [
-        465,
-        471,
-        ""
-      ],
-      [
         482,
-        483,
-        "function FirstRun({\n"
+        488,
+        ""
       ],
       [
         499,
         500,
+        "function FirstRun({\n"
+      ],
+      [
+        516,
+        517,
         "            ? 'One synthetic task on AWS Virtax. No model requests or external writes.'\n"
       ],
       [
-        506,
-        507,
+        523,
+        524,
         "            <button key={k} disabled={busy} onClick={() => start(k)}>\n"
       ],
       [
-        525,
-        526,
+        542,
+        543,
         "            </button>\n"
       ],
       [
-        531,
-        620,
+        548,
+        637,
         ""
       ],
       [
-        621,
-        627,
+        638,
+        644,
         ""
       ],
       [
-        628,
-        632,
+        645,
+        649,
         ""
       ],
       [
-        640,
-        674,
+        657,
+        691,
         "}: SummaryProps & {\n  busy: boolean\n  start: (task: FleetTask) => void\n  add: () => void\n  view: SearchView\n  filter: (v: SearchView) => void\n}) {\n  const jobs = queue.jobs.filter((j) => match(j, view.key, view.query)).sort(priority)\n"
       ],
       [
-        676,
-        698,
+        693,
+        715,
         "      <div className=\"ovTitle\">\n        <h1>Fleet overview</h1>\n        <p>\n          {queue.workspace ? tenantName[queue.workspace.tenant] : queue.tenant} workspace{' '}\n          <span>·</span> {queue.role} <span>·</span> Synthetic jobs only\n        </p>\n"
       ],
       [
-        699,
-        741,
+        716,
+        758,
         "      <Summary queue={queue} observations={observations} />\n      {queue.workspace && <PoolSummary ws={queue.workspace} busy={busy} add={add} />}\n      {!queue.jobs.length ? (\n        (!queue.workspace || queue.workspace.pools.some(readyPool)) && (\n          <FirstRun queue={queue} start={start} busy={busy} />\n"
       ],
       [
-        747,
-        749,
+        764,
+        766,
         "                <button\n"
       ],
       [
-        753,
-        755,
+        770,
+        772,
         "                  {filterLabels[key]} <span>{queue.jobs.filter(filters[key]).length}</span>\n                </button>\n"
       ],
       [
-        759,
-        760,
+        776,
+        777,
         "              <input\n"
       ],
       [
-        767,
-        772,
+        784,
+        789,
         "                <button aria-label=\"Clear search\" onClick={() => filter({ ...view, query: '' })}>\n"
       ],
       [
-        773,
-        774,
+        790,
+        791,
         "                </button>\n"
       ],
       [
-        778,
-        779,
+        795,
+        796,
         "              <select\n"
       ],
       [
-        784,
-        787,
+        801,
+        804,
         "                  <option key={k} value={k}>\n                    {filterLabels[k]} ({queue.jobs.filter(filters[k]).length})\n                  </option>\n"
       ],
       [
-        788,
-        789,
+        805,
+        806,
         "              </select>\n"
       ],
       [
-        794,
-        795,
+        811,
+        812,
         "                <span>Job / Run ID</span>\n"
       ],
       [
-        801,
-        811,
+        818,
+        828,
         "              {jobs.map((j) => {\n                const note = nextStep(j, observations[j.id])\n                return (\n                  <div className=\"ovCols ovRow\" key={j.id}>\n                    <button\n                      className=\"ovOpen\"\n                      aria-label={'Open ' + j.manifest.title}\n                      onClick={() => open(j.id)}\n                    >\n                      <RunLabel job={j} />\n                    </button>\n                    <span className=\"ovSource\">\n                      {queue.workspace?.simulated === false ? 'AWS Virtax' : sources(j)}\n                    </span>\n                    <Status job={j} />\n                    <span className=\"ovStep\" data-kind={note.kind}>\n                      {note.title}\n                    </span>\n                    <span className=\"ovTime\">\n                      <Clock3 />\n                      <Deadline job={j} />\n                    </span>\n                    {j.receipt_id ? (\n                      <button\n                        className=\"ovReceipt\"\n                        onClick={() => open(j.id, true)}\n                        aria-label={'Receipt for ' + j.manifest.title}\n                      >\n                        <ReceiptText />\n                        {short(j.receipt_id)}\n                      </button>\n                    ) : (\n                      <span className=\"ovEffect\" data-held={j.unresolved}>\n                        {j.unresolved ? '1 held' : '—'}\n                      </span>\n                    )}\n                    <ChevronRight className=\"ovArrow\" />\n                  </div>\n                )\n              })}\n"
       ],
       [
-        815,
-        816,
+        832,
+        833,
         "              <button className=\"outline\" onClick={() => filter({ key: 'all', query: '' })}>\n"
       ],
       [
-        817,
-        818,
+        834,
+        835,
         "              </button>\n"
       ],
       [
-        822,
-        823,
+        839,
+        840,
         "              {jobs.length} of {queue.jobs.length} runs\n"
       ],
       [
-        824,
-        825,
+        841,
+        842,
         "            <span>Held outcomes first · Times are local</span>\n"
       ],
       [
-        838,
-        839,
+        855,
+        856,
         "              ' slot per job'}\n"
       ],
       [
-        849,
-        852,
+        866,
+        869,
         "            Live Virtax worker data unavailable{' '}\n"
       ],
       [
-        869,
-        873,
+        886,
+        890,
         "export function InboxView({ queue, observations, open }: SummaryProps) {\n"
       ],
       [
-        879,
-        903,
+        896,
+        920,
         "      <div className=\"ovTitle\">\n        <h1>Approval inbox</h1>\n        <p>\n          Open a run to check the exact revision and policy.{' '}\n          {operates(queue.role)\n            ? 'Approval and submission are separate steps.'\n            : queue.workspace\n              ? 'Owners and operators can act.'\n              : 'Only operators can act.'}\n        </p>\n      </div>\n      {pending.length === 0 && (\n        <div className=\"box ovNone\">\n          <Inbox />\n          <h2>Nothing waiting for review</h2>\n          <a href=\"#/fleet\" className=\"outline button\">\n            Back to fleet\n          </a>\n        </div>\n"
       ],
       [
-        915,
-        917,
+        932,
+        934,
         "              <button\n"
       ],
       [
-        935,
-        936,
+        952,
+        953,
         "              </button>\n"
       ],
       [
-        940,
-        972,
+        957,
+        989,
         ""
       ]
     ]

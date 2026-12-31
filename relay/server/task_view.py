@@ -99,6 +99,12 @@ def task_view(stream: dict, revision: str) -> dict:
             if isinstance(spent, int) and not isinstance(spent, bool) and spent > 0
             else "implementing"
         )
+        if cur.get("field_id") == "nextTask":
+            last = next(
+                (e.get("tag") for e in reversed(cur.get("events", [])) if e.get("kind") == "flow_phase"),
+                None,
+            )
+            lane = "verifying" if last in ("retest", "retest2", "verify") else "implementing"
     elif stage == "selected":
         if _selected_ok(cur):
             state, lane, delivery = "selected", "done", "draft_ready"

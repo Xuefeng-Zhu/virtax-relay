@@ -1,0 +1,159 @@
+.apRules {
+  padding: 0;
+  border: 0;
+  margin: 10px 0;
+  display: grid;
+  gap: 10px;
+}
+.apRules legend {
+  font-weight: 600;
+  padding: 0 0 6px;
+}
+.apRules label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+  font-weight: 550;
+  cursor: pointer;
+}
+.apRules input[type='checkbox'] {
+  appearance: auto;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  accent-color: #21262d;
+  margin: 2px 0 0;
+}
+.apRules small,
+.apChecklist small {
+  display: block;
+  color: #586475;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.apChecklist > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 12px 0;
+  border-top: 1px solid #e5e7eb;
+}
+.apChecklist small {
+  grid-column: 1/-1;
+}
+.apMatrix summary {
+  font-weight: 500;
+  cursor: pointer;
+}
+.gfPage .apMatrix tbody th {
+  white-space: normal;
+  min-width: 145px;
+}
+.gfPage .apMatrix details small {
+  max-width: 290px;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  margin: 5px 0;
+}
+.apCapture {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.apCapture > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.apCapture img {
+  width: 100%;
+  height: auto;
+  border-radius: 7px;
+  border: 1px solid #dfe3e9;
+}
+.apCapture [aria-pressed='true'] {
+  font-weight: 600;
+}
+.gfPage .apMatrix td,
+.gfPage .apMatrix thead th {
+  padding-inline: 9px;
+}
+@media (max-width: 640px) {
+  .gfPage .apMatrix td {
+    padding-inline: 1px;
+  }
+  .apCapture button {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .gfPage .apMatrix tbody tr:has(td:nth-child(4)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gfPage .apMatrix tbody tr:not(:has(td:nth-child(4))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gfPage .apMatrix tbody th {
+    min-width: 0;
+  }
+}
+.gfPage .apMatrix tbody :is(th, td) {
+  height: auto;
+  max-height: none;
+}
+.gfPage .apMatrix details[open] {
+  height: max-content;
+  max-height: none;
+  white-space: normal;
+}
+.gfPage .wsPath .wsPath-note,
+.gfPage .wsPath .wsPath-sel {
+  color: #ccd9eb;
+  margin-top: 9px;
+  font-size: 12px;
+}
+.apZoom {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: zoom-in;
+  color: #34486f;
+  font-size: 13px;
+  text-decoration: underline;
+}
+.relayDialog.apFull {
+  width: min(920px, calc(100vw - 24px));
+}
+.apFull [data-slot='dialog-header'] {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+}
+.apFull [data-slot='dialog-title'] {
+  margin: 0;
+  font-size: 16px;
+}
+.apFull [data-slot='dialog-description'] {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.apPan {
+  overflow: auto;
+  max-height: calc(100dvh - 170px);
+}
+.apPan img {
+  display: block;
+  margin: auto;
+  width: 880px;
+  max-width: none;
+  height: auto;
+}

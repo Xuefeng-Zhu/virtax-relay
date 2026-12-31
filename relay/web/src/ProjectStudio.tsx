@@ -93,11 +93,109 @@ export function ProjectStudio({
           <p className="rxSubtle">
             {readOnly
               ? 'Inspect saved tasks and verified outputs. This workspace is read-only.'
-              : 'Start a task from the pinned project or open a saved result.'}
+              : 'Choose a project and decide what a successful change looks like.'}
           </p>
         </div>
       </header>
 
+      {index.briefGate && owner && <section className="rxStart" aria-labelledby="brief-title">
+      <div className="rxSource"><FolderGit2 size={16}/> GitHub <Badge>Next.js · Agent CLI</Badge></div><div className="rxStartLine"><div><h2 id="brief-title">Public Next.js project</h2><p>Choose a GitHub branch and describe what should change. Review the plan before agents build and verify a fix.</p></div>
+      {!index.briefGate.started && index.briefGate.available?<Button asChild variant="default" size="lg"><a href="#/projects/catalog"><Plus size={16}/>New GitHub task</a></Button>:<Button asChild><a href="#/tasks">Review tasks</a></Button>}</div>
+      <div className="rxOutputs"><span>Read-only GitHub</span><span>Local build · real Chrome</span><span>{index.briefGate.started?'One task bound':index.briefGate.available?'One task available':'Session expired'}</span></div></section>}
+      {index.nextFlow && owner && <section className="rxStart" aria-labelledby="flow-start-title">
+        <div className="rxSource"><FolderGit2 size={16}/> GitHub <Badge>Next.js · Agent CLI</Badge></div>
+        <div className="rxStartLine">
+          <div><h2 id="flow-start-title">Fix a user journey</h2>
+          <p>Describe the behavior you expect. QA explores the running app, then checks a proposed fix before it reaches you.</p></div>
+          {index.nextFlow.available ? <Button asChild variant="default" size="lg"><a href="#/projects/catalog"><Plus size={16}/>New GitHub task</a></Button> : <Button asChild><a href="#/tasks">Review tasks</a></Button>}
+        </div>
+        <div className="rxOutputs"><span>{index.nextFlow.projects.length} reviewed public revisions</span><span>Local build · real Chrome</span><span>{index.nextFlow.available?'One launch available':'Launch permit unavailable'}</span></div>
+      </section>}
+      {index.shop && owner && <section className="rxStart" aria-labelledby="shop-start-title">
+        <div className="rxSource">
+          <FolderGit2 size={16}/> {index.shop.snapshot.repo} <Badge>Next.js · Agent CLI</Badge>
+        </div>
+        <div className="rxStartLine">
+          <div>
+            <h2 id="shop-start-title">Check and repair the shopping cart</h2>
+            <p>Let QA investigate a repeat purchase in Chrome. Relay checks the proposed code, rebuilds the store and hands you the evidence for approval.</p>
+          </div>
+          {index.shop.available ? <Button asChild variant="default" size="lg"><a href="#/projects/catalog"><Plus size={16}/>New GitHub task</a></Button> : <Badge>Run permit unavailable</Badge>}
+        </div>
+        <div className="rxOutputs"><span>Public revision · {index.shop.snapshot.revision.slice(0,10)}</span><span>Local build</span><span>No publishing</span></div>
+      </section>}
+      {index.formAgent && owner && imports && (
+        <section className="rxStart" aria-labelledby="gh-start-title">
+          <div className="rxSource">
+            <FolderGit2 size={16} /> Public GitHub <Badge>Agent CLI · Browser QA</Badge>
+          </div>
+          <div className="rxStartLine">
+            <div>
+              <h2 id="gh-start-title">
+                {index.formAgent === 'pages'
+                  ? 'Build a feature across pages'
+                  : index.formAgent === 'journey'
+                    ? 'Change a customer-facing form'
+                    : index.formAgent === 'app'
+                      ? 'Change how a React app behaves'
+                      : 'Change a form in your repository'}
+              </h2>
+              <p>
+                {index.formAgent === 'pages'
+                  ? 'Pick the reviewed Next.js app. Describe how to reopen completed work, then follow QA through the production build in Chrome.'
+                  : index.formAgent === 'journey'
+                    ? 'Describe a rule for a public GitHub project. Check what customers can enter before and after the change in Chrome.'
+                    : index.formAgent === 'app'
+                      ? 'Pick a supported GitHub project. Describe when a new task counts as a duplicate, then compare the original and patched apps in Chrome.'
+                      : 'Choose a public HTML page, describe a validation rule and check it in Chrome before approving a patch.'}
+              </p>
+            </div>
+            <Button asChild variant="default" size="lg">
+              <a href="#/projects/catalog">
+                <Plus size={16} />
+                New GitHub task
+              </a>
+            </Button>
+          </div>
+          <div className="rxOutputs">
+            <span>Read-only GitHub</span>
+            <span>Independent QA</span>
+            <span>Local PR draft</span>
+          </div>
+        </section>
+      )}
+      <section className="rxStart" aria-labelledby="orders-start-title">
+        <div className="rxSource">
+          <GitBranch aria-hidden size={16} /> Northwind Orders <span>/</span>{' '}
+          <code>exporter.py</code>
+          <Badge>Local web app</Badge>
+        </div>
+        <div className="rxStartLine">
+          <div>
+            <h2 id="orders-start-title">Export filtered orders</h2>
+            <p>
+              Choose which orders belong in a CSV. Try both apps and inspect the files a browser
+              actually downloaded.
+            </p>
+          </div>
+          <Button asChild variant={index.formAgent ? 'outline' : 'default'} size="lg">
+            <a href={readOnly ? '#/tasks' : '#/tasks/new/orders'}>
+              {!readOnly && <Plus aria-hidden size={16} />}
+              {readOnly ? 'View order tasks' : 'Create order task'}
+            </a>
+          </Button>
+        </div>
+        <div className="rxOutputs">
+          <span>
+            <GitFork aria-hidden size={15} /> Two previews
+          </span>
+          <span>
+            <GitPullRequest aria-hidden size={15} /> Runnable PR draft
+          </span>
+          <span>Northwind adaptation · 766fd0d</span>
+          <span>Synthetic data</span>
+        </div>
+      </section>
       <section className="rxStart" aria-labelledby="rx-start-title">
         <div className="rxSource">
           <GitBranch aria-hidden size={16} /> vercel/ms <span>/</span> <code>index.js</code>{' '}
@@ -108,7 +206,7 @@ export function ProjectStudio({
             <h2 id="rx-start-title">Support fortnight units</h2>
             <p>Define acceptance checks, compare two recorded fixes and export a local PR draft.</p>
           </div>
-          <Button asChild variant="default" size="lg">
+          <Button asChild variant="outline" size="lg">
             <a href={readOnly ? '#/tasks' : '#/tasks/new'}>
               {!readOnly && <Plus aria-hidden size={16} />}
               {readOnly ? 'View tasks' : 'New task'}

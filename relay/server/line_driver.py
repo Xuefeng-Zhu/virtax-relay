@@ -301,7 +301,7 @@ def _repo_base_sha():
     return sha(repo_patch.base())
 
 
-def validate_proof(proof, branches, mode):
+def validate_proof(proof, branches, mode, *, expected_base=None):
     """Crosscheck a proof against the attempted drafts; raises on any mismatch."""
     if mode not in ("local-fork", "virtax"):
         raise ValueError("unknown mode " + repr(mode))
@@ -336,8 +336,9 @@ def validate_proof(proof, branches, mode):
         or elapsed < 0
     ):
         raise ValueError("bad elapsed_ms")
-    if base_sha256 != _repo_base_sha():
-        raise ValueError("base_sha256 does not match repo_patch.base()")
+    expected = expected_base if expected_base is not None else _repo_base_sha()
+    if base_sha256 != expected:
+        raise ValueError("proof base mismatch")
 
     entries = proof["branches"]
     if not isinstance(entries, list) or len(entries) != 3:

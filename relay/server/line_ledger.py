@@ -79,7 +79,14 @@ def admit(db: Connection, actor: Access, key: str, stream_id: str, v: dict, revi
         "stream_id": stream_id,
         "version": v["number"],
         "pool_id": v["pool_id"],
-        "model": "recorded",
+        **({"agents": dict(v["agents"])} if "agents" in v else {}),
+        "model": (
+            v["agents"]["coding"]["model"]
+            if "agents" in v and v.get("blueprint") in ("orders_live", "github_form", "github_app")
+            else "mistral-5-0-flash"
+            if "agents" not in v and v.get("blueprint") in ("orders_live", "github_form", "github_app")
+            else "recorded"
+        ),
         "rendered": {
             "revision": revision,
             "role": actor.role,

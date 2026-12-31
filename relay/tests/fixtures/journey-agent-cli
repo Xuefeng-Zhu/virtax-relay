@@ -1,0 +1,172 @@
+#!/usr/bin/python3 -I
+import hashlib
+import json
+import sys
+
+
+def die(m):
+    sys.stderr.write("fixture: %s\n" % m)
+    sys.exit(1)
+
+
+def synth(n):
+    pattern = "Oak Street "
+    s = (pattern * (n // len(pattern) + 1))[:n]
+    return s[:-1] + "O" if s.endswith(" ") else s
+
+
+def do_code(p, field, journey, brief, rule, limit):
+    attrs = field.get("attrs") or {}
+    approved = bool(journey.get("required"))
+    prev = p.get("previous", p.get("previous_proposal"))
+    fb = p.get("feedback", p.get("verdict"))
+    blank = False
+    if prev is not None and isinstance(fb, dict):
+        f = fb.get("failed")
+        blank = "blank" in str(fb.get("summary") or "").lower() or (isinstance(f, list) and 0 in f)
+    prose = any(ph in brief.lower() for ph in ("required", "optional", "must enter", "can leave blank"))
+    same = str(attrs.get(rule)) == str(limit)
+    required = approved if (blank or prose or same) else bool(field.get("required"))
+    return {"rule": rule, "limit": limit, "required": required}
+
+
+def do_plan(kind, rule, limit):
+    if kind == "number":
+        return {
+            "probe": {"action": "replace", "input": str(limit)},
+            "why": "number control, rule %s limit %d: replace with the boundary value %d to test native enforcement"
+            % (rule, limit, limit),
+        }
+    n = max(1, min(limit, 54))
+    a = "paste" if kind == "textarea" else "type"
+    return {
+        "probe": {"action": a, "input": synth(n)},
+        "why": "%s control, rule %s limit %d: %s multi-word address-like text of %d chars, up to the limit, to probe the boundary"
+        % (kind, rule, limit, a, n),
+    }
+
+
+def next_probe(kind, rule, limit, history, observed, issues):
+    used = {
+        (h.get("action"), h.get("input")) for h in list(history) + list(observed) if isinstance(h, dict)
+    }
+    acts = ["replace", "type", "paste"] if "paste" in issues else ["paste", "replace", "type"]
+    ds = (1, -1, 0) if rule in ("max", "maxlength") else (-1, 1, 0)
+    vals = []
+    for d in ds:
+        n = limit + d
+        if kind == "number":
+            if n < 0:
+                continue
+            v = str(n)
+        else:
+            v = min(max(n, 1), 54)
+        if v not in vals:
+            vals.append(v)
+    cands = [{"action": a, "input": v if kind == "number" else synth(v)} for a in acts for v in vals]
+    for c in cands:
+        if (c["action"], c["input"]) not in used:
+            return c
+    return None
+
+
+def do_review(p, kind, rule, limit):
+    history, observed = p.get("history") or [], p.get("observed") or []
+    failed, segs = [], []
+    for i, o in enumerate(observed):
+        if not isinstance(o, dict):
+            continue
+        inp, expected = o.get("input"), bool(o.get("expected"))
+        actual = bool(o.get("valid")) and o.get("value") == inp and o.get("submitted") == inp
+        if actual == expected:
+            continue
+        failed.append(i)
+        if isinstance(inp, str) and not inp.strip():
+            segs.append(
+                "probe %d: blank input expected %s but actually %s"
+                % (i, "allowed" if expected else "blocked", "allowed" if actual else "blocked")
+            )
+        else:
+            segs.append(
+                "probe %d: expected %s, got valid=%s value=%r submitted=%r issue=%s"
+                % (i, expected, bool(o.get("valid")), o.get("value"), o.get("submitted"), o.get("issue"))
+            )
+    summary = (
+        ("; ".join(segs) if segs else "all observed probes matched expected outcomes")
+        .replace("<", "")
+        .replace(">", "")[:240]
+    )
+    nxt = None
+    if failed and bool(p.get("can_follow")):
+        issues = " ".join(str(o.get("issue") or "") for o in observed if isinstance(o, dict)).lower()
+        nxt = next_probe(kind, rule, limit, history, observed, issues)
+    return {"failed": failed, "summary": summary, "next": nxt}
+
+
+def main():
+    try:
+        req = json.loads(sys.stdin.read())
+    except Exception:
+        die("stdin is not valid JSON")
+    if not isinstance(req, dict):
+        die("stdin must be an object")
+    if req.get("protocol") != "relay-cli/1":
+        die("bad protocol")
+    role = req.get("role")
+    if role not in ("coding", "qa"):
+        die("bad role")
+    if req.get("model") != ("fixture-coding" if role == "coding" else "fixture-qa"):
+        die("model/role mismatch")
+    prompt = req.get("prompt")
+    if not isinstance(prompt, str):
+        die("bad prompt")
+    if req.get("prompt_sha256") != hashlib.sha256(prompt.encode()).hexdigest():
+        die("prompt_sha256 mismatch")
+    if req.get("tools") is not False:
+        die("tools must be false")
+    if req.get("max_cost_usd") != 0:
+        die("max_cost_usd must be 0")
+    try:
+        p = json.loads(prompt)
+    except Exception:
+        die("prompt is not valid JSON")
+    if not isinstance(p, dict):
+        die("prompt must be an object")
+    job = p.get("job")
+    field, journey, control = p.get("field") or {}, p.get("journey") or {}, p.get("control") or {}
+    examples, brief = p.get("examples") or [], str(p.get("brief") or "")
+    if not all(isinstance(x, dict) for x in (field, journey, control)) or not isinstance(examples, list):
+        die("bad prompt fields")
+    try:
+        limit = int(journey.get("limit"))
+    except (TypeError, ValueError):
+        die("bad journey limit")
+    rule = journey.get("rule")
+    kind = field.get("kind") or control.get("kind") or "text"
+    if control.get("kind") == "number":
+        kind = "number"
+    if role == "coding" and job == "code":
+        result = do_code(p, field, journey, brief, rule, limit)
+    elif role == "qa" and job == "plan":
+        result = do_plan(kind, rule, limit)
+    elif role == "qa" and job == "review":
+        result = do_review(p, kind, rule, limit)
+    else:
+        die("job/role mismatch")
+    out = {
+        "protocol": req["protocol"],
+        "role": role,
+        "model": req["model"],
+        "prompt_sha256": req["prompt_sha256"],
+        "text": json.dumps(result),
+        "version": "1.0.0",
+        "steps": 1,
+        "tools": False,
+        "cost_usd": 0,
+        "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2, "cached_input_tokens": 0},
+    }
+    sys.stdout.write(json.dumps(out) + "\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,240 @@
+.aoPlan textarea {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+  border: 1px solid #d7dce3;
+  border-radius: 8px;
+  margin: 12px 0 18px;
+  background: #fff;
+  padding: 13px;
+  font: inherit;
+  font-size: 14px;
+  color: #202734;
+  line-height: 1.55;
+}
+.aoPlan textarea:focus-visible {
+  outline: 2px solid #a9451d;
+  outline-offset: 2px;
+}
+.aoPlan h2 label {
+  font: inherit !important;
+  letter-spacing: inherit;
+}
+.aoOptions,
+.aoGate > div,
+.aoImpact,
+.aoSequence li,
+.aoMode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.aoOptions {
+  margin: 13px 0;
+}
+.aoOptions button[aria-pressed='true'] {
+  background: #fff6ef;
+  border-color: #f2bda4;
+  color: #8f3718;
+  opacity: 1;
+}
+.aoSequence,
+.aoTrail ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aoSequence li {
+  border-bottom: 1px solid #eef0f4;
+  min-height: 37px;
+}
+.aoSequence li > span {
+  width: 19px;
+  color: #697688;
+  font: 12px var(--ws-mono);
+}
+.aoSequence li strong {
+  font-weight: 500;
+  flex: 1;
+}
+.aoSequence button {
+  height: 30px;
+  width: 30px;
+}
+.aoContract {
+  background: #f6f7f9;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 16px 0 20px;
+}
+.aoContract code {
+  display: block;
+  margin-top: 6px;
+  color: #445268;
+  white-space: normal;
+}
+.aoPlan p {
+  overflow-wrap: anywhere;
+}
+.aoMode {
+  padding: 4px 0 17px;
+  gap: 6px;
+}
+.fleet .wsWorkspace .aoMode button[aria-pressed='true']:is(:hover, :focus-visible, :active),
+.fleet .wsWorkspace .aoMode button[aria-pressed='true'] {
+  background: #202732;
+  color: white;
+}
+.fleet .wsWorkspace .aoMode button:focus-visible {
+  outline: 2px solid #ad3b0b;
+  outline-offset: 3px;
+}
+.aoGate {
+  padding: 16px 18px;
+  margin: 0 0 16px;
+  border: 1px solid #e4e7eb;
+  border-radius: 9px;
+}
+.aoGate p,
+.aoTrail p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #526071;
+  margin: 7px 0 10px;
+}
+.aoGate code {
+  background: #f4f6f9;
+  word-break: break-all;
+  user-select: all;
+  flex: 1 1 220px;
+  padding: 10px;
+  border-radius: 6px;
+}
+.aoTrail {
+  margin: 8px 0 20px;
+  min-width: 0;
+}
+.aoTrail li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid #e8ebef;
+}
+.aoTrail li > svg {
+  align-self: start;
+  margin-top: 3px;
+  color: #5d6a7a;
+}
+.aoTrail li strong {
+  font-size: 13px;
+  font-weight: 600;
+  margin-right: 10px;
+}
+.aoTrail li div {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.aoTrail time,
+.aoTrail small {
+  color: #5d6777;
+  font-size: 12px;
+  display: block;
+}
+.aoTrail summary {
+  cursor: pointer;
+  color: #334c77;
+  font-size: 12px;
+  line-height: 2;
+  text-decoration: underline;
+}
+.aoImpact {
+  gap: 0;
+  margin: 3px 0 14px;
+  border: 1px solid #e1e5ea;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+.aoImpact > div {
+  padding: 12px 15px;
+  flex: 1 1 180px;
+  min-width: 0;
+  font-size: 14px;
+}
+.aoImpact > div:last-child {
+  flex-grow: 1.55;
+  font-size: 13px;
+}
+.aoImpact span {
+  display: block;
+  color: #5a6877;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.aoImpact b {
+  font-variant-numeric: tabular-nums;
+}
+.aoImpact strong {
+  font-weight: 500;
+}
+@media (max-width: 650px) {
+  .aoImpact > div {
+    padding: 10px;
+    flex-basis: 50%;
+  }
+  .aoImpact > div:last-child {
+    flex-basis: 100%;
+  }
+  .aoTrail li {
+    grid-template-columns: 18px minmax(0, 1fr);
+  }
+  .aoTrail time {
+    grid-column: 2;
+  }
+  .aoTrail li strong {
+    display: block;
+  }
+  .aoOptions {
+    gap: 5px;
+  }
+  .aoPlan textarea {
+    font-size: 16px;
+  }
+}
+.aoPlan .aoOptions button[aria-pressed='true']:disabled {
+  color: #77503e;
+  opacity: 1;
+}
+.aoPlan .aoSequence button svg {
+  color: #3b485b;
+}
+.ordReview[data-live='true'] .ordSample pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ordReview[data-live='true'] .ordSample pre span {
+  min-width: 0;
+}
+@media (max-width: 585px) {
+  .ordReview[data-live='true'] [data-slot='tabs-list'] {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr 1fr;
+    width: 100%;
+    gap: 0 4px;
+    height: auto;
+  }
+  .ordReview[data-live='true'] [data-slot='tabs-trigger'] {
+    min-height: 38px;
+    justify-content: center;
+    font-size: 12px;
+    padding-inline: 0;
+  }
+  .aoImpact > div:last-child {
+    flex-basis: 50%;
+  }
+  .aoImpact span {
+    font-size: 11.5px;
+  }
+}
