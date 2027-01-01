@@ -6,17 +6,73 @@ from types import SimpleNamespace
 
 from psycopg.types.json import Jsonb
 
-from ..hub_delivery import apply, binding, require
+from ..hub_delivery import DeliveryError, apply, binding, require
 from ..hub_github import HubWire, branch_for, merge_result
 from . import development
 from .catalog import record, service
 from .identity import digest, grant
 from .jobs import check, operation
+from .models import Action
 from .runtime import Journal
 
 
 def scope(op):
     return "github/" + op["intent"]["task_id"]
+
+
+def schedule_checks(db, access, *, interval_seconds=300, limit=8):
+    """Coalesce missed polls into one read-only check per approved, still-open PR."""
+    pid = access.project_id
+    require(grant(db, access.actor_id, pid, "owner") == access, "Owner grant changed")
+    require(type(interval_seconds) is int and interval_seconds > 0, "Invalid polling interval")
+    require(type(limit) is int and limit > 0, "Invalid batch size")
+    gates = db.execute(
+        """SELECT feature FROM hub_feature WHERE project_id=%s AND enabled
+        AND feature IN ('tasks','pr') FOR SHARE""",
+        (pid,),
+    ).fetchall()
+    if len(gates) != 2:
+        return []
+    tasks = db.execute(
+        """SELECT t.*, x.state AS delivery, o.receipt->'pr' AS pr FROM hub_task t
+        JOIN hub_operation o ON o.id=t.run_id AND o.project_id=t.project_id
+        JOIN hub_candidate c ON c.id=t.candidate_id AND c.task_id=t.id AND c.project_id=t.project_id
+        JOIN hub_service s ON s.id=t.service_id AND s.project_id=t.project_id
+        JOIN hub_external_state x ON x.project_id=t.project_id AND x.scope='github/'||t.id
+        WHERE t.project_id=%s AND t.status='pr_open' AND t.pr_status='open'
+          AND t.updated_at <= statement_timestamp() - %s * interval '1 second'
+          AND o.kind='deliver' AND o.status='completed' AND o.environment_id=t.environment_id
+          AND o.actor_id=%s AND o.actor_version=%s AND o.member_version=%s
+          AND o.service_id=s.id AND o.service_version=s.version
+          AND c.status='accepted' AND c.accepted=o.intent->'acceptance'
+          AND c.accepted @> jsonb_build_object('actor_id',o.actor_id,'actor_version',o.actor_version,
+              'member_version',o.member_version,'service_version',s.version,'digest',c.digest)
+          AND o.intent->>'action' IN ('open_pr','check_pr')
+          AND o.intent @> jsonb_build_object('task_id',t.id,'candidate_id',c.id,
+              'branch_id',t.branch_id,'digest',c.digest)
+          AND o.receipt @> jsonb_build_object('operation_id',o.id,'digest',o.digest,
+              'generation',o.generation,'candidate_id',c.id,'state','open','url',t.pr_url)
+          AND o.receipt->'pr'->>'state'='open' AND o.receipt->'pr'->>'url'=t.pr_url
+          AND x.state->>'status'='confirmed' AND x.state->'source'=c.manifest->'source'
+          AND x.state->'source'->>'service'=s.name AND x.state->'source'->>'project_id'=t.project_id
+          AND o.receipt->>'external_id'=o.external_id
+          AND o.external_id='github:'||(x.state->'source'->>'repo_id')||':'||(x.state->>'number')
+        ORDER BY t.updated_at,t.id LIMIT %s FOR UPDATE OF t,c SKIP LOCKED""",
+        (pid, interval_seconds, access.actor_id, access.actor_version, access.member_version, limit),
+    ).fetchall()
+    queued = []
+    for task in tasks:
+        try:
+            verify_pr(task["delivery"], task["pr"])
+        except (DeliveryError, KeyError, TypeError):
+            continue
+        body = Action(action="check_pr", version=task["version"])
+        key = f"github/check/{task['run_id']}/{task['version']}"
+        development.command(db, access, task, body, key)
+        queued.append(
+            db.execute("SELECT run_id FROM hub_task WHERE id=%s", (task["id"],)).fetchone()["run_id"]
+        )
+    return queued
 
 
 def approved(db, op, provider):

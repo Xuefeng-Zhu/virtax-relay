@@ -13,9 +13,11 @@ from test_hub_workflow import Driver, action, advance, new, prepare
 
 from server.github_wire import API_URL, AppWire
 from server.hub.agent import plan_diff
-from server.hub.github import GitHubDelivery
-from server.hub.identity import digest
+from server.hub.github import GitHubDelivery, schedule_checks
+from server.hub.identity import Problem, digest
+from server.hub.identity import grant as owner_grant
 from server.hub.jobs import Runner
+from server.hub.lifecycle import enable
 from server.hub.worker import Worker
 from server.hub.workspace import WorkspaceError, tree
 from server.hub_build import source_for
@@ -449,6 +451,92 @@ def dispatcher(h, auth, files=CHANGED, reader=None):
         integration_reader=reader,
     )
     return Worker(h.database, "github", {"deliver": driver})
+
+
+def overdue(db, h):
+    db.execute(
+        """UPDATE hub_task SET updated_at=clock_timestamp()-interval '2 days'
+        WHERE project_id=%s AND status='pr_open'""",
+        (h.pid,),
+    )
+
+
+@pytest.mark.parametrize("end", ["closed", "merged"])
+def test_periodic_readback_coalesces_missed_checks_and_stops(hub, api, end):
+    h = hub
+    auth = grant(h.pid)
+    path = approved_task(h, auth)
+    worker = dispatcher(h, auth)
+    with h.database.connect() as db, db.transaction():
+        access = owner_grant(db, h.owner, h.pid)
+        assert schedule_checks(db, access) == []
+    assert not api.calls
+    assert worker.tick(h.get(path)["run_id"])["status"] == "completed"
+    writes = list(api.writes)
+    with h.database.connect() as db, db.transaction():
+        assert schedule_checks(db, access) == []
+        overdue(db, h)
+    with h.database.connect() as db, db.transaction():
+        db.execute("SELECT id FROM hub_task WHERE project_id=%s FOR UPDATE", (h.pid,))
+        with h.database.connect() as racing, racing.transaction():
+            assert schedule_checks(racing, access) == []
+        (first,) = schedule_checks(db, access)
+        assert schedule_checks(db, access) == []
+    assert worker.tick(first)["receipt"]["state"] == "open"
+    with h.database.connect() as db, db.transaction():
+        assert schedule_checks(db, access) == []
+        overdue(db, h)
+        (second,) = schedule_checks(db, access)
+        assert first != second
+    api.pr.update(
+        state="closed",
+        merged=end == "merged",
+        merged_at="2027-01-01T00:00:00Z" if end == "merged" else None,
+    )
+    del api.refs[api.pr["head"]["ref"]]
+    assert worker.tick(second)["receipt"]["state"] == end
+    assert h.get(path)["status"] == ("merged" if end == "merged" else "pr_closed")
+    assert api.writes == writes
+    assert api.token_scopes[-2:] == [{"contents": "read", "pull_requests": "read"}] * 2
+    assert h.get(h.path + "/deployments")["items"] == []
+    with h.database.connect() as db, db.transaction():
+        db.execute("UPDATE hub_task SET updated_at=to_timestamp(0) WHERE project_id=%s", (h.pid,))
+        assert schedule_checks(db, access) == []
+        assert bool(
+            db.execute("SELECT 1 FROM hub_base_refresh WHERE project_id=%s", (h.pid,)).fetchone()
+        ) == (end == "merged")
+
+
+def test_poll_requires_original_consent_enabled_gates_and_exact_pr(hub, api):
+    h = hub
+    auth = grant(h.pid)
+    path = approved_task(h, auth)
+    oid = h.get(path)["run_id"]
+    assert dispatcher(h, auth).tick(oid)["status"] == "completed"
+    h.member("owner")
+    with h.database.connect() as db, db.transaction():
+        overdue(db, h)
+        owner = owner_grant(db, h.owner, h.pid)
+        assert schedule_checks(db, owner_grant(db, h.user, h.pid)) == []
+        enable(db, owner, "pr", False, "maintenance")
+        assert schedule_checks(db, owner) == []
+        enable(db, owner, "pr", True, "test")
+        db.execute(
+            """UPDATE hub_operation SET receipt=jsonb_set(receipt,'{pr,number}','99')
+            WHERE id=%s""",
+            (oid,),
+        )
+        assert schedule_checks(db, owner) == []
+        db.execute("UPDATE hub_actor SET token_digest=NULL WHERE id=%s", (h.owner,))
+        with pytest.raises(Problem):
+            schedule_checks(db, owner)
+        assert (
+            db.execute(
+                "SELECT count(*) AS n FROM hub_operation WHERE project_id=%s AND kind='deliver'",
+                (h.pid,),
+            ).fetchone()["n"]
+            == 1
+        )
 
 
 @pytest.mark.parametrize("end", ["closed", "merged"])
