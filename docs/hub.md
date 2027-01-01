@@ -69,6 +69,51 @@ Activation requires `activate --feature FEATURE --receipt FILE --sha256 DIGEST`.
 
 An attached ledger can accept `import-history --inventory FILE`. The inventory is an operator-reviewed JSON array of tenant, line_id and digest fields. Import skips active executions and never grants membership or write authority. Missing attribution stays out of the project.
 
+## Release a project
+
+The offline operator stages a reviewed build. The owner approves it in **Reviews → Deployments**.
+Register `Hosting(database, runtime_for, inventory=platform.hosting_inventory)` for the `deploy`
+worker, where `platform` is the operator's Virtax driver. An empty production target has
+no current revision. It must have no inherited Point, live resources, running writer or prior
+hosting journal. The ordinary Development Base provisioner cannot install production services.
+
+The operator's read-only `runtime_for((project_id, environment_id, generation), operation_id)`
+must return a scoped service runtime with a `machine_id`. Resolve the separately reserved VM
+by immutable ID. The adapter checks live Virtax placement and the EFI machine's three writable
+disks before starting services. Label the machine and all disks with the same `relay-hub`
+reservation, `hub-project`, `hub-environment`, `hub-generation` and `hub-op` launch operation ID.
+Use `hub-role=source` on the machine and the corresponding `boot`, `postgres` or `redis` role
+on each disk. The operator still supplies the provisioning process and guest service runtime.
+Only the disposable Docker and browser fixtures set `local_lab=True`. That mode cannot register
+a VM or manage a production allocation.
+
+1. Prepare a JSON manifest containing only `project_id`, `environment_id`, `generation`, `service_id`,
+   `from_version` and `services`. Use the current production generation and ledger revision ID,
+   or JSON null for the first launch. Select an app as the launch service. Supply the complete
+   [pinned service map](../server/hub_build.py), including commands, migrations, dependencies and
+   versioned configuration references. Obtain the file SHA-256 from an independent build reviewer.
+2. Run the staging command below. Repeating it while awaiting approval returns the same deployment.
+   The first staging result includes a `launch_digest` binding all catalog entries and the revision.
+3. For first launch, include that digest and the staged `revision_id` in the independent **release**
+   receipt. Require evidence for failover, sync, isolation, latency, joint_drill and release.
+   For upgrades, activate against the currently running revision and omit `launch_digest`.
+   The initial authorization cannot approve upgrades. Each subsequent change is limited to the
+   selected service.
+4. Check the service pins, migration count, environment and target. Approve the exact pending
+   version in Relay. Verify the result in Services and Deployments. A pre-dispatch revocation
+   reopens review. If the outcome is uncertain, keep the writer reserved and reconcile the
+   actual route, TLS, generation and every running service version.
+
+```sh
+.venv-sqlite/bin/python -m server.hub.operator --project "$PROJECT" --actor "$OWNER" \
+  stage-release --manifest "$MANIFEST" --sha256 "$MANIFEST_DIGEST"
+.venv-sqlite/bin/python -m server.hub.operator --project "$PROJECT" --actor "$OWNER" \
+  activate --feature release --receipt "$RECEIPT" --sha256 "$RECEIPT_DIGEST"
+```
+
+The local [controller exercise](hub-host.md) uses synthetic gate receipts in a disposable
+database. They convey no external release authority.
+
 ## Verification guides
 
 - [Compatibility](hub-w1-c01.md) and [lab resources](hub-lab-resources.md)

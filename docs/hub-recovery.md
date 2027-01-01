@@ -14,6 +14,24 @@ replacement. Its Atlas route, storage, queue and external writer are synthetic. 
 and Redis observations come from a previous local process drill. Live failover, independent
 physical placement, actual production traffic and real approvals remain unverified.
 
+## Recovery of a registered production VM
+
+Use `Recovery(database, backend_for, policy, inventory=platform.hosting_inventory)` with the
+same Virtax reader used for [production release](hub.md#release-a-project). The backend must
+expose the active physical host and machine ID through `current_host()` and `current_machine()`.
+For takeover, `target_machine(host)` identifies a prepared successor with fresh disks and the
+next generation's labels. Its launch identity must match the original deployment or the
+current recovery operation. Reserve it on a different worker and physical host in the same
+reservation. The backend is responsible for fencing and synchronous protection.
+
+The driver compares the target inventory before fencing and after activation. Restart and
+rollback keep the original allocation. A successful takeover retires ownership of the previous
+generation and registers the new writer and disks in one receipt transaction. This leaves
+physical resource removal to the operator. A missing receipt requires a fresh read of the
+writer, physical placement and disks before the ledger advances. The next capture must find
+the same allocation. The [ledger tests](../tests/test_hub_production_inventory.py) exercise
+these transitions against a local SDK inventory and simulated destinations.
+
 ## Controller contract
 
 Use [RecoveryCoordinator](../server/hub_recovery.py) with an exclusive serialized state per

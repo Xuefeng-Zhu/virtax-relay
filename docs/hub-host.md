@@ -8,6 +8,7 @@ directory. The public system trust store is unchanged.
 ```sh
 .venv-sqlite/bin/python -B -m pytest -q tests/test_hub_host.py
 .venv-sqlite/bin/python -B -m scripts.hub_host --local-docker
+.venv-sqlite/bin/python -B -m scripts.hub_controller_lab
 ```
 
 Use a local Docker Unix socket, OpenSSL and the two C02 data image pins already present on
@@ -15,6 +16,14 @@ that engine. Building the four application images uses the same fixed C02 contex
 package requirements. The script prints the unique evidence directory and removes only its
 owned containers, volumes, networks and image tags at exit. Checks include TLS hostname validation
 inside the private network. No public DNS name or production certificate is required for this run.
+
+The controller exercise also uses an ephemeral PostgreSQL ledger. A worker commits order 1121
+and exits before recording success. After the real lease expires, a new controller must find the
+same containers, volumes, network, order and Redis status using a single inventory lookup.
+It then uses [the operator CLI](hub.md#release-a-project) and HTTP approvals to launch a separate
+local target and change just the API. The first gate must reject an upgrade. Check the generated
+`summary.json` for `provision_recovery`, `local_releases`, the two order lists and the two sets of
+service versions. The local TLS certificates use a disposable CA with certificate-signing key usage.
 
 ## Calling the manager
 

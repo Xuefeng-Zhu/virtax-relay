@@ -54,6 +54,20 @@ host, a reservation expiry and a free slot. If needed request hibernation of an 
 at a safe step. Wait for actual capacity afterward. A ready placement intent still requires a
 protected Point, isolation evidence and a fresh lease at dispatch.
 
+## Notification delivery
+
+Configure one [Webhook](../server/hub/notification.py) per project in the trusted worker. Supply
+an HTTPS endpoint with a fixed path and a bearer token from the operator's credential store.
+Register the same instance for `page` and `notify`. The receiver must persistently deduplicate
+the `Idempotency-Key`, which is the delivery ID. The JSON body contains only `delivery_id`,
+`incident_id`, `action` and `severity`. Confirm delivery by echoing these values with
+`delivered` set to true. A queued response leaves the operation pending reconciliation.
+
+When a response is lost, the reconciler sends GET to the endpoint with `/{delivery_id}` appended.
+It never repeats the POST. A missing or pending receipt leaves the operation held. The local
+[TLS exercise](../tests/test_hub_delivery_tls.py) uses a loopback receiver and disposable CA.
+Verify the actual destination with the on-call team before enabling external notifications.
+
 ## Investigation and replay
 
 `inspect_fork(original, restored)` compares a protected observation to trusted restoration evidence.

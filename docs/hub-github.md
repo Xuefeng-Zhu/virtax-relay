@@ -56,10 +56,29 @@ candidate's own base commit require separate review. A confirmed merged PR is di
 a closed PR using the detail endpoint. The driver has no merge, deployment, archive or Development
 Base update endpoint.
 
+## Reconciliation after a missed event
+
+Register the delivery driver with the project controller. Every minute it checks for eligible
+open PRs, up to eight per pass. A PR is eligible after five minutes without a Task update and
+requires both Tasks and PR access. The controller must run as the owner who accepted that
+candidate. It only queues `check_pr` for the confirmed PR. A close leaves the Task available.
+An observed merge schedules archive and a Development Base refresh. Production stays unchanged.
+
+For branch tracking, pass `BranchTip(source_reader, grant_reader, app_jwt)` from
+[the GitHub adapter](../server/hub_github.py) as the publisher's tip reader. The first two
+callbacks take project ID and service ID and return the current authorized source and installation
+grant. The reader requests only contents read permission on one private repository.
+With a recommended base and Tasks enabled, each minute the controller samples one service
+per repository and branch. Previously unseen mainlines queue a clean build. A branch returning
+to an older commit can build again after an intervening publication. The controller checks
+the current tip before dispatch and publication. A delayed provider read runs separately
+from incident handling. Each new Task uses the last successful recommendation.
+
 ## Repeatable offline checks
 
 ```sh
 .venv-sqlite/bin/python -m pytest -q tests/test_hub_github.py tests/test_hub_delivery.py tests/test_github_wire.py
+.venv-sqlite/bin/python -m pytest -q tests/test_hub_tracking.py tests/test_hub_branch_tip.py
 ```
 
 The test suite uses a temporary PostgreSQL ledger and HTTPX MockTransport. Cases include lost

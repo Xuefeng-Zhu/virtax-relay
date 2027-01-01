@@ -26,7 +26,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | B01 | C05, C06 | partial | Two private synthetic sources and a pinned worker. Live GitHub App installation and revocation remain open. |
 | B02 | B01, C02, C03, C07 | partial | Isolated OCI builds tested locally. No approved publishing registry. |
 | B03 | B02 | local | Deterministic pinned revision and service dependency validation. |
-| H01 | V04, B03 | partial | Six local container services plus live guest probes. Generic production boot and controller restart need a joined trial. |
+| H01 | V04, B03 | partial | Six real local services survived worker exit and lease recovery with one lookup. Separate SDK inventory checks bound launch, upgrade and capture. Live provisioning and guest management still need a joined trial. |
 | H02 | H01 | partial | Private TLS, logs, route checks and access tests. No external domain or certificate. |
 | H03 | H02 | local | API-only deployment kept other service versions and isolated data. |
 | H04 | H03 | partial | Owner-only first base initialization, stale-tip supersession, guarded activation and post-merge publication exercised locally. Live source and build pipeline pending. |
@@ -43,21 +43,21 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | U07 | U06, D06 | local | Fixed candidate links, comments and rejection of stale decisions. |
 | I01 | H04 | partial | Pressure pauses tested. Four of six captures succeeded on a degraded guest. Updated collector records every skipped slot and first attempt. Healthy-load trial pending. |
 | I02 | H04 | local | Runtime, HTTP and business probes, duplicate suppression and escalation. |
-| I03 | I01, I02 | partial | Separate urgent and recovery lanes plus host-level reservations. No external notification destination. |
+| I03 | I01, I02 | partial | Separate urgent and recovery lanes, capacity reservations and a real loopback HTTPS delivery with lost-reply reconciliation. External on-call delivery unverified. |
 | I04 | I03 | partial | Offline SDK tests cover post-takeover investigation, stale placement refusal and reassignment. Physical memory and disk probes ran separately. |
 | I05 | I04 | partial | Redaction, replay, blocked unknown requests and network isolation. Full three-phase live exercise pending. |
 | U08 | I05, U05 | local | Incident and production versions rendered separately with investigation state. |
 | R01 | P02, P03, H04 | partial | Fences and revival policy tested with a controlled backend. No live partition proof for all four channels. |
-| R02 | R01 | partial | Abrupt VM stop and cross-zone PostgreSQL promotion verified. Full writer, route and queue takeover still pending. |
+| R02 | R01 | partial | Abrupt VM stop and cross-zone PostgreSQL promotion verified. Offline SDK takeover transferred resource ownership and captured the successor. Full live writer, route and queue takeover still pending. |
 | R03 | P02, P03, H04 | partial | Application-only compatibility rules and PostgreSQL-backed approval checks. No production cutover. |
 | G01 | D04, D06, C09 | local | Candidate, source and owner bindings checked before a write. |
 | G02 | G01 | partial | GitHub App wire tests verify reconciliation and ready PR behavior. No real accepted candidate or live PR. |
 | G03 | G02 | partial | Local integration invalidates stale tips. Private branch protection unavailable on the current account. |
-| G04 | G03 | partial | Merge receipt queues a clean base. Controlled build, moved tip, lost reply and unsafe candidate verified. Live GitHub webhook pending. |
+| G04 | G03 | partial | Periodic read-only PR and branch checks, duplicate and missing events, shared repositories, branch reverts and stale gates exercised with mock GitHub transport and real PostgreSQL. Live installation pending. |
 | G05 | G04 | partial | Offline inventory covered task and preview freeze, release, detached restoration, expiry and a lost deletion reply. Real seven-day verification remains open under Q01. |
 | U09 | U07, G05 | local | Current-candidate approval, pending receipt and merged/closed presentation with controlled PR outcomes. |
-| L01 | I05, R02, R03, C09 | local | Project release approvals bound to environment, revision, service configuration and generation. |
-| L02 | L01 | partial | Local routing and refusal tests. No approved external deployment target. |
+| L01 | I05, R02, R03, C09 | local | Independent CLI staging and owner approvals bind first launch to the full inventory and upgrades to one service. Tested revocation and stale scope rejection. |
+| L02 | L01 | partial | CLI and HTTP approvals launched a clean local Docker target, then upgraded only the API with persistent volumes and network unchanged. No approved external deployment target. |
 | L03 | I05, R02, R03 | partial | Independent dispatch and approved-revision rollback verified with a local runtime and controlled backend. |
 | U10 | L02, L03, U08 | local | Release and recovery details with stale target rejection. |
 | O01 | U09, U10 | partial | An operator-authorized repair runs through isolated QA to human review, with plan drift stopped. Live model and physical fork handoff pending. |
