@@ -117,7 +117,7 @@ class Checkout:
         self.authorize(op)
 
     @contextmanager
-    def _locked(self, op, *, initialize=False):
+    def _locked(self, op, *, initialize=False, resume_base=None):
         _require(initialize or isinstance(op, dict))
         binding = digest([self.repo, self.base_sha, self.scope])
         try:
@@ -130,15 +130,24 @@ class Checkout:
                 fcntl.flock(root, fcntl.LOCK_EX)
                 if not os.listdir(root):
                     _require(initialize)
-                    state = {"binding": binding, "writes": {}}
+                    state = {"binding": binding, "generation": self.scope[2], "writes": {}}
                 else:
                     state = json.loads(_read(root, STATE, workspace.MAX_BYTES))
+                    _require(isinstance(state, dict))
+                    prior = state.get("generation", self.scope[2])
+                    _require(type(prior) is int and 0 < prior <= self.scope[2])
+                    original = (*self.scope[:2], prior, *self.scope[3:])
                     _require(
-                        isinstance(state, dict)
-                        and state["binding"] == binding
+                        state["binding"] == digest([self.repo, self.base_sha, original])
                         and isinstance(state["writes"], dict)
                         and (state["head"] == state["base"] or state["head"] in state["writes"].values())
                     )
+                    if prior != self.scope[2]:
+                        _require(resume_base and resume_base == state["base"] and not initialize)
+                        _snapshot(root, resume_base)
+                        self._guard(op)
+                        state.update(generation=self.scope[2], binding=binding)
+                        self._publish(root, state, _snapshot(root, state["head"]), op)
                 if not initialize:
                     self._guard(op)
                 yield root, state
@@ -197,6 +206,12 @@ class Checkout:
 
     def read(self, op):
         return self._files(op, "head")
+
+    def resume(self, op, expected_base):
+        """After a writer generation change, keep history while fencing older sessions."""
+        with self._locked(op, resume_base=expected_base) as (root, state):
+            _require(state["base"] == expected_base)
+            _snapshot(root, state["base"])
 
     def base_files(self, op):
         return self._files(op, "base")

@@ -27,6 +27,37 @@ def plan_diff(before, after):
     return "".join(lines)
 
 
+def authority(database, grant_reader, op):
+    grant = grant_reader(op)
+    bound = authorize_source(grant["source"], grant, repair=True)
+    with database.connect() as db, db.transaction():
+        check(db, op)
+        row = record(db, op["project_id"], "tasks", op["intent"]["task_id"])
+        svc = service(db, op["project_id"], op["service_id"])
+        source = svc["source"]
+        require(
+            op["kind"] == "agent"
+            and row["run_id"] == op["id"]
+            and row["status"] == "running"
+            and row["service_id"] == op["service_id"]
+            and row["environment_id"] == op["environment_id"]
+            and row["branch_id"] == op["intent"]["branch_id"]
+            and row["budget"] > 0
+            and row["budget"] == op["intent"]["budget"]
+            and row["before_point"] == op["intent"]["before_point"]
+            and digest(row["plan"]) == op["intent"]["plan_digest"]
+            and bound["project_id"] == row["project_id"]
+            and bound["service"] == svc["name"]
+            and bound["repo"] == source["repo"]
+            and bound["directory"] == source["path"]
+            and bound["branch"] == source["branch"],
+            409,
+            "changed",
+            "Workspace or reviewed plan changed",
+        )
+    return row, bound
+
+
 class Editor:
     """The workspace adapter must enforce generation and expected-tree comparison atomically."""
 
@@ -40,33 +71,7 @@ class Editor:
         self.grant_reader = grant_reader
 
     def authority(self, op):
-        grant = self.grant_reader(op)
-        bound = authorize_source(grant["source"], grant, repair=True)
-        with self.database.connect() as db, db.transaction():
-            check(db, op)
-            row = record(db, op["project_id"], "tasks", op["intent"]["task_id"])
-            svc = service(db, op["project_id"], op["service_id"])
-            source = svc["source"]
-            require(
-                row["run_id"] == op["id"]
-                and row["status"] == "running"
-                and row["service_id"] == op["service_id"]
-                and row["environment_id"] == op["environment_id"]
-                and row["branch_id"] == op["intent"]["branch_id"]
-                and row["budget"] > 0
-                and row["budget"] == op["intent"]["budget"]
-                and row["before_point"] == op["intent"]["before_point"]
-                and digest(row["plan"]) == op["intent"]["plan_digest"]
-                and bound["project_id"] == row["project_id"]
-                and bound["service"] == svc["name"]
-                and bound["repo"] == source["repo"]
-                and bound["directory"] == source["path"]
-                and bound["branch"] == source["branch"],
-                409,
-                "changed",
-                "Workspace or reviewed plan changed",
-            )
-        return row, bound
+        return authority(self.database, self.grant_reader, op)
 
     def feedback(self, op, task):
         """A retry receives only the failing candidate's verified check flags."""

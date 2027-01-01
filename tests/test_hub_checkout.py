@@ -196,3 +196,20 @@ def test_never_changes_existing_user_checkout_or_public_root(tmp_path):
     public.chmod(0o755)
     with pytest.raises(WorkspaceError):
         Checkout(public, **OPTIONS).initialize(BASE)
+
+
+def test_resume_advances_generation_without_reinitializing_branch(checkout):
+    checkout.compare_and_set(OP, tree_digest(BASE), ONE)
+    next_op = dict(OP, generation=6, id="fresh")
+    new_scope = (*OPTIONS["scope"][:2], 6, *OPTIONS["scope"][3:])
+    new = Checkout(checkout.root, **(OPTIONS | {"scope": new_scope}))
+    with pytest.raises(WorkspaceError):
+        new.resume(next_op, tree_digest(ONE))
+    assert checkout.read(OP) == ONE
+    new.resume(next_op, tree_digest(BASE))
+    assert new.read(next_op) == ONE
+    assert new.base_files(next_op) == BASE
+    with pytest.raises(WorkspaceError):
+        checkout.resume(OP, tree_digest(BASE))
+    with pytest.raises(WorkspaceError):
+        checkout.compare_and_set(dict(OP, id="stale"), tree_digest(ONE), TWO)
