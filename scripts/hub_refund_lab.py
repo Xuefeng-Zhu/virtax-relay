@@ -20,6 +20,7 @@ from scripts.hub_orders import PG, PROJECT, REDIS, ROOT, Stack, commit_fixture, 
 from scripts.hub_refund_model import fragments, generate
 from scripts.hub_refund_point import Point
 from scripts.hub_refund_preview import review
+from server.hub.identity import digest
 from server.hub.workspace import tree_digest
 
 KINDS = ("fork", "agent", "qa")
@@ -148,13 +149,16 @@ def check_docker(env, host):
     require(not env.get("DOCKER_HOST") and host.startswith("unix://"), "local Docker required")
 
 
-def verify(evidence):
+def _verify_runs(evidence, turn):
+    """Validate the observed prefix before the controller receives a fork or QA result."""
+    require(turn in (0, 1, 2), "unknown refund attempt")
     proposal = evidence.get("proposal")
-    require(evidence.get("dev_before") == CLEAN and evidence.get("dev_after") == CLEAN, "dev not clean")
+    require(digest(evidence.get("dev_before")) == digest(CLEAN), "dev not clean")
     images = set()
     networks = {evidence.get("dev_network")}
     require(None not in networks, "missing development network")
-    for name, effects in (("reproduction", 2), ("candidate1", 2), ("candidate2", 1)):
+    runs = (("reproduction", 2), ("candidate1", 2), ("candidate2", 1))
+    for name, effects in runs[: turn + 1]:
         seen = evidence.get(name) or {}
         ids = ["request-a", "request-b"][:effects]
         expected = {
@@ -174,30 +178,57 @@ def verify(evidence):
         }
         for key, value in expected.items():
             require(
-                key in seen and type(seen[key]) is type(value) and seen[key] == value,
+                digest(seen.get(key)) == digest(value),
                 f"{name}: bad {key}",
             )
         require(re.fullmatch("sha256:[0-9a-f]{64}", seen.get("image", "")), f"{name}: no image")
         require(seen.get("network") and seen["network"] not in networks, f"{name}: reused network")
         networks.add(seen["network"])
         images.add(seen["image"])
-        require(seen.get("initial") == CLEAN, f"{name}: initial state not clean")
+        require(digest(seen.get("initial")) == digest(CLEAN), f"{name}: initial state not clean")
         variant = "original" if name == "reproduction" else name
-        digest = evidence.get("digests", {}).get(name) or {}
+        files = fixture(variant, proposal)
         require(
-            digest == {"tree": tree_digest(fixture(variant, proposal)), "build_image": seen["image"]},
+            evidence.get("digests", {}).get(name)
+            == {"tree": tree_digest(files), "build_image": seen["image"]},
             f"{name}: digest mismatch",
         )
+        if name != "reproduction":
+            changed = evidence.get("diffs", {}).get(name, {})
+            require(changed == diff(fixture("original"), files), "candidate diff changed")
     require(
-        len(images) == 3 and evidence.get("dev_image") == evidence["reproduction"]["image"],
+        len(images) == turn + 1 and evidence.get("dev_image") == evidence["reproduction"]["image"],
         "unexpected build reuse",
     )
-    for name in ("candidate1", "candidate2"):
-        changed = evidence.get("diffs", {}).get(name, {})
-        require(changed == diff(fixture("original"), fixture(name, proposal)), "candidate diff changed")
-    require(evidence.get("statuses") == ["passed", "failed"], "candidate statuses wrong")
     points = evidence.get("points") or {}
-    require(points.get("fork") and points.get("qa") == [points["fork"]] * 2, "before point mismatch")
+    require(points.get("fork") and points.get("qa") == [points["fork"]] * turn, "before point mismatch")
+
+
+def qa_report(evidence, turn, intent):
+    require(turn in (1, 2), "unknown QA attempt")
+    _verify_runs(evidence, turn)
+    require(intent["point_id"] == evidence["points"]["fork"], "QA point differs from fork")
+    name = f"candidate{turn}"
+    seen = evidence[name]
+    once = seen["effects"] == seen["refunds"] == 1
+    return dict(
+        digest=intent["digest"],
+        source_point=intent["point_id"],
+        observed=digest([evidence["reproduction"], evidence["digests"][name], seen]),
+        original_reproduced=evidence["reproduction"]["effects"] == 2,
+        postgres=once,
+        redis=once and seen["queue"] == 0 and seen["done"] == 1,
+        worker=seen["processed"] == 1,
+        page=seen["page"],
+        migration=seen["migration"],
+        tests=seen["test_passed"],
+    )
+
+
+def verify(evidence):
+    _verify_runs(evidence, 2)
+    require(digest(evidence.get("dev_after")) == digest(CLEAN), "dev not clean")
+    require(evidence.get("statuses") == ["passed", "failed"], "candidate statuses wrong")
 
 
 def load_base(build, tag):
@@ -545,17 +576,18 @@ def workflow_drill(lab, evidence, *, kiro_retry=False):
                     point_id = op["intent"]["point_id"]
                     require(point_id == before, "QA point differs from fork")
                     evidence["points"]["qa"].append(str(point_id))
-                    seen = evidence[f"candidate{turn}"] = lab.drill(*built[-1])
+                    evidence[f"candidate{turn}"] = lab.drill(*built[-1])
                 else:
                     evidence["dev_before"] = lab.snapshot(dev)
                     before = tx(lambda db: point(db, pid, op["environment_id"]))
                     fork_points.append(before)
                     evidence["points"]["fork"] = before
-                    seen = evidence["reproduction"] = lab.drill(original, evidence["dev_image"])
+                    evidence["reproduction"] = lab.drill(original, evidence["dev_image"])
                     evidence["digests"]["reproduction"] = {
                         "tree": workspace.tree_digest(original),
-                        "build_image": seen["image"],
+                        "build_image": evidence["dev_image"],
                     }
+                    _verify_runs(evidence, 0)
                 result = dict(
                     operation_id=op["id"],
                     generation=op["generation"],
@@ -571,18 +603,7 @@ def workflow_drill(lab, evidence, *, kiro_retry=False):
                     writes=0,
                 )
                 if self.qa:
-                    once = seen["effects"] == seen["refunds"] == 1
-                    result["report"] = dict(
-                        digest=op["intent"]["digest"],
-                        source_point=op["intent"]["point_id"],
-                        original_reproduced=evidence["reproduction"]["effects"] == 2,
-                        postgres=once,
-                        redis=once and seen["queue"] == 0 and seen["done"] == 1,
-                        worker=seen["processed"] == 1,
-                        page=seen["page"],
-                        migration=seen["migration"],
-                        tests=seen["test_passed"],
-                    )
+                    result["report"] = qa_report(evidence, turn, op["intent"])
                 return result
 
         act("plan")
@@ -631,6 +652,8 @@ def workflow_drill(lab, evidence, *, kiro_retry=False):
             ),
             "QA report binding changed",
         )
+        evidence["dev_after"] = lab.snapshot(dev)
+        verify(evidence)
         evidence["preview"] = review(lab, database, access, token, tid, *built[-1])
         require(
             evidence["preview"]["network"]

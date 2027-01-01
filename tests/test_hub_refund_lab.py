@@ -48,6 +48,58 @@ def test_accepts_complete_evidence():
     lab.verify(good())
 
 
+def test_reproduction_must_show_both_refunds_before_plan_approval():
+    evidence = good()
+    evidence["points"]["qa"] = []
+    del evidence["candidate1"], evidence["candidate2"]
+    lab._verify_runs(evidence, 0)
+    evidence["reproduction"]["accepted"] = 1
+    with pytest.raises(ValueError, match="reproduction: bad accepted"):
+        lab._verify_runs(evidence, 0)
+
+
+@pytest.mark.parametrize("turn", [1, 2])
+def test_refund_qa_verifies_each_run_before_review(turn):
+    evidence = good()
+    for key in ("dev_after", "statuses"):
+        del evidence[key]
+    if turn == 1:
+        del evidence["candidate2"]
+        evidence["points"]["qa"].pop()
+    intent = {"digest": "build", "point_id": "p"}
+    report = lab.qa_report(evidence, turn, intent)
+    assert report["digest"] == "build" and report["source_point"] == "p"
+    assert report["original_reproduced"] and report["page"] and report["migration"]
+    assert len(report["observed"]) == 64
+    for check in ("postgres", "redis", "worker", "tests"):
+        assert report[check] is (turn == 2)
+    with pytest.raises(ValueError, match="QA point differs from fork"):
+        lab.qa_report(evidence, turn, intent | {"point_id": "later"})
+
+
+@pytest.mark.parametrize(
+    "name,key,value",
+    [
+        ("reproduction", "ledger", [[1105, 500, "request-a"]] * 2),
+        ("candidate1", "worker_log", ["processed 1105 request-a"] * 2),
+        ("candidate2", "ledger", [[1105, 499, "request-a"]]),
+        ("candidate2", "orders", [[1105, "refunded"], [1106, "refunded"]]),
+        ("candidate2", "processed_ids", [[1105, "request-b"]]),
+        ("candidate2", "worker_log", ["processed 1105 request-b"]),
+        ("candidate2", "accepted", True),
+        ("candidate2", "initial", lab.CLEAN | {"done": False}),
+        ("candidate2", "network", "candidate1"),
+        ("candidate2", "image", "sha256:" + "d" * 64),
+        ("points", "qa", ["p", "changed"]),
+    ],
+)
+def test_qa_refuses_mismatched_evidence_even_when_effect_counts_are_right(name, key, value):
+    evidence = good()
+    evidence[name][key] = value
+    with pytest.raises(ValueError):
+        lab.qa_report(evidence, 2, {"digest": "build", "point_id": "p"})
+
+
 @pytest.mark.parametrize(
     "path,value",
     [
