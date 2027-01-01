@@ -50,8 +50,13 @@ async function trial(page, film) {
     await press(name, dialog)
   }
   const choose = async (name) => {
-    await press('Switch workspace')
+    await press('Switch role')
     await act(name, () => page.getByRole('menuitem', { name, exact: true }).click())
+  }
+  const switchWorkspace = async (name) => {
+    await choose('Switch workspace')
+    await page.waitForURL(origin + '/#profiles')
+    await nav(name)
   }
   const show = async (name, section, text, ms = 4600) => {
     await page.evaluate(() => document.fonts.ready)
@@ -315,7 +320,7 @@ async function trial(page, film) {
     'The owner revoked operator access. New operator requests now fail at the API.',
     4000,
   )
-  await choose('Cedar owner')
+  await switchWorkspace('Cedar owner')
   await button('Add compute').waitFor()
   checked(
     'Cedar cannot read the Atlas run',
@@ -412,11 +417,11 @@ async function trial(page, film) {
     'unlink retains completed run history',
     (await get(cedar, 'jobs/' + coding.id)).job.status === 'cancelled',
   )
-  await choose('Atlas viewer')
-  await button('Switch workspace').waitFor()
-  checked('viewer has no queue controls', !(await button('New job').count()))
+  await switchWorkspace('Atlas viewer')
+  await button('Switch role').waitFor()
   await nav('Compute')
   await see('atlas-cluster-2')
+  checked('viewer has no queue controls', !(await button('New job').count()))
   checked(
     'viewer cannot unlink or change access',
     !(await button('Disconnect').count()) && !(await button('Restore operator access').count()),

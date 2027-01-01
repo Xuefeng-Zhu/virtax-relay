@@ -163,6 +163,16 @@ a.clPlacement:hover,
   font-size: 11px;
   text-transform: capitalize;
 }
+.clTitle .ruiHeading__actions {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+@media (max-width: 360px) {
+  .clTitle .ruiHeading__actions,
+  .clTitle .ruiHeading__actions > button {
+    width: 100%;
+  }
+}
 .clTitle,
 .clCheckHead {
   justify-content: space-between;

@@ -465,9 +465,6 @@
   .taskCount {
     grid-column: 1/-1;
   }
-  .taskSample {
-    display: none;
-  }
   .wi-list .wi-accent {
     top: 17px;
   }

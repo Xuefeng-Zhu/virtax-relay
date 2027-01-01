@@ -35,35 +35,16 @@
 }
 
 .relayAccounts .relayAccounts__scope {
-  width: fit-content;
-  margin: 6px 0 0;
-  padding: 3px 6px;
-  color: var(--rui-accent-ink);
-  background: var(--rui-peach);
-  border: 1px solid #f2d9cd;
-  border-radius: var(--rui-radius-sm);
-  font-family: Plex, monospace;
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 14px;
+  margin: var(--rui-space-1) 0 0;
+  color: var(--rui-muted);
+  font-size: var(--rs-field-help);
+  line-height: 18px;
 }
 
 .relayAccounts .relayAccounts__separator {
   height: 1px;
   margin: 5px 4px;
   background: var(--rui-line);
-}
-
-.relayAccounts .relayAccounts__label {
-  display: block;
-  padding: 8px 8px 4px;
-  color: var(--rui-muted);
-  font-family: Plex, monospace;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  line-height: 14px;
-  text-transform: uppercase;
 }
 
 .relayAccounts .relayAccounts__item {
@@ -135,7 +116,7 @@
   color: var(--rui-accent-ink);
 }
 
-.relayAccounts .relayAccounts__back {
+.relayAccounts .relayAccounts__switch {
   display: flex;
   gap: 8px;
   font-size: 13px;

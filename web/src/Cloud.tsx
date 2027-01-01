@@ -133,23 +133,19 @@ export function Directory({
   )
 }
 
-const sampleProfiles = tenants.map((tenant) => ({
-  label: tenantName[tenant],
-  profiles: roles.map((role) => {
-    const id = tenant + '-' + role
-    return { id, role, description: roleDescriptions[role], href: '/?profile=' + id + '#/fleet' }
-  }),
-}))
-
 export function ProfileSwitch({ ws, disabled }: { ws: Workspace; disabled: boolean }) {
+  const profiles = roles.map((role) => {
+    const id = ws.tenant + '-' + role
+    return { id, role, description: roleDescriptions[role], href: '/?profile=' + id + '#/fleet' }
+  })
   return (
-    <WorkspaceMenu groups={sampleProfiles} current={ws.profile} disabled={disabled}>
-      <Button
-        variant="plain"
-        className="clSwitch"
-        aria-label="Switch workspace"
-        disabled={disabled}
-      >
+    <WorkspaceMenu
+      workspace={tenantName[ws.tenant]}
+      profiles={profiles}
+      current={ws.profile}
+      disabled={disabled}
+    >
+      <Button variant="plain" className="clSwitch" aria-label="Switch role" disabled={disabled}>
         <span className="clMonogram">
           <Layers aria-hidden />
         </span>
@@ -663,6 +659,7 @@ export function Compute({
   templates = [],
   historyUnavailable,
   historyLoading,
+  sampleJob,
   firstJob,
 }: ComputeProps &
   Controls & {
@@ -670,12 +667,14 @@ export function Compute({
     templates?: TemplateRun[]
     historyUnavailable?: boolean
     historyLoading?: boolean
+    sampleJob?: () => void
     firstJob?: () => void
   }) {
   const owner = ws.role === 'owner'
   const ready = ws.pools.filter(readyPool)
   const permitted = owner || (ws.simulated && ws.role === 'operator' && ws.operator_enabled)
   const canStart = !busy && firstJob && permitted && ready.length > 0 && !jobs.length
+  const showSampleJob = ws.simulated && permitted && sampleJob && !canStart
   const idle = ready.reduce((sum, p) => sum + p.capacity - p.used, 0)
   const empty = !ws.pools.some((p) => p.status !== 'unlinked')
   const canAdd = owner && (ws.simulated || (empty && !jobs.length))
@@ -693,7 +692,18 @@ export function Compute({
               : 'Private Virtax · One dedicated server'}
           </>
         }
-        actions={canAdd && !empty && <AddButton busy={busy} add={add} secondary />}
+        actions={
+          !empty && (canAdd || showSampleJob) && (
+            <>
+              {showSampleJob && (
+                <Button onClick={sampleJob} disabled={busy || !ready.length} aria-label="New job">
+                  <Plus /> New job · Sample
+                </Button>
+              )}
+              {canAdd && <AddButton busy={busy} add={add} secondary />}
+            </>
+          )
+        }
       />
       {ws.simulated && permitted && (
         <DefaultTaskPool key={ws.profile} profile={ws.profile} ready={ready} busy={busy} />

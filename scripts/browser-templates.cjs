@@ -67,7 +67,7 @@ async function trial(page) {
     await page.locator('.tm .panelHead').first().waitFor()
   }
   const switchTo = async (name) => {
-    await click('Switch workspace')
+    await click('Switch role')
     await page.getByRole('menuitem', { name, exact: true }).click()
     await openTemplates()
   }
@@ -213,7 +213,11 @@ async function trial(page) {
     'CLI link opens read only',
     !(await button('Restore checkpoint').count()) && (await save()).sha === pass.sha,
   )
-  await switchTo('Cedar owner')
+  await click('Switch role')
+  await page.getByRole('menuitem', { name: 'Switch workspace', exact: true }).click()
+  await page.waitForURL(base + '/#profiles')
+  await link('Cedar owner').click()
+  await openTemplates()
   ok(
     'second workspace empty',
     !(await page.locator('.tmRun').count()) && !(await button('Run template').count()),

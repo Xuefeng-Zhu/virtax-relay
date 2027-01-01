@@ -1,6 +1,6 @@
 {
   "web/src/Cloud.tsx": {
-    "current_sha256": "4ec72badd6ac3b076a0a37a7ae8bcaaddec53c6c8e1a3d53afbb5f1a2b1d41a7",
+    "current_sha256": "ec3d1f8c479023ac40dd257b4d41ba7bf75f9a9c176edad44941677e62a51d5b",
     "restore": [
       [
         0,
@@ -63,44 +63,34 @@
         ""
       ],
       [
-        135,
-        143,
-        ""
-      ],
-      [
-        144,
-        144,
+        136,
+        140,
         "  const [show, toggle] = useState(false)\n"
       ],
       [
-        145,
-        148,
-        "    <>\n      <button\n"
-      ],
-      [
+        141,
         150,
-        150,
-        "        aria-haspopup=\"dialog\"\n        onClick={() => toggle(true)}\n"
+        "    <>\n      <button\n        className=\"clSwitch\"\n        aria-label=\"Switch workspace\"\n        aria-haspopup=\"dialog\"\n        onClick={() => toggle(true)}\n        disabled={disabled}\n      >\n        <span className=\"clMonogram\" data-tenant={ws.tenant}>\n          {tenantName[ws.tenant][0]}\n"
       ],
       [
-        152,
-        154,
-        "        <span className=\"clMonogram\" data-tenant={ws.tenant}>\n          {tenantName[ws.tenant][0]}\n"
-      ],
-      [
-        159,
-        162,
+        155,
+        158,
         "        <ChevronsUpDown />\n      </button>\n      {show && !disabled && (\n        <Modal title=\"Switch workspace\" close={() => toggle(false)}>\n          <Directory current={ws.profile} />\n        </Modal>\n      )}\n    </>\n"
       ],
       [
-        167,
-        168,
+        163,
+        164,
         "    <span className=\"clHealth\" data-state={state}>\n"
       ],
       [
-        169,
-        171,
+        165,
+        167,
         "      {state}\n    </span>\n"
+      ],
+      [
+        173,
+        174,
+        ""
       ],
       [
         177,
@@ -108,373 +98,368 @@
         ""
       ],
       [
-        181,
-        182,
-        ""
-      ],
-      [
-        183,
-        189,
+        179,
+        185,
         "  const source = native ? 'AWS Virtax placement' : 'Simulated placement'\n"
       ],
       [
-        206,
-        207,
+        202,
+        203,
         ""
       ],
       [
-        208,
-        209,
+        204,
+        205,
         "      {native && placement.status !== 'ready' && <a href=\"#/compute\">Check connection</a>}\n"
       ],
       [
-        214,
-        219,
+        210,
+        215,
         "function AddButton({ busy, add }: Omit<ComputeProps, 'ws'>) {\n"
       ],
       [
-        220,
-        226,
+        216,
+        222,
         "    <button className=\"dark\" disabled={busy} onClick={add}>\n"
       ],
       [
-        227,
-        228,
+        223,
+        224,
         "    </button>\n"
       ],
       [
-        245,
-        246,
+        241,
+        242,
         "                : 'Connect the dedicated AWS Virtax worker to run one synthetic task.'}\n"
       ],
       [
-        299,
-        300,
+        295,
+        296,
         "      <select\n"
+      ],
+      [
+        301,
+        302,
+        "        <option value=\"\" disabled>\n"
+      ],
+      [
+        303,
+        304,
+        "        </option>\n"
       ],
       [
         305,
         306,
-        "        <option value=\"\" disabled>\n"
+        "          <option key={p.id} value={p.id} disabled={!readyPool(p)}>\n"
       ],
       [
         307,
         308,
-        "        </option>\n"
+        "          </option>\n"
       ],
       [
         309,
         310,
-        "          <option key={p.id} value={p.id} disabled={!readyPool(p)}>\n"
-      ],
-      [
-        311,
-        312,
-        "          </option>\n"
+        "      </select>\n"
       ],
       [
         313,
         314,
-        "      </select>\n"
-      ],
-      [
-        317,
-        318,
         "            ? 'Single AWS worker. Dispatch waits if the link goes stale.'\n"
       ],
       [
+        321,
         325,
-        329,
         ""
       ],
       [
-        330,
-        331,
+        326,
+        327,
         "  const memory = node.memory_mib % 1024 ? node.memory_mib + ' MiB' : node.memory_mib / 1024 + ' GiB'\n  return node.arch + ' · ' + node.cpu + ' vCPU · ' + memory\n"
       ],
       [
-        341,
-        351,
+        337,
+        347,
         "}: Controls & { pool: Pool; manage: boolean; jobs: Job[]; native: boolean }) {\n"
       ],
       [
-        352,
-        354,
+        348,
+        350,
         ""
       ],
       [
-        355,
-        357,
+        351,
+        353,
         "    <button\n"
       ],
       [
-        362,
-        363,
+        358,
+        359,
         "    </button>\n"
       ],
       [
-        372,
-        377,
+        368,
+        373,
         ""
       ],
       [
-        395,
-        400,
+        391,
+        396,
         "        const dispatched = jobs.filter((j) => j.placement?.node_id === n.id)\n"
       ],
       [
-        410,
-        411,
+        406,
+        407,
         "                {n.active_run_id ? 'Busy' : status === 'ready' ? 'Idle' : 'Offline'}{' '}\n"
       ],
       [
-        427,
-        433,
+        423,
+        429,
         "              <p>Last dispatch here, across pool generations</p>\n              {dispatched.length ? (\n                dispatched.map((j) => (\n                  <a key={j.id} href={'#/fleet/' + j.id}>\n                    <span>{j.manifest.title}</span>\n                    <small>\n                      {short(j.id)} · g{j.placement?.generation} · {j.status}\n                    </small>\n                    <ArrowRight />\n                  </a>\n                ))\n              ) : (\n                <small>No runs dispatched here yet.</small>\n"
       ],
       [
-        434,
-        474,
+        430,
+        470,
         ""
       ],
       [
-        478,
-        481,
+        474,
+        477,
         "      {status !== 'ready' && (\n"
       ],
       [
-        482,
-        484,
+        478,
+        480,
         "          {status === 'stale' && 'Missed heartbeat. '}\n          {status === 'unlinked'\n            ? 'Unlinked. Kept for run history.'\n            : 'Work waits at the next operation. Reconnecting resumes eligible jobs here. Paused jobs stay paused.'}\n          {status === 'disconnected' &&\n            !!pool.active_jobs &&\n            ' Finish or cancel bound jobs before unlinking.'}\n"
       ],
       [
-        485,
-        505,
+        481,
+        501,
         ""
       ],
       [
-        516,
-        517,
+        512,
+        513,
         "          {status !== 'ready' && action('reconnect', 'Reconnect')}\n"
       ],
       [
-        526,
-        656,
+        522,
+        652,
         ""
       ],
       [
-        662,
-        674,
+        658,
+        672,
         "}: ComputeProps & Controls & { jobs?: Job[] }) {\n"
       ],
       [
-        676,
-        682,
+        674,
+        681,
         ""
       ],
       [
-        684,
-        689,
+        683,
+        688,
         "      <div className=\"ovTitle clTitle\">\n        <div>\n          <h1>Compute</h1>\n          <p>\n"
       ],
       [
-        692,
-        700,
+        691,
+        710,
         "              : 'AWS Virtax · Single server via private link'}\n          </p>\n        </div>\n        {owner && (ws.simulated || !ws.pools.some((p) => p.status !== 'unlinked')) && (\n          <AddButton busy={busy} add={add} />\n        )}\n      </div>\n"
       ],
       [
-        702,
-        730,
+        712,
+        740,
         "          <div className=\"clMeter\">\n            <Server />\n            <div>\n              <b>{ready.length}</b> Ready pools\n            </div>\n            <div>\n              <b>{ready.reduce((sum, p) => sum + p.nodes.length, 0)}</b> Ready nodes\n            </div>\n            <div>\n              <b>{ready.reduce((sum, p) => sum + p.capacity - p.used, 0)}</b> Idle node slots\n            </div>\n          </div>\n          {!ws.pools.length && (\n            <section className=\"box ovNone\">\n              <Link2 />\n              <h2>No linked compute</h2>\n              <p>\n                {owner\n                  ? 'Add compute to inspect a target and choose its nodes.'\n                  : 'An owner can link the first pool.'}\n              </p>\n"
       ],
       [
-        731,
-        780,
+        741,
+        790,
         ""
       ],
       [
-        787,
-        789,
+        797,
+        799,
         ""
       ],
       [
-        794,
-        800,
+        804,
+        810,
         "          <p className=\"clHint\">\n            Each turn needs an idle node and a Fleet scheduler slot. A job waiting for review keeps\n            its pool binding and releases its slot.\n          </p>\n"
       ],
       [
-        834,
-        835,
+        844,
+        845,
         "              Unlinking removes dispatch access. It does not terminate the AWS instance.\n"
       ],
       [
-        838,
-        839,
+        848,
+        849,
         "          <aside className=\"box clAccess\">\n            <h2>\n              <Users /> Workspace access\n            </h2>\n            {roles.map((role) => {\n              const Icon = role === 'owner' ? ShieldCheck : role === 'operator' ? UserRound : Eye\n              return (\n                <div key={role}>\n                  <Icon />\n                  <span>\n                    <b>\n                      {role}\n                      {role === ws.role && ' · You'}\n                    </b>\n                    <small>\n                      {role === 'operator' && !ws.operator_enabled\n                        ? 'Access revoked'\n                        : roleDescriptions[role]}\n                    </small>\n                  </span>\n                </div>\n              )\n            })}\n            {owner ? (\n              <>\n                {ws.operator_enabled && (\n                  <p className=\"clHint\">\n                    Revoking access invalidates existing approvals on unfinished jobs in this\n                    workspace.\n                  </p>\n                )}\n                <button\n                  className=\"outline\"\n                  disabled={busy}\n                  onClick={() =>\n                    change({\n                      resource: 'members',\n                      body: { operator_enabled: !ws.operator_enabled },\n                    })\n                  }\n                >\n                  {ws.operator_enabled ? 'Revoke operator access' : 'Restore operator access'}\n                </button>\n              </>\n            ) : (\n              <p className=\"clHint\">Only owners manage compute and access.</p>\n            )}\n          </aside>\n"
       ],
       [
-        843,
-        860,
+        853,
+        870,
         ""
       ],
       [
-        868,
-        876,
+        878,
+        886,
         "}: Controls & {\n  ws: Workspace\n  close: () => void\n  error: string\n}) {\n"
       ],
       [
-        891,
-        892,
+        901,
+        902,
         "            key={candidate.id + '-' + (pool?.generation ?? 0)}\n"
       ],
       [
-        897,
-        899,
-        ""
-      ],
-      [
-        902,
-        903,
-        ""
-      ],
-      [
-        906,
+        907,
         909,
+        ""
+      ],
+      [
+        912,
+        913,
+        ""
+      ],
+      [
+        916,
+        919,
         "                ? 'Inspect a simulated system in ' +\n                  tenantName[ws.tenant] +\n                  '. These read-only checks use local fixtures.'\n                : 'Review the dedicated AWS host over the private link. Only the selected worker can receive this task.'}\n"
       ],
       [
-        913,
-        915,
+        923,
+        925,
         "                <button\n"
       ],
       [
-        925,
-        928,
+        935,
+        938,
         ""
       ],
       [
-        930,
-        935,
+        940,
+        945,
         "                  {linked && <small>Linked</small>}\n"
       ],
       [
-        936,
-        937,
+        946,
+        947,
         "                </button>\n"
       ],
       [
-        953,
-        962,
+        963,
+        972,
         "}: Controls & {\n  candidate: Candidate\n  native?: boolean\n  pool?: Pool\n  back: () => void\n}) {\n"
       ],
       [
-        964,
-        966,
+        974,
+        976,
         ""
       ],
       [
-        968,
-        970,
+        978,
+        980,
         "    candidate.compatible &&\n"
       ],
       [
-        971,
-        972,
+        981,
+        982,
         "    candidate.checks.every((check) => check.ok)\n"
       ],
       [
-        973,
-        982,
+        983,
+        992,
         "  const valid = eligible && !linked && nodes.length > 0 && consent && !busy\n"
       ],
       [
-        984,
-        985,
+        994,
+        995,
         ""
       ],
       [
-        987,
-        988,
+        997,
+        998,
         "        <button className=\"outline\" onClick={back} disabled={busy}>\n"
       ],
       [
-        989,
-        990,
+        999,
+        1000,
         "        </button>\n"
       ],
       [
-        991,
-        1019,
+        1001,
+        1029,
         "      <p>\n        {candidate.version} · {native ? 'Read-only Virtax checks' : 'Read-only simulation'}\n      </p>\n"
       ],
       [
-        1021,
-        1027,
+        1031,
+        1037,
         "          <li key={check.label} data-ok={check.ok}>\n            {check.ok ? <CheckCircle2 aria-label=\"Passed\" /> : <CircleX aria-label=\"Failed\" />}\n"
-      ],
-      [
-        1033,
-        1038,
-        "        <p className=\"clNote\" role=\"status\">\n          Incompatible host. Resolve the failed checks before linking.\n"
       ],
       [
         1043,
         1048,
+        "        <p className=\"clNote\" role=\"status\">\n          Incompatible host. Resolve the failed checks before linking.\n"
+      ],
+      [
+        1053,
+        1058,
         "          <p>{candidate.capabilities.join(' · ')}</p>\n"
       ],
       [
-        1052,
-        1053,
+        1062,
+        1063,
         "                <input\n"
       ],
       [
-        1055,
-        1056,
+        1065,
+        1066,
         "                  disabled={busy}\n"
       ],
       [
-        1057,
-        1059,
+        1067,
+        1069,
         "                  onChange={(e) =>\n"
       ],
       [
-        1060,
-        1061,
+        1070,
+        1071,
         "                  }\n"
       ],
       [
-        1064,
-        1070,
+        1074,
+        1080,
         "                  <small>{specs(n)}</small>\n"
       ],
       [
-        1074,
-        1089,
+        1084,
+        1099,
         ""
       ],
       [
-        1090,
-        1091,
+        1100,
+        1101,
         "            <input\n"
       ],
       [
-        1094,
-        1095,
+        1104,
+        1105,
         "              disabled={busy}\n"
       ],
       [
-        1098,
-        1100,
+        1108,
+        1110,
         "              ? 'Allow Relay to create test VMs on this AWS worker for one synthetic job. AWS usage applies.'\n              : 'Allow this workspace to dispatch synthetic jobs to the selected nodes. No host changes or charges.'}\n"
       ],
       [
-        1103,
-        1105,
+        1113,
+        1115,
         "      <button\n"
       ],
       [
-        1121,
-        1122,
+        1131,
+        1132,
         "      </button>\n"
       ]
     ]
@@ -625,7 +610,7 @@
     ]
   },
   "web/src/Fleet.tsx": {
-    "current_sha256": "a6c24551d76f141c56512fcc7deda6cd6acf4c96e9eadcc6586fd471c40c413a",
+    "current_sha256": "1b76dd8e25599877bf646f711d1bf0279cf04674638a50f4fff0dde500617c15",
     "restore": [
       [
         0,
@@ -974,147 +959,147 @@
       ],
       [
         981,
-        1055,
+        1046,
         "                    : 'Local emulator'}\n          </span>\n          {ws && !native && <ProfileSwitch ws={ws} disabled={sending || settling || !!unknown} />}\n          {token && (\n            <button className=\"outline\" onClick={lock} aria-label=\"Sign out\">\n              <LogOut />\n              <span>Sign out</span>\n            </button>\n          )}\n          {queue && !readOnly(queue.role) && (!native || !queue.jobs.length) && (\n            <button className=\"dark\" disabled={busy || !hasCompute} onClick={() => start()}>\n              <Plus />\n              New job\n            </button>\n          )}\n        </nav>\n      </header>\n      <main className=\"flWrap\" ref={main} tabIndex={-1}>\n        {offline && (\n"
       ],
       [
-        1057,
-        1058,
+        1048,
+        1049,
         "            <button className=\"outline\" onClick={() => reload((x) => x + 1)}>\n"
       ],
       [
-        1059,
-        1060,
+        1050,
+        1051,
         "            </button>\n"
       ],
       [
-        1065,
-        1066,
+        1056,
+        1057,
         "            <button className=\"outline\" onClick={() => report('')}>\n"
       ],
       [
-        1067,
-        1068,
+        1058,
+        1059,
         "            </button>\n"
+      ],
+      [
+        1069,
+        1070,
+        "            <button\n"
+      ],
+      [
+        1075,
+        1077,
+        "            </button>\n            <button className=\"outline\" onClick={() => retry(undefined)}>\n"
       ],
       [
         1078,
         1079,
-        "            <button\n"
+        "            </button>\n"
       ],
       [
         1084,
         1086,
-        "            </button>\n            <button className=\"outline\" onClick={() => retry(undefined)}>\n"
-      ],
-      [
-        1087,
-        1088,
-        "            </button>\n"
-      ],
-      [
-        1093,
-        1095,
         ""
       ],
       [
-        1101,
-        1119,
+        1092,
+        1110,
         "        {page === 'evidence' ? (\n          <Records />\n"
       ],
       [
-        1122,
-        1152,
+        1113,
+        1143,
         "              <div className=\"ovBack\">\n                <a href={'#/' + page}>\n                  <ArrowLeft /> Back to {page === 'approvals' ? 'inbox' : 'fleet'}\n                </a>\n                <span>/</span>\n                <code>{short(id)}</code>\n              </div>\n              {ws && selected?.job.placement && (\n                <PlacementBanner placement={selected.job.placement} native={native} />\n"
       ],
       [
-        1153,
-        1182,
+        1144,
+        1173,
         "              {selected ? (\n"
       ],
       [
-        1185,
-        1190,
+        1176,
+        1181,
         ""
       ],
       [
-        1191,
-        1192,
+        1182,
+        1183,
         "                  busy={busy || readOnly(queue.role)}\n"
       ],
       [
-        1199,
-        1211,
+        1190,
+        1202,
         "                <div className=\"ovNone box\">\n                  <h1>Run unavailable</h1>\n                  <p>This run is missing or outside this workspace.</p>\n                  <a href=\"#/fleet\" className=\"button outline\">\n                    View all runs\n                  </a>\n                </div>\n"
       ],
       [
-        1212,
-        1213,
+        1203,
+        1204,
         "                <p role=\"status\" className=\"ovLoading\">\n                  <LoaderCircle className=\"spin\" /> Loading run…\n                </p>\n"
       ],
       [
-        1215,
-        1221,
+        1206,
+        1212,
         ""
       ],
       [
-        1222,
-        1316,
+        1213,
+        1308,
         "            <Compute ws={ws} jobs={queue.jobs} busy={busy} add={add} change={change} />\n"
       ],
       [
-        1317,
-        1326,
+        1309,
+        1318,
         "            <InboxView queue={queue} observations={observations} open={open} />\n          ) : (\n            <Overview\n"
       ],
       [
-        1329,
-        1329,
+        1321,
+        1321,
         "              busy={busy}\n              start={start}\n              add={add}\n              view={view}\n              filter={filter}\n"
       ],
       [
-        1330,
-        1378,
+        1322,
+        1370,
         ""
       ],
       [
-        1380,
-        1381,
+        1372,
+        1373,
         "          !offline && (\n            <p role=\"status\" className=\"ovLoading\">\n              <LoaderCircle className=\"spin\" /> Loading the queue…\n            </p>\n          )\n"
       ],
       [
+        1380,
         1388,
-        1396,
         ""
       ],
       [
-        1405,
-        1406,
+        1397,
+        1398,
         ""
       ],
       [
-        1410,
-        1411,
+        1402,
+        1403,
         "    </div>\n"
       ],
       [
-        1450,
-        1455,
+        1442,
+        1447,
         "          <h1>Worker access unavailable</h1>\n          <p role=\"alert\">\n            Relay could not confirm this workspace. Check the private link and reload.\n          </p>\n"
       ],
       [
-        1460,
-        1461,
+        1452,
+        1453,
         ""
       ],
       [
-        1493,
-        1494,
+        1485,
+        1486,
         "          <input name=\"access\" type=\"password\" autoComplete=\"off\" required autoFocus />\n"
       ],
       [
-        1500,
-        1503,
+        1492,
+        1495,
         "        <button className=\"dark\">Sign in</button>\n"
       ]
     ]
@@ -2415,7 +2400,7 @@
     ]
   },
   "web/src/cloud.css": {
-    "current_sha256": "a47e308cc7174a736c6e0961a3f43c2c73e7dcde7cd8248722b0428b22ecb457",
+    "current_sha256": "8bde9274feb5c71203d82b0c4c78236524bacda2ee9e847a9ff60118f32ae295",
     "restore": [
       [
         14,
@@ -2508,308 +2493,308 @@
         "  background: #f2f4f8;\n"
       ],
       [
-        164,
-        164,
-        "}\ndialog:has(.clDirectory) {\n  width: min(780px, 94vw);\n"
+        165,
+        174,
+        "dialog:has(.clDirectory) {\n  width: min(780px, 94vw);\n"
       ],
       [
-        177,
-        178,
+        187,
+        188,
         "  padding: 26px;\n"
       ],
       [
-        205,
-        206,
+        215,
+        216,
         "  border-top: 1px solid var(--line);\n"
       ],
       [
-        208,
-        209,
+        218,
+        219,
         "  color: #525e70;\n"
       ],
       [
-        225,
-        226,
+        235,
+        236,
         "  background: #f1f3f7;\n"
       ],
       [
-        230,
-        231,
+        240,
+        241,
         "  color: var(--ink);\n"
       ],
       [
-        234,
-        242,
+        244,
+        252,
         "  border: 1px solid #dce1e9;\n  border-radius: 10px;\n  padding: 13px 18px;\n  gap: 10px 20px;\n  background: #fff;\n  margin-bottom: 18px;\n  font-size: 13px;\n"
       ],
       [
-        253,
-        253,
+        263,
+        263,
         ".clHealth {\n  color: #586371;\n  border-radius: 5px;\n  background: #eef1f5;\n  font-weight: 580;\n  padding: 4px 8px;\n  font-size: 12px;\n  gap: 6px;\n}\n.clHealth[data-state='ready'] {\n  color: #076449;\n  background: #e2f6ee;\n}\n.clHealth[data-state='stale'] {\n  color: #8f500a;\n  background: #fff0d8;\n}\n"
       ],
       [
-        262,
-        262,
+        272,
+        272,
         "  gap: 22px;\n"
       ],
       [
-        264,
-        266,
+        274,
+        276,
         "  border-radius: 13px;\n  padding: 23px;\n"
       ],
       [
-        271,
-        274,
+        281,
+        284,
         "  color: #ff976c;\n  width: 28px;\n  height: 28px;\n"
       ],
       [
-        287,
-        288,
+        297,
+        298,
         "  color: white;\n"
       ],
       [
-        290,
-        292,
+        300,
+        302,
         "  padding: 20px;\n  gap: 16px;\n"
-      ],
-      [
-        295,
-        296,
-        "  color: var(--sub);\n"
-      ],
-      [
-        299,
-        301,
-        "  padding-top: 15px;\n"
       ],
       [
         305,
         306,
-        "  color: #59657a;\n"
+        "  color: var(--sub);\n"
       ],
       [
         309,
-        310,
-        "  padding: 20px 22px 0;\n"
+        311,
+        "  padding-top: 15px;\n"
       ],
       [
         315,
-        318,
+        316,
+        "  color: #59657a;\n"
+      ],
+      [
+        319,
+        320,
+        "  padding: 20px 22px 0;\n"
+      ],
+      [
+        325,
+        328,
         "  padding: 20px 22px;\n  color: var(--sub);\n  font-size: 12px;\n"
       ],
       [
-        322,
-        323,
+        332,
+        333,
         "  color: var(--ink);\n"
       ],
       [
-        329,
-        333,
+        339,
+        343,
         ""
       ],
       [
-        334,
-        337,
+        344,
+        347,
         ".clActions {\n  padding: 15px 22px;\n"
       ],
       [
-        340,
-        341,
-        ""
-      ],
-      [
-        347,
-        348,
-        ""
-      ],
-      [
-        349,
+        350,
         351,
-        "  gap: 8px;\n  background: #fafbfc;\n}\n.clNote {\n  padding: 12px 16px;\n  background: #f3f6fb;\n  font-size: 13px;\n"
+        ""
       ],
       [
-        353,
         357,
-        "  padding-inline: 22px;\n}\ndialog:has(.clWizard) {\n  width: min(568px, 94vw);\n"
+        358,
+        ""
       ],
       [
         359,
-        360,
-        "  gap: 12px;\n"
+        361,
+        "  gap: 8px;\n  background: #fafbfc;\n}\n.clNote {\n  padding: 12px 16px;\n  background: #f3f6fb;\n  font-size: 13px;\n"
       ],
       [
         363,
-        364,
+        367,
+        "  padding-inline: 22px;\n}\ndialog:has(.clWizard) {\n  width: min(568px, 94vw);\n"
+      ],
+      [
+        369,
+        370,
+        "  gap: 12px;\n"
+      ],
+      [
+        373,
+        374,
         "  font-size: 13px;\n}\n.clWizard .dark {\n  min-height: 42px;\n"
       ],
       [
-        368,
-        371,
+        378,
+        381,
         "  border: 1px solid #dfe3ea;\n  border-radius: 10px;\n  padding: 14px;\n"
       ],
       [
-        379,
-        381,
+        389,
+        391,
         ".clCandidate b {\n  font-size: 14px;\n"
       ],
       [
-        383,
-        386,
+        393,
+        396,
         "  width: 21px;\n  height: 21px;\n  color: #43516a;\n"
       ],
       [
-        394,
-        398,
+        404,
+        408,
         "  padding: 9px 0;\n  border-bottom: 1px solid var(--line);\n"
       ],
       [
-        400,
-        401,
-        "  color: #576477;\n"
-      ],
-      [
-        406,
-        407,
-        "  color: #af3b1c;\n"
-      ],
-      [
-        409,
         410,
-        "  color: var(--green);\n"
+        411,
+        "  color: #576477;\n"
       ],
       [
         416,
         417,
-        "  gap: 8px;\n"
+        "  color: #af3b1c;\n"
       ],
       [
-        423,
-        425,
-        "  padding: 0 0 8px;\n  font-weight: 620;\n"
+        419,
+        420,
+        "  color: var(--green);\n"
       ],
       [
         426,
+        427,
+        "  gap: 8px;\n"
+      ],
+      [
+        433,
+        435,
+        "  padding: 0 0 8px;\n  font-weight: 620;\n"
+      ],
+      [
         436,
+        446,
         ".clWizard input {\n  margin: 0;\n  padding: 0;\n  width: 17px;\n  height: 17px;\n  flex-shrink: 0;\n  accent-color: var(--ink);\n"
       ],
       [
-        440,
-        440,
+        450,
+        450,
         ".clWizard fieldset label {\n  padding: 10px 14px;\n}\n"
       ],
       [
-        441,
-        443,
+        451,
+        453,
         "  border-color: #608b7e;\n  background: #f1faf6;\n"
       ],
       [
-        445,
-        446,
+        455,
+        456,
         "  background: #f5f7fa;\n  font-weight: 470;\n}\n.clApp dialog select {\n  min-width: 0;\n"
       ],
       [
-        480,
-        480,
+        490,
+        490,
         "    gap: 16px;\n"
       ],
       [
-        505,
-        505,
+        515,
+        515,
         "  .clProfiles h2,\n  .clProfiles a {\n    padding: 13px 16px;\n  }\n"
       ],
       [
-        507,
-        507,
+        517,
+        517,
         "  }\n  .clDirectory,\n  .clStack {\n    gap: 14px;\n"
       ],
       [
-        525,
-        525,
+        535,
+        535,
         "  .clStart {\n    padding: 17px;\n  }\n"
       ],
       [
-        537,
-        537,
+        547,
+        547,
         "    padding: 12px 14px;\n"
       ],
       [
-        538,
-        538,
+        548,
+        548,
         "    font-size: 12px;\n"
       ],
       [
-        563,
-        563,
+        573,
+        573,
         "  }\n  .clNode,\n  .clPoolStats,\n  .clPoolHead,\n  .clActions {\n    padding: 14px;\n"
       ],
       [
-        595,
-        595,
+        605,
+        605,
         "  .clPool .clNote {\n    padding: 12px 14px;\n  }\n"
       ],
       [
-        596,
-        597,
+        606,
+        607,
         "    flex: 1;\n    padding-inline: 10px;\n    font-size: 12px;\n"
       ],
       [
-        600,
-        600,
+        610,
+        610,
         "    padding: 16px;\n  }\n  .clApp dialog .body {\n    padding: 15px;\n"
       ],
       [
-        645,
-        657,
+        655,
+        667,
         ".clNodeDetail summary:hover {\n  background: #f8f9fc;\n"
       ],
       [
-        663,
-        665,
+        673,
+        675,
         "  font-size: 12px;\n  color: var(--sub);\n"
       ],
       [
-        669,
-        673,
+        679,
+        683,
         ".clGuide summary {\n  padding: 16px 22px;\n  font-weight: 600;\n  font-size: 14px;\n"
       ],
       [
-        675,
-        675,
+        685,
+        685,
         "  float: right;\n"
       ],
       [
-        685,
-        686,
+        695,
+        696,
         "  color: var(--sub);\n"
       ],
       [
-        689,
-        690,
+        699,
+        700,
         "  padding: 0 22px 18px;\n"
       ],
       [
-        694,
-        695,
+        704,
+        705,
         "  margin: 0 22px 14px;\n"
       ],
       [
-        698,
-        700,
+        708,
+        710,
         "  background: #f4f6fa;\n  color: var(--ink);\n"
       ],
       [
-        709,
-        712,
+        719,
+        722,
         "  color: var(--ink);\n  border-top: 1px solid var(--line);\n  padding: 8px 0;\n"
       ],
       [
-        720,
-        725,
+        730,
+        735,
         ".clNodeBody a svg {\n  width: 14px;\n"
       ],
       [
-        727,
-        727,
+        737,
+        737,
         "  .clNodeBody {\n    padding-inline: 14px;\n  }\n  .clGuide summary {\n    padding-inline: 14px;\n  }\n"
       ]
     ]

@@ -1010,34 +1010,25 @@ function Dashboard({
           page !== 'templates' &&
           page !== 'settings' && page !== 'blueprints' &&
           page !== 'projects' &&
-          !(ws?.simulated && !id && (page === 'runs' || page === 'approvals' ||
-            (page === 'fleet' && !queue?.jobs.length))) &&
+          !ws?.simulated &&
           queue &&
           !readOnly(queue.role) &&
           (!native || !queue.jobs.length) &&
           !panel && (
             <Hint
-              label={
-                hasCompute
-                  ? ws?.simulated
-                    ? 'Start a built-in sample job'
-                    : 'New job'
-                  : 'Connect an authorized pool first'
-              }
+              label={hasCompute ? 'New job' : 'Connect an authorized pool first'}
               side="right"
             >
               <span className="rxActionHint" tabIndex={hasCompute ? undefined : 0}>
                 <Button
                   aria-label="New job"
-                  variant={hasCompute && !ws?.simulated ? 'default' : 'outline'}
-                  className={hasCompute && !ws?.simulated ? 'dark rxNewJob' : 'outline rxNewJob'}
+                  variant={hasCompute ? 'default' : 'outline'}
+                  className={hasCompute ? 'dark rxNewJob' : 'outline rxNewJob'}
                   disabled={busy || !hasCompute}
                   onClick={() => start()}
                 >
                   <Plus />
-                  <span>
-                    New job{ws?.simulated && <span className="taskSample"> · Sample</span>}
-                  </span>
+                  <span>New job</span>
                 </Button>
               </span>
             </Hint>
@@ -1231,6 +1222,7 @@ function Dashboard({
                 busy={busy}
                 add={add}
                 change={change}
+                sampleJob={ws.simulated && operates(queue.role) ? () => start() : undefined}
                 firstJob={
                   !index.items.length &&
                   hasCompute &&

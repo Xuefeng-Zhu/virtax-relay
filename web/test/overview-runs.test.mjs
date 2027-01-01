@@ -228,6 +228,31 @@ test('a stale local read hides dispatch and readiness without changing an actual
   assert.equal(p.generation, 1)
 })
 
+test('Compute offers a single sample job entry only for authorized roles', () => {
+  const render = (role, workspace = {}, options = {}) => renderToStaticMarkup(
+    createElement(Compute, {
+      ws: {
+        ...queue.workspace, role, profile: 'atlas-' + role, operator_enabled: true,
+        pools: [{ ...pool, nodes: [], capacity: 1, used: 0 }],
+        ...workspace,
+      },
+      sampleJob: () => {},
+      ...options,
+    }),
+  )
+  const job = /aria-label="New job"/g
+  for (const role of ['owner', 'operator']) {
+    assert.equal(render(role).match(job)?.length, 1)
+    assert.doesNotMatch(render(role, { pools: [] }), job)
+    const first = render(role, {}, { firstJob: () => {} })
+    assert.match(first, /Run first job/)
+    assert.doesNotMatch(first, job)
+  }
+  assert.doesNotMatch(render('viewer'), job)
+  assert.doesNotMatch(render('operator', { operator_enabled: false }), job)
+  assert.doesNotMatch(render('owner', { simulated: false }), job)
+})
+
 test('sample settings expose the existing operator switch only to the owner', () => {
   const settings = (role, simulated = true, busy = false) =>
     renderToStaticMarkup(
