@@ -1,5 +1,7 @@
 # Virtax Relay
 
+[Software Hub preview](docs/hub.md) adds a separate project workspace for environments, development tasks, incidents and approvals. The default demo and historical links keep their existing behavior.
+
 **Follow one task from a requirement to a reviewable patch.** Approve the plan, run competing changes against the same revision and compare their results. Relay keeps the failed attempts alongside the selected file. Download a PR draft without giving Relay GitHub write access.
 
 **[Run the durable workflow engine independently](docs/durable-workflows.md)** with Python and PostgreSQL. From this directory, install the SDK with `python -m pip install ./durable`. With the [local development dependencies](#run-locally) installed, run `python -m scripts.durable_example` to try checkpoint recovery, parallel work, a timer, a signal and an approval.

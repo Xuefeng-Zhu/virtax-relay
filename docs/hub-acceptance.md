@@ -1,0 +1,73 @@
+# Software Hub acceptance matrix
+
+The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.com/space/page_5fe64c7321348191b809755d4cacfaea). Each result describes only the stated scope. **Local** covers controlled inputs, adapters, browser or containers. **Lab** indicates an observed Azure experiment on synthetic data. **Partial** identifies a missing part of the requested acceptance. **Pending** identifies an open release gate. These results grant no production authority.
+
+| ID | Depends on | Scope | Verified behavior and limits |
+|---|---|---|---|
+| C01 | — | local | Old and empty ledgers matched both snapshots. Two cases reran individually because of the macOS shared-memory limit. |
+| C02 | — | local | Disposable Northwind orders, independent sink and observer. The remote synchronous run needs the separate queue fix in the guest. |
+| C03 | — | partial | Dedicated Azure zones and observed worker identities. The laboratory shares some control, observation and protection functions. |
+| U00 | — | local | Rebuilt the original web client and compared 43 browser observations. |
+| C04 | C01 | local | Dedicated and explicit Cloud migrations, repeat startup, mode mismatch rejection. |
+| C05 | C04 | local | Real PostgreSQL identities, scoped access, revocation and rejected retries. |
+| C06 | C04 | local | Persistent environments and runs, generation checks and a unique live VM per environment. |
+| C07 | C05, C06 | local | Durable dispatch and lookup after lost receipts. Ambiguous effects remain held. |
+| C08 | C05, C06 | local | Attached inventory import with tenant and digest checks, no implicit authority. |
+| C09 | C07, C08 | local | Project lists and separately versioned review queues. |
+| U01 | U00, C05 | local | Existing navigation, session changes and browser history exercised with a local API. |
+| U02 | U01, C09 | local | Overview sections and scoped review navigation. |
+| V01 | C02, C03 | lab | Captured a live EFI guest with volatile memory and three writable disks. |
+| V02 | C03, C06 | partial | Preflight guards and isolated clone networks tested. Full external request phase coverage remains open. |
+| V03 | V01, V02, C07 | lab | Source advanced past order 1105, three copies stayed at 1105 and a cold control failed the memory check. |
+| V04 | V03 | lab | Isolated A/B writes, C unchanged, inventory reconciliation and lost delete receipt. |
+| P01 | C02, C03 | lab | Cross-zone PostgreSQL sync blocking and backup recovery, including a missing-WAL rejection. |
+| P02 | P01 | lab | Abrupt Azure VM stop, 103 acknowledged orders reconciled, first new acknowledgement waited for the replacement receiver. |
+| P03 | C02, C03 | lab | Cache rebuild and persistent Redis loss measured independently, including duplicate consumption. |
+| B01 | C05, C06 | partial | Two private synthetic sources and a pinned worker. Live GitHub App installation and revocation remain open. |
+| B02 | B01, C02, C03, C07 | partial | Isolated OCI builds tested locally. No approved publishing registry. |
+| B03 | B02 | local | Deterministic pinned revision and service dependency validation. |
+| H01 | V04, B03 | partial | Six local container services plus live guest probes. Generic production boot and controller restart need a joined trial. |
+| H02 | H01 | partial | Private TLS, logs, route checks and access tests. No external domain or certificate. |
+| H03 | H02 | local | API-only deployment kept other service versions and isolated data. |
+| H04 | H03 | partial | Local clean base promotion, rejected version and instant task pinning verified. No live project-wide base pipeline. |
+| U03 | U01, B03 | partial | Separate project settings and source forms. Installation authorization remains unverified. |
+| U04 | U02, U03, H03 | local | Service relationships, list and topology navigation and responsive detail views. |
+| U05 | U04, H04 | local | Scoped environments, deployments and logs with project-global Overview. |
+| D01 | H04 | partial | PostgreSQL dispatch and duplicate requests verified. End-to-end task worker and VM crash trial pending. |
+| D02 | D01 | partial | Manual three-way sync, conflict, suspend and resume via controlled copies. Live memory-backed restore pending. |
+| D03 | D01 | partial | Editor and Runner applied a scoped multi-file refund change with a deterministic model and test grant. |
+| D04 | D02, D03 | local | Steering idempotency, revocation, plan boundaries and uncertain write reconciliation. |
+| D05 | D03 | partial | Independent Docker copies verified the original refund bug, failed B1 and passed B2. Point metadata was a fixture. |
+| D06 | D02, D05 | partial | Two browser members shared a TLS preview. Revocation denied access. Physical preview VM allocation pending. |
+| U06 | D04, U05 | local | Task workspace, steering, service links and controlled browser actions. |
+| U07 | U06, D06 | local | Fixed candidate links, comments and rejection of stale decisions. |
+| I01 | H04 | partial | Persistent capture slots, overload gaps and pinning tested. Physical rolling acceptance remains open. |
+| I02 | H04 | local | Runtime, HTTP and business probes, duplicate suppression and escalation. |
+| I03 | I01, I02 | partial | Separate urgent and recovery lanes plus host-level reservations. No external notification destination. |
+| I04 | I03 | partial | Verified SDK request encoding against an offline inventory, live memory and disk probes in a separate run. |
+| I05 | I04 | partial | Redaction, replay, blocked unknown requests and network isolation. Full three-phase live exercise pending. |
+| U08 | I05, U05 | local | Incident and production versions rendered separately with investigation state. |
+| R01 | P02, P03, H04 | partial | Fences and revival policy tested with a controlled backend. No live partition proof for all four channels. |
+| R02 | R01 | partial | Abrupt VM stop and cross-zone PostgreSQL promotion verified. Full writer, route and queue takeover still pending. |
+| R03 | P02, P03, H04 | partial | Application-only compatibility rules and PostgreSQL-backed approval checks. No production cutover. |
+| G01 | D04, D06, C09 | local | Candidate, source and owner bindings checked before a write. |
+| G02 | G01 | partial | GitHub App wire tests verify reconciliation and ready PR behavior. No real accepted candidate or live PR. |
+| G03 | G02 | partial | Local integration invalidates stale tips. Private branch protection unavailable on the current account. |
+| G04 | G03 | partial | Merge receipt queues a base refresh. Real webhook and automatic rebuild of a protected branch pending. |
+| G05 | G04 | partial | 167/168-hour controlled-clock tests, reference-safe reclamation and readback. See Q01. |
+| U09 | U07, G05 | local | Current-candidate approval, pending receipt and merged/closed presentation with controlled PR outcomes. |
+| L01 | I05, R02, R03, C09 | local | Project release approvals bound to environment, revision, service configuration and generation. |
+| L02 | L01 | partial | Local routing and refusal tests. No approved external deployment target. |
+| L03 | I05, R02, R03 | partial | Independent dispatch and approved-revision rollback verified with a local runtime and controlled backend. |
+| U10 | L02, L03, U08 | local | Release and recovery details with stale target rejection. |
+| O01 | U09, U10 | partial | Single repair task and scoped clean-base handoff. Live diagnosis-to-model pipeline pending. |
+| O02 | O01 | partial | Compatibility failure and repair verified in Docker. Merged revision and published image unverified. |
+| O03 | U09, U10 | local | 16 simulated compensations, stale scopes, lost response and idempotent continuation. |
+| U11 | O02, O03 | local | Independent decisions and closure checks driven through API and browser fixtures. |
+| Q01 | G05 | pending | Requires real elapsed time, a successful restore before expiry and confirmed denial and collection after expiry. |
+| Q02 | L02, L03 | pending | Insufficient evidence for all six production targets. The container trial hit storage pressure. |
+| Q03 | U11 | pending | No single live end-to-end run spanning identity, failover, investigation, delivery and compensation. |
+| Q04 | U11 | partial | Browser observations, API actions and old UI checks available. Full production-connected scenario set unverified. |
+| Q05 | Q01, Q02, Q03, Q04 | partial | Per-project gate and stale-epoch tests passed. External release authorization remains closed. |
+
+See [setup and operating boundaries](hub.md). Evidence remains in the local output directory.
