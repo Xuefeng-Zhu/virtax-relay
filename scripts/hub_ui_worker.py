@@ -55,6 +55,7 @@ STEPS = (
     "restore-preview",
     "verify",
     "capture-gaps",
+    "capture-recovery",
 )
 STEER = "验证重复发货"
 
@@ -432,11 +433,31 @@ class ReceiptFixture:
                 return self.ops(db)
             if step in ("unmerged", "verify"):
                 return self.verification(db, step)
-            if step == "capture-gaps":
+            if step in ("capture-gaps", "capture-recovery"):
                 (incident,) = db.execute(
                     "SELECT project_id FROM hub_incident WHERE status='closed'"
                 ).fetchall()
                 owner = grant(db, self.actor, incident["project_id"], "owner")
+                if step == "capture-recovery":
+                    env = environment(db, owner.project_id)
+                    now = int(time.time())
+                    for at, latency in [(now - 1, 500), (now, 25)]:
+                        health = dict(
+                            environment_id=env["id"],
+                            generation=env["generation"],
+                            observed_at=at,
+                            available_bytes=400,
+                            reserve_bytes=100,
+                            capture_bound_bytes=100,
+                            segment_available=True,
+                            baseline_p99_ms=25,
+                            current_p99_ms=latency,
+                            timeout_delta_pp=0,
+                        )
+                        result = monitor.captures(db, owner, health=health, now=at)
+                        assert result["capture"] is None
+                    assert result["pause_reason"] == "latency_recovery"
+                    return dict(step=step, type="synthetic latency recovery", observed_at=now)
                 enable(db, owner, "investigation", True, "isolated snapshot monitor only")
                 now = int(time.time())
                 start = now // 10 * 10 - 30

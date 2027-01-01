@@ -216,6 +216,8 @@ const snapshotReasons: Record<string, string> = {
   limited_headroom: 'Limited disk space',
   latency_regression: 'Request latency increased',
   timeout_regression: 'Timeout rate increased',
+  latency_recovery: 'Waiting for 60 seconds of healthy measurements before the next scheduled snapshot',
+  latency_probe: 'Checking latency after a scheduled snapshot before returning to 10-second intervals',
   request_mix_changed: 'Request traffic differs from the baseline',
   latency_unknown: 'Latency measurements incomplete',
   load: 'High load',
@@ -230,9 +232,11 @@ function Snapshots({ sample }: { sample?: SnapshotCoverage }) {
   const title = 'Snapshot coverage'
   if (!sample) return <p className="hubNote">Snapshot coverage has not been reported.</p>
   const { mode, reason, planned, covered, gaps, gap_count: count, stale } = sample
-  const state = { normal: 'Active', slow: 'Reduced frequency', pause: 'Paused', unknown: 'Unknown' }[mode]
+  const recovering = mode === 'slow' && reason === 'latency_recovery'
+  const state = recovering ? 'Recovering' :
+    { normal: 'Active', slow: 'Reduced frequency', pause: 'Paused', unknown: 'Unknown' }[mode]
   const detail = reason && (snapshotReasons[reason] ?? label(reason))
-  const schedule = mode === 'normal' || mode === 'slow'
+  const schedule = mode === 'normal' || (mode === 'slow' && !recovering)
     ? ['Every ' + sample.interval_seconds + ' seconds', detail].filter(Boolean).join(' · ')
     : detail || 'Not reported'
   return <section className="hubPanel hubSnapshots" aria-label={title}>
@@ -245,7 +249,7 @@ function Snapshots({ sample }: { sample?: SnapshotCoverage }) {
     {stale && <p role="status">Sample expired. Current snapshot coverage is unknown.</p>}
     <Facts data={[
       ['Coverage', planned ? `${covered} of ${planned} planned 10-second intervals` : 'No completed intervals yet'],
-      [mode === 'pause' ? 'Pause reason' : 'Frequency', schedule],
+      [mode === 'pause' ? 'Pause reason' : 'Schedule', schedule],
       ['Last sample', utc(sample.observed_at)],
     ]} />
     <h3>{count === 1 ? '1 coverage gap' : count + ' coverage gaps'}</h3>
