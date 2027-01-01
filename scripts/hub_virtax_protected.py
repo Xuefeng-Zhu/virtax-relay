@@ -4,6 +4,7 @@ Run as 'sample', 'paired' (two HTTP paths) or 'cleanup BATCH' from the EFI
 builder directory. Never resume the retained incident source or retire its cuts.
 """
 
+import hashlib
 import ipaddress
 import json
 import re
@@ -11,6 +12,7 @@ import secrets
 import sys
 import time
 from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -30,6 +32,45 @@ from server.native import _running
 
 ROOT = Path("incident-measurement/protected")
 NODE = "worker-1"
+
+# Only the pinned, clean Northwind template checked by Development.bind.
+# ext4 /opt/northwind/lan.json, 50 bytes, one extent. The detached copy is
+# unmounted. No changes to the filesystem layout, inode, or other blocks.
+LAN_SHA = "a284706036bdc99f53d5193b5c36baff9401189aa4132ea8e0a440b14d3a27cd"
+CONFIGURE = r"""
+import hashlib, json, os, sys
+from pathlib import Path
+if not __debug__: sys.exit(2)
+assert Path('/sys/block/vda/serial').read_text().strip()=='boot'
+assert Path('/sys/block/vdb/serial').read_text().strip()=='new-system'
+assert Path('/sys/block/vdb/size').read_text().strip()=='16777216'
+assert '/dev/vdb' not in Path('/proc/mounts').read_text()
+offset=1190133760+565254*4096
+new=sys.argv[1].encode()
+assert len(new)==50 and set(json.loads(new))=={'source','peer'}
+with open('/dev/vdb','r+b',buffering=0) as f:
+    old=os.pread(f.fileno(),4096,offset)
+    assert len(old)==4096 and hashlib.sha256(old[:50]).hexdigest()==sys.argv[2]
+    block=new+old[50:]
+    assert os.pwrite(f.fileno(),block,offset)==4096
+    os.fsync(f.fileno())
+    assert os.pread(f.fileno(),4096,offset)==block
+print(hashlib.sha256(new).hexdigest())
+"""
+
+
+def fresh_lan(original, occupied, addresses):
+    check_pair(original["source"], original["peer"])
+    old = ipaddress.ip_network(original["source"] + "/24", strict=False)
+    for shift in range(1, 14):
+        second = (old[0].packed[1] - 110 + shift) % 14 + 110
+        network = ipaddress.ip_network(f"10.{second}.{old[0].packed[2]}.0/24")
+        if any(network.overlaps(subnet) for subnet in occupied):
+            continue
+        if any(ipaddress.ip_address(x) in network for x in addresses):
+            continue
+        return network, dict(source=str(network[2]), peer=str(network[3]))
+    raise ValueError("No free private guest subnet")
 
 
 def lsn(value):
@@ -78,22 +119,72 @@ class Protected(Development):
         self.layout = t.layout
 
     def new_lan(self):
-        # The pinned EFI fixture binds to a fixed address and trusts exactly
-        # one peer /32. Reuse the numbers only, on a separate private network.
-        lan = json.loads(Path("lan.json").read_text())
+        data = Path("lan.json").read_bytes()
+        require(hashlib.sha256(data).hexdigest() == LAN_SHA, "Wrong image LAN")
+        ranges = [ipaddress.ip_network(str(n.range)) for n in self.c.network.list()]
+        subnet, lan = fresh_lan(json.loads(data), ranges, self.layout["addresses"])
         check_pair(lan["source"], lan["peer"])
-        subnet = ipaddress.ip_network(lan["source"] + "/24", strict=False)
-        require(
-            all(ipaddress.ip_address(x) not in subnet for x in self.layout["addresses"]),
-            "Management network overlap",
-        )
         self.state["lan"] = lan
         net = self.new(
             "network", "private", lambda labels: self.c.network.create(range=str(subnet), labels=labels)
         )
         require(str(net.range) == str(subnet), "Guest subnet changed")
+        self.configure_copy(json.dumps(lan))
         self.net = net
         return net, self.nic("source")
+
+    def configure_copy(self, new):
+        require(len(new.encode()) == 50, "Different configuration size")
+        (row,) = [r for r in self.state["resources"] if r["part"] == "system"]
+        target = self.owned(row, self.c.disk.get(row["id"]))
+        require(not target.frozen and target.size == 8 << 30, "Unexpected copy")
+        start = len(self.state["resources"])
+        boot = self.new(
+            "disk", "configurator", lambda labels: self.c.disk.from_image(IMAGE, labels=labels)
+        )
+        vm = self.new(
+            "machine",
+            "configurator-vm",
+            lambda labels: self.c.machine.create(
+                virtax.FromOci(disk=boot.id),
+                on=NODE,
+                memory=512 << 20,
+                command=["/usr/local/bin/python"],
+                args=["-c", "import time; time.sleep(300)"],
+                when_it_ends="stop",
+                devices=[virtax.BlockDevice(disk=target.id, name="new-system")],
+                labels=labels,
+            ),
+        )
+        self.check()
+        require(
+            vm.on == NODE
+            and vm.shape.kind == "oci"
+            and len(vm.shape.devices) == 2
+            and all(isinstance(d, virtax.BlockDevice) and d.mount_at is None for d in vm.shape.devices)
+            and {d.name: d.disk for d in vm.shape.devices} == {"boot": boot.id, "new-system": target.id},
+            "Configurator must have only its boot disk and detached copy",
+        )
+        output = bytearray()
+        code = None
+        self.save("before-configure-copy")
+        with self.c.inside.exec(
+            vm.id,
+            ["/usr/local/bin/python", "-I", "-c", CONFIGURE, new, LAN_SHA],
+            timeout=timedelta(seconds=30),
+        ) as conn:
+            conn.end()
+            for msg in conn:
+                if isinstance(msg, virtax.Output):
+                    output.extend(msg.bytes)
+                    require(len(output) < 4096, "Unexpected output")
+                if isinstance(msg, virtax.Exited):
+                    code = msg.code
+        digest = hashlib.sha256(new.encode()).hexdigest()
+        require(code == 0 and output.decode().strip() == digest, "No verified configuration receipt")
+        self.state["lan_digest"] = digest
+        self.save("configured-copy")
+        self.release(start)
 
     def nic(self, role):
         return virtax.NetDevice(

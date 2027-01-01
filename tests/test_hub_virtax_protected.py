@@ -1,4 +1,11 @@
+import hashlib
+import ipaddress
+import json
+import os
+import sys
+from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import mock_open
 
 import pytest
 
@@ -121,3 +128,51 @@ def test_stream_unavailable(monkeypatch):
     with pytest.raises(ReviewRequired, match="flush position"):
         mod.protect(lab, alive)
     assert set(actions(events)) == {"replication"}
+
+
+ORIGINAL = {"source": "10.123.101.2", "peer": "10.123.101.3"}
+
+
+def test_dedicated_guest_range():
+    subnet, lan = mod.fresh_lan(ORIGINAL, [ipaddress.ip_network("10.110.0.0/16")], ["10.111.101.7"])
+    assert str(subnet) == "10.112.101.0/24"
+    mod.check_pair(**lan)
+    assert len(json.dumps(lan)) == len(json.dumps(ORIGINAL)) == 50
+    with pytest.raises(ValueError):
+        mod.fresh_lan(ORIGINAL, [ipaddress.ip_network("10.0.0.0/8")], [])
+
+
+@pytest.mark.parametrize("mismatch", [True, False])
+def test_offline_configurator_changes_only_matching_file(monkeypatch, mismatch):
+    # Exercise the exact guest program with one in-memory extent and no real device.
+    data = json.dumps(ORIGINAL).encode()
+    new = json.dumps(mod.fresh_lan(ORIGINAL, [], [])[1])
+    block = bytearray(data.ljust(4096, b"!"))
+    offset = 3505414144
+    reads = {
+        "/sys/block/vda/serial": "boot",
+        "/sys/block/vdb/serial": "new-system",
+        "/sys/block/vdb/size": "16777216",
+        "/proc/mounts": "",
+    }
+
+    def write(fd, value, at):
+        assert at == offset
+        block[:] = value
+        return len(value)
+
+    with monkeypatch.context() as m:
+        m.setattr(Path, "read_text", lambda path: reads[str(path)])
+        m.setattr(os, "pread", lambda fd, n, at: bytes(block[:n]) if at == offset else b"")
+        m.setattr(os, "pwrite", write)
+        m.setattr(os, "fsync", lambda fd: None)
+        m.setattr(
+            sys, "argv", ["configure", new, "wrong" if mismatch else hashlib.sha256(data).hexdigest()]
+        )
+        env = {"open": mock_open()}
+        if mismatch:
+            with pytest.raises(AssertionError):
+                exec(mod.CONFIGURE, env)
+        else:
+            exec(mod.CONFIGURE, env)
+    assert block == (data if mismatch else new.encode()).ljust(4096, b"!")
