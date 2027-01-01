@@ -74,11 +74,14 @@ def redis(*args):
     return docker("exec", "northwind-redis", "redis-cli", "--raw", *args)
 
 
-def hardware():
+def hardware(*, data_only=False):
     check(len({p.stat().st_dev for p in ROOTS.values()}) == 3)
     check(ROOTS["boot"].stat().st_dev == Path("/").stat().st_dev)
     check(len(Path("/proc/swaps").read_text().splitlines()) == 1)
-    keys = ["northwind-" + name for name in SERVICES]
+    # The process and three disk markers can still be observed when e.g.
+    # the web container is down. Do not infer application health from this.
+    required = ("pg", "redis") if data_only else SERVICES
+    keys = ["northwind-" + name for name in required]
     if SYSTEMD:
         check(run("systemctl", "is-active", *keys).splitlines() == ["active"] * len(keys))
         check(sql("SHOW data_directory") == str(ROOTS["postgres"] / "data"))
@@ -116,6 +119,15 @@ def markers():
     return {name: (root / "relay-marker").read_text() for name, root in ROOTS.items()}
 
 
+def attest(memory, challenge):
+    check(re.fullmatch("[0-9a-f]{64}", challenge))
+    return {
+        "memory": hashlib.sha256(memory + bytes.fromhex(challenge)).hexdigest(),
+        "markers": markers(),
+        "sync": bool(sql("SHOW synchronous_standby_names")),
+    }
+
+
 def write_fixture(value):
     check(value in ("a", "b", "base"))
     sql("UPDATE relay_probe SET value='" + value + "' WHERE id=1")
@@ -148,13 +160,11 @@ def sample(memory, challenge):
     states = sql("SELECT id,state FROM orders ORDER BY id").splitlines()
     check(all(state.endswith("|incompatible") for state in states))
     return {
-        "memory": hashlib.sha256(memory + bytes.fromhex(challenge)).hexdigest(),
-        "markers": markers(),
+        **attest(memory, challenge),
         "orders": [int(row.split("|")[0]) for row in states],
         "cache": redis("HGET", "status", "1105"),
         "backlog": backlog,
         "value": value,
-        "sync": bool(sql("SHOW synchronous_standby_names")),
     }
 
 
@@ -201,6 +211,9 @@ def handle(memory, action, arg):
             )
             for name in ("disks", *SERVICES)
         }
+    if action == "attest":
+        hardware(data_only=True)
+        return attest(memory, arg)
     hardware()
     if action == "probe" and not SYSTEMD:
         return canary(arg)

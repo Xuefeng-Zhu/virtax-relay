@@ -53,6 +53,19 @@ def console(client, machine, action, arg):
     raise Pending("No guest receipt")
 
 
+def runtime_guest(client):
+    """Bind Hub's runtime to a new Northwind guest, independently of W1 business checks."""
+
+    def observe(machine, action, arg):
+        if action == "read":
+            require(isinstance(arg, str) and re.fullmatch("[a-f0-9]{64}", arg), "Invalid challenge")
+            return console(client, machine, "attest", arg)
+        require(action == "detach" and arg == "", "Unexpected runtime action")
+        return console(client, machine, "detach", "")
+
+    return observe
+
+
 def guest(client, machine, action, arg):
     # A cold control may still be starting Linux and Docker.
     until = time.monotonic() + 100

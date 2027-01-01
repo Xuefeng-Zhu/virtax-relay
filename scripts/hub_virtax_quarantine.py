@@ -185,7 +185,9 @@ def exercise(t, source, rolling, state, commit, cleanup):
     commit(t.intent("original"), "inventory-restored", state)
     print("Original inventory restored", flush=True)
     if not cleanup:
-        require([r["orders"] for r in state["observations"]] == [1, 2], "Order count mismatch")
+        counts = [r["orders"] for r in state["observations"]]
+        require(None not in counts, "Order count unavailable")
+        require(counts == [1, 2], "Order count mismatch")
 
 
 def main():
