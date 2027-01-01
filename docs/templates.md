@@ -8,8 +8,8 @@ A workspace owner sets inventory rules once. An operator supplies synthetic orde
 
 Start [Relay locally](../README.md#run-locally) with `./demo --cloud --port 8744`. Open [Try sample](http://127.0.0.1:8744/?profile=atlas-owner#/fleet). If needed, choose **Add compute → Atlas cluster**, select one worker, allow simulated dispatch and **Link compute**. Leave the pool connected.
 
-1. As **Atlas owner**, open **Templates → New template**. Name it `office-stock`. Use the defaults of at most 2 short, 0 extra and 1 mismatched item. Choose **Save draft → Review draft → Activate version**. Revise an incorrect draft before activation. A revision saves a new version and invalidates the previous draft.
-2. **Switch workspace → Atlas operator → Templates → Run template**. Keep PAPER at 20 ordered, 18 received and PENS at 12 and 12. Inspect the selected pool, then **Start run**. The first item is checkpointed. Leave the run paused.
+1. As **Atlas owner**, open **Search → Templates → New template**. Name it `office-stock`. Use the defaults of at most 2 short, 0 extra and 1 mismatched item. Choose **Save draft → Review draft → Activate version**. Revise an incorrect draft before activation. A revision saves a new version and invalidates the previous draft.
+2. **Switch workspace → Atlas operator → Search → Templates → Run template**. Keep PAPER at 20 ordered, 18 received and PENS at 12 and 12. Inspect the selected pool, then **Start run**. The first item is checkpointed. Leave the run paused.
 3. Switch to **Atlas owner**. In **Templates → New version**, set **Total shortage** to 1. Save, review and activate v2. Return as operator and open the original run in **Templates → Recent runs**. Choose **Resume → Download report**.
 4. Use **Restore checkpoint → Confirm restore → Resume**. The same run ID now has generation 2. Download again and compare the SHA-256 values. The report intentionally omits volatile metadata. Placement, deadline, generations and events stay in the run record.
 5. From the library, start v2 twice. Resume each run and inspect its report. Change only PAPER received on the last run.

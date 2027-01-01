@@ -16,7 +16,15 @@ Use the [local prerequisites](../README.md#run-locally). Start from the reposito
 
 [Open Relay](http://127.0.0.1:8744/). **Try sample** enters Atlas as owner. **Sample workspaces** lets you choose another local identity. The VM guides and archived records can be explored without selecting a profile.
 
-For a configurable task after linking compute, [create a reviewed inventory template](templates.md). The Templates tab has its own run history. Template runs share the local Fleet dispatch slots.
+Use **Search** (⌘K or Ctrl+K) to open **Templates** or **Evidence**. Templates keeps the run history for [inventory checks](templates.md) that share the local Fleet dispatch slots. Evidence shows archived trials and their raw logs.
+
+### Default compute for new tasks
+
+Choose **New task**, select a **Project** and enter a **Requirement**. In a fresh simulated owner workspace with no pools, **Create task** automatically links the single Linux node if it passes all checks. Typing or selecting a project makes no changes. The task opens for plan review. Approval and starting a run are separate actions.
+
+Change the preference in **Compute → Default compute for new tasks**. Relay stores the pool ID and grant generation for this workspace and role in this browser. **Automatic** picks the only ready pool or prefers Linux when both are ready. If a saved grant is unavailable or replaced, choose a current pool in **Compute** or reset to **Automatic**. To change the pool on one task, revise its plan. A blueprint can require a specific pool.
+
+Existing approvals stay bound to their original grants. Private workers, template runs and built-in sample jobs retain their own controls. See [the task walkthrough](workstreams.md#two-reviews) for the approval and run steps.
 
 ### First file
 
