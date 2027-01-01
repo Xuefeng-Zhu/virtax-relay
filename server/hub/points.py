@@ -20,7 +20,7 @@ WORKLOADS = {"fork", "preview", "qa", "investigate"}
 DISKS = {"boot", "postgres", "redis"}
 # Workloads may run application code, so they cannot supply operator or platform fields.
 OUTPUTS = {
-    "fork": {"checkpoint", "plan", "writes", "exploration", "live_preview"},
+    "fork": {"plan", "writes", "exploration", "live_preview"},
     "preview": {"url", "digest_candidate", "members_only"},
     "qa": {"report"},
 }
@@ -105,7 +105,7 @@ class Points:
         captured = self._checkpoint(op, env, result)
         return self._receipt(op, captured["point_id"], captured["point_id"], captured)
 
-    def _finish(self, op, env, machine_id, workload):
+    def _finish(self, op, env, machine_id, workload, checkpoint=None):
         extra = {}
         if op["kind"] == "investigate":
             require(isinstance(workload, (tuple, list)) and len(workload) == 3)
@@ -116,12 +116,11 @@ class Points:
             require(isinstance(workload, dict))
             extra = {key: value for key, value in workload.items() if key in OUTPUTS[op["kind"]]}
             if op["kind"] == "fork":
-                require({"checkpoint", "plan", "writes", "exploration"} <= extra.keys())
-                checkpoint = self._checkpoint(op, env, extra["checkpoint"])
+                require({"plan", "writes", "exploration"} <= extra.keys())
+                checkpoint = self._checkpoint(op, env, checkpoint)
                 require(not _same(checkpoint["point_id"], op["intent"]["point_id"]))
                 extra.update(checkpoint=checkpoint, before_point=checkpoint["point_id"])
             else:
-                extra.pop("checkpoint", None)
                 require(extra.get("url" if op["kind"] == "preview" else "report") is not None)
         extra.update(ready=True, isolated=True, production_access=False)
         return self._receipt(op, machine_id, op["intent"]["point_id"], extra)
@@ -132,13 +131,18 @@ class Points:
         if op["kind"] == "capture":
             return self._captured(op, env, self.platform.capture(op, guard))
         machine_id = self._machine(op, env, self.platform.fork(op, snapshot, guard))
+        checkpoint = None
+        if op["kind"] == "fork":
+            guard()
+            checkpoint = self.platform.checkpoint(op, machine_id, guard)
+            self._checkpoint(op, env, checkpoint)
         workload = None
         if op["kind"] in WORKLOADS:
             env, _ = self._read(op)  # Recheck currency before starting any work.
             run = self.workloads.diagnose if op["kind"] == "investigate" else self.workloads.run
             guard()
             workload = run(op, machine_id, guard)
-        return self._finish(op, env, machine_id, workload)
+        return self._finish(op, env, machine_id, workload, checkpoint)
 
     def lookup(self, op):
         env, _ = self._read(op)
@@ -151,7 +155,8 @@ class Points:
         workload = result.get("workload")
         # An existing VM with no verified outcome is not "absent"; raise to avoid a rerun.
         require(op["kind"] not in WORKLOADS or workload is not None)
-        return self._finish(op, env, machine_id, workload)
+        checkpoint = self.platform.checkpoint(op, machine_id) if op["kind"] == "fork" else None
+        return self._finish(op, env, machine_id, workload, checkpoint)
 
     def project(self, db, op, receipt):
         env, _ = self._context(db, op)

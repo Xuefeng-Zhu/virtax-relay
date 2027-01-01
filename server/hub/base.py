@@ -47,17 +47,20 @@ def _next_version(db, pid):
     ).fetchone()["version"]
 
 
-def _verify(op, result):
-    _check(isinstance(result, dict) and all(k in result for k in FIELDS), "incomplete build")
+def _verify_machine(op, result):
+    _check(isinstance(result, dict), "incomplete build")
     _check(result["operation_id"] == op["id"], "wrong operation")
     _check(result["commit_sha"] == op["intent"]["commit_sha"], "wrong commit")
     _check(all(result[k] is True for k in ("synthetic_only", "ready", "isolated")), "unsafe build")
     _check(result["production_access"] is False, "production access is forbidden")
-    _check(
-        all(isinstance(result[k], str) and result[k] for k in ("machine_id", "point_id")),
-        "missing machine or recovery point",
-    )
+    _check(isinstance(result["machine_id"], str) and result["machine_id"], "missing machine")
     _check(isinstance(result["services"], dict) and result["services"], "missing services")
+
+
+def _verify(op, result):
+    _check(isinstance(result, dict) and all(k in result for k in FIELDS), "incomplete build")
+    _verify_machine(op, result)
+    _check(isinstance(result["point_id"], str) and result["point_id"], "missing recovery point")
     _check(result["memory"] is not None and result["disks"] is not None, "missing capture")
     captured = datetime.fromisoformat(result["captured_at"])
     _check(captured.utcoffset() is not None and captured >= op["created_at"], "stale or undated capture")
@@ -123,18 +126,46 @@ def stage(db, access, tip):
 
 
 class Publisher:
-    def __init__(self, builder, tip):
-        self.builder, self.tip = builder, tip
+    def __init__(self, builder, tip, *, platform=None):
+        self.builder, self.tip, self.platform = builder, tip, platform
+
+    def _result(self, op, result, guard=None):
+        if self.platform is None:
+            return _receipt(op, result)
+        _verify_machine(op, result)
+        revision(result["services"])
+        point = self.platform.checkpoint(op, result["machine_id"], guard)
+        if point is None and guard is None:
+            return None
+        manifest = point["manifest"]
+        _check(
+            point["operation_id"] == manifest["capture_id"] == op["id"]
+            and manifest["environment_id"] == op["environment_id"]
+            and manifest["generation"] == op["generation"]
+            and manifest["ready"] is True,
+            "checkpoint scope changed",
+        )
+        receipt = _receipt(
+            op,
+            dict(
+                result,
+                point_id=point["point_id"],
+                captured_at=point["captured_at"].isoformat(),
+                memory=manifest["memory"],
+                disks=manifest["disks"],
+            ),
+        )
+        return receipt | {k: manifest[k] for k in ("capture_id", "host", "frozen")}
 
     def apply(self, op, guard):
         current = _tip(self.tip, op["project_id"], op["service_id"])
         _check(current == op["intent"]["commit_sha"], "branch tip moved")
         guard()
-        return _receipt(op, self.builder.build(op, guard))
+        return self._result(op, self.builder.build(op, guard), guard)
 
     def lookup(self, op):
         result = self.builder.lookup(op)
-        return None if result is None else _receipt(op, result)
+        return None if result is None else self._result(op, result)
 
     def project(self, db, op, receipt):
         # A rejected publication stays 'dispatched' and blocks this project's queue
@@ -177,6 +208,9 @@ class Publisher:
             production_access=False,
             commit_sha=sha,
         )
+        if self.platform is not None:
+            _check(receipt["capture_id"] == op["id"], "capture changed")
+            manifest.update({k: receipt[k] for k in ("capture_id", "host", "frozen")})
         retain(db, pid, eid, receipt["point_id"], manifest, captured)
         if current != sha:
             # Keep the known allocation available for explicit cleanup. Never

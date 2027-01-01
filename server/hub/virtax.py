@@ -65,12 +65,17 @@ class Virtax:
             if op["kind"] != "capture":
                 snap = point(db, pid, op["intent"]["point_id"])
                 origin = snap["environment_id"]
-                capture_id = snap["manifest"]["capture_id"]
+                capture_id = require(
+                    snap["manifest"].get("capture_id"), 409, "capture", "No capture journal"
+                )
                 history = require(
                     db.execute(
-                        """SELECT state FROM hub_external_state
-                    WHERE project_id=%s AND scope=%s""",
-                        (pid, "virtax/" + capture_id),
+                        """SELECT j.state FROM hub_external_state j JOIN hub_operation o
+                        ON j.project_id=o.project_id AND j.scope='virtax/' || o.id ||
+                          CASE WHEN o.kind='capture' THEN '' ELSE '/checkpoint' END
+                        WHERE o.project_id=%s AND o.id=%s AND o.environment_id=%s
+                        AND o.generation=%s AND o.status='completed'""",
+                        (pid, capture_id, origin, snap["generation"]),
                     ).fetchone()
                 )["state"]
                 prior = history["points"][capture_id]
@@ -80,6 +85,10 @@ class Virtax:
                     and prior["point_id"] == snap["id"]
                     and prior["status"] == "ready"
                     and prior["frozen"] == snap["manifest"]["frozen"]
+                    and prior["disks"] == snap["manifest"]["disks"]
+                    and prior["evidence"]["memory"] == snap["manifest"]["memory"]
+                    and prior["host_id"] == snap["manifest"]["host"]
+                    and datetime.fromisoformat(prior["made"]) == snap["captured_at"]
                 )
                 require(state.setdefault("points", {capture_id: prior}) == {capture_id: prior})
                 require(state.setdefault("binding", history["binding"]) == history["binding"])
@@ -103,7 +112,13 @@ class Virtax:
                     "stale",
                     "Point origin changed",
                 )
-        intent = Intent(op["id"], eid, op["generation"], op["actor_id"], "guarded", machine)
+        runtime, intent = self._runtime(op, machine, journal, guard)
+        return runtime, intent, source
+
+    def _runtime(self, op, machine, journal, guard, *, owner=None):
+        intent = Intent(
+            op["id"], op["environment_id"], op["generation"], op["actor_id"], "guarded", machine
+        )
 
         def admission(_, action):
             guard()
@@ -119,15 +134,40 @@ class Virtax:
         labels = self.client.machine.get(machine).labels
         role = require(labels.get("hub-role"))
         require(role in ("machine", "source", "northwind-source"))
+        expected = {"hub-role": role}
+        if owner is not None:
+            expected["hub-op"] = owner
         runtime = Runtime(
             self.client,
-            state=state,
+            state=journal.state,
             guard=admission,
             journal=journal,
             guest=self.guest,
-            source_labels={"hub-role": role},
+            source_labels=expected,
         )
-        return runtime, intent, source
+        return runtime, intent
+
+    def checkpoint(self, op, machine, guard=None):
+        """Capture the actual new workspace before handoff. Without a guard, inspect only."""
+        expected = {"base": "development_base", "fork": "task"}
+        require(op["kind"] in expected)
+        with self.database.connect() as db, db.transaction():
+            env = environment(db, op["project_id"], op["environment_id"], internal=True)
+            require(env["kind"] == expected[op["kind"]] and env["generation"] == op["generation"])
+        scope = "virtax/" + op["id"] + "/checkpoint"
+        journal = Journal(self.database, op, scope, guard)
+        runtime, intent = self._runtime(op, machine, journal, guard or (lambda: None), owner=op["id"])
+        if guard is None:
+            row = journal.state["points"].get(op["id"])
+            if not row or row["status"] != "ready":
+                return None
+            runtime._safe_point(runtime._admit(intent, "readback"), row)
+        else:
+            row = runtime.capture(intent)
+        require(row["machine_id"] == machine and row["operation_id"] == op["id"])
+        result = self._captured(op, env, row)
+        require(result["captured_at"] >= op["created_at"], 409, "stale", "Checkpoint predates operation")
+        return result
 
     @staticmethod
     def _captured(op, source, row):
