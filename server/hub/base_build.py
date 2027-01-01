@@ -14,7 +14,7 @@ from ..hub_delivery import DeliveryError
 from . import sources
 from .identity import Problem, require
 from .jobs import Unbuilt
-from .runtime import Journal, _matches
+from .runtime import Journal, _deployed
 from .workspace import WorkspaceError
 
 
@@ -129,7 +129,7 @@ class ProjectBuilder:
             and actual.get("operation_id") == op["id"]
             and actual.get("environment_id") == op["environment_id"]
             and actual.get("generation") == op["generation"]
-            and _matches(actual, plan["release"]),
+            and _deployed(actual, plan["release"]),
             "Unverified Base runtime",
         )
         return dict(

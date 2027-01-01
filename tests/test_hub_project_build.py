@@ -78,7 +78,8 @@ class Runtime:
             ready=True,
             tls=True,
             services={
-                name: dict(ready=True, version=digest(svc)) for name, svc in release["services"].items()
+                name: dict(ready=True, version=digest(svc), image=svc["image"])
+                for name, svc in release["services"].items()
             },
         )
         return self.lookup(op, release)
@@ -124,6 +125,9 @@ def lose_reply(publisher):
         "revoked",
         "wrong_profile",
         "wrong_version",
+        "missing_runtime_image",
+        "changed_runtime_image",
+        "wrong_start_image",
         "withdrawn_read",
     ],
 )
@@ -152,6 +156,16 @@ def test_publish_only_observed_images(hub, fault):
 
     worker, publisher = dispatch(h, lab, read, compiler, runtime, lambda *_: TIP, profile)
     oid = init(h)
+    if fault == "wrong_start_image":
+        def wrong_start(op, release, guard):
+            actual = Runtime.start(runtime, op, release, guard)
+            actual["services"]["web"]["image"] = release["services"]["api"]["image"]
+            return actual
+
+        runtime.start = wrong_start
+        assert worker.tick(oid)["status"] == "held"
+        assert not lab.cuts and runtime.starts == 1
+        return
     lose_reply(publisher)
     result = worker.tick(oid)
     if fault in ("bad_commit", "extra_path", "revoked", "wrong_profile", "withdrawn_read"):
@@ -168,6 +182,10 @@ def test_publish_only_observed_images(hub, fault):
         runtime.lookup = lambda op, release: Runtime.lookup(runtime, op, release) | {"generation": 2}
     if fault == "wrong_version":
         runtime.actual["services"]["worker"]["version"] = digest("different")
+    if fault == "missing_runtime_image":
+        del runtime.actual["services"]["redis"]["image"]
+    if fault == "changed_runtime_image":
+        runtime.actual["services"]["cron"]["image"] = "sha256:" + "c" * 64
 
     # Fresh driver. No source fetch, compilation or creation is allowed on lookup.
     def blocked(*args):
