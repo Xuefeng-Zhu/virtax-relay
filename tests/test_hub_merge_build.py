@@ -27,7 +27,7 @@ def build_request(h, task_id):
         return operator._execute(db, args, None)
 
 
-def merge(h, api, *, closed=False, auto=True, files=FILES, prior=ORIGINAL):
+def merge(h, api, *, closed=False, auto=True, files=FILES, prior=ORIGINAL, transition=None):
     approve(h, h.sid, "api", BASE)
     auth = grant(h.pid)
     path = approved_task(h, auth, files, prior)
@@ -42,14 +42,17 @@ def merge(h, api, *, closed=False, auto=True, files=FILES, prior=ORIGINAL):
     assert worker.tick(h.get(path)["run_id"])["status"] == "completed"
     assert h.get(path)["status"] == "pr_open"
     head = api.pr["head"]["sha"]
+    if transition:
+        transition()
+    else:
+        api.seed("b" * 40, api.snapshot(BASE), [api.pr["merge_commit_sha"]])
+        api.refs["main"] = "b" * 40
     merged = api.pr["merge_commit_sha"]
     api.pr.update(
         state="closed", merged=not closed, merged_at=None if closed else "2027-01-01T00:00:00Z"
     )
     del api.refs[api.pr["head"]["ref"]]
-    later = "b" * 40
-    api.seed(later, api.snapshot(BASE), [merged])
-    api.refs["main"] = later
+    later = api.refs["main"]
     action(h, path, "check_pr")
     result = worker.tick(h.get(path)["run_id"])
     assert result["status"] == "completed"
