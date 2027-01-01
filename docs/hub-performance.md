@@ -52,6 +52,23 @@ An expired scheduled slot remains a gap. An incident attempt refused before disp
 can be scheduled again after recovery. A lost provider reply requires reconciliation.
 The checks leave an already issued capture eligible for receipt verification.
 
+### Resuming scheduled snapshots
+
+After a P99 or timeout veto, [the monitor](../server/hub/monitor.py) remembers the
+observation by writer generation in PostgreSQL. The normal schedule stays off until
+the observer supplies one minute of healthy measurements with no gap above ten
+seconds. A duplicate timestamp cannot advance recovery. Overload, stale readings
+and other pressure interrupt the healthy minute. Restarting the controller preserves
+the veto. A different generation starts its own pressure checks.
+
+The next eligible minute boundary permits a scheduled trial. Return to the ten-second
+schedule only after verifying the on-time Point and seeing a healthy sample at least
+ten seconds after capture. A new veto starts recovery again. Only scheduled work
+waits for this extra recovery interval. Incident requests still need current admission
+and a valid placement. The dispatch check also covers work queued before the veto.
+Reconciliation of earlier receipts, incident pinning and the gap denominator continue.
+This policy limits repeated impact. It cannot prevent an initial latency spike.
+
 ## Separate HTTP and tunnel timing
 
 For a dedicated, authorized EFI trial only, `--peer-http` on
@@ -122,9 +139,8 @@ The [timing analyzer](../scripts/hub_capture_timing.py) also reports
 `after_first_ready` for a single channel. It selects first attempts sent strictly
 after the first ready timestamp and matches their IDs against the baseline. Ties
 are ambiguous at millisecond precision. In the single trial, 207 attempts followed
-the first ready timestamp at 18,543 ms. The analyzer reports 25 and 439 ms for
-their baseline and rolling P99. A separate nearest-rank check on raw microseconds
-gave 25.535 and 439.598 ms. Prewarming the first Point alone cannot explain the
+the first ready timestamp at 18,543 ms. The microsecond samples give 25.535 and
+439.598 ms for their baseline and rolling P99. Prewarming the first Point alone cannot explain the
 remaining latency. The gate retains all 300 attempts in both periods.
 
 Both paired channels exceeded their own baseline P99 on 46 matching request IDs.
@@ -193,6 +209,40 @@ to a particular component or separate application queueing from guest-side I/O.
 The next discriminating measurements are per-vCPU scheduling and guest-side
 timings for Web, API, PostgreSQL and Redis. Preserve all first attempts and
 the synchronous writer. The performance gate remains unchanged.
+
+### Writer vCPU comparison
+
+The January 1 follow-up used two fresh EFI guests in sequence on the same four-core
+Azure worker. Each had 2 GiB memory, the same three disks and fixture configuration,
+a dedicated observation VM on another worker and a synchronous WAL stream.
+Run `solo` for a one-vCPU writer or `split` for two. The worker checks the requested
+shape before each capture. The timing spec includes the shape and observer placement
+so the two configurations cannot share a baseline.
+
+| Writer | Baseline P99 | Rolling P99 | Matched P99 after first ready | First 1.5 s remote TLB flush counter increase |
+| --- | ---: | ---: | ---: | ---: |
+| 1 vCPU | 31.768 ms | 1,024.139 ms | 31.313 → 591.117 ms (210 each) | 492,135 |
+| 2 vCPUs | 34.894 ms | 1,036.200 ms | 34.894 → 469.764 ms (204 each) | 498,404 |
+
+Each completed run covered 6/6 slots with no timeouts in 600 first attempts. The
+first two-vCPU start lost its SDK connection during guest setup. Cleanup reconciled
+the original inventory before a fresh batch started. No measurement window had begun
+in that interrupted attempt. Both completed comparisons failed the latency gate.
+One trial per shape does not establish a ranking.
+
+We sampled aggregate KVM counters on the dedicated writer host at roughly 50 ms
+intervals. The `remote_tlb_flush` counter stayed flat throughout both baselines.
+The first capture coincided with about 0.9 seconds of high system CPU and no
+guest tick growth. During the first 600 ms of each subsequent capture, the counter
+rose by 7,235–20,548. The [Linux counter](https://github.com/torvalds/linux/blob/v7.0/virt/kvm/kvm_main.c#L277-L295)
+cannot establish cost per flush, pages copied or VM pause duration.
+
+The installed Virtax 0.1.25 manifest identifies commit `b04059eb6d59`.
+The [freeze implementation](https://github.com/boxd-sh/virtax/blob/b04059eb6d59dd6b3a74f2d1f6763a46e4064843/worker/kernel/zig/freeze.zig#L52-L102)
+protects writable ranges in parallel. The [mapping functions](https://github.com/boxd-sh/virtax/blob/b04059eb6d59dd6b3a74f2d1f6763a46e4064843/worker/kernel/c/inode.c#L28-L64)
+apply protection and clear dirty bits. The [fault path](https://github.com/boxd-sh/virtax/blob/b04059eb6d59dd6b3a74f2d1f6763a46e4064843/worker/kernel/zig/fault.zig#L17-L55)
+can invalidate an individual mapping during a copy. Attribute time to these paths
+with per-stage traces before changing the worker. The default writer remains at two vCPUs.
 
 ### Latency protection trial
 
@@ -264,7 +314,8 @@ passing report to accept a trial. Unit-test documents use invented host labels.
 ## Trial JSON
 
 The test builder [trial()](../tests/test_hub_performance.py) shows the full input format,
-including bounded negative examples. All times are integer milliseconds. Run starts are relative
+including bounded negative examples. Times use integer milliseconds except for the
+optional microsecond request durations described below. Run starts are relative
 to a common epoch. Times inside each run are relative to its start. Failover uses its own common
 origin. Preserve null replies, empty event arrays, omitted captures and unsuccessful attempts.
 
@@ -282,7 +333,7 @@ expiry cleanup. Record the following raw arrays and map.
 
 | Field | Required observations |
 | --- | --- |
-| `requests` | External client rows with `id`, one-based `attempt`, `route`, `sent_ms`, `reply_ms` or null. Retries reuse the ID. Per-route first-attempt arrival counts in each second and measurement duration must match the reference for the same load. |
+| `requests` | External client rows with `id`, one-based `attempt`, `route`, `sent_ms`, `reply_ms` or null. Retries reuse the ID. Per-route first-attempt arrival counts in each second and measurement duration must match the reference for the same load. Optional integer `elapsed_us` must be nonnegative and round down to `reply_ms - sent_ms` for a reply. Completed first attempts must use the same precision within and across compared windows. Missing responses remain censored even with an elapsed time. |
 | `snapshots` | Each row has `kind` (`scheduled` or `alert`) and `status` (`ready`, `pending`, `failed`, `skipped`). Ready rows carry unique `point_id`, zero-based `slot` for scheduled captures, `source`, full `disks`, `storage_ok`, `start_ms`, `capture_from_ms`, `capture_to_ms`, `ready_ms`. |
 | `alarms` | Link a valid extra capture by `point_id`. Supply `trigger_ms`, `restore_start_ms`, `restored_ms`, `diagnostic_ms`, `memory_challenge`, `channel_ready`. |
 | `forks` | Per-copy `id`, `start_ms`, `ready_ms`. Concurrent runs require overlapping intervals with distinct IDs. |
