@@ -11,6 +11,7 @@ from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
+from hub_registry_oci import private_registry
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
 from test_hub_github import BASE
@@ -45,6 +46,7 @@ from server.hub_build import northwind_services, revision, tree_digest
 from server.hub_build_local import FILES, Builder
 from server.hub_github import blob_id
 from server.hub_host import HostingError
+from server.hub_registry import RegistryBuilder
 
 
 def history(root):
@@ -185,7 +187,22 @@ def cutover(h, running, review, compiler, cleanup, incident=None):
     approve(h, stage)
     approve_path = h.path + "/deployments/" + review["id"]
     assert h.get(approve_path)["status"] == "queued" and host.read_route() == source
+    # A held release is intentionally opaque to API clients. Preserve the
+    # underlying exception in this disposable drill for local diagnosis.
+    failure = []
+    execute = worker.runner.execute
+
+    def observe(*args):
+        try:
+            return execute(*args)
+        except Exception as error:
+            failure.append(error.__cause__ or error)
+            raise
+
+    worker.runner.execute = observe
     release = worker.tick()
+    if failure:
+        raise failure[0]
     assert release["status"] == "completed"
     actual = release["receipt"]["actual"]
     target = host.read_route()
@@ -243,6 +260,9 @@ def drill(h, api, root, cleanup, invoke=None):
     artifacts = cleanup.enter_context(ExitStack())
     commits = history(root)
     compiler = Builder(root / "oci-build")
+    if os.getenv("RELAY_HUB_TEST_REGISTRY") == "1":
+        registry = cleanup.enter_context(private_registry(h.pid))
+        compiler = RegistryBuilder(compiler, registry, root / "runtime")
     configs = {}
     for name in ("observer", "web", "worker"):
         tag = "relay-merge-" + secrets.token_hex(10) + ":" + name
@@ -251,6 +271,7 @@ def drill(h, api, root, cleanup, invoke=None):
     lock = json.loads((PROJECT / "worker/v17.json").read_text())[compiler.platform.split("/")[1]]
     assert configs["worker"] in lock.values()
     mapping, scope = lab_sources()
+    mapping["api"]["project_id"] = scope["project_id"] = h.pid
     result = {}
     saved = {}
 
@@ -396,6 +417,7 @@ def drill(h, api, root, cleanup, invoke=None):
         head=run("git", "rev-parse", "HEAD"),
         changes=run("git", "status", "--porcelain").splitlines(),
         scope="local Git and Docker, simulated PR and App",
+        registry="localhost TLS" if isinstance(compiler, RegistryBuilder) else "layout",
         api_version=42,
         original_source=PINS["api"],
         worker=lock,

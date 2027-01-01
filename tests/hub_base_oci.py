@@ -1,5 +1,5 @@
 """Opt-in Northwind Git -> OCI -> Docker integration. Real local services, offline VM inventory.
-Run with pytest tests/hub_base_oci.py. No registry upload, production service or public port.
+Optional uploads go only to the temporary local Distribution server.
 """
 
 import json
@@ -10,6 +10,7 @@ import tempfile
 from contextlib import ExitStack
 from pathlib import Path
 
+from hub_registry_oci import private_registry
 from test_hub_base_inputs import init
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
@@ -32,6 +33,7 @@ from server.hub.virtax import Virtax
 from server.hub_build import REPOSITORIES
 from server.hub_build_local import Builder, fetch_github
 from server.hub_host import require
+from server.hub_registry import RegistryBuilder
 
 
 def inspect_private(live, rev):
@@ -89,6 +91,9 @@ def inspect_private(live, rev):
 def exercise(h, root, cleanup, monkeypatch):
     monkeypatch.setenv("RELAY_BUILD_BROKER_CANARY", "private-fixture-" + secrets.token_hex(24))
     compiler = Builder(root / "builder")
+    if os.getenv("RELAY_HUB_TEST_REGISTRY") == "1":
+        registry = cleanup.enter_context(private_registry(h.pid))
+        compiler = RegistryBuilder(compiler, registry, root / "runtime")
     lock = json.loads((PROJECT / "worker/v17.json").read_text())[compiler.platform.split("/")[1]]
     images = {}
     for name in ("worker", "observer"):
@@ -294,6 +299,7 @@ def exercise(h, root, cleanup, monkeypatch):
             {
                 "observations": jobs,
                 "verified_oci": len(materialized),
+                "registry": "localhost TLS" if isinstance(compiler, RegistryBuilder) else "layout",
                 "source": "github+local" if os.getenv("RELAY_HUB_TEST_GITHUB") == "1" else "local",
                 "grant": "fixture",
                 "vm_and_points": "offline inventory",
