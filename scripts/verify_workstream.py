@@ -18,6 +18,7 @@ from pathlib import Path
 from scripts.verify_code_repair import MAX_ZIP, extra_probes, members, replay
 from scripts.verify_repository import FIXTURE, PINS, REVISION, require, unique
 from server import line_runtime
+from server.task_requirement import validate_requirement
 
 PROPOSALS = {
     "ms": "5a5cb0507b901c7613c62f040112596aa5140604b5c3963588a9b48ba5744ed6",
@@ -34,6 +35,22 @@ TASKS = {
     "draft": ["select"],
 }
 RESERVATIONS = [["A", 1], ["B", 1], ["B", 2]]
+# Keep the replay contract independent of the API and database dependencies.
+BLUEPRINTS = {
+    "feature": "Feature Development",
+    "bug": "Bug Fix",
+    "ui": "UI Improvement",
+    "maintenance": "Code Maintenance",
+}
+STAGES = [
+    {"name": "plan", "gate": "approved_plan_before_explicit_start"},
+    {"name": "implement", "gate": "implementation"},
+    {"name": "validate", "gate": "required_independent_validation"},
+    {"name": "repair", "gate": "bounded_repair_or_stop_on_uncertain"},
+    {"name": "select", "gate": "human_selection"},
+    {"name": "publish", "gate": "separate_explicit_publication_decision"},
+]
+FACTORY_FIELDS = {"factory", "github", "request"}
 
 
 def canon(value):
@@ -62,12 +79,66 @@ def decode_record(raw):
 
 def review_digest(v):
     payload = {k: v[k] for k in ("number", "examples", "repair", "pool_id", "pool_generation")}
+    payload.update({k: v[k] for k in FACTORY_FIELDS if k in v})
+    if "requirement" in v:
+        payload["requirement"] = validate_requirement(v["requirement"])
     payload.update(
         revision="vibe5-flash-recorded-public-patches@" + REVISION,
         proposals=list(PROPOSALS.values()),
         tasks=TASKS,
     )
     return sha(canon(payload))
+
+
+def check_blueprint(v):
+    spec = v.get("factory")
+    require(isinstance(spec, dict) and "requirement" not in v, "Expected a replay blueprint")
+    code = spec.get("code")
+    version = spec.get("version")
+    minutes = spec.get("minutes")
+    require(
+        isinstance(code, str) and code in BLUEPRINTS
+        and type(version) is int and version > 0
+        and type(minutes) is int and minutes in (5, 10, 15)
+        and v["pool_id"] in ("linux", "cluster"),
+        "Invalid replay blueprint",
+    )
+    # A selected B2 in this verifier always used exactly one repair.
+    expected = {
+        "code": code, "name": BLUEPRINTS[code], "version": version, "mode": "replay",
+        "pool": v["pool_id"], "minutes": minutes, "repairs": 1, "budget": 3,
+        "failure": "repair_once", "stages": STAGES,
+    }
+    expected["digest"] = sha(canon(expected))
+    require(canon(spec) == canon(expected), "Replay blueprint differs from the approved plan")
+    if v.get("request") is not None:
+        validate_requirement(v["request"])
+    if "github" not in v:
+        return
+    gh = v["github"]
+    require(
+        isinstance(gh, dict)
+        and set(gh) == {
+            "repo", "repo_id", "installation", "mode", "default_branch", "epoch",
+            "revoked", "base", "revision", "issue",
+        }
+        and gh["mode"] == "simulation" and gh["revoked"] is False
+        and gh["revision"] == REVISION and gh["base"] == gh["default_branch"]
+        and isinstance(gh["base"], str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,254}", gh["base"])
+        and ".." not in gh["base"] and "//" not in gh["base"] and not gh["base"].endswith(("/", ".lock"))
+        and isinstance(gh["repo"], str) and gh["repo"]
+        and all(type(gh[k]) is int and gh[k] > 0 for k in ("repo_id", "installation"))
+        and type(gh["epoch"]) is int and gh["epoch"] >= 0,
+        "Invalid simulated GitHub binding",
+    )
+    issue = gh["issue"]
+    if issue is not None:
+        require(
+            isinstance(issue, dict) and set(issue) == {"number", "issue_id", "title", "body"}
+            and all(type(issue[k]) is int and issue[k] > 0 for k in ("number", "issue_id"))
+            and isinstance(issue["title"], str) and isinstance(issue["body"], str),
+            "Invalid linked issue",
+        )
 
 
 def check_ledger(row):
@@ -93,7 +164,9 @@ def check_ledger(row):
             "spent",
             "reservations",
         }
-        | ({"engine"} if scheduled else set()),
+        | ({"engine"} if scheduled else set())
+        | ({"requirement"} if "requirement" in v else set())
+        | (FACTORY_FIELDS & v.keys()),
         "Unexpected version fields",
     )
     require(
@@ -108,6 +181,8 @@ def check_ledger(row):
     )
     line_runtime.validate_spec(v)
     require(v["repair"] is True and v["tasks"] == TASKS, "Unexpected task dependencies")
+    if FACTORY_FIELDS & v.keys():
+        check_blueprint(v)
     require(v["digest"] == review_digest(v), "Reviewed specification changed")
     require(
         canon([v["budget"], v["spent"], v["reservations"]]) == canon([3, 3, RESERVATIONS]),

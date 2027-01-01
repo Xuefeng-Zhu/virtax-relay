@@ -177,6 +177,6 @@ def reject_unchanged(latest: dict, proposed: dict) -> None:
         else before.get(k) == after.get(k)
         for k in ("answer", "consistent", "note")
     )
-    fields = ("scope", "pool_id", "pool_generation", "examples", "repair")
+    fields = ("scope", "pool_id", "pool_generation", "examples", "repair", "requirement")
     if same_guidance and all(latest.get(f) == proposed.get(f) for f in fields):
         raise Conflict("Change the answer, checks, note or compute grant before saving another version.")

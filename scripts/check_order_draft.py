@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from server.line_driver import validate_proof  # noqa: E402
+from server.task_requirement import validate_requirement  # noqa: E402
 
 APP = ROOT / "server/order_app"
 QA = ROOT / "scripts/order-qa.cjs"
@@ -107,6 +108,8 @@ def review(path, invert):
         )
     }
     require(plan["tasks"] == DAG and not plan["repair"] and plan["examples"] == [], "Unexpected plan")
+    if "requirement" in spec:
+        plan["requirement"] = validate_requirement(spec["requirement"])
     if "guidance" in spec:
         require(
             "review.json" in archived,
