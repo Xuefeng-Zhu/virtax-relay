@@ -1,13 +1,14 @@
 """Control-plane receipt projection with the real SDK encoder and a disconnected inventory."""
 
-from datetime import datetime, timezone
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
+from psycopg.types.json import Jsonb
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
-from test_hub_virtax import Lab
 from test_hub_workflow import prepare
+from test_hub_workspace_points import Inventory
 
 from server.hub import monitor, operations
 from server.hub.identity import Problem, grant
@@ -16,18 +17,15 @@ from server.hub.virtax import Virtax
 from server.hub.worker import Worker
 
 
-def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub):
+@pytest.mark.parametrize("mode", ["live", "takeover", "collocated", "placement_changed", "unpinned"])
+def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub, mode):
     h = hub
     prepare(h)
-    lab = Lab()
-
-    def capture(*args, **kwargs):
-        p = lab.capture(*args, **kwargs)
-        p.made = datetime.now(timezone.utc)
-        return p
-
-    lab.client.machine.capture = capture
-    lab.guests["src"]["orders"] = [87, 122]
+    lab = Inventory()
+    target = "dev-" + h.pid
+    lab.placement = replace(lab.placement, target_host=target)
+    src = lab.source.id
+    lab.guests[src]["orders"] = [87, 122]
     platform = Virtax(h.database, lab.client, lambda op, src, action: lab.placement, lab.guest)
     with h.database.connect() as db, db.transaction():
         owner = grant(db, h.owner, h.pid)
@@ -37,8 +35,8 @@ def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub):
         ).fetchone()["revision_id"]
         db.execute(
             """INSERT INTO hub_resource(kind,external_id,environment_id,project_id,generation)
-            VALUES ('vm','src',%s,%s,1)""",
-            (h.eid, h.pid),
+            VALUES ('vm',%s,%s,%s,1)""",
+            (src, h.eid, h.pid),
         )
         now = monitor._seconds(db)
         iid = operations.observe(
@@ -57,7 +55,7 @@ def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub):
         oid = monitor.captures(db, owner)["operation_id"]
     node = dict(
         id="dev",
-        host="host-two",
+        host=target,
         isolated=True,
         production=False,
         healthy=True,
@@ -69,7 +67,7 @@ def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub):
     def diagnose(op, machine, guard):
         guard()
         source = dict(
-            point_id="point",
+            point_id=op["intent"]["point_id"],
             protected=True,
             verified=True,
             ready=True,
@@ -102,15 +100,57 @@ def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub):
         return worker.runner.execute(lease, points)
 
     result = run(oid, "capture")
-    assert result["point_id"] == "point"
+    assert result["point_id"] in lab.cuts
     with h.database.connect() as db, db.transaction():
         capture_op = db.execute("SELECT * FROM hub_operation WHERE id=%s", (oid,)).fetchone()
         oid = monitor.respond(db, owner, iid, nodes=[node])["investigate"]
     assert points.lookup(capture_op) == result
-    lab.guests["src"]["orders"].append(9000)
+    lab.guests[src]["orders"].append(9000)
+    if mode != "live":
+        host = target.upper() + "." if mode == "collocated" else "host-three"
+        with h.database.connect() as db, db.transaction():
+            db.execute(
+                "UPDATE hub_environment SET generation=generation+1,observed=%s WHERE id=%s",
+                (Jsonb({"host": host}), h.eid),
+            )
+            db.execute("UPDATE hub_resource SET released_at=now() WHERE environment_id=%s", (h.eid,))
+            if mode == "unpinned":
+                db.execute("DELETE FROM hub_point_pin WHERE owner_id=%s", (iid,))
+        # There is no running source or readable original disk left.
+        del lab.guests[src]
+        lab.client.machine.remove(src)
+        for disk in result["manifest"]["disks"].values():
+            lab.client.disk.remove(disk)
+        if mode in ("collocated", "unpinned"):
+            assert worker.tick(oid) is None
+            assert not lab.requests
+            with h.database.connect() as db, db.transaction():
+                assert (
+                    db.execute("SELECT state FROM hub_capacity WHERE host_id=%s", (target,)).fetchone()[
+                        "state"
+                    ]
+                    == "released"
+                )
+                if mode == "unpinned":
+                    assert "investigate" not in monitor.respond(db, owner, iid, nodes=[node])
+                    return
+                assert "investigate" not in monitor.respond(db, owner, iid, nodes=[node])
+                node["host"] = "other-" + target
+                lab.placement = replace(lab.placement, target_host=node["host"])
+                retry = monitor.respond(db, owner, iid, nodes=[node])["investigate"]
+                assert retry != oid
+                oid = retry
+        if mode == "placement_changed":
+            lab.placement = replace(lab.placement, target_host="host-four")
+            assert worker.tick(oid)["status"] == "held"
+            assert not lab.requests and len(lab.client.disk.items) == 3
+            return
     result = run(oid, "investigate")
     assert result["diagnostics"]["orders"]["87"] == dict(postgres="shipped", redis="pending")
-    assert lab.guests["src"]["sync"] is True
+    if mode == "live":
+        assert lab.guests[src]["sync"] is True
+    else:
+        assert src not in lab.guests
     assert lab.guests[result["external_id"]]["sync"] is False
     with h.database.connect() as db:
         op = db.execute("SELECT * FROM hub_operation WHERE id=%s", (oid,)).fetchone()

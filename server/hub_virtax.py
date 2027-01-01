@@ -322,6 +322,9 @@ class HubVirtax:
             self._observe_guest(clone, challenge),
         )
 
+    def _verify_source_sync(self, p, retained, challenge):
+        require(self._observe_guest(p.source_id, challenge)["sync"], "Source lost protection")
+
     def _check_clone(self, p, row):
         machine = _running(self.client.machine.get(row["machine_id"]))
         disks, nets = devices(machine.shape)
@@ -428,7 +431,7 @@ class HubVirtax:
                 target=True,
             )
             require(not self._observe_guest(m.id, challenge)["sync"], "Clone still requires a receiver")
-            require(self._observe_guest(p.source_id, challenge)["sync"], "Source lost protection")
+            self._verify_source_sync(p, retained, challenge)
         require(row["expires_at"] > time.time(), "Expired clone")
         self._check_clone(self._admit(intent, "verify-clone", target=True), row)
         row.update(status="active", evidence=restored, source_evidence=original)

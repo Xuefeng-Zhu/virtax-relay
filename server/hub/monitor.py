@@ -131,7 +131,10 @@ def _investigation(db, access, inc, effect, nodes, now):
             from psycopg import Rollback
 
             raise Rollback(allocation)
-    if not db.execute("SELECT 1 FROM hub_capacity WHERE environment_id=%s", (target,)).fetchone():
+    reservation = db.execute(
+        "SELECT host_id FROM hub_capacity WHERE environment_id=%s", (target,)
+    ).fetchone()
+    if not reservation:
         return None
     db.execute(
         "INSERT INTO hub_investigation(incident_id,environment_id,point_id,node_id) VALUES (%s,%s,%s,%s)",
@@ -140,12 +143,13 @@ def _investigation(db, access, inc, effect, nodes, now):
     return enqueue(
         db,
         access,
-        effect["request_key"],
+        effect["request_key"] + "/" + target,
         "investigate",
         target,
         dict(
             incident_id=iid,
             node_id=node,
+            target_host=reservation["host_id"],
             point_id=snap,
             production_host=inc["internal"]["production_host"],
         ),

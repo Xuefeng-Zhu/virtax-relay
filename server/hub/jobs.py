@@ -5,6 +5,7 @@ from psycopg.types.json import Jsonb
 from durable.engine import Conflict, Engine, UnknownOutcome
 
 from ..db import uid
+from . import capacity
 from .catalog import environment, record, service
 from .identity import Problem, audit, digest, grant, require
 from .lifecycle import epoch
@@ -159,15 +160,36 @@ def check(db, op):
         "Environment writer changed",
     )
     if op["kind"] == "investigate":
-        require(
+        info = op["intent"]
+        reservation = require(
             db.execute(
-                """SELECT 1 FROM hub_capacity WHERE environment_id=%s AND node_id=%s
-            AND state='pending' AND valid_until>extract(epoch FROM clock_timestamp()) FOR SHARE""",
-                (op["environment_id"], op["intent"]["node_id"]),
+                """SELECT c.host_id,e.observed->>'host' AS current_host,e.generation,p.generation AS captured
+                FROM hub_capacity c
+                JOIN hub_investigation v ON v.environment_id=c.environment_id AND v.node_id=c.node_id
+                JOIN hub_incident i ON i.id=v.incident_id
+                JOIN hub_environment e ON e.project_id=i.project_id AND e.id=i.environment_id
+                JOIN hub_point p ON p.id=v.point_id AND p.environment_id=e.id AND p.project_id=i.project_id
+                JOIN hub_point_pin r ON r.point_id=p.id AND r.owner_id=i.id
+                WHERE c.environment_id=%s AND c.node_id=%s AND i.project_id=%s
+                AND i.id=%s AND i.status<>'closed' AND p.id=%s AND p.status='ready'
+                AND p.revision_id=i.incident_version AND e.kind='production'
+                AND r.kind IN ('before','additional') AND c.state='pending'
+                AND c.valid_until>extract(epoch FROM clock_timestamp())
+                AND (p.expires_at IS NULL OR p.expires_at>clock_timestamp()) FOR SHARE""",
+                (op["environment_id"], info["node_id"], pid, info["incident_id"], info["point_id"]),
             ).fetchone(),
             409,
             "capacity",
             "Investigation reservation expired",
+        )
+        current = capacity._host(reservation["current_host"])
+        require(
+            reservation["host_id"] == info.get("target_host")
+            and reservation["host_id"] not in {capacity._host(info["production_host"]), current}
+            and (current or reservation["generation"] == reservation["captured"]),
+            409,
+            "capacity",
+            "Investigation is not isolated from production",
         )
     if op["service_id"]:
         svc = service(db, pid, op["service_id"])
@@ -187,6 +209,33 @@ def operation(db, pid, oid):
         db.execute(
             "SELECT * FROM hub_operation WHERE project_id=%s AND id=%s FOR UPDATE", (pid, oid)
         ).fetchone()
+    )
+
+
+def _unreserve(db, op):
+    """No effect was dispatched. Let the next observation choose another host."""
+    eid, pid = op["environment_id"], op["project_id"]
+    if not db.execute(
+        """UPDATE hub_environment e SET status='retired',source_point=NULL
+        WHERE e.id=%s AND e.project_id=%s AND e.kind='investigation'
+          AND e.generation=%s AND e.status='queued' AND e.source_point=%s
+          AND NOT EXISTS (SELECT 1 FROM hub_resource WHERE environment_id=e.id)
+          AND NOT EXISTS (SELECT 1 FROM hub_operation WHERE environment_id=e.id AND id<>%s)
+          AND EXISTS (SELECT 1 FROM hub_capacity WHERE environment_id=e.id AND state='pending')
+        RETURNING id""",
+        (eid, pid, op["generation"], op["intent"].get("point_id"), op["id"]),
+    ).fetchone():
+        return
+    capacity.release(db, eid)
+    db.execute(
+        """DELETE FROM hub_investigation WHERE environment_id=%s AND incident_id=%s
+        AND diagnostics IS NULL""",
+        (eid, op["intent"]["incident_id"]),
+    )
+    db.execute(
+        """UPDATE hub_outbox SET status='queued',operation_id=NULL
+        WHERE operation_id=%s AND project_id=%s AND action='investigate' AND status='dispatched'""",
+        (op["id"], pid),
     )
 
 
@@ -225,6 +274,8 @@ class Runner:
             except Problem as ex:
                 self.engine.fail(lease, ex, db=db)
                 db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (op["id"],))
+                if op["kind"] == "investigate" and ex.code == "capacity" and op["status"] == "queued":
+                    _unreserve(db, op)
                 if op["kind"] == "restore" and op["status"] == "queued":
                     # No driver ran. Only retire this request's empty destination.
                     # A lost reply instead stays held and continues to pin its source.

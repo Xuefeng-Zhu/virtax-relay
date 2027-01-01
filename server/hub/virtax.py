@@ -6,6 +6,7 @@ from datetime import datetime
 
 from ..hub_virtax import DISKS, HubVirtax, Intent, devices
 from ..native import _ready
+from . import capacity
 from .catalog import environment
 from .identity import require
 from .lifecycle import point
@@ -61,7 +62,9 @@ class Runtime(HubVirtax):
 
 
 class Detached(Runtime):
-    """Only development copies with a sealed, independently inventoried source."""
+    """Restore from a sealed, independently inventoried source."""
+
+    allow_sync = False
 
     def _safe_point(self, p, row):
         slot = row["resources"]["point"]
@@ -74,7 +77,7 @@ class Detached(Runtime):
             and snap.made.isoformat() == row["made"]
             and self._hardware(snap, nets) == row["hardware"]
             and disks == row["disks"]
-            and row["evidence"]["sync"] is False
+            and (self.allow_sync or row["evidence"]["sync"] is False)
             and len(snap.disks) == len(DISKS)
             and {d.name: d.disk for d in snap.disks} == row["frozen"]
             and row["frozen"].keys() == DISKS
@@ -95,6 +98,18 @@ class Detached(Runtime):
         # The nonce lives in the controller journal, outside the captured guest.
         challenge = retained["challenge"]
         return challenge, retained["evidence"], self._observe_guest(clone, challenge)
+
+
+class IncidentPoint(Detached):
+    """The captured writer may already have been replaced. Never contact it."""
+
+    allow_sync = True
+
+    def _verify_source_sync(self, p, retained, challenge):
+        # Recheck the immutable cut after detaching the isolated clone.
+        # Recovery verifies protection of the current production writer.
+        require(retained["evidence"]["sync"] is True and challenge == retained["challenge"])
+        self._safe_point(p, retained)
 
 
 class Virtax:
@@ -146,6 +161,17 @@ class Virtax:
                 require(state.setdefault("points", {capture_id: prior}) == {capture_id: prior})
                 require(state.setdefault("binding", history["binding"]) == history["binding"])
             source = environment(db, pid, origin, internal=True)
+            if op["kind"] == "investigate" and (
+                source["generation"] != snap["generation"]
+                or source["revision_id"] != snap["revision_id"]
+            ):
+                require(
+                    source["kind"] == "production"
+                    and source["generation"] >= snap["generation"]
+                    and prior["host_id"] == op["intent"]["production_host"]
+                )
+                runtime, intent = self._runtime(op, prior["machine_id"], journal, guard, detached=True)
+                return runtime, intent, source
             if op["kind"] in ("restore", "resume", "qa", "preview") and (
                 op["kind"] in ("restore", "resume") or source["generation"] != snap["generation"]
             ):
@@ -199,11 +225,13 @@ class Virtax:
                 require(
                     placement.target_worker == op["intent"]["node_id"]
                     and placement.source_host == op["intent"]["production_host"]
+                    and capacity._host(placement.target_host) == op["intent"]["target_host"]
                 )
             return placement
 
         if detached:
-            return Detached(
+            runtime_type = IncidentPoint if op["kind"] == "investigate" else Detached
+            return runtime_type(
                 self.client, state=journal.state, guard=admission, journal=journal, guest=self.guest
             ), intent
         labels = self.client.machine.get(machine).labels
