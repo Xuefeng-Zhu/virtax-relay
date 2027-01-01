@@ -123,7 +123,7 @@ def _regular(root, name):
 
 def _stage(root, files):
     _require(
-        set(files) == {*SOURCES, INPUTS}
+        set(files) in ({*SOURCES, INPUTS}, {GUEST})
         and all(isinstance(value, bytes) and 0 < len(value) <= 256 << 10 for value in files.values()),
         "Unexpected refund payload",
     )
@@ -178,7 +178,7 @@ def _changes(raw, path):
     return json.dumps(changes, separators=(",", ":")).encode("ascii")
 
 
-def prepare():
+def prepare(*, probe_only=False):
     """Return [disk offset, previous SHA-256, replacement base64] per changed 4 KiB block."""
     source = Path("ubuntu.raw")
     with os.fdopen(os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as raw:
@@ -188,6 +188,8 @@ def prepare():
             "Expected a single-link 8 GiB EFI template",
         )
         files = _files()
+        if probe_only:
+            files = {GUEST: files[GUEST]}
         with tempfile.TemporaryDirectory(prefix=".refund-image-", dir=".") as work:
             root = Path(work).resolve()
             path = root / PARTITION

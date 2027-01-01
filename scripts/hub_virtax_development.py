@@ -507,6 +507,7 @@ def reserve(t, source, rolling, state, commit, root, mode, base_node):
             trial=t.trial,
             archive_trial=mode in ("archive", "wake", "refund"),
             refund_trial=mode == "refund",
+            diagnosis_trial=mode == "diagnose",
             wake_trial=mode == "wake",
             subjects=t.layout["subjects"],
             base_node=base_node,
@@ -526,6 +527,11 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
         from scripts.hub_virtax_refund import Refund
 
         session = Refund
+    elif mode == "diagnose":
+        from scripts.hub_virtax_diagnosis import Diagnosis
+        from scripts.hub_virtax_diagnosis import run as diagnose
+
+        session = Diagnosis
     reserve(t, source, rolling, state, commit, root, mode, base_node)
     lab = session(t, state, commit)
     try:
@@ -534,9 +540,11 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
             from scripts.hub_virtax_preview import SETTINGS
             from scripts.hub_virtax_workspace import run
 
-            if mode == "refund":
+            if mode in ("refund", "diagnose"):
                 lab.setup(root)
             with controller(root.resolve(), preview=SETTINGS if mode == "wake" else None) as h:
+                if mode == "diagnose":
+                    return diagnose(h, lab)
                 run(
                     h,
                     lab,
@@ -560,8 +568,8 @@ def main():
     args = sys.argv[1:]
     require(
         len(args) == 2
-        and args[0] in ("plan", "resume", "crash", "archive", "wake", "refund", "cleanup"),
-        "Expected plan, resume, crash, archive, wake or refund with WORKER, or cleanup BATCH",
+        and args[0] in ("plan", "resume", "crash", "archive", "wake", "refund", "diagnose", "cleanup"),
+        "Expected plan, resume, crash, archive, wake, refund or diagnose with WORKER, or cleanup BATCH",
     )
     mode, value = args
     cleanup = mode == "cleanup"

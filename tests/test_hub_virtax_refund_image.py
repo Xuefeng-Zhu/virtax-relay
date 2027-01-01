@@ -54,12 +54,13 @@ def test_staged_inputs_match_the_three_guest_builds():
     } == TREES
 
 
-def test_prepare_whole_disk_offsets_and_unchanged_template(monkeypatch, tmp_path):
+@pytest.mark.parametrize("probe_only", [False, True])
+def test_prepare_whole_disk_offsets_and_unchanged_template(monkeypatch, tmp_path, probe_only):
     part = b"A" * BLOCK + bytes(1 << 20) + b"B" * BLOCK
     raw = disk(monkeypatch, tmp_path, part)
 
     def stage(root, files):
-        assert files == FILES
+        assert files == ({image.GUEST: FILES[image.GUEST]} if probe_only else FILES)
         assert root.parent == tmp_path and root.stat().st_mode & 0o077 == 0
         path = root / image.PARTITION
         assert path.read_bytes() == part
@@ -69,7 +70,7 @@ def test_prepare_whole_disk_offsets_and_unchanged_template(monkeypatch, tmp_path
             stream.write(b"D")
 
     monkeypatch.setattr(image, "_stage", stage)
-    output = image.prepare()
+    output = image.prepare(probe_only=probe_only)
     assert isinstance(output, bytes)
     first, last = json.loads(output)
     assert first[:2] == [BLOCK, hashlib.sha256(b"A" * BLOCK).hexdigest()]

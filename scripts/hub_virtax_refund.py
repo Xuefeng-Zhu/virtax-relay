@@ -33,17 +33,8 @@ from server.hub_virtax import devices, require
 LOADER = Path(__file__).with_name("hub_virtax_refund_loader.py")
 
 
-class Refund(Development):
-    """Install the fixed workload on an owned copy before booting the Development Base."""
-
-    def setup(self, root):
-        self.root = root.resolve()
-        self.repo = self.root / "source"
-        self.repo.mkdir(mode=0o700)
-        for name, data in fixture("original").items():
-            (self.repo / name).write_bytes(data)
-        self.commit_sha = commit_fixture(self.repo, "refund")
-        self.overlay = prepare()
+class Instrumented(Development):
+    """Install fixed guest files on an owned copy before first boot."""
 
     def new_lan(self):
         (row,) = [r for r in self.state["resources"] if r["part"] == "system"]
@@ -87,8 +78,9 @@ class Refund(Development):
             "Loader must contain only its own boot disk and the detached EFI copy",
         )
         sha = hashlib.sha256(self.overlay).hexdigest()
-        self.state["refund_overlay"] = sha
-        self.save("before-refund-install")
+        purpose = "diagnosis" if self.state.get("diagnosis_trial") else "refund"
+        self.state[purpose + "_overlay"] = sha
+        self.save("before-" + purpose + "-install")
         code = None
         result = bytearray()
         with self.c.inside.exec(
@@ -105,9 +97,20 @@ class Refund(Development):
                 if isinstance(msg, virtax.Exited):
                     code = msg.code
         require(code == 0 and result.decode().strip() == sha, "Unverified guest overlay")
-        self.save("refund-installed")
+        self.save(purpose + "-installed")
         self.release(start)
         return super().new_lan()
+
+
+class Refund(Instrumented):
+    def setup(self, root):
+        self.root = root.resolve()
+        self.repo = self.root / "source"
+        self.repo.mkdir(mode=0o700)
+        for name, data in fixture("original").items():
+            (self.repo / name).write_bytes(data)
+        self.commit_sha = commit_fixture(self.repo, "refund")
+        self.overlay = prepare()
 
     def issue(self, mid, action, arg=""):
         """Fence action, identity and turn in addition to normal SDK placement and guest guards."""
