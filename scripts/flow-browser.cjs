@@ -164,8 +164,15 @@ function observations() {
       const joined = pair(c);
       if (joined) { add(reg, joined); continue; }
       if (t === 'P') { add(reg, visibleText(c)); continue; }
-      if (t === 'TR') {
-        add(reg, [...c.children].filter(x => /^(TD|TH)$/.test(x.tagName)).map(x => clean(visibleText(x))).filter(Boolean).join(' | '));
+      if (t === "TR") {
+        const cells = [];
+        for (const cell of c.children) {
+          const t = cell.tagName;
+          if ((t === "TH" || t === "TD") && !bad(cell)) {
+            cells.push(clean(visibleText(cell)));
+          }
+        }
+        if (cells.length) add(reg, cells.join(" | "));
         continue;
       }
       if (t === 'DT') {
@@ -177,7 +184,7 @@ function observations() {
       if (t === 'SPAN') {
         const sibs = [...el.children];
         if (sibs.length <= 4 && sibs.every(x => x.tagName === 'SPAN' && !bad(x))) {
-          const txt = sibs.map(x => clean(visibleText(x))).filter(Boolean).join(' ');
+          const txt = clean(visibleText(el));
           if (txt && txt.length <= 200) { add(reg, txt); break; }
         }
       }

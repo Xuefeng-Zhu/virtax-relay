@@ -197,47 +197,98 @@ def _phrase_pattern(text, numeric_end=False):
     return p
 
 
-def _literal(rows, value):
-    value_n = _norm(value)
-    if not value_n:
-        return [], None
-    norm_rows = [_norm(r) for r in rows]
+_AMOUNT_RE = re.compile(_NUM + _NUM_END)
 
-    # bare numeric token: only an entire row exactly equal to it
-    if re.fullmatch(_NUM, value_n):
-        hits = [(i, 0, rows[i]) for i, r in enumerate(norm_rows) if r == value_n]
-        if len(hits) > 1:
-            raise ValueError("ambiguous numeric row")
-        return hits, (hits[0][2] if hits else None)
 
-    # trailing numeric token preceded by a label, e.g. "Net amount $30.00"
-    m = re.match(r"^(.+?)\s+(" + _NUM + r")$", value_n)
-    if m:
-        label = m.group(1)
-        related_re = re.compile(_phrase_pattern(label) + r"\s+(" + _NUM + r")")
-        full_re = re.compile(_phrase_pattern(value_n, numeric_end=True))
-        hits = []
-        related = []  # (row_index, amount, original_row)
-        for i, r in enumerate(norm_rows):
-            hits.extend((i, fm.start(), rows[i]) for fm in full_re.finditer(r))
-            related.extend((i, rm.group(1), rows[i]) for rm in related_re.finditer(r))
-        if len(hits) > 1:
-            raise ValueError(f"ambiguous literal {value!r}: {len(hits)} distinct matches")
-        amounts = {a for _, a, _ in related}
-        if len(amounts) > 1:
-            raise ValueError(f"ambiguous literal {value!r}: related amounts {sorted(amounts)}")
-        seen = related[0][2] if related else None
-        return hits, seen
+def _normalize_field(text: str) -> str:
+    if not text:
+        return text
+    out: list[str] = []
+    for i, ch in enumerate(text):
+        out.append(ch)
+        if ch in ":|" and i > 0 and not text[i - 1].isdigit():
+            if _AMOUNT_RE.match(text, i + 1):
+                out.append(" ")
+    return "".join(out)
 
-    # plain text phrase, matched within one row only
-    numeric_end = bool(re.search(_NUM + r"$", value_n))
-    text_re = re.compile(_phrase_pattern(value_n, numeric_end=numeric_end))
-    hits = []
-    for i, r in enumerate(norm_rows):
-        hits.extend((i, tm.start(), rows[i]) for tm in text_re.finditer(r))
-    if len(hits) > 1:
-        raise ValueError(f"ambiguous literal {value!r}: {len(hits)} occurrences")
-    return hits, (hits[0][2] if hits else None)
+
+def _field_candidates(nrows, rows, label_q_cf):
+    import re
+
+    amt = r'[-+−]?[$€£¥]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?'
+    boundary = r'(?=$|[\s.,!])(?!,\d)(?!\.\d)'
+    pattern = re.compile(amt + boundary)
+    trailing = re.compile(r'[\s|:]+$')
+
+    for i, nrow in enumerate(nrows):
+        matches = list(pattern.finditer(nrow))
+        for m in matches:
+            start = m.start()
+            if start == 0 or not nrow[start - 1].isspace():
+                continue
+            prefix = trailing.sub('', nrow[:start]).casefold()
+            if prefix != label_q_cf:
+                continue
+            if any(other.start() > start for other in matches):
+                raise ValueError('ambiguous amounts')
+            yield i, start, m.group(), rows[i]
+
+
+def _literal(rows: list[str], value: str) -> tuple[list[tuple[int,int,str]],str|None]:
+    def clean_label(s: str) -> str:
+        s = _norm(s)
+        return re.sub(r'[\s|:]+$', '', s)
+
+    q = _normalize_field(_norm(value))
+    if not q:
+        return ([], None)
+
+    nrows = [_normalize_field(_norm(r)) for r in rows]
+
+    if re.fullmatch(_NUM, q):
+        matches = []
+        for i, nrow in enumerate(nrows):
+            if nrow == q:
+                matches.append((i, 0, rows[i]))
+        if len(matches) > 1:
+            raise ValueError("ambiguous target number: multiple rows exactly match")
+        if matches:
+            return (matches, matches[0][2])
+        return ([], None)
+
+    tokens = q.split(' ')
+    if len(tokens) >= 2 and re.fullmatch(_NUM, tokens[-1]):
+        amount_q = tokens[-1]
+        label_q = clean_label(' '.join(tokens[:-1]))
+        if label_q:
+            label_q_cf = label_q.casefold()
+            candidates = list(_field_candidates(nrows,rows,label_q_cf))
+            if len(candidates) > 1:
+                raise ValueError("ambiguous: multiple same-label rows or amounts")
+            if candidates:
+                i, pos, amount_str, orig = candidates[0]
+                if amount_str == amount_q:
+                    return ([(i, 0, orig)], orig)
+                return ([], orig)
+            return ([], None)
+
+    numeric_end = q[-1].isdigit()
+    pattern = _phrase_pattern(q, numeric_end=numeric_end)
+    matches = []
+    for i, nrow in enumerate(nrows):
+        row_matches = list(re.finditer(pattern, nrow))
+        if len(row_matches) > 1:
+            raise ValueError("ambiguous: repeated matches in one row")
+        if row_matches:
+            m = row_matches[0]
+            matches.append((i, m.start(), rows[i]))
+    if not matches:
+        return ([], None)
+    if len(matches) == 1:
+        return (matches, matches[0][2])
+    if len(matches) > 1:
+        raise ValueError("ambiguous repeated phrase")
+    return (matches, None)
 
 
 def _eval(c, frames):
