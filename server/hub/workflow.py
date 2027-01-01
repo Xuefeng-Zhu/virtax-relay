@@ -2,7 +2,7 @@
 
 import re
 
-from . import development, sources
+from . import development, impact, sources
 from .catalog import record
 from .identity import audit, require
 
@@ -28,9 +28,17 @@ def _actions(db, access, section, row):
         )
     if section == "incidents":
         result = []
-        if "compensation" in features and row.get("compensation_status") == "review":
+        if (
+            "compensation" in features
+            and row.get("compensation_status") == "review"
+            and impact.current(db, row)
+        ):
             result.append("approve_compensation")
-        if row.get("resolved") is True and row["status"] != "closed":
+        if (
+            row.get("resolved") is True
+            and row["status"] != "closed"
+            and impact.current(db, row, closing=True)
+        ):
             result.append("close")
         return result
     return []
@@ -107,6 +115,12 @@ def _incident_evidence(db, row):
         (row["project_id"], row["id"], row["id"], row["id"]),
     ).fetchone()
     evidence = [f"{counts['signals']} recorded observations"]
+    if row.get("compensation_status") == "review":
+        evidence.append(
+            f"Compensation scope v{row['version']} requires separate approval."
+            if impact.current(db, row)
+            else "Impact has changed or could not be verified. Approval is paused."
+        )
     if row.get("compensation_count") is not None:
         evidence.append(
             f"{counts['done']} of {row['compensation_count']} compensation receipts confirmed"

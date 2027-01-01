@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 from ..hub_build import PG, REDIS, REDIS_COMMAND
 from ..hub_build import revision as normalized_revision
 from ..hub_incidents import ingest, schedule
+from . import impact
 from .catalog import create_task, decide, environment, record, request_review, service
 from .compensation import next_effect, reconcile_batch
 from .development import note
@@ -135,7 +136,44 @@ def scope_compensation(db, pid, iid, action, items):
         (version, len(items), iid),
     )
     request_review(db, pid, "compensation", iid, version, f"Review {len(items)} business records")
+    note(db, pid, iid, f"Compensation scope v{version} submitted for separate approval.")
     return version
+
+
+def _business_scope(db, incident, expected=None):
+    """Check exact business rows, including carried receipts, before a write."""
+    iid = incident["id"]
+    rows = db.execute(
+        """SELECT item_id,action,fingerprint,status,receipt FROM hub_compensation
+        WHERE incident_id=%s AND version=%s ORDER BY item_id FOR SHARE""",
+        (iid, incident["version"]),
+    ).fetchall()
+    require(
+        rows and len(rows) == incident["compensation_count"], 409, "scope", "Missing business records"
+    )
+    action = rows[0]["action"]
+    fingerprint = digest([iid, action, sorted(item["item_id"] for item in rows)])
+    require(
+        action in ("reconcile_order", "reconcile_refund")
+        and (expected is None or expected == fingerprint)
+        and all(
+            item["action"] == action
+            and item["fingerprint"] == fingerprint
+            and (
+                item["status"] != "completed"
+                or item["receipt"]
+                == {
+                    "applied": True,
+                    "key": digest([incident["project_id"], iid, action, item["item_id"]]),
+                }
+            )
+            for item in rows
+        ),
+        409,
+        "scope",
+        "Compensation scope or receipts changed",
+    )
+    return fingerprint
 
 
 def repair(db, access, iid, proof):
@@ -388,6 +426,7 @@ def approve(db, access, row, body, key):
         require(
             row["resolved"]
             and row["compensation_status"] in (None, "completed")
+            and impact.current(db, row, closing=True)
             and row["production_version"] == environment(db, pid)["revision_id"],
             409,
             "stale",
@@ -431,14 +470,15 @@ def approve(db, access, row, body, key):
         note(db, pid, oid, "Owner approved the release. Deployment queued.")
     else:
         require(body.action == "approve_compensation" and row["compensation_status"] == "review")
+        fingerprint = _business_scope(db, row)
+        require(
+            impact.current(db, row, fingerprint=fingerprint),
+            409,
+            "impact",
+            "Refresh the impact analysis",
+        )
         decide(db, access, "compensation", row, body.review_id)
         eid = environment(db, pid)["id"]
-        item = require(
-            db.execute(
-                "SELECT fingerprint FROM hub_compensation WHERE incident_id=%s AND version=%s LIMIT 1",
-                (oid, row["version"]),
-            ).fetchone()
-        )
         enqueue(
             db,
             access,
@@ -448,23 +488,36 @@ def approve(db, access, row, body, key):
             {
                 "incident_id": oid,
                 "version": row["version"],
-                "fingerprint": item["fingerprint"],
+                "fingerprint": fingerprint,
                 "review": body.review_id,
             },
             sid=row["service_id"],
         )
         db.execute("UPDATE hub_incident SET compensation_status='executing' WHERE id=%s", (oid,))
+        note(db, pid, oid, f"Owner approved compensation scope v{row['version']}.")
 
 
 class Compensation:
     """Resolve uncertain effects by key. Never infer success or resend after a missing reply."""
 
-    def __init__(self, database, adapter):
+    def __init__(self, database, adapter=None, *, adapter_for=None):
+        if (adapter is None) == (adapter_for is None):
+            raise ValueError("Choose one compensation adapter or adapter factory")
         self.database, self.adapter = database, adapter
+        self.adapter_for = adapter_for
+
+    def _adapter(self, op):
+        if self.adapter_for is None:
+            return self.adapter
+        return self.adapter_for(
+            (op["project_id"], op["environment_id"], op["generation"]),
+            op["intent"]["incident_id"],
+        )
 
     def apply(self, op, guard):
         intent = op["intent"]
         iid, version = intent["incident_id"], intent["version"]
+        adapter = self._adapter(op)
         while True:
             guard()
             with self.database.connect() as db, db.transaction():
@@ -478,6 +531,7 @@ class Compensation:
                     incident["version"] == version
                     and incident["compensation_status"] in ("executing", "unknown")
                 )
+                _business_scope(db, incident, intent["fingerprint"])
                 item = db.execute(
                     """SELECT * FROM hub_compensation WHERE incident_id=%s AND version=%s
                     AND status<>'completed' ORDER BY item_id LIMIT 1 FOR UPDATE""",
@@ -509,11 +563,16 @@ class Compensation:
             guard()
             if decision.action == "send":
                 try:
-                    result = self.adapter.execute(item["action"], item["item_id"], key)
+                    result = adapter.execute(item["action"], item["item_id"], key)
                 except (TimeoutError, ConnectionError):
-                    result = self.adapter.lookup(key)
+                    result = None
             else:
-                result = self.adapter.lookup(key)
+                result = None
+            if result is None:
+                try:
+                    result = adapter.lookup(key)
+                except (TimeoutError, ConnectionError):
+                    result = None
             decision = next_effect(**scope, state="checking", receipt=result)
             if decision.action != "done":
                 with self.database.connect() as db:
@@ -521,6 +580,7 @@ class Compensation:
                         "UPDATE hub_incident SET compensation_status='unknown' WHERE id=%s AND version=%s",
                         (iid, version),
                     )
+                    note(db, op["project_id"], iid, "Compensation paused. Awaiting a business receipt.")
                 raise TimeoutError("Unresolved compensation")
             guard()
             with self.database.connect() as db:
@@ -538,6 +598,9 @@ class Compensation:
         iid, version = intent["incident_id"], intent["version"]
         with self.database.connect() as db, db.transaction():
             check(db, op)
+            incident = record(db, op["project_id"], "incidents", iid, lock=True)
+            require(incident["version"] == version)
+            _business_scope(db, incident, intent["fingerprint"])
             rows = db.execute(
                 """SELECT * FROM hub_compensation WHERE incident_id=%s AND version=%s
                 AND status IN ('checking','unknown') ORDER BY item_id""",
@@ -582,7 +645,7 @@ class Compensation:
             )
             for k, r in by_key.items()
         ]
-        if not authorized() or not reconcile_batch(items, self.adapter.lookup, save, authorized):
+        if not authorized() or not reconcile_batch(items, self._adapter(op).lookup, save, authorized):
             return None
         return dict(
             operation_id=op["id"],
@@ -595,6 +658,13 @@ class Compensation:
     @staticmethod
     def project(db, op, receipt):
         intent = op["intent"]
+        incident = record(db, op["project_id"], "incidents", intent["incident_id"], lock=True)
+        require(
+            incident["version"] == intent["version"]
+            and incident["compensation_status"] in ("executing", "unknown")
+            and receipt["external_id"] == intent["fingerprint"]
+        )
+        _business_scope(db, incident, intent["fingerprint"])
         if (
             receipt.get("reconciled")
             and db.execute(
@@ -629,6 +699,7 @@ class Compensation:
             "UPDATE hub_incident SET compensation_status='completed' WHERE id=%s AND version=%s",
             (intent["incident_id"], intent["version"]),
         )
+        note(db, op["project_id"], incident["id"], "All approved compensation receipts confirmed.")
 
 
 def resolve(db, pid, iid, checks):
@@ -638,6 +709,7 @@ def resolve(db, pid, iid, checks):
     require(
         row["status"] != "closed"
         and row["compensation_status"] in (None, "completed")
+        and impact.current(db, row, closing=True)
         and row["production_version"] == env["revision_id"]
         and row["production_version"]
         and checks.get("incident_id") == iid

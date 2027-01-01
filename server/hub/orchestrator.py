@@ -37,12 +37,15 @@ class Controller:
         repair_policy=None,
         source_jwt=None,
         health_reader=None,
+        impact_reader=None,
     ):
         self.database = database
         self.actor_id = actor_id
         self.project_id = project_id
         self.telemetry = telemetry
         self.repair_policy = repair_policy
+        self._impact_reader = impact_reader
+        self._next_impact = 0
         self._source_jwt = source_jwt
         self._health_reader = health_reader or getattr(telemetry, "snapshot_health", None)
         self._health = {}
@@ -59,6 +62,8 @@ class Controller:
         }
         self._pools["sources"] = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hub-sources")
         self._pools["health"] = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hub-health")
+        if impact_reader is not None:
+            self._pools["impact"] = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hub-impact")
         self._running = dict.fromkeys(self._pools)
         self._prefer = dict.fromkeys(LANES, "queued")
         self._attempts = {}
@@ -81,8 +86,31 @@ class Controller:
                 if not running or running.done():
                     self._running["sources"] = self._pools["sources"].submit(self._sources)
             self._dispatch(BACKGROUND_LANES)
+            if self._impact_reader is not None and monotonic() >= self._next_impact:
+                scan = self._running["impact"]
+                if not scan or scan.done():
+                    self._next_impact = monotonic() + 10
+                    self._running["impact"] = self._pools["impact"].submit(self._impacts)
             if self.repair_policy is not None:
                 self._repairs()
+
+    def _impacts(self):
+        from .impact import refresh
+
+        with self._guard("impact-list"):
+            rows = self._rows(
+                """SELECT i.id FROM hub_incident i JOIN hub_feature f ON f.project_id=i.project_id
+                WHERE i.project_id=%s AND i.status<>'closed' AND i.internal->>'kind'='missing_order'
+                AND f.feature='compensation' AND f.enabled
+                AND coalesce(i.compensation_status,'') NOT IN ('executing','unknown')
+                ORDER BY i.updated_at,i.id""",
+                (self.project_id,),
+            )
+            for row in rows:
+                with self._guard("impact"):
+                    refresh(
+                        self.database, self.actor_id, self.project_id, row["id"], self._impact_reader
+                    )
 
     def _sources(self):
         """Polling must not block incident response, even when a provider is offline."""
