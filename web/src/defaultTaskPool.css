@@ -1,0 +1,38 @@
+.defaultTaskPool,
+.wsQuickSetup {
+  display: flex;
+  gap: 14px 20px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border: 1px solid var(--rui-line, #e2e6ed);
+  border-radius: 10px;
+  margin: 18px 0;
+  background: #f8f9fb;
+}
+.defaultTaskPool label,
+.wsQuickSetup strong {
+  color: #191e28;
+  font-size: 15px;
+  font-weight: 600;
+}
+.fleet .defaultTaskPool p,
+.wsWorkspace .wsQuickSetup p {
+  margin: 4px 0 0;
+  color: #505d6e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.defaultTaskPool [data-slot='native-select-wrapper'] {
+  width: min(100%, 268px);
+  min-width: 0;
+}
+.defaultTaskPool select { width: 100%; }
+.wsQuickSetup > div:first-child { flex: 1 1 300px; }
+.wsQuickSetup > div:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) {
+  .defaultTaskPool [data-slot='native-select-wrapper'],
+  .wsQuickSetup > div:last-child { width: 100%; }
+  .wsQuickSetup button { flex: 1 1 auto; min-height: 44px; }
+}
