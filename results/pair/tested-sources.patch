@@ -1,0 +1,1679 @@
+--- server/__main__.py
++++ server/__main__.py
+@@ -1,7 +1,6 @@
+ import argparse
+ import os
+ from contextlib import nullcontext
+-from pathlib import Path
+ 
+ import uvicorn
+ 
+@@ -16,15 +15,7 @@
+         "--native", action="store_true", help="Use an explicitly configured Virtax cluster"
+     )
+     parser.add_argument("--empty", action="store_true", help="Skip the initial emulator example")
+-    parser.add_argument("--ci", action="store_true", help="Run a separate synthetic HTTP CI receiver")
+-    parser.add_argument(
+-        "--fleet", action="store_true", help="Queue bounded local tasks with synthetic CI"
+-    )
+     args = parser.parse_args()
+-    if args.fleet and (args.ci or args.native or args.empty):
+-        parser.error("--fleet is a standalone local emulator mode")
+-    if args.fleet:
+-        args.ci = True
+     provider = "virtax" if args.native else "emulator"
+     adapter = None
+     if args.native:
+@@ -35,33 +26,10 @@
+         except ValueError as error:
+             parser.error(str(error))
+     external = os.environ.get("RELAY_DATABASE_URL")
+-    if args.ci and (external or args.native):
+-        parser.error("--ci uses a dedicated local emulator ledger only")
+-    managed = os.environ.get("RELAY_CI_TEST_DIR")
+-    if managed and (not external or args.native or args.ci):
+-        parser.error("Invalid test receiver configuration")
+-    home = ROOT / ".local" / ("fleet" if args.fleet else "ci" if args.ci else provider)
+-    if args.fleet and os.environ.get("RELAY_OPERATORS_FILE") is not None:
+-        home = ROOT / ".local" / "fleet-scoped"
+-    cluster = nullcontext(external) if external else postgres(home)
++    cluster = nullcontext(external) if external else postgres(ROOT / ".local" / provider)
+     with cluster as url:
+-        folder = Path(managed) if managed else None
+-        service = nullcontext()
+-        if args.ci:
+-            from .receiver import running
+-
+-            folder = home / "receiver"
+-            service = running(folder, url)
+-        with service:
+-            app = application(
+-                url,
+-                provider,
+-                preload=not (args.empty or args.fleet),
+-                fleet=args.fleet,
+-                adapter=adapter,
+-                ci_folder=folder,
+-            )
+-            uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, proxy_headers=False)
++        app = application(url, provider, preload=not args.empty, adapter=adapter)
++        uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, proxy_headers=False)
+ 
+ 
+ if __name__ == "__main__":
+--- server/app.py
++++ server/app.py
+@@ -1,20 +1,17 @@
+ import asyncio
+ import logging
+ import os
+-import re
+ import threading
+ from contextlib import asynccontextmanager
+-from http.client import HTTPException as TransportError
+ from pathlib import Path
+ from typing import Annotated
+ from uuid import uuid4
+ 
+-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+-from fastapi.responses import HTMLResponse, JSONResponse, Response
++from fastapi import FastAPI, Header, HTTPException, Request
++from fastapi.responses import JSONResponse, Response
+ from fastapi.staticfiles import StaticFiles
+ from starlette.middleware.trustedhost import TrustedHostMiddleware
+ 
+-from .access import Access, authenticate
+ from .controller import Command, Conflict, Start, Worker, submit
+ from .db import DB, public, snapshot
+ from .provider import Emulator
+@@ -50,24 +47,8 @@
+         step("effect", bid, effect_key="build-report")
+ 
+ 
+-def application(
+-    url,
+-    provider="emulator",
+-    *,
+-    preload=False,
+-    background=True,
+-    adapter=None,
+-    ci_folder=None,
+-    fleet=False,
+-    fleet_slots=3,
+-    fleet_tenant_slots=2,
+-):
+-    if ci_folder is not None and provider != "emulator":
+-        raise ValueError("The synthetic CI lab requires the emulator")
+-    if ci_folder is not None:
+-        from .receiver import request as read_ci
++def application(url, provider="emulator", *, preload=False, background=True, adapter=None):
+     database = DB(url)
+-    operators_file = os.environ.get("RELAY_OPERATORS_FILE")
+     if adapter is None:
+         if provider == "virtax":
+             from .runner import NativeRunner
+@@ -79,27 +60,18 @@
+             raise ValueError("Unknown provider")
+     single_server = provider == "virtax" and getattr(adapter, "endpoint", "").startswith("one-server:")
+     worker = Worker(database, provider, adapter)
+-    worker.ci_folder = ci_folder
+     stop, wake = threading.Event(), threading.Event()
+ 
+-    scheduler = None
+-    if fleet:
+-        from .fleet import Fleet
+-        from .jobs import Action, Manifest
+-
+-        scheduler = Fleet(worker, fleet_slots, fleet_tenant_slots)
+-
+-    def loop(slot):
++    def loop():
+         while not stop.is_set():
+             try:
+-                worked = scheduler.tick(slot) if scheduler else worker.tick()
+-                if worked:
++                if worker.tick():
+                     continue
+             except Exception as exc:
+                 logging.error(
+                     "Worker interrupted (%s). Recovering from committed intents.", type(exc).__name__
+                 )
+-            wake.wait(0.20 if scheduler else 0.65)
++            wake.wait(0.65)
+             wake.clear()
+ 
+     @asynccontextmanager
+@@ -107,23 +79,11 @@
+         database.migrate()
+         if provider == "virtax" and hasattr(adapter, "endpoint"):
+             database.bind_native(adapter.endpoint)
+-        if scheduler:
+-            scheduler.migrate(scoped=operators_file is not None)
+-        else:
+-            with database.connect() as db:
+-                if db.execute("SELECT to_regclass('fleet_jobs') IS NOT NULL AS fleet").fetchone()[
+-                    "fleet"
+-                ]:
+-                    raise RuntimeError("A fleet ledger requires --fleet")
+-        if not scheduler and preload and provider == "emulator" and operators_file is None:
++        if preload and provider == "emulator":
+             seed(database, worker)
+-        threads = [
+-            threading.Thread(target=loop, args=(i + 1,), daemon=True, name=f"reconciler-{i + 1}")
+-            for i in range(fleet_slots if scheduler else 1)
+-        ]
++        thread = threading.Thread(target=loop, daemon=True, name="reconciler")
+         if background:
+-            for thread in threads:
+-                thread.start()
++            thread.start()
+         try:
+             yield
+         finally:
+@@ -132,22 +92,12 @@
+             if background:
+                 if hasattr(adapter, "interrupt"):
+                     adapter.interrupt()
+-                for thread in threads:
+-                    await asyncio.to_thread(thread.join)
+-            if scheduler:
+-                worker.residents.close()
++                await asyncio.to_thread(thread.join)
+             if hasattr(adapter, "close"):
+                 adapter.close()
+ 
+-    def identify(request: Request):
+-        actor = authenticate(operators_file, request.headers.getlist("authorization"))
+-        return Access(actor.tenant or "local", actor.role, fleet=True) if scheduler else actor
+-
+-    # FastAPI caches this dependency only within one request, including on /api/controller.
+-    Actor = Annotated[Access, Depends(identify)]
+-    app = FastAPI(title="Virtax Relay", lifespan=lifespan, dependencies=[Depends(identify)])
++    app = FastAPI(title="Virtax Relay", lifespan=lifespan)
+     app.state.worker = worker
+-    app.state.fleet = scheduler
+     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+ 
+     @app.middleware("http")
+@@ -183,151 +133,68 @@
+             )
+ 
+     @app.get("/api/runs")
+-    def runs(actor: Actor):
++    def runs():
+         with database.connect() as db:
+             listing = db.execute(
+-                """SELECT r.id, r.task, r.created_at, a.sha256 AS selected,
++                """SELECT r.id, r.created_at, a.sha256 AS selected,
+                                    (SELECT count(*) FROM branches b WHERE b.run_id=r.id) AS branches
+                                    FROM runs r LEFT JOIN artifacts a ON a.run_id=r.id
+-                                   WHERE r.provider=%s AND r.tenant IS NOT DISTINCT FROM %s
+-                                   AND r.task = ANY(%s::text[]) ORDER BY EXISTS(SELECT 1 FROM resources x
++                                   WHERE r.provider=%s ORDER BY EXISTS(SELECT 1 FROM resources x
+                                    WHERE x.run_id=r.id AND x.kind='machine' AND NOT x.destroyed) DESC,
+                                    r.created_at DESC""",
+-                (provider, actor.tenant, actor.tasks),
++                (provider,),
+             ).fetchall()
+-            if actor.tenant is not None:
+-                return dict(
+-                    provider=provider,
+-                    runs=listing,
+-                    tenant=actor.tenant,
+-                    role=actor.role,
+-                    **({"fleet": True} if scheduler else {}),
+-                )
+             return dict(provider=provider, runs=listing)
+ 
+-    def visible_run(db, rid, actor):
+-        run = db.execute(
+-            """SELECT * FROM runs WHERE id=%s AND provider=%s
+-               AND tenant IS NOT DISTINCT FROM %s AND task = ANY(%s::text[])""",
+-            (rid, provider, actor.tenant, actor.tasks),
+-        ).fetchone()
+-        if not run:
+-            raise HTTPException(404, "Run not found")
+-        return run
+-
+     @app.get("/api/runs/{rid}")
+-    def read_run(rid: str, actor: Actor):
++    def read_run(rid: str):
+         with database.connect() as db, db.transaction():
+             db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+-            state = snapshot(db, visible_run(db, rid, actor))
++            run = db.execute(
++                "SELECT * FROM runs WHERE id=%s AND provider=%s", (rid, provider)
++            ).fetchone()
++            if not run:
++                raise HTTPException(404, "Run not found")
++            state = snapshot(db, run)
+             if single_server:
+                 state["single_server"] = True
+-        return decorate(state, rid)
+-
+-    def decorate(state, rid):
+-        if scheduler and state["task"] == "invoice":
+-            state["invoice"] = worker.residents.snapshot(rid)
+             return state
+-        if ci_folder is not None:
+-            # Never hold the snapshot transaction across receiver I/O. This
+-            # observation is advisory. Only the receiver commit can guard HEAD.
+-            head = None
+-            try:
+-                code, body = read_ci(ci_folder, "GET", "/head/" + rid)
+-                if code == 200 and isinstance(body, dict) and set(body) == {"revision"}:
+-                    value = body["revision"]
+-                    if isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value):
+-                        head = value
+-            except (OSError, TransportError, ValueError, RuntimeError, RecursionError):
+-                pass
+-            state["ci"] = {"base_revision": head, "synthetic": True}
+-        return state
+-
+-    if scheduler:
+-
+-        @app.get("/api/jobs")
+-        def jobs(actor: Actor):
+-            with database.connect() as db, db.transaction():
+-                db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+-                return scheduler.listing(db, actor)
+-
+-        @app.get("/api/jobs/{rid}")
+-        def detail(rid: str, actor: Actor):
+-            with database.connect() as db, db.transaction():
+-                db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+-                job = scheduler.listing(db, actor, rid)
+-                state = snapshot(db, visible_run(db, rid, actor))
+-                events = db.execute(
+-                    "SELECT kind,detail,at FROM fleet_events WHERE run_id=%s ORDER BY seq", (rid,)
+-                ).fetchall()
+-            return dict(job=job, run=decorate(state, rid), events=events)
+-
+-        @app.post("/api/jobs", status_code=202)
+-        def queue(body: Manifest, key: Key, actor: Actor):
+-            accepted = scheduler.post(actor, key, body)
+-            wake.set()
+-            return accepted
+-
+-        @app.post("/api/jobs/{rid}/actions", status_code=202)
+-        def control(rid: str, body: Action, key: Key, actor: Actor):
+-            accepted = scheduler.post(actor, key, body, rid)
+-            wake.set()
+-            return accepted
+ 
+     @app.get("/api/runs/{rid}/artifact")
+-    def artifact(rid: str, actor: Actor):
++    def artifact(rid: str):
+         with database.connect() as db:
+             item = db.execute(
+-                """SELECT a.source, r.task FROM artifacts a JOIN runs r ON r.id=a.run_id
+-                   WHERE a.run_id=%s AND r.provider=%s AND r.tenant IS NOT DISTINCT FROM %s
+-                   AND r.task = ANY(%s::text[])""",
+-                (rid, provider, actor.tenant, actor.tasks),
++                """SELECT source FROM artifacts a JOIN runs r ON r.id=a.run_id
++                               WHERE a.run_id=%s AND r.provider=%s""",
++                (rid, provider),
+             ).fetchone()
+             if not item:
+                 raise HTTPException(404, "No verified artifact selected")
+             return Response(
+                 item["source"],
+                 media_type="text/plain",
+-                headers={"Content-Disposition": f'attachment; filename="{item["task"]}.py"'},
++                headers={"Content-Disposition": 'attachment; filename="duration.py"'},
+             )
+ 
+-    def accept(actor, cmd, key, rid=None):
+-        if scheduler:
+-            raise Conflict("Use the bounded fleet job API")
+-        with database.connect() as db:
+-            if rid is not None:
+-                visible_run(db, rid, actor)
+-            accepted = submit(db, provider, key, cmd, rid, tenant=actor.tenant)
++    def accept(cmd, key, rid=None):
++        with database.connect() as db:
++            accepted = submit(db, provider, key, cmd, rid)
+         wake.set()
+         return public(accepted)
+ 
+     @app.post("/api/runs", status_code=202)
+-    def start(body: Start, key: Key, actor: Actor):
+-        actor.require_start(body.task)
+-        return accept(actor, body, key)
++    def start(body: Start, key: Key):
++        return accept(body, key)
+ 
+     @app.post("/api/runs/{rid}/operations", status_code=202)
+-    def operate(rid: str, body: Command, key: Key, actor: Actor):
+-        actor.require_command(body)
+-        if body.kind in ("approve", "publish", "reconcile_ci") and ci_folder is None:
+-            raise Conflict("Start the separate synthetic receiver with ./demo --ci")
++    def operate(rid: str, body: Command, key: Key):
+         # A move on a one-server installation can never be dispatched. Reject
+         # it before the worker marks a healthy branch as uncertain.
+         if single_server and body.kind == "move":
+             raise Conflict("Moving a machine requires a multi-server installation")
+-        return accept(actor, body, key, rid)
++        return accept(body, key, rid)
+ 
+     web = Path(__file__).resolve().parent.parent / "web/dist"
+     if web.is_dir():
+-
+-        class UI(StaticFiles):
+-            async def get_response(self, path, scope):
+-                if scheduler and path in (".", "index.html"):
+-                    index = (
+-                        (web / "index.html").read_text().replace("<html ", '<html data-fleet="true" ', 1)
+-                    )
+-                    return HTMLResponse(index)
+-                return await super().get_response(path, scope)
+-
+-        app.mount("/", UI(directory=web, html=True), name="ui")
++        app.mount("/", StaticFiles(directory=web, html=True), name="ui")
+     return app
+--- server/controller.py
++++ server/controller.py
+@@ -6,7 +6,7 @@
+ from psycopg.types.json import Jsonb
+ from pydantic import BaseModel, ConfigDict, Field, model_validator
+ 
+-from . import actions, recovery, workload
++from . import actions, workload
+ from .actions import Denied, lock_run
+ from .db import policy, uid
+ from .provider import Pending, ReviewRequired
+@@ -19,11 +19,6 @@
+ class Start(BaseModel):
+     model_config = ConfigDict(extra="forbid")
+     provider: Literal["emulator", "virtax"]
+-    task: Literal["duration", "fee"] = "duration"
+-
+-
+-class InvoiceStart(Start):
+-    task: Literal["invoice"]
+ 
+ 
+ class Command(BaseModel):
+@@ -37,14 +32,9 @@
+         "mutate",
+         "inspect",
+         "effect",
+-        "approve",
+-        "publish",
+-        "reconcile_ci",
+         "policy",
+         "select",
+         "move",
+-        "worker_loss",
+-        "advance",
+         "destroy",
+     ]
+     branch_id: str | None = Field(None, max_length=80)
+@@ -52,13 +42,7 @@
+     checkpoint_id: str | None = Field(None, max_length=80)
+     name: str | None = Field(None, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_./-]{0,31}$")
+     strategy: Literal["quick", "robust", "baseline"] | None = None
+-    expression: str | None = Field(None, min_length=1, max_length=160)
+     effect_key: str | None = Field(None, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+-    base_revision: str | None = Field(None, pattern=r"^[a-f0-9]{64}$")
+-    artifact_sha256: str | None = Field(None, pattern=r"^[a-f0-9]{64}$")
+-    policy_version: int | None = Field(None, ge=1, le=2**31 - 1)
+-    approval_id: str | None = Field(None, pattern=r"^op_[a-f0-9]{32}$")
+-    publication_id: str | None = Field(None, pattern=r"^op_[a-f0-9]{32}$")
+     simulate: Literal["normal", "lost_ack", "unknown"] = "normal"
+     allowed: bool | None = None
+     worker_id: str | None = Field(None, pattern=r"^[a-zA-Z0-9_.-]{1,100}$")
+@@ -69,14 +53,10 @@
+         required = {
+             "fork": {"name", "checkpoint_id"},
+             "restore": {"checkpoint_id"},
+-            "mutate": {"expression"} if self.expression is not None else {"strategy"},
++            "mutate": {"strategy"},
+             "effect": {"effect_key"},
+-            "approve": {"artifact_sha256", "base_revision", "policy_version"},
+-            "publish": {"artifact_sha256", "base_revision", "policy_version", "approval_id"},
+-            "reconcile_ci": {"publication_id"},
+             "policy": {"allowed"},
+             "move": {"worker_id"},
+-            "advance": {"base_revision"},
+             "destroy": {"resource_id"},
+         }.get(self.kind, set())
+         if self.kind not in {"policy", "destroy"}:
+@@ -85,10 +65,8 @@
+             if getattr(self, key) is None:
+                 raise ValueError(f"{self.kind} requires {key}")
+         extra = self.model_fields_set - required - {"kind"}
+-        if extra and not (self.kind in ("effect", "publish") and extra == {"simulate"}):
++        if extra and not (self.kind == "effect" and extra == {"simulate"}):
+             raise ValueError("Unexpected parameters for this operation")
+-        if self.expression is not None:
+-            workload.validate_fee(self.expression)
+         return self
+ 
+ 
+@@ -100,19 +78,11 @@
+     ).fetchone()
+ 
+ 
+-def submit(db, provider, key, command, rid=None, *, tenant=None):
++def submit(db, provider, key, command, rid=None):
+     params = command.model_dump(exclude_none=True)
+     kind = params.pop("kind", "start")
+-    if kind not in ("effect", "publish"):
++    if kind != "effect":
+         params.pop("simulate", None)
+-    if rid is None:
+-        # Keep old start retries byte-for-byte compatible. "/" isn't a valid caller key.
+-        if params.get("task") == "duration":
+-            del params["task"]
+-        if tenant is not None:
+-            key = tenant + "/" + key
+-        elif params.get("task") == "fee":
+-            raise Conflict("Fee jobs require a scoped operator")
+     with db.transaction():
+         # Serialize identical submissions, including start before a run exists.
+         db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 1))", ((rid or "") + key,))
+@@ -124,18 +94,8 @@
+             ).fetchone()
+         else:
+             run = lock_run(db, rid)
+-            if not run or run["provider"] != provider or run["tenant"] != tenant:
++            if not run or run["provider"] != provider:
+                 raise Conflict("Run unavailable on this provider")
+-            if kind == "advance" and run["task"] != "invoice":
+-                raise Conflict("Document changes require an invoice job")
+-            if run["task"] == "invoice" and kind in ("approve", "publish", "reconcile_ci"):
+-                from .po import KEY
+-
+-                params["effect_key"] = KEY
+-            if kind == "worker_loss" and provider != "emulator":
+-                raise Conflict("Worker loss trials require the emulator")
+-            if kind == "mutate" and ("expression" in params) != (run["task"] == "fee"):
+-                raise Conflict("Patch does not match this task")
+             prior = db.execute(
+                 "SELECT * FROM operations WHERE run_id=%s AND request_key=%s", (rid, key)
+             ).fetchone()
+@@ -145,10 +105,7 @@
+             return prior
+         if rid is None:
+             rid = uid("run")
+-            db.execute(
+-                "INSERT INTO runs(id,provider,tenant,task) VALUES (%s,%s,%s,%s)",
+-                (rid, provider, tenant, params.get("task", "duration")),
+-            )
++            db.execute("INSERT INTO runs(id,provider) VALUES (%s,%s)", (rid, provider))
+             db.execute("INSERT INTO policies(run_id,version,allowed) VALUES (%s,1,true)", (rid,))
+         oid = uid("op")
+         op = db.execute(
+@@ -163,29 +120,17 @@
+                 (rid, version, params["allowed"]),
+             )
+             return finish(db, oid, "succeeded", dict(params, version=version))
+-        if kind == "worker_loss":
+-            try:
+-                return recovery.fence(db, op)
+-            except Denied as exc:
+-                raise Conflict(str(exc)) from None
+         return op
+ 
+ 
+ def prepare(db, op):
+     rid, p, kind = op["run_id"], op["params"], op["kind"]
+     args = {"run_id": rid}
+-    if kind == "reconcile_ci":
+-        # Bind to the historical send, never to a replacement VM.
+-        return args
+-    if kind == "worker_loss":
+-        return op["provider_args"]
+     if kind == "start":
+-        if p.get("task") == "fee":
+-            args["task"] = "fee"
+         return args
+     if kind == "destroy":
+         obj = db.execute(
+-            "SELECT * FROM resources WHERE id=%s AND run_id=%s AND NOT destroyed AND NOT removing FOR UPDATE",
++            "SELECT * FROM resources WHERE id=%s AND run_id=%s AND NOT destroyed AND NOT removing",
+             (p["resource_id"], rid),
+         ).fetchone()
+         if not obj:
+@@ -203,13 +148,11 @@
+         return args
+     branch = db.execute(
+         """SELECT b.*,r.destroyed,r.operation_id,r.disk_id FROM branches b JOIN resources r ON b.machine_id=r.id
+-                           WHERE b.id=%s AND b.run_id=%s FOR UPDATE OF b""",
++                           WHERE b.id=%s AND b.run_id=%s""",
+         (p["branch_id"], rid),
+     ).fetchone()
+     if not branch or branch["generation"] != p["generation"]:
+         raise Denied("Stale or unknown branch generation")
+-    if kind == "restore" and recovery.superseded(db, op):
+-        raise Denied("Restore superseded by worker loss")
+     if branch["destroyed"] and kind not in ("restore", "fork"):
+         raise Denied("Machine removed. Restore a checkpoint first.")
+     if kind in ("restore", "fork"):
+@@ -228,7 +171,7 @@
+         ):
+             raise Denied("Choose a unique branch name")
+         return dict(args, point_id=cp["point_id"], point_owner=cp["operation_id"])
+-    required = "hibernated" if kind in ("wake", "advance") else "running"
++    required = "hibernated" if kind == "wake" else "running"
+     if branch["phase"] != required:
+         raise Denied(f"{kind.capitalize()} requires a {required} branch")
+     args.update(owner_op_id=branch["operation_id"], disk_id=branch["disk_id"])
+@@ -241,7 +184,7 @@
+         if branch["state"]["passed"] != branch["state"]["total"]:
+             raise Denied("Every test must pass before selection")
+     if kind == "mutate":
+-        args["strategy"] = patch_strategy(p)
++        args["strategy"] = p["strategy"]
+     if kind == "move":
+         if branch["worker_id"] == p["worker_id"]:
+             raise Denied("Choose a different worker")
+@@ -252,23 +195,13 @@
+     return dict(args, machine_id=branch["machine_id"])
+ 
+ 
+-def patch_strategy(params):
+-    return "fee:" + params["expression"] if "expression" in params else params["strategy"]
+-
+-
+ def validate_state(db, op, state):
+     """Check guest observations against trusted fixture code, never execute a guest artifact."""
+     p, kind = op["params"], op["kind"]
+-    if op.get("run_task") == "invoice":
+-        from .po import check_state
+-
+-        check_state(state)
+-        return
+     if not isinstance(state, dict) or not isinstance(state.get("marker"), str):
+         raise ReviewRequired("Missing guest evidence")
+     if kind == "start":
+-        initial = workload.INITIAL_FEE if p.get("task") == "fee" else "baseline"
+-        expected = dict(workload.execute(initial), marker=state["marker"])
++        expected = dict(workload.execute("baseline"), marker=state["marker"])
+         if not state["marker"]:
+             raise ReviewRequired("Missing memory marker")
+     elif kind in ("fork", "restore"):
+@@ -280,7 +213,7 @@
+             "state"
+         ]
+         if kind == "mutate":
+-            expected = workload.execute(patch_strategy(p), expected)
++            expected = workload.execute(p["strategy"], expected)
+         if kind == "select":
+             verified = workload.execute(expected["strategy"], expected)
+             if not workload.same_state(verified, expected) or verified["passed"] != verified["total"]:
+@@ -340,8 +273,6 @@
+     # Do not authorize reports from its previously cached placement.
+     with db.transaction():
+         lock_run(db, op["run_id"])
+-        if op["kind"] == "worker_loss":
+-            result = op["result"]
+         if op["kind"] in ("inspect", "select") or (
+             op["kind"] == "checkpoint" and op["provider_args"].get("checking")
+         ):
+@@ -362,13 +293,6 @@
+         if not result.get(resource + "_id"):
+             raise ReviewRequired("Missing resource ID")
+         register(db, op, resource, result)
+-    if kind in ("restore", "inspect", "select", "checkpoint") and recovery.superseded(db, op):
+-        return review(db, op, "Observation superseded by worker loss", result)
+-    if kind == "worker_loss":
+-        result = recovery.activate(db, op, result)
+-        return finish(db, op["id"], "succeeded", dict(result, **authority(db, rid)))
+-    if kind == "advance":
+-        return finish(db, op["id"], "succeeded", result)
+     if kind in ("hibernate", "wake"):
+         phase = "hibernated" if kind == "hibernate" else "running"
+         worker = result.get("worker_id")
+@@ -382,12 +306,7 @@
+             or (kind == "wake" and not worker)
+         ):
+             raise ReviewRequired("Machine identity or placement unconfirmed")
+-        if op.get("run_task") == "invoice":
+-            from .po import check_state
+-
+-            check_state(result["state"])
+-            db.execute("UPDATE branches SET state=%s WHERE id=%s", (Jsonb(result["state"]), bid))
+-        elif kind == "wake":
++        if kind == "wake":
+             validate_state(db, op, result.get("state"))
+         result.update(branch_id=bid, **authority(db, rid))
+         db.execute(
+@@ -400,13 +319,11 @@
+         result["checkpoint_id"] = uid("cp")
+         result["evidence"] = "verified before capture"
+         db.execute(
+-            """INSERT INTO checkpoints(id,run_id,branch_id,generation,state,point_id,shared_ready,simulated)
+-                      SELECT %s,b.run_id,b.id,b.generation,b.state,%s,
+-                             CASE WHEN r.provider='emulator' THEN %s END, r.provider='emulator'
+-                      FROM branches b JOIN runs r ON r.id=b.run_id WHERE b.id=%s""",
+-            (result["checkpoint_id"], result["point_id"], result.get("shared_ready") is True, bid),
++            """INSERT INTO checkpoints(id,run_id,branch_id,generation,state,point_id)
++                      SELECT %s,run_id,id,generation,state,%s FROM branches WHERE id=%s""",
++            (result["checkpoint_id"], result["point_id"], bid),
+         )
+-    elif kind not in ("effect", "approve", "publish", "reconcile_ci"):
++    elif kind != "effect":
+         s = result.get("state")
+         try:
+             if kind in ("start", "fork", "restore") and not result.get("worker_id"):
+@@ -461,31 +378,25 @@
+ 
+ 
+ class Worker:
+-    ci_folder = None
+-    residents = None
+-
+     def __init__(self, database, provider, adapter):
+         self.database, self.provider, self.adapter = database, provider, adapter
+ 
+-    def tick(self, *, run_id=None):
+-        if run_id is not None and self.provider != "emulator":
+-            raise ValueError("Only the dedicated local fleet can dispatch by run")
++    def tick(self):
+         # Session lock spans the out-of-transaction RPC. A dead session releases
+         # it; the next claimant sees 'running' and may only observe the outcome.
+         with self.database.connect() as db:
+             if not db.execute(
+-                "SELECT pg_try_advisory_lock(hashtext(%s), 8741) AS ok",
+-                (self.provider if run_id is None else "fleet/" + run_id,),
++                "SELECT pg_try_advisory_lock(hashtext(%s), 8741) AS ok", (self.provider,)
+             ).fetchone()["ok"]:
+                 return False
+             with db.transaction():
+                 op = db.execute(
+-                    """SELECT o.*,r.task AS run_task FROM operations o JOIN runs r ON r.id=o.run_id
+-                    WHERE r.provider=%s AND (%s::text IS NULL OR o.run_id=%s) AND o.status IN ('queued','pending','running') AND o.next_attempt <= now()
++                    """SELECT o.* FROM operations o JOIN runs r ON r.id=o.run_id
++                    WHERE r.provider=%s AND o.status IN ('queued','pending','running') AND o.next_attempt <= now()
+                     AND NOT EXISTS (SELECT 1 FROM operations earlier WHERE earlier.run_id=o.run_id
+                       AND earlier.seq<o.seq AND earlier.status IN ('queued','pending','running'))
+                     ORDER BY o.seq LIMIT 1 FOR UPDATE OF o""",
+-                    (self.provider, run_id, run_id),
++                    (self.provider,),
+                 ).fetchone()
+                 if not op:
+                     return False
+@@ -504,21 +415,6 @@
+             try:
+                 if op["kind"] == "effect":
+                     result = actions.perform(db, op)
+-                elif op["kind"] in ("approve", "publish", "reconcile_ci"):
+-                    from .publish import perform
+-
+-                    if (
+-                        op["run_task"] == "invoice"
+-                        and op["kind"] != "reconcile_ci"
+-                        and not recover
+-                        and not self.residents.alive(op["run_id"])
+-                    ):
+-                        raise ReviewRequired(
+-                            "Resident context unavailable. No new exception authorized."
+-                        )
+-                    result = perform(db, op, self.ci_folder)
+-                elif op["run_task"] == "invoice":
+-                    result = self.residents.apply(op, recover)
+                 else:
+                     kind = "inspect" if op["kind"] == "select" else op["kind"]
+                     if args.get("checking"):
+--- server/native.py
++++ server/native.py
+@@ -20,16 +20,14 @@
+ SCRIPT = "/opt/relay/workload.py"
+ 
+ 
+-def _bootstrap(task="duration") -> str:
+-    if task not in ("duration", "fee"):
+-        raise ValueError("Unknown task")
++def _bootstrap() -> str:
+     # /tmp is tmpfs in an OCI machine. Put the artifact on the boot disk.
+     source = Path(__file__).with_name("workload.py").read_bytes()
+     return f"""import os, pathlib, sys
+ script = pathlib.Path({SCRIPT!r})
+ script.parent.mkdir(exist_ok=True)
+ script.write_bytes({source!r})
+-os.execv(sys.executable, [sys.executable, str(script), 'serve', '--task', {task!r}])
++os.execv(sys.executable, [sys.executable, str(script), 'serve'])
+ """
+ 
+ 
+@@ -245,12 +243,7 @@
+                 return {"worker_id": machine.on, "state": self._guest(machine)}
+             if kind == "mutate":
+                 strategy = args["strategy"]
+-                if strategy.startswith("fee:"):
+-                    try:
+-                        workload.validate_fee(strategy[4:])
+-                    except ValueError:
+-                        raise ReviewRequired("Invalid fee expression") from None
+-                elif strategy not in ("baseline", "quick", "robust"):
++                if strategy not in ("baseline", "quick", "robust"):
+                     raise ReviewRequired("Unknown strategy")
+                 state = self._guest(machine, "status" if recover else strategy)
+                 if state["strategy"] != strategy:
+@@ -338,7 +331,7 @@
+                         virtax.FromOci(disk=disk.id),
+                         labels=labels,
+                         command=[PYTHON],
+-                        args=["-c", _bootstrap(args.get("task", "duration"))],
++                        args=["-c", _bootstrap()],
+                         when_it_ends="stop",
+                     )
+             except virtax.Unavailable:
+--- server/provider.py
++++ server/provider.py
+@@ -20,10 +20,6 @@
+ 
+     def apply(self, kind, op_id, args, *, recover):
+         with self.database.connect() as db, db.transaction():
+-            if kind == "worker_loss":
+-                from .recovery import replace
+-
+-                return replace(db, op_id, args)
+             prior = db.execute(
+                 "SELECT result FROM fake_calls WHERE operation_id=%s", (op_id,)
+             ).fetchone()
+@@ -48,16 +44,15 @@
+                 )
+ 
+             if kind in ("start", "fork", "restore"):
+-                initial = workload.INITIAL_FEE if args.get("task") == "fee" else "baseline"
+-                state = workload.execute(initial) if kind == "start" else read("point_id")["state"]
++                state = workload.execute("baseline") if kind == "start" else read("point_id")["state"]
+                 result = dict(machine_id=uid("sim_vm"), worker_id="local-01", state=state)
+                 put(result["machine_id"], result)
+             elif kind == "checkpoint":
+-                result = {"point_id": uid("sim_pt"), "shared_ready": True, "simulated": True}
++                result = {"point_id": uid("sim_pt")}
+                 vm = read("machine_id")
+                 if not vm["worker_id"]:
+                     raise ReviewRequired("Machine is hibernated")
+-                put(result["point_id"], dict(vm, shared_ready=True, point_owner=op_id))
++                put(result["point_id"], vm)
+             elif kind in ("hibernate", "wake"):
+                 vm = read("machine_id")
+                 if kind == "hibernate":
+@@ -84,8 +79,7 @@
+                     vm["state"] = workload.execute(args["strategy"], vm["state"])
+                 if kind == "move":
+                     vm["worker_id"] = args["worker_id"]
+-                if kind != "inspect":
+-                    put(args["machine_id"], vm)
++                put(args["machine_id"], vm)
+                 result = {"state": vm["state"], "worker_id": vm["worker_id"]}
+                 if kind == "move":
+                     result.update(machine_id=vm["machine_id"], safe_to_drain=False)
+--- server/workload.py
++++ server/workload.py
+@@ -1,18 +1,16 @@
+-"""Deterministic coding tasks, also copied as a standalone script into a Python VM.
+-
+-The resident owns an in-memory marker and revision counter. Its one artifact
+-is a duration fixture or a fee function built from a bounded arithmetic tree.
+-The resident never runs the source file.
++"""Deterministic coding task, also copied as a standalone script into a Python VM.
++
++The resident owns an in-memory marker and revision counter. The only persistent
++artifact it writes is duration.py. Requests select a fixed function by name,
++never executable text or a path from the caller.
+ """
+ 
+ import argparse
+-import ast
+ import difflib
+ import fcntl
+ import hashlib
+ import inspect
+ import json
+-import operator
+ import re
+ import secrets
+ import socket
+@@ -21,121 +19,6 @@
+ from pathlib import Path
+ 
+ INVALID_ARTIFACT = 65
+-INITIAL_FEE = "fee:0"
+-_FEE_LIMIT = 160
+-_FEE_PREFIX = "def fee(minutes: int) -> int:\n    return "
+-_FEE_CASES = (
+-    ("Empty stay", 0, 0),
+-    ("End of free period", 15, 0),
+-    ("First paid minute", 16, 125),
+-    ("First block complete", 45, 125),
+-    ("Start second block", 46, 250),
+-    ("Last minute below cap", 225, 875),
+-    ("First minute at cap", 226, 1000),
+-    ("Full day", 1440, 1000),
+-)
+-_ARITHMETIC = {
+-    ast.Add: operator.add,
+-    ast.Sub: operator.sub,
+-    ast.Mult: operator.mul,
+-    ast.FloorDiv: operator.floordiv,
+-    ast.Mod: operator.mod,
+-}
+-_COMPARE = {
+-    ast.Eq: operator.eq,
+-    ast.NotEq: operator.ne,
+-    ast.Lt: operator.lt,
+-    ast.LtE: operator.le,
+-    ast.Gt: operator.gt,
+-    ast.GtE: operator.ge,
+-}
+-
+-
+-def _bounded(value):
+-    if abs(value) > 2_147_483_647:
+-        raise OverflowError
+-    return value
+-
+-
+-def _fee_function(expression: str):
+-    """Bind only known operators. Validate even branches skipped by a conditional."""
+-    if (
+-        not isinstance(expression, str)
+-        or not 1 <= len(expression) <= _FEE_LIMIT
+-        or expression != expression.strip()
+-        or not re.fullmatch(r"[a-z0-9 ,()+*/%<>=!-]+", expression)
+-    ):
+-        raise ValueError("Expected a single arithmetic expression of 1–160 characters")
+-    try:
+-        tree = ast.parse(expression, mode="eval").body
+-    except SyntaxError:
+-        raise ValueError("Invalid Python expression") from None
+-    if sum(isinstance(n, ast.expr) for n in ast.walk(tree)) > 64:
+-        raise ValueError("Fee expression exceeds 64 nodes")
+-
+-    def bind(node, depth=1):
+-        if depth > 12:
+-            raise ValueError("Fee expression exceeds 12 levels")
+-
+-        def child(item):
+-            return bind(item, depth + 1)
+-
+-        if isinstance(node, ast.Constant) and type(node.value) is int:
+-            if node.value > 1_000_000 or not ast.get_source_segment(expression, node).isdecimal():
+-                raise ValueError("Use decimal integers up to 1000000")
+-            return lambda minutes: node.value
+-        if isinstance(node, ast.Name) and node.id == "minutes":
+-            return lambda minutes: minutes
+-        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+-            operand = child(node.operand)
+-            return operand if isinstance(node.op, ast.UAdd) else lambda minutes: -operand(minutes)
+-        if isinstance(node, ast.BinOp) and type(node.op) in _ARITHMETIC:
+-            op = _ARITHMETIC[type(node.op)]
+-            left, right = child(node.left), child(node.right)
+-            return lambda minutes: _bounded(op(left(minutes), right(minutes)))
+-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+-            function = {"min": min, "max": max}.get(node.func.id)
+-            if function and not node.keywords and 2 <= len(node.args) <= 4:
+-                args = [child(arg) for arg in node.args]
+-                return lambda minutes: function(arg(minutes) for arg in args)
+-        if isinstance(node, ast.IfExp) and isinstance(node.test, ast.Compare):
+-            test = node.test
+-            if len(test.ops) == 1 and type(test.ops[0]) in _COMPARE:
+-                compare = _COMPARE[type(test.ops[0])]
+-                left, right = bind(test.left, depth + 2), bind(test.comparators[0], depth + 2)
+-                yes, no = child(node.body), child(node.orelse)
+-                return lambda minutes: (
+-                    yes(minutes) if compare(left(minutes), right(minutes)) else no(minutes)
+-                )
+-        raise ValueError("Unsupported fee expression")
+-
+-    return bind(tree)
+-
+-
+-def validate_fee(expression: str) -> None:
+-    """Check syntax and bounds. Arithmetic errors are test failures."""
+-    _fee_function(expression)
+-
+-
+-def _fee_tests(expression: str) -> list[dict]:
+-    function = _fee_function(expression)
+-    results = []
+-    failures = []
+-    for minutes in range(1441):
+-        # Independent oracle: charge once for each of the eight crossed thresholds.
+-        expected = 125 * sum(minutes > start for start in range(15, 226, 30))
+-        try:
+-            actual = function(minutes)
+-        except ArithmeticError as exc:
+-            actual = type(exc).__name__
+-        results.append(actual)
+-        if actual != expected:
+-            failures.append(f"{minutes} min expected {expected}, got {actual}")
+-    tests = [_case(name, str(m), expected, results[m]) for name, m, expected in _FEE_CASES]
+-    summary = f"{len(failures)} failed. First at {failures[0]}" if failures else 1441
+-    tests.append(_case("All integer inputs", "0..1440", 1441, summary))
+-    return tests
+-
+ 
+ _MS = {"h": 3_600_000, "m": 60_000, "s": 1_000, "ms": 1}
+ 
+@@ -190,45 +73,32 @@
+     return f"import re\n\n_MS = {_MS!r}\n\n\n{body}"
+ 
+ 
+-def _case(name, text, expected, actual):
+-    return dict(name=name, input=text, expected=expected, actual=actual, passed=actual == expected)
+-
+-
+-def _duration_tests(function):
++def execute(strategy: str, previous: dict | None = None) -> dict:
++    """Run the fixture. Replaying the current strategy leaves progress unchanged."""
++    if strategy not in _CANDIDATES:
++        raise ValueError("unknown strategy")
++    function = _CANDIDATES[strategy]
+     tests = []
+     for name, text, expected in _CASES:
+         try:
+             actual = function(text)
+         except ValueError:
+             actual = "ValueError"
+-        tests.append(_case(name, text, expected, actual))
+-    return tests
+-
+-
+-def execute(strategy: str, previous: dict | None = None) -> dict:
+-    """Run the fixture. Replaying the current strategy leaves progress unchanged."""
+-    fee = strategy.startswith("fee:")
+-    if previous and fee != previous["strategy"].startswith("fee:"):
+-        raise ValueError("Cannot change the task")
+-    if fee:
+-        filename = "fee.py"
+-        expression = strategy[4:]
+-        tests = _fee_tests(expression)
+-        source = _FEE_PREFIX + expression + "\n"
+-        baseline = _FEE_PREFIX + "0\n"
+-    elif strategy in _CANDIDATES:
+-        filename = "duration.py"
+-        function = _CANDIDATES[strategy]
+-        tests = _duration_tests(function)
+-        source = _source(function)
+-        baseline = _source(_baseline)
+-    else:
+-        raise ValueError("unknown strategy")
++        tests.append(
++            {
++                "name": name,
++                "input": text,
++                "expected": expected,
++                "actual": actual,
++                "passed": actual == expected,
++            }
++        )
++    source = _source(function)
+     diff = difflib.unified_diff(
+-        baseline.splitlines(keepends=True),
++        _source(_baseline).splitlines(keepends=True),
+         source.splitlines(keepends=True),
+-        fromfile="a/" + filename,
+-        tofile="b/" + filename,
++        fromfile="a/duration.py",
++        tofile="b/duration.py",
+     )
+     return {
+         "strategy": strategy,
+@@ -265,21 +135,13 @@
+ 
+ 
+ def _boot(artifact: Path) -> dict:
+-    fee = artifact.name == "fee.py"
+     if not artifact.exists():
+-        current = execute(INITIAL_FEE if fee else "baseline")
++        current = execute("baseline")
+         _publish(artifact, current["source"])
+         return current
+     # A cold process can recognize existing fixture bytes. It cannot recover
+     # the original marker or counter from them, and never executes the file.
+     content = artifact.read_bytes()
+-    if fee:
+-        if content.startswith(_FEE_PREFIX.encode()) and content.endswith(b"\n"):
+-            try:
+-                return execute("fee:" + content[len(_FEE_PREFIX) : -1].decode("ascii"))
+-            except ValueError:
+-                pass
+-        raise SystemExit("unrecognized artifact")
+     for strategy, function in _CANDIDATES.items():
+         if content == _source(function).encode():
+             return execute(strategy)
+@@ -287,6 +149,8 @@
+ 
+ 
+ def _apply(artifact: Path, current: dict, command: str) -> dict:
++    if command not in (*_CANDIDATES, "status"):
++        return {"error": "unknown command"}
+     try:
+         if (
+             not artifact.is_file()
+@@ -298,24 +162,19 @@
+         updated = execute(command, current)
+         _publish(artifact, updated["source"])
+         return updated
+-    except ValueError:
+-        return {"error": "invalid strategy for this task"}
+     except OSError:
+         return {"error": "artifact I/O failed"}
+ 
+ 
+-def _serve(root: Path, task: str = "duration") -> None:
++def _serve(root: Path) -> None:
+     root.mkdir(mode=0o700, exist_ok=True)
+-    artifacts = {"duration": root / "duration.py", "fee": root / "fee.py"}
+-    artifact = artifacts[task]
++    artifact = root / "duration.py"
+     address = root / "agent.sock"
+     with (root / "resident.lock").open("ab") as lock, socket.socket(socket.AF_UNIX) as listener:
+         try:
+             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+         except BlockingIOError:
+             raise SystemExit("resident already running")
+-        if any(path != artifact and path.exists() for path in artifacts.values()):
+-            raise SystemExit("workspace contains a different task")
+         current = _boot(artifact)
+         address.unlink(missing_ok=True)
+         listener.bind(str(address))
+@@ -326,8 +185,7 @@
+                 connection.settimeout(5)
+                 try:
+                     with connection.makefile("rb") as request:
+-                        line = request.readline(len("fee:") + _FEE_LIMIT + 1)
+-                    command = line[:-1].decode("ascii", "replace") if line.endswith(b"\n") else ""
++                        command = request.readline(32).strip().decode("ascii", "replace")
+                     reply = _apply(artifact, current, command)
+                     if "error" not in reply:
+                         current = reply
+@@ -338,8 +196,6 @@
+ 
+ 
+ def _request(root: Path, command: str) -> dict:
+-    if len(command) > len("fee:") + _FEE_LIMIT or not command.isascii() or not command.isprintable():
+-        raise SystemExit(INVALID_ARTIFACT)
+     deadline = time.monotonic() + 5
+     with socket.socket(socket.AF_UNIX) as client:
+         client.settimeout(5)
+@@ -362,11 +218,10 @@
+ 
+ if __name__ == "__main__":
+     parser = argparse.ArgumentParser(description=__doc__)
+-    parser.add_argument("command")
+-    parser.add_argument("--task", choices=["duration", "fee"], default="duration")
+-    args = parser.parse_args()
++    parser.add_argument("command", choices=["serve", "status", *_CANDIDATES])
++    action = parser.parse_args().command
+     workspace = Path(__file__).resolve().parent / ".relay"
+-    if args.command == "serve":
+-        _serve(workspace, args.task)
++    if action == "serve":
++        _serve(workspace)
+     else:
+-        print(json.dumps(_request(workspace, args.command)))
++        print(json.dumps(_request(workspace, action)))
+--- server/schema.sql
++++ server/schema.sql
+@@ -3,8 +3,6 @@
+     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+     budget_limit int NOT NULL DEFAULT 2 CHECK (budget_limit >= 0)
+ );
+-ALTER TABLE runs ADD COLUMN IF NOT EXISTS tenant text;
+-ALTER TABLE runs ADD COLUMN IF NOT EXISTS task text NOT NULL DEFAULT 'duration' CHECK (task IN ('duration','fee'));
+ CREATE TABLE IF NOT EXISTS policies (
+     run_id text REFERENCES runs, version int NOT NULL, allowed boolean NOT NULL,
+     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+@@ -81,8 +79,3 @@
+     singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+     endpoint text NOT NULL
+ );
+--- Unknown for legacy captures. Native Points never acquire emulator readiness.
+-ALTER TABLE checkpoints ADD COLUMN IF NOT EXISTS simulated boolean;
+-ALTER TABLE checkpoints ADD COLUMN IF NOT EXISTS shared_ready boolean;
+-CREATE INDEX IF NOT EXISTS branch_history ON operations(run_id, (params->>'branch_id'), seq)
+-    WHERE kind IN ('mutate','restore','worker_loss');
+--- scripts/evidence.py
++++ scripts/evidence.py
+@@ -23,7 +23,6 @@
+ 
+ class Experiment:
+     def __init__(self, port, provider, output=None):
+-        self.token = None
+         self.output = output
+         self.port = port
+         self.provider = provider
+@@ -56,17 +55,15 @@
+     def request(self, path, body=None, key=None, *, raw=False):
+         # No proxies, host overrides or redirects, even in native mode.
+         conn = HTTPConnection("127.0.0.1", self.port, timeout=15)
+-        auth = {"Authorization": "Bearer " + self.token} if self.token else {}
+         try:
+             if body is None:
+-                conn.request("GET", path, headers=auth)
++                conn.request("GET", path)
+             else:
+                 conn.request(
+                     "POST",
+                     path,
+                     json.dumps(body),
+                     {
+-                        **auth,
+                         "Content-Type": "application/json",
+                         "Idempotency-Key": key,
+                     },
+@@ -90,7 +87,7 @@
+         payload = {"kind": kind, **params}
+         path = "/api/runs"
+         if kind == "start":
+-            payload = {"provider": self.provider, **params}
++            payload = {"provider": self.provider}
+         else:
+             path += "/" + quote(self.run["id"], safe="") + "/operations"
+             if branch:
+--- scripts/move.py
++++ scripts/move.py
+@@ -3,10 +3,6 @@
+ The secondary needs only Python. A stationary guest tests inbound TCP over
+ a private Virtax network. Neither guest has credentials or a public port.
+ Both sides report monotonic times relative to their own observer, plus UTC.
+-For an independent witness, run the same observe command on a third private
+-host, repeating --peer for each allowed worker NAT address, then add
+---witness WITNESS_IP on the controller. The five original streams still run.
+-Only the two additional streams use the witness on TCP 28741.
+ """
+ 
+ import argparse
+@@ -24,7 +20,6 @@
+ from pathlib import Path
+ 
+ PORT = 28741
+-WITNESS = ("witness_existing", "witness_new")
+ 
+ 
+ def send(sock, message):
+@@ -36,54 +31,39 @@
+     seq = ack = 0
+     persistent = name.endswith("existing")
+     while True:
+-        endpoint = dict(peer=address[0], peer_port=address[1]) if marker else {}
+         try:
+             with socket.create_connection(address, 1, source_address=bind) as sock:
+-                if marker:
+-                    endpoint["local_port"] = sock.getsockname()[1]
+                 sock.settimeout(8 if persistent else 1)
+                 with sock.makefile("rb") as reader:
+                     while True:
+                         seq += 1
+                         start = time.monotonic_ns()
+                         send(sock, [trial, name, seq, ack, marker])
+-                        received, seen, connection, *stage = json.loads(reader.readline(512))
++                        received, seen, connection = json.loads(reader.readline(512))
+                         if received != seq or (marker and marker != seen):
+                             raise ValueError("invalid ACK")
+                         ack = received
+-                        # The guest runs Linux. Also retain the actual TCP_INFO
+-                        # state sampled immediately after receiving the ACK.
+-                        if marker and hasattr(socket, "TCP_INFO"):
+-                            endpoint["tcp_state"] = sock.getsockopt(
+-                                socket.IPPROTO_TCP, socket.TCP_INFO, 1
+-                            )[0]
+                         record(
+                             name,
+                             seq=seq,
+                             ack=ack,
+                             marker=seen,
+                             connection=connection,
+-                            ack_stage=stage[0] if stage else None,
+-                            socket_state="established",
+-                            **endpoint,
+                             rtt_ms=round((time.monotonic_ns() - start) / 1e6, 3),
+                         )
+                         if not persistent:
+                             break
+                         time.sleep(0.05)
+         except (OSError, ValueError, TypeError) as error:
+-            record(name, seq=seq, ack=ack, error=type(error).__name__, socket_state="closed", **endpoint)
++            record(name, seq=seq, ack=ack, error=type(error).__name__)
+             if persistent and ack:
+                 return
+         time.sleep(0.20)
+ 
+ 
+-def guest(trial, local, remote, witness=None):
++def guest(trial, local, remote):
+     marker = secrets.token_hex(16)
+     progress = {}
+-    witness_events = []
+-    lock = threading.Lock()
+-    start = time.monotonic_ns()
+     # A fresh synthetic artifact on the OCI boot disk. This process never
+     # rewrites it. Each status request independently opens and hashes the file.
+     with open("/relay-move-fixture.bin", "xb") as fixture:
+@@ -91,11 +71,7 @@
+     os.chmod("/relay-move-fixture.bin", 0o444)
+ 
+     def record(name, **event):
+-        with lock:
+-            event.update(ms=round((time.monotonic_ns() - start) / 1e6, 3), utc_ns=time.time_ns())
+-            progress[name] = event
+-            if name.startswith("witness_"):
+-                witness_events.append(dict(stream=name, **event))
++        progress[name] = event
+ 
+     class Reply(socketserver.StreamRequestHandler):
+         def handle(self):
+@@ -109,22 +85,15 @@
+ 
+     server = socketserver.ThreadingTCPServer(("0.0.0.0", 8765), Reply)
+     threading.Thread(target=server.serve_forever, daemon=True).start()
+-    flows = [("out_existing", local), ("out_new_source", local), ("out_new_target", remote)]
+-    if witness:
+-        flows.extend([("witness_existing", witness), ("witness_new", witness)])
+-    for name, host in flows:
++    for name, host in [("out_existing", local), ("out_new_source", local), ("out_new_target", remote)]:
+         threading.Thread(
+             target=stream, args=((host, 28741), None, trial, marker, name, record), daemon=True
+         ).start()
+     tick = 0
+     while True:
+         tick += 1
+-        with lock:
+-            snapshot = dict(marker=marker, tick=tick, progress=progress.copy(), utc_ns=time.time_ns())
+-            if witness:
+-                snapshot["witness_events"] = witness_events.copy()
+         with open("/tmp/probe.tmp", "w") as file:
+-            json.dump(snapshot, file)
++            json.dump(dict(marker=marker, tick=tick, progress=progress.copy()), file)
+         os.replace("/tmp/probe.tmp", "/tmp/probe.json")
+         time.sleep(0.05)
+ 
+@@ -207,17 +176,15 @@
+         self.trial = None
+         self.stage = "before"
+         self.events = []
+-        self.witness = False
+-        self.final = None
+         self.ended = threading.Event()
+         self.start = time.monotonic_ns()
+         super().__init__((args.listener, PORT), Handler)
+ 
+-    def record(self, name, stage, **data):
++    def record(self, name, **data):
+         self.events.append(
+             dict(
+                 stream=name,
+-                stage=stage,
++                stage=self.stage,
+                 ms=round((time.monotonic_ns() - self.start) / 1e6, 3),
+                 utc_ns=time.time_ns(),
+                 **data,
+@@ -232,9 +199,7 @@
+ 
+     def snapshot(self):
+         return dict(
+-            trial=self.trial,
+-            listener=self.args.listener,
+-            events=self.events.copy(),
++            trial=self.trial, listener=self.args.listener, events=self.events.copy(),
+             rejected=sorted(self.rejected),
+         )
+ 
+@@ -258,37 +223,25 @@
+                     if action == "start" and not host.trial:
+                         if len(trial) != 32 or not trial.isalnum():
+                             return
+-                        host.witness = item.get("witness", False)
+                         host.trial = trial
+                     if host.trial != trial:
+                         return
+                     if action in ("moving", "after"):
+                         host.stage = action
++                    send(self.request, host.snapshot() if action == "stop" else {"trial": trial})
+                     if action == "stop":
+-                        # Persist exactly what the controller receives, even as
+-                        # background senders finish their final exchange.
+-                        host.final = host.snapshot()
+-                        send(self.request, host.final)
+                         host.ended.set()
+-                    else:
+-                        send(self.request, {"trial": trial})
+                     return
+                 trial, name, seq, ack, marker = item
+-                allowed = (
+-                    WITNESS if host.witness else ("out_existing", "out_new_target", "out_new_source")
+-                )
+                 if (
+                     not host.trial
+                     or trial != host.trial
+-                    or name not in allowed
+-                    or host.final is not None
++                    or name not in ("out_existing", "out_new_target", "out_new_source")
+                 ):
+                     return
+-                stage = host.stage
+-                send(self.request, [seq, marker, conn, stage])
++                send(self.request, [seq, marker, conn])
+                 host.record(
+                     name,
+-                    stage,
+                     seq=seq,
+                     previous_ack=ack,
+                     marker=marker,
+@@ -302,28 +255,25 @@
+ 
+ def observe(args):
+     control = args.control
+-    with Observer(args, control, {control, *args.peer}) as host:
++    with Observer(args, control, {control, args.peer or control}) as host:
+         threading.Thread(target=host.serve_forever, daemon=True).start()
+         print("Observer ready", flush=True)
+         try:
+             host.ended.wait(args.duration)
+         finally:
+             host.shutdown()
+-            save(args.output, host.final or host.snapshot())
++            save(args.output, host.snapshot())
+     return 0 if host.ended.is_set() else 2
+ 
+ 
+-def remote(args, trial, action, witness=False):
+-    address = args.witness if witness else args.remote_listener
++def remote(args, trial, action):
+     with socket.create_connection(
+-        (address, PORT), 5, source_address=(os.environ["VIRTAX_API"], 0)
++        (args.remote_listener, PORT), 5, source_address=(os.environ["VIRTAX_API"], 0)
+     ) as sock:
+-        send(sock, dict(trial=trial, action=action, witness=witness))
++        send(sock, dict(trial=trial, action=action))
+         with sock.makefile("rb") as reader:
+             reply = json.loads(reader.readline(8_000_000))
+             require(reply["trial"] == trial, "unexpected observer trial")
+-            if action == "stop":
+-                require(reply["listener"] == address, "unexpected observer address")
+             return reply
+ 
+ 
+@@ -404,10 +354,9 @@
+         removed.append(ids[kind])
+ 
+ 
+-def summarize(events, marker, witness=False):
++def summarize(events, marker):
+     result = {}
+-    names = ("in_existing", "in_new", "out_existing", "out_new_source", "out_new_target")
+-    for name in names + (WITNESS if witness else ()):
++    for name in ("in_existing", "in_new", "out_existing", "out_new_source", "out_new_target"):
+         rows = [e for e in events if e["stream"] == name]
+         good = [e for e in rows if e.get("marker") == marker and not e.get("error")]
+         gaps = [round(b["ms"] - a["ms"], 3) for a, b in zip(good, good[1:])]
+@@ -423,91 +372,6 @@
+     return result
+ 
+ 
+-def verify_witness(log):
+-    """Join independently collected receiver rows to actual guest ACKs.
+-
+-    Stage travels back on each ACK. It changes only on a controller signal
+-    after observed placement, avoiding comparisons of unrelated host clocks.
+-    """
+-    before, after, witness = log["before"], log["after"], log["witness"]
+-    marker = before["marker"]
+-    first, final = before["witness_events"], after["witness_events"]
+-    stages = ("before", "moving", "after")
+-    checks = log["witness_checks"] = {
+-        "trial_identity": witness["trial"] == log["trial"]
+-        and witness["listener"] == log["witness_address"]
+-        and bool(marker)
+-        and marker == after["marker"],
+-        "guest_history": bool(first) and final[: len(first)] == first,
+-        "observation_window": log["observation_ms"] > 8000,
+-    }
+-    counts = log["witness_acknowledged"] = {}
+-    for name in WITNESS:
+-        existing = name == "witness_existing"
+-        rows = [r for r in witness["events"] if r["stream"] == name]
+-        events = [e for e in final if e["stream"] == name]
+-        good = [e for e in events if not e.get("error")]
+-        counts[name] = {stage: sum(e["ack_stage"] == stage for e in good) for stage in stages}
+-        index = {r["seq"]: r for r in rows}
+-        chain = len(index) == len(rows) and bool(rows) and bool(good)
+-        for source, stage in ((rows, "stage"), (good, "ack_stage")):
+-            chain &= all(e["marker"] == marker and e[stage] in stages for e in source)
+-            chain = chain and all(
+-                a["ms"] <= b["ms"]
+-                and a["seq"] < b["seq"]
+-                and stages.index(a[stage]) <= stages.index(b[stage])
+-                for a, b in zip(source, source[1:])
+-            )
+-        ack = seq = 0
+-        for event in events:
+-            if event.get("error"):
+-                chain &= not existing and event["ack"] == ack and event["seq"] in (seq, seq + 1)
+-                seq = event["seq"]
+-                continue
+-            row = index.get(event["seq"])
+-            chain &= bool(
+-                row
+-                and event["seq"] == event["ack"] == seq + 1
+-                and row["previous_ack"] == ack
+-                and row["connection"] == event["connection"]
+-                and row["stage"] == event["ack_stage"]
+-                and event["peer"] == witness["listener"]
+-                and event["peer_port"] == PORT
+-                and event["socket_state"] == "established"
+-            )
+-            ack = seq = event["ack"]
+-        for snapshot in (before, after):
+-            history = [e for e in snapshot["witness_events"] if e["stream"] == name]
+-            checks["guest_history"] &= bool(history) and history[-1] == dict(
+-                stream=name, **snapshot["progress"][name]
+-            )
+-        confirmed = [e for e in good if e["ack_stage"] == "after"]
+-        fresh = bool(
+-            counts[name]["before"]
+-            and confirmed
+-            and confirmed[-1]["ack"] > before["progress"][name]["ack"] > 0
+-        )
+-        if existing:
+-            checks["same_socket"] = (
+-                len({(r["connection"], r["peer"], r["peer_port"]) for r in rows}) == 1
+-                and len({(e["connection"], e["local_port"]) for e in good}) == 1
+-            )
+-            checks["ack_chain"] = chain and all(
+-                r["seq"] == i and r["previous_ack"] == i - 1 for i, r in enumerate(rows, 1)
+-            )
+-            checks["post_move_ack"] = (
+-                checks["ack_chain"]
+-                and fresh
+-                and confirmed[-1]["ms"] - confirmed[0]["ms"] > 8000
+-                and index[confirmed[-1]["seq"]]["ms"] - index[confirmed[0]["seq"]]["ms"] > 8000
+-            )
+-        else:
+-            checks["new_connections"] = chain and len({r["connection"] for r in rows}) == len(rows)
+-            checks["new_post_move_ack"] = fresh
+-    log["witness_verified"] = all(checks.values())
+-    return log["witness_verified"]
+-
+-
+ def run(args, adapter, log, host):
+     import virtax
+ 
+@@ -527,21 +391,6 @@
+     trial = host.trial
+     labels = log["labels"]
+     remote(args, trial, "ping")
+-    destinations = [args.listener, args.remote_listener]
+-    if args.witness:
+-        require(
+-            args.witness
+-            not in {
+-                *destinations,
+-                args.observer,
+-                *args.source_alias,
+-                os.environ["VIRTAX_API"],
+-                *(w.at for w in workers.values()),
+-            },
+-            "witness must be a separate private host",
+-        )
+-        destinations.append(args.witness)
+-        remote(args, trial, "ping", witness=True)
+ 
+     def allocate(key, create):
+         log["pending"] = key
+@@ -561,14 +410,9 @@
+         return d.ready
+ 
+     wait_until(lambda: c.disk.get(disk.id), ready, 120)
+-    # Arm both observers before any guest sends a sequence number.
+-    remote(args, trial, "start")
+-    log["observer_started"] = True
+-    if args.witness:
+-        remote(args, trial, "start", witness=True)
+-        log["witness_started"] = True
+     egress = tuple(
+-        virtax.Rule(action="allow", to=ip + "/32", protocol="tcp", ports=(PORT,)) for ip in destinations
++        virtax.Rule(action="allow", to=ip + "/32", protocol="tcp", ports=(PORT,))
++        for ip in (args.listener, args.remote_listener)
+     ) + (virtax.Rule(action="deny", to="0.0.0.0/0"),)
+     net = virtax.NetDevice(network=network.id, name="eth0", egress=egress)
+     vm = allocate(
+@@ -577,7 +421,7 @@
+             virtax.FromOci(disk=disk.id),
+             on=args.source,
+             command=[PYTHON],
+-            args=["-c", guest_code(), trial, *destinations],
++            args=["-c", guest_code(), trial, args.listener, args.remote_listener],
+             devices=[net],
+             labels=labels,
+             when_it_ends="stop",
+@@ -607,6 +451,8 @@
+     require(address and ipaddress.IPv4Address(address), "unknown guest IP")
+     log["guest_ip"] = address
+     log["inbound_path"] = "stationary peer on same private Virtax network"
++    log["observer_started"] = True
++    remote(args, trial, "start")
+     peer_disk = allocate("peer_disk", lambda: c.disk.from_image(IMAGE, labels=labels))
+     wait_until(lambda: c.disk.get(peer_disk.id), ready, 120)
+     peer_vm = allocate(
+@@ -630,12 +476,6 @@
+         "No outbound baseline ACKs. Check listener access and source NAT.",
+     )
+     save(args.output, log)
+-    if args.witness:
+-        require(
+-            all(before["progress"].get(name, {}).get("ack", 0) > 0 for name in WITNESS),
+-            "No witness baseline. Check witness access and source NAT.",
+-        )
+-        remote(args, trial, "moving", witness=True)
+     remote(args, trial, "moving")
+     require(guest_status(c, peer_vm, "moving"), "peer unavailable")
+     host.stage = "moving"
+@@ -651,13 +491,9 @@
+     require(guest_status(c, peer_vm, "after"), "peer unavailable")
+     host.stage = "after"
+     remote(args, trial, "after")
+-    if args.witness:
+-        remote(args, trial, "after", witness=True)
+     print("Placement observed on", args.target, flush=True)
+-    watching = time.monotonic_ns()
+-    time.sleep(15 if args.witness else 10)
++    time.sleep(5)
+     after = log["after"] = wait_until(lambda: guest_status(c, vm), bool, 10)
+-    log["observation_ms"] = round((time.monotonic_ns() - watching) / 1e6, 3)
+     log["inbound"] = wait_until(lambda: guest_status(c, peer_vm), bool, 10)
+     require(settled(c.machine.get(peer_vm.id), args.source), "peer moved")
+     require(settled(placement(), args.target), "destination changed")
+@@ -688,8 +524,6 @@
+         target=args.target,
+         observer=args.observer,
+     )
+-    if args.witness:
+-        log.update(witness_verified=False, witness_address=args.witness)
+     adapter = NativeProvider()
+     try:
+         require(adapter.endpoint.startswith("cluster:"), "requires local multi-worker control")
+@@ -701,11 +535,6 @@
+             except Exception as exc:
+                 log["error"] = str(exc) if type(exc) is RuntimeError else type(exc).__name__
+             finally:
+-                if log.get("witness_started"):
+-                    try:
+-                        log["witness"] = remote(args, trial, "stop", witness=True)
+-                    except Exception as exc:
+-                        log["witness_error"] = type(exc).__name__
+                 if log.get("observer_started"):
+                     try:
+                         log["remote"] = remote(args, trial, "stop")
+@@ -713,16 +542,11 @@
+                         log["observer_error"] = type(exc).__name__
+                 host.shutdown()
+                 log["local"] = host.snapshot()
+-                try:
+-                    if "inbound" in log and "remote" in log:
+-                        events = log["local"]["events"] + log["remote"]["events"] + log["inbound"]
+-                        if args.witness:
+-                            events += log["witness"]["events"]
+-                        log["streams"] = summarize(events, log["before"]["marker"], bool(args.witness))
+-                        if args.witness:
+-                            verify_witness(log)
+-                except Exception as exc:
+-                    log["verification_error"] = type(exc).__name__
++                if "inbound" in log and "remote" in log:
++                    log["streams"] = summarize(
++                        log["local"]["events"] + log["remote"]["events"] + log["inbound"],
++                        log["before"]["marker"],
++                    )
+                 save(args.output, log)
+                 try:
+                     if log.get("pending") or log.get("move_pending"):
+@@ -730,26 +554,16 @@
+                     cleanup(adapter.client, log)
+                 except Exception as exc:
+                     log["cleanup_error"] = str(exc) if type(exc) is RuntimeError else type(exc).__name__
+-                log["passed"] = bool(
+-                    log.get("continuity")
+-                    and "streams" in log
+-                    and not any(k == "error" or k.endswith("_error") for k in log)
+-                    and (not args.witness or log["witness_verified"])
+-                )
+                 save(args.output, log)
+     finally:
+         adapter.close()
+     print(
+         json.dumps(
+-            {
+-                k: v
+-                for k, v in log.items()
+-                if k not in ("local", "remote", "witness", "placement", "inbound", "before", "after")
+-            },
++            {k: v for k, v in log.items() if k not in ("local", "remote", "placement", "inbound")},
+             indent=2,
+         )
+     )
+-    return 0 if log["passed"] else 2
++    return 0 if log.get("continuity") and "streams" in log and "cleanup_error" not in log else 2
+ 
+ 
+ if __name__ == "__main__":
+@@ -760,16 +574,11 @@
+     if observer:
+         parser.add_argument("--control", type=private, required=True)
+         parser.add_argument(
+-            "--peer",
+-            type=private,
+-            action="append",
+-            default=[],
+-            help="allow a guest NAT address (repeatable)",
++            "--peer", type=private, help="extra accepted guest NAT address on target worker"
+         )
+         parser.add_argument("--duration", type=int, default=300)
+     else:
+         parser.add_argument("--observer", type=private, required=True)
+-        parser.add_argument("--witness", type=private, help="independent private observer on TCP 28741")
+         parser.add_argument("--source-alias", type=private, action="append", default=[])
+         parser.add_argument("--remote-listener", type=private, required=True)
+         parser.add_argument("--source", required=True)
+--- scripts/relay_move.py
++++ scripts/relay_move.py
+@@ -3 +3 @@
+-Run from the repository root. Supply two --target-worker names to allow either initial
++Run from relay/. Supply two --target-worker names to allow either initial
