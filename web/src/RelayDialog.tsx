@@ -158,6 +158,7 @@ export function ConfirmScope({
     >
       <AlertDialogContent
         className="relayConfirm"
+        aria-modal="true"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           // On short or zoomed viewports the footer scrolls with the evidence.

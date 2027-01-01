@@ -143,11 +143,14 @@ revoking membership blocks the already open tab. The test worker supplies synthe
 and delivery receipts. These checks do not establish physical VM isolation, public DNS or production TLS.
 
 The Q04 journey starts a fresh private database and Northwind project at each
-width. It uses taps at 320 and 390 CSS pixels and clicks at 1440 pixels.
+width. It uses taps at 320 and 390 CSS pixels. At 1440 pixels the reviewer uses
+only the keyboard from sign-in through incident closure, including the separate
+preview window. Tab and Shift+Tab must reach each target with visible focus
+before Enter can activate it.
 An additional disposable Chrome profile sets the browser's own page zoom
 to 200%. The 1440 × 940 window then measures 720 × 470 CSS pixels. It checks
-the confirmation title, description and focused buttons before any automated
-click can scroll them into view. Keyboard scrolling must leave the actions
+the confirmation title, description and focused buttons in the viewport.
+Keyboard scrolling must leave the actions
 reachable and preserve focus.
 It follows a Task through
 review and checks a fixed preview in a separate browser window. A synthetic P1
@@ -159,8 +162,14 @@ decisions and the matching deployed revision. The printed directory contains
 two preview screenshots and `browser.json`. The worker simulates VM, Agent,
 GitHub and external provider results.
 
-The browser records named interactive controls from Chrome's accessibility
-tree at every state. Each confirmation must initially focus Cancel. On desktop
-the test first uses Enter, Tab and Escape, checks that focus returns to the
-trigger and confirms the write count stayed unchanged. It then reopens the
-dialog to submit. These checks do not measure speech output from a screen reader.
+The browser records named controls from Chrome's accessibility tree at every
+state. All 12 confirmations in each profile must expose one modal alert dialog
+with the correct action, project, record and supporting facts. The checks
+include the candidate build and QA results, the 16 affected records and the
+production revision and image digest. Only Cancel and Confirm may be active
+in the tree. Cancel must receive initial focus. On both desktop runs, the
+test checks that forward and reverse tabbing stay inside the dialog and
+Escape returns focus to the trigger without a write. It then reopens the
+dialog to submit. The `dialogs`, `keyboard` and `cancellations` fields in
+`browser.json` record these results. Speech output and screen reader
+navigation commands still need a separate assistive technology check.

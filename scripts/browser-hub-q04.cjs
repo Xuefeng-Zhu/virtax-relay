@@ -13,13 +13,13 @@ assert(height)
 assert(zoom === 1 || (zoom === 2 && width === 1440))
 const touch = width < 880
 const compact = width / zoom < 880
-const open = control => touch ? control.tap() : control.click()
 const expected = [
   'plan', 'approve_plan', 'share_preview', 'ticket', 'accept', 'approve_compensation',
   'approve_plan', 'share_preview', 'accept', 'open_pr', 'check_pr', 'approve_deployment', 'close',
 ]
 const report = { scope: 'Local Q04, controlled workers and synthetic external services',
-  width, height, touch, zoom, states: [], writes: [], accessibility: [], cancellations: [], errors: [], passed: false }
+  width, height, touch, zoom, states: [], writes: [], accessibility: [], dialogs: [],
+  keyboard: { tabs: 0, reverseTabs: 0, activations: 0 }, cancellations: [], errors: [], passed: false }
 const file = name => path.join(out, name)
 const task = 'Verify shipment receipts'
 
@@ -98,6 +98,31 @@ async function journey(page) {
   const tab = name => role('navigation', 'Project').getByRole('link', { name, exact: true })
   const text = name => page.getByText(name, { exact: true }).filter({ visible: true }).first()
   const seen = name => text(name).waitFor()
+  // Follow the browser's tab order, including the menu at 200% zoom. Looking
+  // up a nested label is fine, but only the actual focused control can act.
+  const open = async control => {
+    if (touch) return control.tap()
+    const target = control.locator('xpath=ancestor-or-self::*[self::a or self::button][1]')
+    await target.waitFor()
+    const keyboard = control.page().keyboard
+    const reverse = await target.evaluate(el =>
+      !!(el.compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING))
+    for (let i = 0; i < 60; i++) {
+      if (await target.evaluate(el => el === document.activeElement)) {
+        const visible = await target.evaluate(el => {
+          const r = el.getBoundingClientRect()
+          return el.matches(':focus-visible') &&
+            el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+        })
+        assert(visible, 'Keyboard target obscured: ' + control)
+        report.keyboard.activations++
+        return keyboard.press('Enter')
+      }
+      report.keyboard[reverse ? 'reverseTabs' : 'tabs']++
+      await keyboard.press(reverse ? 'Shift+Tab' : 'Tab')
+    }
+    assert.fail('Unreachable by keyboard: ' + control)
+  }
   const viewport = async target => {
     const size = await target.evaluate(() => ({
       width: innerWidth, content: document.documentElement.scrollWidth,
@@ -159,15 +184,15 @@ async function journey(page) {
     if (clipped.length) await captureSurface(file('clipped.png'))
     assert.deepEqual(clipped, [], 'Clipped title, scope or actions in ' + dialog)
   }
-  const confirm = async (label, state) => {
+  const confirm = async (label, state, expectedFacts = {}) => {
     const dialog = role('alertdialog', label)
     const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true })
     const submit = dialog.getByRole('button', { name: 'Confirm ' + label.toLowerCase(), exact: true })
     const trigger = btn(label)
+    const title = await page.locator('main h1').innerText()
     if (!touch) {
       const writes = report.writes.length
-      await trigger.focus()
-      await page.keyboard.press('Enter')
+      await open(trigger)
       await focused(cancel)
       await visibleScope(dialog)
       if (zoom === 2 && await dialog.evaluate(el => el.scrollHeight > el.clientHeight)) {
@@ -181,6 +206,10 @@ async function journey(page) {
       }
       await page.keyboard.press('Tab')
       await focused(submit)
+      await page.keyboard.press('Tab')
+      await focused(cancel)
+      await page.keyboard.press('Shift+Tab')
+      await focused(submit)
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'hidden' })
       await focused(trigger)
@@ -191,6 +220,36 @@ async function journey(page) {
     await dialog.waitFor()
     await focused(cancel)
     await visibleScope(dialog)
+    // Background content is hidden from assistive technology during a
+    // decision. The modal must expose the scope and supporting facts itself.
+    const { nodes } = await ax.send('Accessibility.getFullAXTree')
+    const exposed = nodes.filter(n => !n.ignored)
+    const alerts = exposed.filter(n => n.role.value === 'alertdialog')
+    assert.equal(alerts.length, 1)
+    const [alert] = alerts
+    assert.equal(alert.name.value, label)
+    assert.equal(alert.description?.value, 'Northwind Orders · ' + title)
+    assert(alert.properties.some(p => p.name === 'modal' && p.value.value === true))
+    const buttons = exposed.filter(n => controls.has(n.role.value))
+    assert.deepEqual(buttons.map(n => n.name.value), ['Cancel', 'Confirm ' + label.toLowerCase()])
+    assert(buttons[0].properties.some(p => p.name === 'focused' && p.value.value === true))
+    const facts = await dialog.locator('.hubFacts div').evaluateAll(rows =>
+      rows.map(row => Array.from(row.children, el => el.textContent)))
+    const accessibleText = exposed.filter(n => n.role.value === 'StaticText').map(n => n.name.value)
+    const scope = Object.fromEntries(facts)
+    assert.match(scope.Version, /^v\d+$/)
+    assert(scope.Service && scope.Environment)
+    if (['Share preview', 'Accept candidate', 'Open pull request'].includes(label)) {
+      assert.equal(scope.Candidate, 'v1')
+      assert.match(scope.Build, /^[0-9a-f]{64}$/)
+      assert.equal(scope['QA results'], '7 of 7 passed')
+      assert(scope['Source point'] && scope['Source point'] !== 'Not reported')
+    }
+    for (const [name, value] of Object.entries(expectedFacts)) assert.equal(scope[name], value, name)
+    for (const [name, value] of facts) {
+      assert(accessibleText.includes(name) && value && accessibleText.includes(value), 'Missing modal evidence: ' + name)
+    }
+    report.dialogs.push({ action: label, scope: alert.description.value, fields: facts.map(([name]) => name) })
     if (state) await mark(state)
     await open(submit)
     await dialog.waitFor({ state: 'hidden' })
@@ -212,7 +271,12 @@ async function journey(page) {
   }
 
   await page.goto(origin)
-  await page.getByLabel('Access token', { exact: true }).fill(owner)
+  const token = page.getByLabel('Access token', { exact: true })
+  if (touch) await token.fill(owner)
+  else {
+    await focused(token)
+    await page.keyboard.insertText(owner)
+  }
   await open(btn('Sign in'))
   await open(text('Northwind Orders'))
   await seen(task)
@@ -287,7 +351,7 @@ async function journey(page) {
   await seen('P1')
   assert.equal(await btn('Close incident').count(), 0)
   await mark('15-recovery')
-  await confirm('Approve compensation', '16-business-approval')
+  await confirm('Approve compensation', '16-business-approval', { 'Affected records': '16' })
   await seen('Executing')
   await refresh('settle')
   await seen('16 of 16 compensation receipts confirmed')
@@ -326,12 +390,17 @@ async function journey(page) {
   await mark('23-release-inbox')
   await open(text('Approve production revision'))
   await btn('Approve deployment').waitFor()
-  const image = await page.locator('.hubFacts div').filter({
-    has: page.getByText('Source image', { exact: true }),
+  const fact = name => page.locator('.hubFacts div').filter({
+    has: page.getByText(name, { exact: true }),
   }).locator('dd').innerText()
+  const image = await fact('Source image')
+  const revision = await fact('Target revision')
   assert.match(image, /^sha256:[0-9a-f]{64}$/)
+  assert.match(revision, /^rev_[0-9a-f]{64}$/)
   await mark('24-release-evidence')
-  await confirm('Approve deployment', '25-deployment-gate')
+  await confirm('Approve deployment', '25-deployment-gate', {
+    Environment: 'Production', 'Target revision': revision, 'Source image': image,
+  })
   await seen('Queued')
   assert.equal(await page.getByText(/Verified running image/).count(), 0)
   await refresh('deploy')
@@ -352,6 +421,7 @@ async function journey(page) {
   await mark('29-overview-result')
   await ax.detach()
   assert.equal(report.states.length, 29)
+  assert.equal(report.dialogs.length, expected.length - 1)
   assert.equal(report.cancellations.length, touch ? 0 : expected.length - 1)
   assert.deepEqual(report.writes, expected)
   assert.deepEqual(report.errors, [])

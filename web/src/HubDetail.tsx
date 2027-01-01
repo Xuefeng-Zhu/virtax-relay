@@ -210,7 +210,9 @@ function Actions({ actions, record, project, section, path, candidate, reviewId,
           ['QA results', qaSummary(candidate.qa)], ['Source point', candidate.qa.source_point],
         ] as [string, string][] : []),
         ...(action === 'approve_compensation' ? [['Affected records', String(record.compensation_count ?? 'Unknown')]] as [string, string][] : []),
-        ...(section === 'deployments' ? [['Target revision', record.revision_id ?? 'Unknown']] as [string, string][] : []),
+        ...(section === 'deployments' ? [
+          ['Target revision', record.revision_id ?? 'Unknown'], ['Source image', record.source_ref ?? 'Unknown'],
+        ] as [string, string][] : []),
       ]} />
       {action === 'revise' && <p>Return to plan review. This build and its existing preview stay available.
         Approve the plan separately to start another candidate.</p>}
