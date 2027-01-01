@@ -31,6 +31,9 @@ each release. It requires a one-to-one match between sampled Web spans and
 child API spans, a new route epoch and zero VM captures from routine
 collection. Check `local_releases[].gateway_evidence.linked_requests` in
 `summary.json` for the observed count on each version.
+The final [application recovery exercise](hub-recovery.md#application-recovery-without-a-data-restore)
+uses the same local release target. The report keeps the deployment inventory and
+the subsequent recovery results separate.
 
 ## Managed Development Base
 

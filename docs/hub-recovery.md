@@ -14,6 +14,74 @@ replacement. Its Atlas route, storage, queue and external writer are synthetic. 
 and Redis observations come from a previous local process drill. Live failover, independent
 physical placement, actual production traffic and real approvals remain unverified.
 
+## Single writer during a partition
+
+Run the [fencing trial](../scripts/hub_fence_lab.py) with the same local protection receipts.
+It uses six disposable containers on three internal networks, with no published ports.
+
+```sh
+.venv-sqlite/bin/python -B -m scripts.hub_fence_lab --protection "$PROTECTION_OUTPUT"
+.venv-sqlite/bin/python -B -m pytest -q tests/test_hub_data_fence.py tests/test_hub_destinations.py
+```
+
+Each writer has its own identity and no database credentials. Only the controller and
+[gateway](../scripts/hub_fence_peer.py) can reach the private database network. The gateway
+derives host and generation from the assigned identity. It holds a shared PostgreSQL row lock
+through each request. Closing the route waits for calls already admitted. A separate
+[transaction or Redis script](../server/hub/data_fence.py) checks ownership at the point
+of each mutation. The local delivery sink has a separate ledger in the same PostgreSQL
+instance. The route probe makes a live HTTP request to the selected application peer.
+
+[Destinations](../server/hub/destinations.py) closes ingress first and opens it last.
+The controller checks each witness and requires no active writer before dispatch. A
+partially promoted set cannot open ingress. If the controller loses its reply after
+dispatch, the journal allows readback only. Repeating a rejected operation cannot
+authorize another takeover.
+
+Check `events.jsonl` and `summary.json` from the printed output directory.
+
+1. With only the old writer disconnected from the control network, 103 must still
+   reach all four destinations. This proves the data path is independently usable.
+2. Disconnect Redis. Both writers must be refused. Check the acknowledged private
+   alert after controller restart. Restoring the Redis connection alone must leave
+   traffic stopped. A separate fencing operation must verify all four channels.
+3. After the controller restarts with the same journal, the new writer can submit
+   106. Restart and reconnect the old writer. Reject 108 there and accept 109 on
+   its successor. Compare the final PostgreSQL, Redis and delivery ledgers to the
+   exact ordered set 101, 103, 106, 109. Check for zero remaining trial resources.
+
+This is a bounded synthetic stream of at most 256 distinct orders on one Docker engine.
+The earlier P01–P03 receipts exercise admission only. This run does not promote
+a physical database replica or establish independent host placement. Direct clients
+with raw database access bypass the adapters. A deployment must isolate their access,
+protect writer identities and supply independent reservations and notification delivery.
+
+## Application recovery without a data restore
+
+Run the [controller lab](hub-host.md) to exercise the incident worker, real containers,
+private HTTPS and an ephemeral PostgreSQL control ledger. Use `application_runtime` on
+`Recovery` to supply the exact environment generation. The operator's policy chooses
+the action and previously deployed revision. Both revisions require recorded approval.
+The [application backend](../server/hub/app_recovery.py) derives the affected service
+from the incident, checks the live formats and only restarts Web, API, Worker or Cron.
+The Northwind rollback profile permits only the API to change.
+
+The gateway drains active API calls before the final compatibility check. The switch
+must present the same unexpired three-second pause. A changed route, stale pause,
+unknown schema or incompatible pending job prevents the switch. PostgreSQL and Redis
+stay on the same volumes. Recovery never calls the deployment migration step.
+The driver rechecks all six services, the running images, TLS and the active route
+before projecting their health. On a lost receipt it inspects the runtime again.
+
+Inspect `application_recovery` in `summary.json`. Worker restart processes pending
+order 1115. The rollback from v42 to v41 preserves three incompatible orders and
+their dead letters. A new express order ships. A queue entry with format 99
+stops automatic recovery. The gateway refuses further writes, Worker and Cron
+stop and the incident records a warning. After a gateway restart an attempted
+write returns HTTP 503 and a direct PostgreSQL read confirms no new row.
+The hold requires operator intervention. The lab discards the isolated environment
+after verification. No production release or external notification is authorized.
+
 ## Recovery of a registered production VM
 
 Use `Recovery(database, backend_for, policy, inventory=platform.hosting_inventory)` with the
