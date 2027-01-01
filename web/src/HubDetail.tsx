@@ -317,6 +317,19 @@ function CandidateChecks({ qa, tests }: Pick<Candidate, 'qa' | 'tests'>) {
   </>
 }
 
+function MergeResult({ result }: { result: Detail['integration'] }) {
+  if (!result) return <p className="hubNote">No verified integration result yet.</p>
+  return <section aria-label="Latest merge check">
+    <Facts data={[
+      ['Integration', <Status value={result.status} />],
+      ['Base commit', <code title={result.base_sha}>{result.base_sha.slice(0, 10)}</code>],
+      ['PR commit', <code title={result.head_sha}>{result.head_sha.slice(0, 10)}</code>],
+      ['Checked', <time dateTime={result.checked_at}>{new Date(result.checked_at).toLocaleString()}</time>],
+    ]} />
+    <p className="hubNote">GitHub branch protection has not been verified.</p>
+  </section>
+}
+
 type Pane = 'Agent' | 'Preview' | 'Changes' | 'Tests'
 function TaskDesk({ project, record, details, controls, timeline, candidate, historical, changed, current, select }: {
   project: Project; record: Detail; details: ReactNode; timeline: ReactNode; controls: ReactNode
@@ -354,6 +367,7 @@ function TaskDesk({ project, record, details, controls, timeline, candidate, his
         <h3>Delivery</h3>
         <p className="hubNote">{record.pr_status || 'No pull request recorded'}</p>
         <SafeLink url={record.pr_url}>View pull request</SafeLink>
+        {!historical && !changed && record.status === 'pr_open' && <MergeResult result={record.integration} />}
         {timeline}
       </section>
       <section className="hubPanel" hidden={small && pane === 'Agent'}>

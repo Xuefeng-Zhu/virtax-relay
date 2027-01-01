@@ -126,6 +126,12 @@ export interface Detail extends Item {
   live_preview?: string
   pr_url?: string
   pr_status?: string
+  integration?: {
+    status: 'pending' | 'passed' | 'failed' | 'conflict'
+    base_sha: string
+    head_sha: string
+    checked_at: string
+  } | null
   recovery?: string
   evidence?: string[]
   linked_task?: string

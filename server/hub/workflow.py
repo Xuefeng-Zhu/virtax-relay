@@ -4,7 +4,7 @@ import re
 
 from . import development, impact, qa, sources
 from .catalog import record, service
-from .identity import audit, require
+from .identity import audit, digest, require
 
 
 def _actions(db, access, section, row):
@@ -42,6 +42,56 @@ def _actions(db, access, section, row):
             result.append("close")
         return result
     return []
+
+
+def _integration_evidence(db, task):
+    """Show the last observed merge result, never a claim about current branch rules."""
+    rows = db.execute(
+        """SELECT o.receipt,a.detail->>'receipt_digest' AS audit_digest,a.at
+        FROM hub_operation o JOIN hub_audit a ON a.project_id=o.project_id
+          AND a.actor_id=o.actor_id AND a.event='completed' AND a.object_id=o.id
+        WHERE o.project_id=%s AND o.id=%s AND o.kind='deliver' AND o.status='completed'
+          AND o.intent->>'task_id'=%s AND o.intent->>'candidate_id'=%s
+          AND o.receipt->>'operation_id'=o.id AND o.receipt->>'digest'=o.digest
+          AND o.receipt->>'candidate_id'=%s AND o.receipt->>'state'='open' AND o.receipt->>'url'=%s""",
+        (
+            task["project_id"],
+            task["run_id"],
+            task["id"],
+            task["candidate_id"],
+            task["candidate_id"],
+            task["pr_url"],
+        ),
+    ).fetchall()
+    if len(rows) != 1 or digest(rows[0]["receipt"]) != rows[0]["audit_digest"]:
+        return None
+    receipt = rows[0]["receipt"]
+    result, pr = receipt.get("integration"), receipt.get("pr")
+    if not isinstance(result, dict) or not isinstance(pr, dict):
+        return None
+    if (
+        result.get("status") not in ("pending", "passed", "failed", "conflict")
+        or pr.get("state") != "open"
+        or pr.get("url") != task["pr_url"]
+        or not all(
+            isinstance(pr.get(k), str) and re.fullmatch("[a-f0-9]{40}", pr[k])
+            for k in ("head_sha", "base_sha")
+        )
+    ):
+        return None
+    if result["status"] in ("passed", "failed") and (
+        pr.get("conflict") is not False
+        or not pr.get("merge_tree")
+        or not isinstance(result.get("target"), str)
+        or not re.fullmatch("[0-9a-f]{64}", result["target"])
+    ):
+        return None
+    return dict(
+        status=result["status"],
+        base_sha=pr["base_sha"],
+        head_sha=pr["head_sha"],
+        checked_at=rows[0]["at"],
+    )
 
 
 def _deployment_evidence(db, row):
@@ -234,6 +284,8 @@ def detail(db, access, section, oid, *, previews=False):
             result["reason"] = (
                 "QA results could not be verified for this service version. Test a new candidate."
             )
+        if row["status"] == "pr_open" and results.get(row["candidate_id"], {}).get("state") == "passed":
+            result["integration"] = _integration_evidence(db, row)
         if issue := sources.task_issue(db, row):
             result["actions"] = [a for a in result["actions"] if a not in sources.SOURCE_ACTIONS]
             result["reason"] = issue

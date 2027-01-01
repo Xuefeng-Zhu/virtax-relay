@@ -723,6 +723,17 @@ def test_reader_rechecks_dependency_snapshot_and_result(hub, api, change):
         ]
     )
     assert verdict["required_check_verified"] is False
+    observed = h.get(path)["integration"]
+    assert observed["status"] == verdict["status"]
+    assert set(observed) == {"status", "checked_at", "base_sha", "head_sha"}
+    assert observed["head_sha"] == result["receipt"]["pr"]["head_sha"]
+    with h.database.connect() as db:
+        db.execute(
+            """UPDATE hub_operation SET receipt=jsonb_set(receipt,'{integration,status}','"passed"')
+                   -'generation' WHERE id=%s""",
+            (h.get(path)["run_id"],),
+        )
+    assert h.get(path)["integration"] is None
     assert len(api.writes) == 4
 
 

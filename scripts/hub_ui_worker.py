@@ -554,6 +554,20 @@ class ReceiptFixture:
             url = "https://pr.invalid/fixture/" + ("2" if self.repair else "1")
             state = "open" if self.step == "deliver" else ("merged" if self.repair else "closed")
             result.update(candidate_id=intent["candidate_id"], url=url, state=state)
+            if state == "open":
+                result.update(
+                    pr=dict(
+                        state=state,
+                        url=url,
+                        base_sha="a" * 40,
+                        head_sha="b" * 40,
+                        merge_tree="c" * 40,
+                        conflict=False,
+                    ),
+                    integration=dict(
+                        status="passed", target=digest(self.step), required_check_verified=False
+                    ),
+                )
             if state == "merged":
                 result.update(pr=dict(base_sha="b" * 40, merge_sha="b" * 40))
         return result
