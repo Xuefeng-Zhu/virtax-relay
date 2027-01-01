@@ -2,14 +2,14 @@
 import sys
 import time
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import virtax
 
 from scripts.hub_virtax import guest, locked
 from scripts.hub_virtax_boot import begin
-from scripts.hub_virtax_retention import audit
+from scripts.hub_virtax_retention import WEEK, audit
 from scripts.hub_virtax_trial import Trial
 
 DISKS = ("boot", "postgres", "redis")
@@ -195,9 +195,12 @@ def incident_points(c, t, source, rolling):
     (later,) = [p for p in rolling["points"].values() if p["status"] == "ready"]
     require(original["disks"] == later["disks"] and not c.port.list())
     require({p.id for p in c.point.list()} == {original["point_id"], later["point_id"]})
-    previous = None
+    cuts = []
+    seen = set(original["disks"].values())
+    require(len(seen) == 3 and set(original["disks"]) == set(DISKS))
     for label, row in (("original", original), ("incident", later)):
         point = c.point.get(row["point_id"])
+        require(point.id == row["point_id"] and point.made.utcoffset() is not None)
         require(point.ready and not point.failed and not point.doubtful)
         require(point.of == row["machine_id"] == t.source_id)
         require(point.labels == row["resources"]["point"]["labels"])
@@ -205,14 +208,33 @@ def incident_points(c, t, source, rolling):
         require(len(point.disks) == 3 and {d.name for d in point.disks} == set(DISKS))
         for entry in point.disks:
             disk = c.disk.get(entry.disk)
+            require(disk.id == entry.disk and disk.id not in seen)
+            seen.add(disk.id)
             require(disk.id == row["frozen"][entry.name] and disk.frozen and disk.ready)
             require(not disk.failed and not disk.doubtful and not disk.lost)
             require(disk.size == c.disk.get(row["disks"][entry.name]).size)
-        require(previous is None or previous < point.made)
-        previous = point.made
-        end = point.made + timedelta(days=7)
-        print(label, "created", point.made.isoformat(), "expires", end.isoformat(), "disks=3")
-        require(time.time() < end.timestamp())
+        cuts.append((label, point.made.astimezone(timezone.utc)))
+
+    # Compare both cuts at one instant after inventory verification, even when one expired.
+    observed = datetime.fromtimestamp(time.time(), timezone.utc)
+    require(cuts[0][1] < cuts[1][1] <= observed)
+    expired = False
+    for label, made in cuts:
+        end = made + timedelta(seconds=WEEK)
+        status = "expired" if observed >= end else "retained"
+        print(
+            label,
+            "created",
+            made.isoformat(),
+            "expires",
+            end.isoformat(),
+            "observed",
+            observed.isoformat(),
+            "disks=3",
+            status,
+        )
+        expired |= observed >= end
+    require(not expired)
 
 
 def main():

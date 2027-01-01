@@ -206,13 +206,15 @@ the provider inventory. It cannot prove a successful guest-level restore.
 | Queued 1106 | 10:14:27.659238 | 09:14:27.659238 | 10:14:27.659238 |
 
 For a joint in-window review, start early enough to complete storage verification before
-09:14 UTC on January 8. Run the incident check between 09:15 and 10:05 UTC. At expiry
-the check must reject the expired cut. The current command checks the original cut first
-and stops on its expiry. A second failure from that command after 10:14:27.659238 does
-not demonstrate the second deadline independently. For a separate check, inspect each
-provider creation timestamp and its own 604,800-second validity interval against the
-current UTC time. Record the distinct cutoff, observed time and decision for each cut.
-The check does not erase either Point. Review outstanding
+09:14 UTC on January 8. Run the incident check between 09:15 and 10:05 UTC.
+Use the updated checker on the authorized controller. It validates both Points and
+six distinct frozen disks before reporting either result. It uses one UTC observation
+time and computes each deadline from the provider creation time plus 604,800 seconds.
+Keep both output lines and the exit status. At the first deadline expect
+`original` expired and `incident` retained. At the second deadline expect both
+expired. Either expiry fails the command. Missing lines indicate incomplete checks
+and cannot establish expiry. The [boundary tests](../tests/test_hub_incident_retention.py)
+use a simulated clock. The check does not erase either Point. Review outstanding
 references and authorize disposal separately. A genuine restore or expiry cleanup is
 outside the current read-only review. The initial operational lease ends
 **2027-01-01 11:18:32 UTC** and is independent of these deadlines.
