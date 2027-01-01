@@ -113,3 +113,50 @@ def test_fixtures_compile():
         for name, data in lab.fixture(variant).items():
             if name.endswith(".py"):
                 compile(data, name, "exec")
+
+
+def test_synthetic_retry_has_static_input_and_no_workspace(monkeypatch):
+    import json
+    import os
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from scripts import hub_refund_model as model
+
+    proposal = {
+        "conflict": "ON CONFLICT (order_id) DO NOTHING",
+        "migration": "CREATE UNIQUE INDEX IF NOT EXISTS once ON refunds (order_id);",
+        "check": "rows == 1 and effects == 1",
+    }
+
+    def run(command, *, cwd, env, **kwargs):
+        assert not list(Path(cwd).iterdir()) and Path(cwd) != Path.cwd()
+        assert env.keys() <= {"HOME", "PATH", "USER", "TMPDIR", "LANG"}
+        assert command[-1] == model.PROMPT and "--trust-tools=" in command and "untrusted" in command
+        assert kwargs["check"] and kwargs["timeout"] <= 100
+        return SimpleNamespace(stdout="> " + json.dumps(proposal), stderr="Credits: 0.52 • Time")
+
+    monkeypatch.setenv("FAKE_PRIVATE_INFO", "hidden")
+    monkeypatch.setattr(model.subprocess, "run", run)
+    result = model.generate()
+    assert result == {"model": model.MODEL, "parts": proposal, "credits": 0.52}
+    assert os.environ.get("FAKE_PRIVATE_INFO") not in str(result)
+    evidence = good()
+    evidence["proposal"] = result
+    with pytest.raises(ValueError, match="digest mismatch"):
+        lab.verify(evidence)
+    files = lab.fixture("candidate2", result)
+    assert proposal["migration"].encode() == files["migration.sql"]
+    evidence["digests"]["candidate2"]["tree"] = lab.tree_digest(files)
+    evidence["diffs"]["candidate2"] = lab.diff(lab.fixture("original"), files)
+    lab.verify(evidence)
+    for key, value in (
+        ("check", "True"),
+        ("conflict", "ON CONFLICT (request_id) DO NOTHING"),
+        ("migration", proposal["migration"] + " SELECT 1;"),
+        ("extra", "app"),
+    ):
+        with pytest.raises(ValueError):
+            model.parse(json.dumps(proposal | {key: value}), "")
+    with pytest.raises(ValueError):
+        model.parse(json.dumps(proposal) * 2, "")

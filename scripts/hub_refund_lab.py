@@ -17,6 +17,7 @@ from pathlib import Path
 
 from scripts.hub_build import PINS
 from scripts.hub_orders import PG, PROJECT, REDIS, ROOT, Stack, commit_fixture, run
+from scripts.hub_refund_model import fragments, generate
 from scripts.hub_refund_point import Point
 from scripts.hub_refund_preview import review
 from server.hub.workspace import tree_digest
@@ -107,7 +108,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def fixture(variant):
+def fixture(variant, proposal=None):
     conflict, migration, check = {
         "original": ("", "SELECT 1;", "effects == 1"),
         "candidate1": (
@@ -121,6 +122,8 @@ def fixture(variant):
             "effects == 1 and rows == 1",
         ),
     }[variant]
+    if variant == "candidate2" and proposal is not None:
+        conflict, migration, check = fragments(proposal["parts"])
     return {
         "app.py": APP.replace("CONFLICT RETURNING", conflict + " RETURNING").encode(),
         "worker.py": WORKER.encode(),
@@ -146,6 +149,7 @@ def check_docker(env, host):
 
 
 def verify(evidence):
+    proposal = evidence.get("proposal")
     require(evidence.get("dev_before") == CLEAN and evidence.get("dev_after") == CLEAN, "dev not clean")
     images = set()
     networks = {evidence.get("dev_network")}
@@ -181,7 +185,7 @@ def verify(evidence):
         variant = "original" if name == "reproduction" else name
         digest = evidence.get("digests", {}).get(name) or {}
         require(
-            digest == {"tree": tree_digest(fixture(variant)), "build_image": seen["image"]},
+            digest == {"tree": tree_digest(fixture(variant, proposal)), "build_image": seen["image"]},
             f"{name}: digest mismatch",
         )
     require(
@@ -190,7 +194,7 @@ def verify(evidence):
     )
     for name in ("candidate1", "candidate2"):
         changed = evidence.get("diffs", {}).get(name, {})
-        require(changed == diff(fixture("original"), fixture(name)), "candidate diff changed")
+        require(changed == diff(fixture("original"), fixture(name, proposal)), "candidate diff changed")
     require(evidence.get("statuses") == ["passed", "failed"], "candidate statuses wrong")
     points = evidence.get("points") or {}
     require(points.get("fork") and points.get("qa") == [points["fork"]] * 2, "before point mismatch")
@@ -376,7 +380,7 @@ class Lab:
         return seen
 
 
-def workflow_drill(lab, evidence):
+def workflow_drill(lab, evidence, *, kiro_retry=False):
     from scripts.hub_ui_worker import ReceiptFixture, point
     from server.db import DB
     from server.hub import agent, catalog, development, identity, models, store, workflow, workspace
@@ -482,7 +486,9 @@ def workflow_drill(lab, evidence):
                     "wrong retry feedback",
                 )
                 evidence["feedback"] = feedback
-                after = fixture("candidate2")
+                if kiro_retry:
+                    evidence["proposal"] = generate()
+                after = fixture("candidate2", evidence.get("proposal"))
                 return {k: v for k, v in after.items() if before.get(k) != v}
 
         def build(op, files):
@@ -630,7 +636,11 @@ def workflow_drill(lab, evidence):
 def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--build", required=True, type=Path)
-    build = parser.parse_args(argv).build.resolve()
+    parser.add_argument(
+        "--kiro-retry", action="store_true", help="Use Kiro credits on a synthetic retry"
+    )
+    args = parser.parse_args(argv)
+    build = args.build.resolve()
     check_docker(
         os.environ, run("docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
     )
@@ -640,8 +650,8 @@ def main(argv=None):
     )
     head = run("git", "-C", str(ROOT), "rev-parse", "HEAD")
     dirty = set()
-    for args in (("diff", "--name-only", "HEAD"), ("ls-files", "--others", "--exclude-standard")):
-        dirty.update(run("git", "-C", str(ROOT), *args).splitlines())
+    for command in (("diff", "--name-only", "HEAD"), ("ls-files", "--others", "--exclude-standard")):
+        dirty.update(run("git", "-C", str(ROOT), *command).splitlines())
     output = ROOT / "output" / f"hub-refund-{secrets.token_hex(6)}"
     output.mkdir(parents=True)
     evidence = {"diffs": {}, "digests": {}}
@@ -650,7 +660,12 @@ def main(argv=None):
         "dirty_files": sorted(dirty),
         "status": "failed",
         "evidence": evidence,
-        "simulated": ["deterministic model", "GitHub grant", "point and VM metadata", "owner approval"],
+        "simulated": [
+            "predefined B1" if args.kiro_retry else "deterministic model",
+            "GitHub grant",
+            "point and VM metadata",
+            "owner approval",
+        ],
     }
     try:
         with contextlib.ExitStack() as cleanup:
@@ -665,12 +680,18 @@ def main(argv=None):
                     PROJECT / "web/web.py",
                 )
             }
-            workflow_drill(lab, evidence)
+            workflow_drill(lab, evidence, kiro_retry=args.kiro_retry)
+            require(("proposal" in evidence) == args.kiro_retry, "wrong model mode")
             verify(evidence)
         report["status"] = "passed"
     except Exception as error:
         # Messages may contain container arguments, including passwords.
         report["error"] = type(error).__name__
+        if error.__cause__ is not None:
+            report["cause"] = type(error.__cause__).__name__
+            report["cause_lines"] = [
+                f.lineno for f in traceback.extract_tb(error.__cause__.__traceback__)
+            ]
         report["traceback"] = [
             {"file": frame.filename, "line": frame.lineno}
             for frame in traceback.extract_tb(error.__traceback__)
