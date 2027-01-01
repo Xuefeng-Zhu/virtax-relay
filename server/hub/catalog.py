@@ -212,8 +212,11 @@ def collection(db, access, section, eid):
             "SELECT * FROM hub_service WHERE project_id=%s ORDER BY name", (pid,)
         ).fetchall()
         from .sources import attach
+        from .telemetry import attach_counts
 
         attach(db, pid, rows)
+        if env["kind"] == "production":
+            attach_counts(db, env, rows)
         for row in rows:
             observed = env["observed"].get(row["id"], {})
             row.update(environment_id=env["id"], status=observed.get("status", "unconfigured"))

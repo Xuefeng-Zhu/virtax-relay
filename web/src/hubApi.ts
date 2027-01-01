@@ -36,15 +36,26 @@ export interface Source {
   mode?: string
 }
 export interface SnapshotCoverage {
-  mode: 'normal' | 'slow' | 'pause' | 'unknown'
+  mode: 'incident' | 'normal' | 'slow' | 'pause' | 'unknown'
   reason: string | null
-  interval_seconds: number
+  interval_seconds: number | null
   observed_at: number
   planned: number
   covered: number
   gaps: { start: number; end: number }[]
   gap_count: number
   stale: boolean
+}
+type Freshness = 'missing' | 'current' | 'stale'
+export interface ServiceTelemetry {
+  latest_at?: number | null
+  recovery_at?: number | null
+  status: Freshness
+  recovery_status: Freshness
+  logs: number
+  spans: number
+  traces: number
+  recovery_indexes: number
 }
 export interface Item {
   id: string
@@ -60,6 +71,7 @@ export interface Item {
   description?: string
   reason?: string
   snapshot?: SnapshotCoverage
+  telemetry?: ServiceTelemetry
   source?: Source
   source_blocked?: boolean
   repository_access?: {

@@ -13,6 +13,57 @@ after(() => vite.close())
 const { route, reviewLink, link, query, api, previewTicket, accessLost, errorMessage, SessionContext } =
   await vite.ssrLoadModule('/src/hubApi.ts')
 const { HubPreview } = await vite.ssrLoadModule('/src/HubPreview.tsx')
+const { Snapshots, ServiceDiagnostics } = await vite.ssrLoadModule('/src/HubServices.tsx')
+
+const rolling = {
+  mode: 'normal', reason: null, observed_at: 300, interval_seconds: 10, stale: false,
+  planned: 3, covered: 2, gap_count: 1, gaps: [{ start: 280, end: 290 }],
+}
+
+test('incident-only snapshots hide scheduled coverage and prior rolling probe details', () => {
+  for (const reason of [null, 'latency_recovery', 'latency_probe']) {
+    const sample = { ...rolling, mode: 'incident', interval_seconds: null, reason }
+    const html = renderToStaticMarkup(createElement(Snapshots, { sample }))
+    assert.match(html, /Incident only/)
+    assert.match(html, /Operators can enable rolling snapshots/)
+    assert.doesNotMatch(html, /Schedule|planned|interval|seconds|coverage gap|<button|<input/)
+  }
+  const sample = { ...rolling, mode: 'incident', reason: 'low_disk', stale: true }
+  const stale = renderToStaticMarkup(createElement(Snapshots, { sample }))
+  assert.match(stale, /Insufficient disk space/)
+  assert.match(stale, /Current capture readiness is unknown/)
+  assert.doesNotMatch(stale, /Every 10 seconds|coverage gap/)
+})
+
+test('rolling snapshot reports retain cadence and gaps only when reported', () => {
+  const html = renderToStaticMarkup(createElement(Snapshots, { sample: rolling }))
+  assert.match(html, /2 of 3 planned 10-second intervals/)
+  assert.match(html, /Every 10 seconds/)
+  assert.match(html, /1 coverage gap/)
+  const sample = { ...rolling, mode: 'slow', reason: 'latency_recovery' }
+  const recovering = renderToStaticMarkup(createElement(Snapshots, { sample }))
+  assert.match(recovering, /Recovering/)
+  assert.doesNotMatch(recovering, /Every 10 seconds/)
+  assert.match(renderToStaticMarkup(createElement(Snapshots)), /has not been reported/)
+})
+
+test('service diagnostic counts keep recovery freshness distinct from the latest signal', () => {
+  assert.equal(renderToStaticMarkup(createElement(ServiceDiagnostics)), '')
+  const telemetry = {
+    logs: 12, spans: 9, traces: 4, recovery_indexes: 1, status: 'current', recovery_status: 'stale',
+    samples: [{ detail: 'private sample' }],
+  }
+  const html = renderToStaticMarkup(createElement(ServiceDiagnostics, { telemetry }))
+  assert.match(html, /Latest signal · Current/)
+  for (const [name, count] of [['Logs', 12], ['Spans', 9], ['Traces', 4], ['Recovery indexes', '1 · Stale']]) {
+    assert.ok(html.includes('<dt>' + name + '</dt><dd>' + count + '</dd>'))
+  }
+  assert.doesNotMatch(html, /private sample/)
+  const missing = { logs: 0, spans: 0, traces: 0, recovery_indexes: 0, status: 'missing', recovery_status: 'missing' }
+  const empty = renderToStaticMarkup(createElement(ServiceDiagnostics, { telemetry: missing }))
+  assert.match(empty, /Latest signal · Missing/)
+  assert.match(empty, /0 · Missing/)
+})
 
 const digest = 'a'.repeat(64)
 const ticket = { origin: 'https://' + 'b'.repeat(48) + '.example.test', ticket: 't'.repeat(43) }

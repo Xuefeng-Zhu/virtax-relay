@@ -201,6 +201,11 @@ def _execute(db, args, payload):
     project = db.execute("SELECT id FROM hub_project WHERE id=%s FOR UPDATE", (args.project,)).fetchone()
     _require(project is not None, "project not found")
     access = grant(db, args.actor, args.project, "owner")
+    if args.command == "ingest-telemetry":
+        from .telemetry import ingest
+
+        ingest(db, access, payload)
+        return {"processed": len(payload)}
     if args.command == "stage-release":
         from .operations import deployment
 
@@ -295,6 +300,7 @@ def _parser():
     stage.add_argument("--manifest", required=True)
     stage.add_argument("--sha256", required=True)
     commands.add_parser("import-history").add_argument("--inventory", required=True)
+    commands.add_parser("ingest-telemetry").add_argument("--batch", required=True)
     commands.add_parser("disable").add_argument("--feature", required=True, choices=sorted(FEATURES))
     activate = commands.add_parser("activate")
     activate.add_argument("--feature", required=True, choices=sorted(FEATURES))
@@ -318,6 +324,8 @@ def main(argv=None):
             payload = validate_inventory(_read(args.inventory))
         elif args.command == "activate":
             payload = validate_receipt(_read(args.receipt), args.sha256, args.project, args.feature)
+        elif args.command == "ingest-telemetry":
+            payload = _load_json(_read(args.batch))
         elif args.command == "stage-release":
             payload = validate_manifest(_read(args.manifest), args.sha256, args.project)
         with connect() as url:

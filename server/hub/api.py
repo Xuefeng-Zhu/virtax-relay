@@ -151,6 +151,13 @@ def create_app(database, *, attached=False, preview=None):
         with session(request, pid) as (db, access):
             return catalog.logs(db, access, sid, environment_id)
 
+    @app.get(PROJECT + "/services/{sid}/telemetry")
+    def service_telemetry(request: Request, pid: str, sid: str, environment_id: str | None = None):
+        from .telemetry import summary
+
+        with session(request, pid) as (db, access):
+            return summary(db, access, environment_id, sid)
+
     @app.get(PROJECT + "/{section}")
     def collection(request: Request, pid: str, section: str, environment_id: str | None = None):
         with session(request, pid) as (db, access):

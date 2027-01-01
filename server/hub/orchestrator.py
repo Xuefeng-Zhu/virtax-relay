@@ -9,6 +9,7 @@ from time import monotonic
 
 from . import monitor, operations, retention
 from .identity import grant
+from .telemetry import Evidence
 from .worker import Worker
 
 log = logging.getLogger(__name__)
@@ -54,6 +55,7 @@ class Controller:
         self._health = {}
         self._next_health = 0
         self.errors = deque(maxlen=100)  # "stage:ExceptionType" labels, never payloads
+        self._evidence = Evidence(database, actor_id, project_id, telemetry, self.errors.append)
         drivers = dict(drivers)
         self._publisher = drivers.get("base")
         self._next_poll = 0
@@ -80,6 +82,7 @@ class Controller:
         with self._lock:
             if self._closed:
                 raise RuntimeError("controller is closed")
+            self._running["evidence"] = self._evidence.tick()
             self._observe()
             self._respond()
             # Send urgent work before capture or archive planning can delay it.
@@ -181,6 +184,7 @@ class Controller:
         """Stop accepting ticks and wait for jobs already running."""
         with self._lock:
             self._closed = True
+            self._evidence.close()
             for pool in self._pools.values():
                 pool.shutdown(wait=True, cancel_futures=True)
 

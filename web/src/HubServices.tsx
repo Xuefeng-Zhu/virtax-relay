@@ -8,7 +8,7 @@ import { ConfirmScope, Modal } from './RelayDialog'
 import { EmptyState, ErrorState } from './ui'
 import {
   api, label, link, query, returnFocus, useCreate, useHub, useRead, version,
-  type Item, type Project, type Source, type Logs, type SnapshotCoverage,
+  type Item, type Project, type Source, type Logs, type SnapshotCoverage, type ServiceTelemetry,
 } from './hubApi'
 import { Facts, Head, Read, Refresh, Rows, Status, Submit } from './HubShared'
 import { HubDetail } from './HubDetail'
@@ -228,15 +228,32 @@ function utc(seconds: number) {
   return <time dateTime={iso}>{iso.slice(0, 19).replace('T', ' ')} UTC</time>
 }
 
-function Snapshots({ sample }: { sample?: SnapshotCoverage }) {
+export function Snapshots({ sample }: { sample?: SnapshotCoverage }) {
   const title = 'Snapshot coverage'
   if (!sample) return <p className="hubNote">Snapshot coverage has not been reported.</p>
   const { mode, reason, planned, covered, gaps, gap_count: count, stale } = sample
+  if (mode === 'incident') {
+    // The prior rolling sample may still describe a probe when the operator opts out.
+    const health = reason && !['latency_recovery', 'latency_probe'].includes(reason)
+      ? snapshotReasons[reason] ?? label(reason) : null
+    return <section className="hubPanel hubSnapshots" aria-label={title}>
+      <header>
+        <h2>{title}</h2>
+        <Badge variant="outline">Incident only</Badge>
+      </header>
+      <p className="hubNote">Incidents trigger snapshot requests. Operators can enable rolling snapshots.</p>
+      {stale && <p role="status">Sample expired. Current capture readiness is unknown.</p>}
+      <Facts data={[
+        ...(health ? [['Last health check', health] as [string, string]] : []),
+        ['Last sample', utc(sample.observed_at)],
+      ]} />
+    </section>
+  }
   const recovering = mode === 'slow' && reason === 'latency_recovery'
   const state = recovering ? 'Recovering' :
     { normal: 'Active', slow: 'Reduced frequency', pause: 'Paused', unknown: 'Unknown' }[mode]
   const detail = reason && (snapshotReasons[reason] ?? label(reason))
-  const schedule = mode === 'normal' || (mode === 'slow' && !recovering)
+  const schedule = sample.interval_seconds && (mode === 'normal' || (mode === 'slow' && !recovering))
     ? ['Every ' + sample.interval_seconds + ' seconds', detail].filter(Boolean).join(' · ')
     : detail || 'Not reported'
   return <section className="hubPanel hubSnapshots" aria-label={title}>
@@ -260,6 +277,22 @@ function Snapshots({ sample }: { sample?: SnapshotCoverage }) {
         <strong>{end - start}s</strong>
       </li>
     ))}</ol>}
+  </section>
+}
+
+export function ServiceDiagnostics({ telemetry }: { telemetry?: ServiceTelemetry }) {
+  if (!telemetry) return null
+  const { logs, spans, traces, recovery_indexes, status, recovery_status } = telemetry
+  return <section aria-label="Service diagnostics">
+    <h3>Diagnostics</h3>
+    <p>Latest signal · {label(status)}{telemetry.latest_at != null && <> · {utc(telemetry.latest_at)}</>}</p>
+    <dl className="hubSignals">
+      <div><dt>Logs</dt><dd>{logs}</dd></div>
+      <div><dt>Spans</dt><dd>{spans}</dd></div>
+      <div><dt>Traces</dt><dd>{traces}</dd></div>
+      <div><dt>Recovery indexes</dt><dd>{recovery_indexes} · {label(recovery_status)}</dd></div>
+    </dl>
+    {telemetry.recovery_at != null && <p>Last recovery index · {utc(telemetry.recovery_at)}</p>}
   </section>
 }
 
@@ -461,6 +494,7 @@ function Inspector({ project, env, service, items, href, full }: {
         </a>
       })}
     </section>
+    {env.kind === 'production' && <ServiceDiagnostics telemetry={service.telemetry} />}
     <section aria-label="Service logs">
       <header><h3>Logs</h3><Refresh name="Logs" onClick={logs.refresh} /></header>
       <p>{env.name} · {service.name} · {version(service.version)}</p>
