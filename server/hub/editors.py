@@ -11,6 +11,7 @@ from .checkout import Checkout
 from .github import approved
 from .identity import digest, require
 from .jobs import check, operation
+from .lifecycle import point as load_point
 
 
 class Editors:
@@ -18,7 +19,9 @@ class Editors:
 
     project = staticmethod(agent.Editor.project)
 
-    def __init__(self, database, root, *, source_reader, model_reader, build, grant_reader):
+    def __init__(
+        self, database, root, *, source_reader, model_reader, build, grant_reader, sync_reader=None
+    ):
         self.database = database
         self.root = Path(root).absolute()
         info = self.root.lstat()
@@ -32,6 +35,7 @@ class Editors:
             "A private workspace directory is required",
         )
         self.source_reader = source_reader
+        self.sync_reader = sync_reader
         self.model_reader = model_reader
         self.build = build
         self.grant_reader = grant_reader
@@ -76,9 +80,24 @@ class Editors:
             )
             guard()
             sha, files = self.source_reader(op, dict(source))
+            with self.database.connect() as db:
+                snapshot = load_point(db, pid, point)
+            initial = files
+            if "base_point" in snapshot["manifest"]:
+                require(self.sync_reader is not None, 409, "sync", "Missing synchronized workspace")
+                guard()
+                initial = self.sync_reader(op, point)
+                require(
+                    workspace.tree_digest(initial) == snapshot["manifest"]["tree"],
+                    409,
+                    "sync",
+                    "Synchronized workspace changed",
+                )
             require(
                 source["directory"] == "."
-                or all(path.startswith(source["directory"] + "/") for path in files),
+                or all(
+                    path.startswith(source["directory"] + "/") for path in files.keys() | initial.keys()
+                ),
                 409,
                 "scope",
                 "Source outside service path",
@@ -105,7 +124,7 @@ class Editors:
         if not pinned:
             guard()
             authorize(op)
-            require(session.initialize(files) == state["tree"])
+            require(session.initialize(files, initial=initial) == state["tree"])
             guard()
             with self.database.connect() as db, db.transaction():
                 check(db, op)

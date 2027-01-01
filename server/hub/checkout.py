@@ -140,7 +140,10 @@ class Checkout:
                     _require(
                         state["binding"] == digest([self.repo, self.base_sha, original])
                         and isinstance(state["writes"], dict)
-                        and (state["head"] == state["base"] or state["head"] in state["writes"].values())
+                        and (
+                            state["head"] in (state["base"], state.get("initial"))
+                            or state["head"] in state["writes"].values()
+                        )
                     )
                     if prior != self.scope[2]:
                         _require(resume_base and resume_base == state["base"] and not initialize)
@@ -154,8 +157,7 @@ class Checkout:
         except (OSError, KeyError, json.JSONDecodeError) as exc:
             raise workspace.WorkspaceError("checkout unavailable") from exc
 
-    def _publish(self, root, state, files, op=None):
-        key = state["head"]
+    def _store(self, root, key, files):
         if key not in os.listdir(root):
             stage = uuid4().hex
             with _directory([stage], root, create=True) as folder:
@@ -168,6 +170,9 @@ class Checkout:
             os.rename(stage, key, src_dir_fd=root, dst_dir_fd=root)
         _require(_snapshot(root, key) == files)
         os.fsync(root)
+
+    def _publish(self, root, state, files, op=None):
+        self._store(root, state["head"], files)
         # Only the pointer publishes a snapshot. An interrupted write cannot be read by key.
         temp = uuid4().hex
         _write(root, temp, json.dumps(state).encode())
@@ -180,23 +185,28 @@ class Checkout:
             raise
         os.fsync(root)
 
-    def initialize(self, files):
+    def initialize(self, files, *, initial=None):
         _require(isinstance(files, dict))
         files = files.copy()
         key = workspace.tree_digest(files)
+        initial = files if initial is None else dict(initial)
+        head = workspace.tree_digest(initial)
         with self._locked(None, initialize=True) as (root, state):
             if "base" in state:
                 _require(state["base"] == key and _snapshot(root, key) == files)
+                _require(state.get("initial", key) == head and _snapshot(root, head) == initial)
             else:
-                state.update(base=key, head=key)
-                self._publish(root, state, files)
+                if head != key:
+                    self._store(root, key, files)
+                state.update(base=key, initial=head, head=head)
+                self._publish(root, state, initial)
         return key
 
     def _files(self, op, field, key=None):
         with self._locked(op) as (root, state):
             if field:
                 key = state[field]
-            _require(key == state["base"] or key in state["writes"].values())
+            _require(key in (state["base"], state.get("initial")) or key in state["writes"].values())
             files = _snapshot(root, key)
             self._guard(op)
             return files

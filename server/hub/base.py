@@ -128,7 +128,13 @@ def revision_reader(database):
                 and original["manifest"].get("synthetic_only") is True
                 and original["manifest"].get("production_access") is False
                 and before["environment_id"] == task["environment_id"]
-                and before["revision_id"] == original["revision_id"]
+                and (
+                    before["revision_id"] == original["revision_id"]
+                    or (
+                        before["manifest"].get("base_point") == original["id"]
+                        and before["manifest"].get("tree")
+                    )
+                )
                 and source["project_id"] == pid
                 and source["service"] == svc["name"]
                 and pin["source"]
