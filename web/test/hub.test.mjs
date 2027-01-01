@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { setImmediate as flush } from 'node:timers/promises'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 
 const vite = await createServer({
@@ -8,12 +10,51 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true },
 })
 after(() => vite.close())
-const { route, reviewLink, link, query, api, previewTicket, accessLost, errorMessage } =
+const { route, reviewLink, link, query, api, previewTicket, accessLost, errorMessage, SessionContext } =
   await vite.ssrLoadModule('/src/hubApi.ts')
+const { HubPreview } = await vite.ssrLoadModule('/src/HubPreview.tsx')
 
 const digest = 'a'.repeat(64)
 const ticket = { origin: 'https://' + 'b'.repeat(48) + '.example.test', ticket: 't'.repeat(43) }
 const waiting = { status: 'waking', retry_after_ms: 1000 }
+
+function previewPane(record, links = true) {
+  const props = {
+    project: { id: 'shop' },
+    record: { id: 'task', live_preview: links ? '#/task' : null, ...record },
+    candidate: {
+      id: 'b2', digest, version: 2, shared: true, preview: links ? '#/task?candidate=b2' : null,
+      comments: [{ name: 'Sam', timestamp: '12:00 UTC', message: 'Checked order 1105' }],
+    },
+  }
+  return renderToStaticMarkup(createElement(SessionContext.Provider, { value: { online: true } },
+    createElement(HubPreview, props)))
+}
+
+test('closing a Task hides both previews before sealing, retaining feedback without a gateway error', () => {
+  for (const status of ['merged', 'abandoned']) {
+    for (const links of [true, false]) {
+      const html = previewPane({ status }, links)
+      assert.match(html, /Waiting for the environment archive/)
+      assert.match(html, /Checked order 1105/)
+      assert.doesNotMatch(html, /Review v2|Live development|Post feedback|gateway unavailable|Available copies/)
+    }
+    const archived = previewPane({ status, expires_at: '2027-01-08T00:00:00Z' })
+    assert.match(archived, /Available copies/)
+    assert.match(archived, /Checked order 1105/)
+    assert.doesNotMatch(archived, /Review v2|Live development|Post feedback|Waiting for/)
+  }
+})
+
+test('an active task keeps its earlier shared build after closing a pull request', () => {
+  const active = { status: 'pr_closed', pr_status: 'closed', candidate_id: 'b3' }
+  assert.match(previewPane(active), /Review v2/)
+  assert.match(previewPane(active), /Post feedback/)
+  assert.match(previewPane(active, false), /Preview gateway unavailable/)
+  const suspended = previewPane({ status: 'suspended' })
+  assert.match(suspended, /Review v2/)
+  assert.doesNotMatch(suspended, /Live development/)
+})
 
 test('a sleeping fixed preview keeps the same ticket request and respects the wake interval', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })

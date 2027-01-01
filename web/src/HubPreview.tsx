@@ -76,7 +76,7 @@ function Launch({ project, id, digest, title }: {
   </>
 }
 
-function Comments({ project, candidate }: { project: Project; candidate: Candidate }) {
+function Comments({ project, candidate, readOnly }: { project: Project; candidate: Candidate; readOnly: boolean }) {
   const submit = useCreate('/projects/' + project.id + '/preview/fixed/' + candidate.id + '/comments')
   const { refresh } = useHub()
   const [text, setText] = useState('')
@@ -86,7 +86,7 @@ function Comments({ project, candidate }: { project: Project; candidate: Candida
       <p><strong>{message.name}</strong> · <time>{message.timestamp}</time></p>
       <p>{message.message}</p>
     </div>)}
-    <form className="hubForm" onSubmit={(e) => {
+    {!readOnly && <form className="hubForm" onSubmit={(e) => {
       e.preventDefault()
       if (text.trim()) void submit.submit({
         version: candidate.version, digest: candidate.digest, message: text.trim(),
@@ -95,17 +95,20 @@ function Comments({ project, candidate }: { project: Project; candidate: Candida
       <label>Build feedback<Textarea required value={text} maxLength={2000} disabled={submit.disabled}
         onChange={(e) => setText(e.target.value)} /></label>
       <Submit {...submit} text="Post feedback" />
-    </form>
+    </form>}
   </>
 }
 
 export function HubPreview({ project, record, candidate }: {
   project: Project; record: Detail; candidate?: Candidate
 }) {
-  const archived = !!record.expires_at
-  const paused = ['suspended', 'suspending', 'syncing', 'resuming', 'abandoned', 'merged'].includes(record.status)
+  const archived = !!record.expires_at || record.status === 'archived'
+  const closed = archived || record.status === 'merged' || record.status === 'abandoned'
+  const paused = ['suspended', 'suspending', 'syncing', 'resuming'].includes(record.status)
   return <>
-    {archived ? <p className="hubNote">Archived build. Available copies appear in the Agent pane.</p> :
+    {closed ? <p className="hubNote">{archived
+      ? 'Archived build. Available copies appear in the Agent pane.'
+      : 'Task closed. Waiting for the environment archive.'}</p> :
     <div className="hubTools">
       {record.live_preview && !paused &&
         <Launch project={project} id={record.id} title="Live development" />}
@@ -113,10 +116,10 @@ export function HubPreview({ project, record, candidate }: {
         <Launch key={candidate.id} project={project} id={candidate.id} digest={candidate.digest}
           title={'Review ' + version(candidate.version)} />}
     </div>}
-    {!archived && candidate?.preview && <p className="hubNote">
+    {!closed && candidate?.preview && <p className="hubNote">
       Project reviewers share this build and can see each other’s data changes.
     </p>}
-    {!archived && candidate?.shared && !candidate.preview && <p role="status">Preview gateway unavailable.</p>}
-    {candidate?.shared && <Comments key={candidate.id} project={project} candidate={candidate} />}
+    {!closed && candidate?.shared && !candidate.preview && <p role="status">Preview gateway unavailable.</p>}
+    {candidate?.shared && <Comments key={candidate.id} project={project} candidate={candidate} readOnly={closed} />}
   </>
 }
