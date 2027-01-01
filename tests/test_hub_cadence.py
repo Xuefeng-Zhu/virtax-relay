@@ -9,6 +9,7 @@ from test_hub_pressure import GOOD
 from test_hub_workspace_points import Inventory
 
 from server.hub import monitor, operations
+from server.hub.lifecycle import enable
 from server.hub.points import Points
 from server.hub.virtax import Virtax
 from server.hub.worker import Worker
@@ -22,7 +23,7 @@ def status(h):
 
 def test_completed_slot_survives_point_reclamation_without_becoming_restorable(hub, monkeypatch):
     h = hub
-    owner, start, _, _, _, worker = trial(h)
+    owner, start, _, _, _, worker = trial(h, scheduled=True)
     assert status(h) is None
     with h.database.connect() as db, db.transaction():
         first = monitor.captures(db, owner, now=start)
@@ -49,7 +50,7 @@ def test_completed_slot_survives_point_reclamation_without_becoming_restorable(h
 
 def test_status_bounds_history_and_fences_old_writer(hub, monkeypatch):
     h = hub
-    owner, start, *_ = trial(h)
+    owner, start, *_ = trial(h, scheduled=True)
     sample = dict(GOOD, environment_id=h.eid, observed_at=start - 8)
     monkeypatch.setattr(monitor, "_seconds", lambda db: start)
     with h.database.connect() as db, db.transaction():
@@ -74,10 +75,158 @@ def sample(h, now, **parts):
     return dict(GOOD, environment_id=h.eid, observed_at=now, **parts)
 
 
+def alert(db, h, revision, now):
+    return operations.observe(
+        db,
+        h.pid,
+        dict(
+            project_id=h.pid,
+            environment_id=h.eid,
+            service_id=h.sid,
+            deployment_id=revision,
+            at=now,
+            id="exit",
+            kind="process_exit",
+        ),
+    )
+
+
+def test_default_has_no_periodic_jobs_or_false_gaps_but_pins_an_incident(hub, monkeypatch):
+    h = hub
+    owner, start, _, revision, probe, worker = trial(h)
+    now = start + 3600
+    monkeypatch.setattr(monitor, "_seconds", lambda db: now)
+    for at in (start, start + 10, now):
+        with h.database.connect() as db, db.transaction():
+            plan = monitor.captures(db, owner, now=at, health=sample(h, at))
+            assert plan["capture"] is None and plan["interval"] is None
+            assert plan["planned"] == plan["covered"] == 0 and not plan["gaps"]
+            assert not db.execute(
+                "SELECT 1 FROM hub_capture WHERE environment_id=%s", (h.eid,)
+            ).fetchone()
+    report = status(h)
+    assert report["mode"] == "incident" and report["interval_seconds"] is None
+    assert report["planned"] == report["covered"] == report["gap_count"] == 0
+    assert not report["gaps"] and not report["stale"]
+    with h.database.connect() as db, db.transaction():
+        iid = alert(db, h, revision, now)
+        request = monitor.captures(db, owner, now=now)
+        assert request["capture"] == dict(kind="incident", incident_id=iid)
+        assert request["pins"][iid] == dict(before=None, additional=[])
+    probe.now = now
+    point = worker.tick(request["operation_id"])["receipt"]["point_id"]
+    with h.database.connect() as db, db.transaction():
+        later = monitor.captures(db, owner, now=now + 60)
+        assert later["pins"][iid] == dict(before=None, additional=[point])
+        assert later["capture"] is None and not later["gaps"]
+
+
+@pytest.mark.parametrize("reenable", [False, True])
+def test_old_queued_schedule_neither_dispatches_nor_delays_an_incident(hub, reenable):
+    h = hub
+    owner, start, _, revision, probe, worker = trial(h, scheduled=True)
+    with h.database.connect() as db, db.transaction():
+        old = monitor.captures(db, owner, now=start)["operation_id"]
+        enable(db, owner, "rolling_snapshots", False, "disable")
+        if reenable:
+            enable(db, owner, "rolling_snapshots", True, "new choice")
+        iid = alert(db, h, revision, start + 30)
+        request = monitor.captures(db, owner, now=start + 30)
+        assert request["capture"] == dict(kind="incident", incident_id=iid)
+        assert not request["pending"] and not request["gaps"]
+    worker.tick(old)
+    with h.database.connect() as db:
+        stale = db.execute("SELECT status FROM hub_operation WHERE id=%s", (old,)).fetchone()
+        assert stale["status"] == "denied"
+    probe.now = start + 30
+    assert worker.tick(request["operation_id"])["status"] == "completed"
+
+
+def attach_writer(db, h, lab):
+    db.execute("""UPDATE hub_environment SET observed='{"host":"host-one"}' WHERE id=%s""", (h.eid,))
+    db.execute(
+        """INSERT INTO hub_resource(kind,external_id,environment_id,project_id,generation)
+        VALUES ('vm',%s,%s,%s,1)""",
+        (lab.source.id, h.eid, h.pid),
+    )
+
+
+@pytest.mark.parametrize("timing", ["before_cut", "after_send"])
+def test_rolling_gate_is_checked_up_to_the_sdk_call_and_preserves_sent_receipts(hub, timing):
+    h, lab = hub, Inventory()
+    owner, _, _, revision, *_ = trial(h, scheduled=True)
+    with h.database.connect() as db, db.transaction():
+        attach_writer(db, h, lab)
+        slot = monitor._seconds(db) // 10 * 10
+        # Even a private trial without a health feed must enforce the gate.
+        scheduled = monitor.captures(db, owner, now=slot)["operation_id"]
+    changes = []
+
+    def revoke():
+        with h.database.connect() as db, db.transaction():
+            enable(db, owner, "rolling_snapshots", False, "stop")
+            changes.append(enable(db, owner, "rolling_snapshots", True, "fresh opt-in"))
+
+    def placement(op, machine, action):
+        if timing == "before_cut" and action == "create-point":
+            revoke()
+        return lab.placement_for(op, machine, action)
+
+    if timing == "after_send":
+        original = lab.client.machine.capture
+
+        def sent(*args, **kwargs):
+            point = original(*args, **kwargs)
+            revoke()
+            return point
+
+        lab.client.machine.capture = sent
+    platform = Virtax(h.database, lab.client, placement, lab.guest)
+    worker = Worker(h.database, "capture", {"capture": Points(h.database, platform, None)})
+    result = worker.tick(scheduled)
+    assert len(changes) == 1 and worker.tick(scheduled) is None
+    if timing == "after_send":
+        assert result["status"] == "completed" and len(lab.cuts) == 1
+    else:
+        assert result == dict(id=scheduled, status="skipped", reason="rolling_disabled")
+        assert not lab.cuts
+    with h.database.connect() as db, db.transaction():
+        now = monitor._seconds(db) + 1
+        iid = alert(db, h, revision, now)
+        plan = monitor.captures(db, owner, now=now)
+        assert plan["capture"] == dict(kind="incident", incident_id=iid)
+        assert plan["pins"][iid]["before"] == (result["receipt"]["point_id"] if lab.cuts else None)
+
+
+def test_disabled_period_does_not_manufacture_gaps_or_lose_existing_evidence(hub):
+    h = hub
+    owner, start, _, revision, _, worker = trial(h, scheduled=True)
+    with h.database.connect() as db, db.transaction():
+        op = monitor.captures(db, owner, now=start)["operation_id"]
+    before = worker.tick(op)["receipt"]["point_id"]
+    with h.database.connect() as db, db.transaction():
+        previous = monitor.captures(db, owner, now=start + 30, health={})
+        assert previous["gaps"] == [start + 10, start + 20]
+        enable(db, owner, "rolling_snapshots", False, "pause")
+    assert status(h)["mode"] == "incident" and not status(h)["gaps"]
+    with h.database.connect() as db, db.transaction():
+        iid = alert(db, h, revision, start + 40)
+        request = monitor.captures(db, owner, now=start + 40)
+        assert request["pins"][iid]["before"] == before
+        assert request["capture"] == dict(kind="incident", incident_id=iid)
+        enable(db, owner, "rolling_snapshots", True, "resume")
+    assert status(h) is None
+    with h.database.connect() as db, db.transaction():
+        resumed = monitor.captures(db, owner, now=start + 120)
+        assert resumed["planned"] == 0 and not resumed["gaps"]
+        assert resumed["pending"] == [request["operation_id"]]
+        assert resumed["interval"] == 10 and resumed["capture"] is None
+
+
 @pytest.mark.parametrize("bad", [dict(current_p99_ms=106), dict(timeout_delta_pp=0.011)])
 def test_recovery_survives_monitor_restarts_and_does_not_fill_missed_slots(hub, bad, monkeypatch):
     h = hub
-    owner, start, *_ = trial(h)
+    owner, start, *_ = trial(h, scheduled=True)
 
     def plan(t, **fields):
         with h.database.connect() as db, db.transaction():
@@ -104,7 +253,7 @@ def test_recovery_survives_monitor_restarts_and_does_not_fill_missed_slots(hub, 
 
 def test_scheduled_intent_queued_before_a_veto_cannot_run_after_one_good_sample(hub):
     h = hub
-    owner, _, _, _, _, worker = trial(h)
+    owner, _, _, _, _, worker = trial(h, scheduled=True)
     with h.database.connect() as db, db.transaction():
         now = monitor._seconds(db)
         slot = now // 10 * 10
@@ -118,7 +267,7 @@ def test_scheduled_intent_queued_before_a_veto_cannot_run_after_one_good_sample(
 
 def test_delayed_capture_never_runs_as_a_catchup(hub):
     h = hub
-    owner, _, _, _, _, worker = trial(h)
+    owner, _, _, _, _, worker = trial(h, scheduled=True)
     with h.database.connect() as db, db.transaction():
         old = monitor._seconds(db) // 10 * 10 - 30
         op = monitor.captures(db, owner, now=old, health=sample(h, old))["operation_id"]
@@ -139,12 +288,7 @@ def test_pressure_at_each_side_of_sdk_dispatch(hub, timing):
     owner, _, _, rid, *_ = trial(h)
     lab = Inventory()
     with h.database.connect() as db, db.transaction():
-        db.execute("""UPDATE hub_environment SET observed='{"host":"host-one"}' WHERE id=%s""", (h.eid,))
-        db.execute(
-            """INSERT INTO hub_resource(kind,external_id,environment_id,project_id,generation)
-            VALUES ('vm',%s,%s,%s,1)""",
-            (lab.source.id, h.eid, h.pid),
-        )
+        attach_writer(db, h, lab)
         now = monitor._seconds(db)
         iid = operations.observe(
             db,

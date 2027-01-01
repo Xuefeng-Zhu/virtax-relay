@@ -8,7 +8,16 @@ from ..db import uid
 from .catalog import environment
 from .identity import audit, digest, require
 
-FEATURES = {"tasks", "previews", "pr", "release", "recovery", "investigation", "compensation"}
+FEATURES = {
+    "tasks",
+    "previews",
+    "pr",
+    "release",
+    "recovery",
+    "investigation",
+    "compensation",
+    "rolling_snapshots",
+}
 GATED = {
     "base": "tasks",
     "fork": "tasks",

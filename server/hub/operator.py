@@ -25,7 +25,7 @@ REQUIREMENTS = {
     "pr": ("development_base", {"github_app", "enforced_check", "integration"}),
     **{
         name: ("production", {*PRODUCTION, name})
-        for name in ("recovery", "investigation", "compensation", "release")
+        for name in ("recovery", "investigation", "compensation", "release", "rolling_snapshots")
     },
 }
 

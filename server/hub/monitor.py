@@ -15,9 +15,9 @@ from .retention import pin
 def _capabilities(db, access):
     require(grant(db, access.actor_id, access.project_id, "owner") == access)
     return {
-        r["feature"]
+        r["feature"]: r["epoch"]
         for r in db.execute(
-            "SELECT feature FROM hub_feature WHERE project_id=%s AND enabled FOR SHARE",
+            "SELECT feature,epoch FROM hub_feature WHERE project_id=%s AND enabled FOR SHARE",
             (access.project_id,),
         )
     }
@@ -30,8 +30,10 @@ def _seconds(db):
 def captures(db, access, *, overloaded=False, now=None, health=None):
     """Run independently from response. Use actual capture times for coverage, not dispatch times."""
     pid = access.project_id
-    if "investigation" not in _capabilities(db, access):
+    features = _capabilities(db, access)
+    if "investigation" not in features:
         return None
+    rolling_epoch = features.get("rolling_snapshots")
     env = environment(db, pid, lock=True)
     eid = env["id"]
     if env["status"] != "ready" or not env["revision_id"]:
@@ -39,17 +41,20 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
     now = _seconds(db) if now is None else now
     last = db.execute("SELECT * FROM hub_monitor WHERE environment_id=%s", (eid,)).fetchone()
     require(not last or last["observed_at"] <= now, 409, "clock", "Collector clock moved backwards")
+    # A queued job from an old opt-in cannot pass dispatch. It must not
+    # postpone an incident. In-flight and ambiguous cuts still block overlap.
     snapshots = db.execute(
         """SELECT coalesce(p.id,c.operation_id) AS id,c.kind,c.slot,c.incident_id,o.generation,
         coalesce(floor(extract(epoch FROM p.captured_at))::bigint,c.slot) AS at,
         p.status IN ('ready','removing','removed') AS ready,
         o.status='completed' AND o.receipt->>'point_id'=p.id AS verified,
-        o.status IN ('queued','running','held') AS pending,
+        o.status IN ('running','held') OR (o.status='queued' AND
+            (c.kind<>'scheduled' OR o.intent->>'rolling_epoch'=%s::text)) AS pending,
         p.status IN ('removing','removed') OR p.expires_at<=clock_timestamp() AS retired,
         EXISTS(SELECT 1 FROM hub_point_pin WHERE point_id=p.id) AS references
         FROM hub_capture c JOIN hub_operation o ON o.id=c.operation_id LEFT JOIN hub_point p ON c.point_id=p.id
         WHERE c.environment_id=%s AND (c.slot>=%s OR p.status='ready' OR o.status IN ('queued','running','held'))""",
-        (eid, now - 86400),
+        (rolling_epoch, eid, now - 86400),
     ).fetchall()
     incidents = [
         r["internal"]
@@ -59,7 +64,11 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
             (eid,),
         )
     ]
-    since = last["since_at"] if last else now
+    # Only count slots from the current opt-in. Retention and incident pins
+    # still use the complete Point history, including prior scheduled captures.
+    since = now
+    if rolling_epoch is not None and last and last["rolling_epoch"] == rolling_epoch:
+        since = last["since_at"]
     mode, reason = (
         ("normal", None)
         if health is None
@@ -76,7 +85,7 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
     if type(sampled) is not int or not 0 <= now - sampled <= 10 or sampled < 0:
         sampled = None
     veto, healthy, phase = pressure.recovery(last, env["generation"], sampled, mode, reason, snapshots)
-    if phase and mode != "pause":
+    if rolling_epoch is not None and phase and mode != "pause":
         # A valid current observation can still admit an incident capture.
         mode, reason = "slow", "latency_recovery" if phase == "quiet" else "latency_probe"
     result = rolling(snapshots, now, since=since, incidents=incidents, overloaded=mode != "normal")
@@ -85,13 +94,19 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
     if mode == "pause" or (
         candidate
         and candidate["kind"] == "scheduled"
-        and not pressure.scheduled_allowed(veto, healthy, sampled, candidate["slot"])
+        and (
+            rolling_epoch is None
+            or not pressure.scheduled_allowed(veto, healthy, sampled, candidate["slot"])
+        )
     ):
         result["capture"] = None
+    if rolling_epoch is None:
+        result["interval"] = None
     db.execute(
         """INSERT INTO hub_monitor(environment_id,since_at,observed_at,interval_seconds,gaps,
-           capture_mode,pause_reason,generation,sampled_at,planned,latency_veto_at,healthy_since)
-           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(environment_id) DO UPDATE SET
+           capture_mode,pause_reason,generation,sampled_at,planned,latency_veto_at,healthy_since,rolling_epoch)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(environment_id) DO UPDATE SET
+           since_at=excluded.since_at,rolling_epoch=excluded.rolling_epoch,
            observed_at=excluded.observed_at,interval_seconds=excluded.interval_seconds,gaps=excluded.gaps,
            capture_mode=excluded.capture_mode,pause_reason=excluded.pause_reason,
            generation=excluded.generation,sampled_at=excluded.sampled_at,planned=excluded.planned,
@@ -100,7 +115,7 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
             eid,
             since,
             now,
-            result["interval"],
+            result["interval"] or 0,
             Jsonb(result["gaps"]),
             mode,
             reason,
@@ -109,6 +124,7 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
             result["planned"],
             veto,
             healthy,
+            rolling_epoch,
         ),
     )
     for iid, pins in result["pins"].items():
@@ -138,6 +154,8 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
         if previous and previous["operation_id"]:
             attempt += "/after/" + previous["operation_id"]
     intent = dict(request, revision_id=env["revision_id"], watch_pressure=health is not None)
+    if request["kind"] == "scheduled":
+        intent["rolling_epoch"] = rolling_epoch
     oid = enqueue(db, access, attempt, "capture", eid, intent)
     db.execute(
         "INSERT INTO hub_capture(operation_id,environment_id,kind,slot,incident_id) VALUES (%s,%s,%s,%s,%s)",
@@ -152,15 +170,21 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
 
 
 def snapshot_status(db, production):
-    """Keep the denominator at ten seconds even during slow or paused operation."""
+    """Disabled periods have no scheduled denominator or coverage gaps."""
     row = db.execute(
-        """SELECT * FROM hub_monitor WHERE environment_id=%s AND planned IS NOT NULL""",
-        (production["id"],),
+        """SELECT m.*,f.epoch AS active_epoch FROM hub_monitor m
+        JOIN hub_feature i ON i.project_id=%s AND i.feature='investigation' AND i.enabled
+        LEFT JOIN hub_feature f ON f.project_id=i.project_id AND f.feature='rolling_snapshots' AND f.enabled
+        WHERE m.environment_id=%s AND m.planned IS NOT NULL""",
+        (production["project_id"], production["id"]),
     ).fetchone()
-    if not row:
+    if not row or (row["active_epoch"] is not None and row["active_epoch"] != row["rolling_epoch"]):
         return None
+    scheduled = row["active_epoch"] is not None
     periods = []
-    for slot in row["gaps"]:
+    gaps = row["gaps"] if scheduled else []
+    planned = row["planned"] if scheduled else 0
+    for slot in gaps:
         if periods and periods[-1]["end"] == slot:
             periods[-1]["end"] += 10
         else:
@@ -172,13 +196,13 @@ def snapshot_status(db, production):
         or (row["sampled_at"] is not None and not 0 <= now - row["sampled_at"] <= 10)
     )
     return dict(
-        mode=row["capture_mode"],
+        mode=row["capture_mode"] if scheduled else "incident",
         reason=row["pause_reason"],
-        interval_seconds=row["interval_seconds"],
+        interval_seconds=row["interval_seconds"] if scheduled else None,
         observed_at=row["observed_at"],
         stale=stale,
-        planned=row["planned"],
-        covered=row["planned"] - len(row["gaps"]),
+        planned=planned,
+        covered=planned - len(gaps),
         gap_count=len(periods),
         gaps=periods[-20:][::-1],
     )
@@ -265,7 +289,7 @@ def _hibernate(db, access, inc, effect, nodes, now):
 
 def respond(db, access, iid, *, nodes=(), now=None):
     """One incident per transaction. No dependency on the capture worker or on available dev capacity."""
-    features = _capabilities(db, access)
+    features = _capabilities(db, access).keys()
     pid = access.project_id
     inc = record(db, pid, "incidents", iid, lock=True)
     if inc["status"] == "closed":

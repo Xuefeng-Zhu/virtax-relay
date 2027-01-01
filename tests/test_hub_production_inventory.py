@@ -137,6 +137,7 @@ def test_approved_launch_registers_one_writer_and_captures_the_same_disks(hub, i
         } | {("disk", v) for v in disks.values()}
         access = grant(db, h.owner, h.pid)
         enable(db, access, "investigation", True, "local proof")
+        enable(db, access, "rolling_snapshots", True, "scheduled disk inventory test")
         now = monitor._seconds(db) // 10 * 10
         capture = monitor.captures(db, access, now=now)["operation_id"]
     result = worker.tick(capture)

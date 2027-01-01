@@ -169,6 +169,8 @@ def check(db, op):
         "fenced",
         "Environment writer changed",
     )
+    if op["kind"] == "capture" and op["status"] == "queued":
+        require(pressure.rolling_allowed(db, op), 409, "disabled", "Scheduled snapshots changed")
     if op["kind"] == "investigate":
         info = op["intent"]
         reservation = require(

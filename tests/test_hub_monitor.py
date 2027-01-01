@@ -87,7 +87,7 @@ class Probe:
         return dict(common, incident_id=info["incident_id"], delivered=True)
 
 
-def trial(h):
+def trial(h, *, scheduled=False):
     prepare(h)
     now = (int(time.time()) // 60 + 1) * 60
     node = dict(
@@ -102,6 +102,8 @@ def trial(h):
     )
     with h.database.connect() as db, db.transaction():
         access = grant(db, h.owner, h.pid, "owner")
+        if scheduled:
+            enable(db, access, "rolling_snapshots", True, "isolated scheduled capture test")
         rid = db.execute(
             "UPDATE hub_environment SET observed=%s WHERE id=%s RETURNING revision_id",
             (Jsonb(dict(host="prod")), h.eid),
@@ -117,7 +119,7 @@ def trial(h):
 
 def test_incident_scheduling_pins_under_load_and_rechecks_capacity(hub):
     h = hub
-    access, now, node, rid, probe, worker = trial(h)
+    access, now, node, rid, probe, worker = trial(h, scheduled=True)
     with h.database.connect() as db, db.transaction():
         start = monitor.captures(db, access, now=now)
         assert start["capture"] == dict(kind="scheduled", slot=now)
@@ -226,7 +228,7 @@ def test_one_free_physical_slot_for_two_host_aliases(hub):
 
 
 def test_production_pressure_preserves_gaps_and_recovery(hub):
-    access, now, _, rid, _, _ = trial(hub)
+    access, now, _, rid, _, _ = trial(hub, scheduled=True)
     h = hub
     health = dict(
         environment_id=h.eid,

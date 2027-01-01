@@ -73,12 +73,30 @@ def scheduled_allowed(veto, healthy, sampled, slot):
     )
 
 
+def rolling_allowed(db, op):
+    intent = op["intent"]
+    if intent.get("kind") != "scheduled":
+        return True
+    version = intent.get("rolling_epoch")
+    return type(version) is int and bool(
+        db.execute(
+            """SELECT 1 FROM hub_feature WHERE project_id=%s AND feature='rolling_snapshots'
+           AND enabled AND epoch=%s FOR SHARE""",
+            (op["project_id"], version),
+        ).fetchone()
+    )
+
+
 def before_cut(database, op):
     """Check again after queueing and after any slow VM and disk inspections."""
     intent = op["intent"]
-    if not intent.get("watch_pressure"):
+    if not intent.get("watch_pressure") and intent.get("kind") != "scheduled":
         return
     with database.connect() as db:
+        if not rolling_allowed(db, op):
+            raise Skipped("rolling_disabled")
+        if not intent.get("watch_pressure"):
+            return
         row = db.execute(
             """SELECT m.*, floor(extract(epoch FROM clock_timestamp()))::bigint AS now,
                 e.status,e.revision_id,e.generation AS writer_generation
@@ -112,7 +130,14 @@ def before_cut(database, op):
 def record_skip(db, op, reason):
     """Only a confirmed pre-dispatch refusal allows a new incident attempt."""
     oid, pid = op["id"], op["project_id"]
-    require(op["kind"] == "capture" and op["status"] == "running" and op["intent"]["watch_pressure"])
+    require(
+        op["kind"] == "capture"
+        and op["status"] == "running"
+        and (
+            op["intent"].get("watch_pressure")
+            or (op["intent"].get("kind") == "scheduled" and reason == "rolling_disabled")
+        )
+    )
     iid = op["intent"].get("incident_id")
     require(
         db.execute(

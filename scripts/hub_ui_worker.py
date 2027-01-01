@@ -459,6 +459,7 @@ class ReceiptFixture:
                     assert result["pause_reason"] == "latency_recovery"
                     return dict(step=step, type="synthetic latency recovery", observed_at=now)
                 enable(db, owner, "investigation", True, "isolated snapshot monitor only")
+                enable(db, owner, "rolling_snapshots", True, "isolated cadence simulation")
                 now = int(time.time())
                 start = now // 10 * 10 - 30
                 monitor.captures(db, owner, health={}, now=start)
