@@ -192,6 +192,39 @@ def verify_current(dest, evidence):
     )
 
 
+def hub_command(backend, body):
+    """Only the local operator can call this via docker exec on the controller."""
+    require(
+        os.environ.get("PROTECTION") == "live"
+        and (ROOT / "promoted").exists()
+        and body["trial"] == backend.scope[0],
+        "Unbound recovery trial",
+    )
+    command = body["action"]
+    op = HostIntent("hub", *backend.scope, 1, "local-lab", "local-only")
+    if command == "writer":
+        return backend.writer()
+    if command == "witness":
+        return backend.witness(body["channel"])
+    if command == "capacity":
+        return backend.capacity("b")
+    if command == "healthy":
+        return backend.healthy("v42")
+    if command == "halt":
+        return backend.halt(op)
+    if command == "block":
+        return backend.block(op, body["channel"], "b")
+    if command == "notify":
+        return backend.notify(body["reason"])
+    require(command == "activate", "Unsupported Hub action")
+    verify_current(backend.channels, body["proof"])
+    backend.activate(op, "b", "v42")
+    require(backend.writer() == (2, "b"), "Unconfirmed successor")
+    for name in ("storage", "queue", "external"):
+        require(not backend.channels[name].write(1, "a", 120), "Stale direct effect")
+    return True
+
+
 def control(action, body):
     dest = channels()
     scope = dest["storage"].scope
@@ -221,7 +254,7 @@ def control(action, body):
                     expected.insert(2, (105, 2, "b"))
                 require(rows[name] == expected, "Unexpected destination effects")
         return dict(ok=True, orders=rows)
-    require(action in ("outage", "fence", "promote"), "Unsupported command")
+    require(action in ("outage", "fence", "promote", "hub"), "Unsupported command")
     alerts = []
 
     def alert(reason):
@@ -238,6 +271,8 @@ def control(action, body):
         health=lambda revision: revision == "v42" and reachable("b"),
         notify=alert,
     )
+    if action == "hub":
+        return dict(trial=scope[0], value=hub_command(backend, body))
     ledger = ROOT / "journal.json"
     state = (
         json.loads(ledger.read_text())

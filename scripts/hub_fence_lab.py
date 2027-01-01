@@ -273,8 +273,12 @@ class Trial:
         self.serve(role)
         self.ready()
 
-    def exercise(self, receipts):
+    def exercise(self, receipts, *, hub=False):
         self.boot()
+        if hub:
+            from .hub_fence_worker import WorkerTrial
+
+            worker = WorkerTrial(self, PEER)
         self.command("seed")
         self.probe("a", 101, True)
         if self.live:
@@ -282,6 +286,8 @@ class Trial:
         self.probe("b", 102, False)
         run("docker", "network", "disconnect", self.networks["control"], self.ids["a"])
         self.log("partition", role="a", detached="control")
+        if hub:
+            worker.observe()
         self.probe("a", 103, True, control=False)
         if self.live:
             self.protected.pg.receipt(103)
@@ -319,7 +325,10 @@ class Trial:
         if self.live:
             self.probe("a", 116, False, control=False)
             self.probe("b", 117, False)
-        self.command("promote", receipts)
+        if hub:
+            worker.recover(receipts)
+        else:
+            self.command("promote", receipts)
         self.probe("b", 106, True)
         self.probe("a", 107, False, control=False)
         self.connect("a")
@@ -336,6 +345,11 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--protection", type=Path)
     mode.add_argument("--live-protection", action="store_true")
+    mode.add_argument(
+        "--hub-recovery",
+        action="store_true",
+        help="Use a local Hub ledger and recovery worker with live replicas",
+    )
     args = parser.parse_args()
     receipts = protection(args.protection) if args.protection else None
     parent = ROOT / "output"
@@ -343,10 +357,10 @@ def main():
     output = Path(tempfile.mkdtemp(dir=parent, prefix="hub-fence-"))
     print(output, flush=True)
     stack = ExitStack()
-    trial = Trial(output, stack, live=args.live_protection)
+    trial = Trial(output, stack, live=args.live_protection or args.hub_recovery)
     try:
         with stack:
-            trial.exercise(receipts)
+            trial.exercise(receipts, hub=args.hub_recovery)
         for kind in ("container", "network"):
             require(
                 not run(
