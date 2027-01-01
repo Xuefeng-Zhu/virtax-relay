@@ -24,6 +24,23 @@ const { Trail } = await ui('breadcrumb')
 const { Loading } = await ui('skeleton')
 const { ExecutionDetails } = await server.ssrLoadModule('/src/ExecutionDetails.tsx')
 
+const chrome = {
+  skip: process.env.RELAY_TEST_FLEET_UI !== '1' && 'Set RELAY_TEST_FLEET_UI=1 to run Chrome',
+}
+
+async function controlsPage(t, markup, reducedMotion) {
+  const { chromium } = await import('playwright')
+  const browser = await chromium.launch({ channel: 'chrome' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ reducedMotion })
+  await page.setContent(markup)
+  for (const file of ['ui', 'style', 'relaySystem', 'controls', 'navigation', 'motion']) {
+    const content = await readFile(new URL('../src/' + file + '.css', import.meta.url), 'utf8')
+    await page.addStyleTag({ content })
+  }
+  return page
+}
+
 test('secondary controls cannot submit a form implicitly and button-like links stay links', () => {
   const auxiliary = render(h(Button, { disabled: true }, 'Remove example'))
   assert.match(auxiliary, /type="button"/)
@@ -41,20 +58,13 @@ test('secondary controls cannot submit a form implicitly and button-like links s
 
 test(
   'pressed feedback wins over hover, keyboard focus is visible and disabled controls stay still',
-  { skip: process.env.RELAY_TEST_FLEET_UI !== '1' && 'Set RELAY_TEST_FLEET_UI=1 to run Chrome' },
+  chrome,
   async (t) => {
-    const { chromium } = await import('playwright')
-    const browser = await chromium.launch({ channel: 'chrome' })
-    t.after(() => browser.close())
-    const page = await browser.newPage({ reducedMotion: 'reduce' })
     const variants = ['default', 'outline', 'secondary', 'destructive', 'ghost', 'link', 'plain']
     const buttons = variants.map((variant) => render(h(Button, { variant }, variant))).join('')
     const field = render(h(Input, { 'aria-label': 'Filter' }))
-    await page.setContent(buttons + '<fieldset disabled>' + buttons + '</fieldset>' + field)
-    for (const file of ['ui', 'style', 'relaySystem', 'controls']) {
-      const content = await readFile(new URL('../src/' + file + '.css', import.meta.url), 'utf8')
-      await page.addStyleTag({ content })
-    }
+    const markup = buttons + '<fieldset disabled>' + buttons + '</fieldset>' + field
+    const page = await controlsPage(t, markup, 'reduce')
 
     const appearance = (locator) =>
       locator.evaluate((el) => {
@@ -91,6 +101,54 @@ test(
     assert.equal(await focused(), ring)
   },
 )
+
+test('hover transitions stop on press or focus and reduced motion stops loading animations', chrome, async (t) => {
+  const markup = render(
+    h(
+      'main',
+      null,
+      h(Button, null, 'Open'),
+      h(Button, { disabled: true }, 'Save'),
+      h(Input, { 'aria-label': 'Filter' }),
+      h(Loading, { rows: 1 }, 'Loading reviews'),
+    ),
+  )
+  const page = await controlsPage(t, markup, 'no-preference')
+  const button = page.locator('button:enabled')
+  const input = page.locator('input')
+  const disabled = page.locator('button:disabled')
+  const loading = page.getByRole('status')
+  const animations = (locator) => locator.evaluate((el) => el.getAnimations({ subtree: true }).length)
+  const hover = async (control, property) => {
+    await control.hover()
+    const { properties, durations, easing } = await control.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return {
+        properties: style.transitionProperty.split(', '),
+        durations: style.transitionDuration.split(', '),
+        easing: style.transitionTimingFunction,
+      }
+    })
+    assert.ok(properties.includes(property))
+    for (const name of properties) assert.match(name, /^(color|[a-z-]+-color|box-shadow|opacity)$/)
+    for (const duration of durations) assert.equal(duration, '0.12s')
+    return easing
+  }
+
+  const easing = await hover(button, 'background-color')
+  await page.mouse.down()
+  assert.equal(await animations(button), 0)
+  await page.mouse.up()
+  await disabled.hover()
+  assert.equal(await animations(disabled), 0)
+  assert.equal(await hover(input, 'border-color'), easing)
+  await input.focus()
+  assert.equal(await animations(input), 0)
+  assert.equal(await animations(loading), 2)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await button.hover()
+  assert.equal(await animations(page.locator('main')), 0)
+})
 
 test('typed fields retain constraints and accessible validation without extra form controls', () => {
   const markup = render(

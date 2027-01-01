@@ -76,10 +76,6 @@
   transform: rotate(180deg);
 }
 
-.rdInboxToggle svg {
-  transition: transform 160ms ease;
-}
-
 .rdSearch {
   padding: 16px var(--rd-inbox-pad) 0;
 }
@@ -492,11 +488,6 @@
 .rdHistory > summary svg {
   flex: 0 0 auto;
   color: var(--rui-muted);
-  transition: transform 160ms ease;
-}
-
-.rdHistory[open] > summary svg {
-  transform: rotate(180deg);
 }
 
 .rdTabPanel {
@@ -638,6 +629,7 @@
 
   .rdInboxOpen .rdInboxContent {
     display: block;
+    animation: var(--rui-panel-in);
     max-height: var(--rs-drawer-height);
     margin: 0 var(--rd-inbox-pad) var(--rs-panel-pad);
     padding: var(--rs-menu-pad);
@@ -753,13 +745,6 @@
 
   .rdAttemptHeader {
     align-items: flex-start;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rdInboxToggle svg,
-  .rdHistory > summary svg {
-    transition: none;
   }
 }
 

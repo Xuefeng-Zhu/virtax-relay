@@ -306,7 +306,6 @@ li.toast[data-removed='true'] {
   background: var(--rui-line);
   border-radius: var(--rui-radius-sm);
   margin-top: var(--rui-space-3);
-  animation: relayPulse 1.6s ease-in-out infinite;
 }
 [data-slot='skeleton']:last-child {
   width: 65%;
@@ -315,21 +314,4 @@ li.toast[data-removed='true'] {
   width: var(--rui-icon);
   height: var(--rui-icon);
   flex: none;
-  animation: relayTurn 900ms linear infinite;
-}
-@keyframes relayTurn {
-  to {
-    transform: rotate(1turn);
-  }
-}
-@keyframes relayPulse {
-  50% {
-    opacity: 0.45;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-slot='skeleton'],
-  [data-slot='spinner'] {
-    animation: none;
-  }
 }

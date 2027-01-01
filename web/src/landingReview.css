@@ -121,10 +121,6 @@
   border: none;
   border-bottom: 3px solid transparent;
   border-radius: 8px 8px 0 0;
-  transition:
-    color 120ms ease,
-    background-color 120ms ease,
-    border-color 120ms ease;
 }
 
 .lr-tabs .lr-tab[aria-selected='true'] {
@@ -233,9 +229,6 @@
   color: #191e28;
   text-decoration: none;
   border-radius: 7px;
-  transition:
-    color 120ms ease,
-    background-color 120ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {

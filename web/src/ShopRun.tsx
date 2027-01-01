@@ -5,11 +5,11 @@ import {
   Circle,
   CircleAlert,
   GitBranch,
-  LoaderCircle,
   ScanLine,
   ShieldCheck,
 } from 'lucide-react'
 import { Button } from './components/ui/button'
+import { Spinner } from './components/ui/spinner'
 import { Badge } from './components/ui/badge'
 import { Input } from './components/ui/input'
 import { Trail } from './components/ui/breadcrumb'
@@ -115,7 +115,7 @@ function Schedule({ v }: { v?: Version }) {
                 held ? (
                   <CircleAlert />
                 ) : (
-                  <LoaderCircle className="srSpin" />
+                  <Spinner />
                 )
               ) : event && retried && tag === 'guard' ? (
                 <CircleAlert style={{ color: 'var(--accent, #b84e1d)' }} />

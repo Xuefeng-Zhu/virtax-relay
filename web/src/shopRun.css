@@ -128,16 +128,6 @@
   max-width: 730px;
   font-size: 15px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .srSpin {
-    animation: srRotate 2s linear infinite;
-  }
-  @keyframes srRotate {
-    to {
-      transform: rotate(1turn);
-    }
-  }
-}
 @media (max-width: 840px) {
   .srLayout {
     grid-template-columns: minmax(0, 1fr);

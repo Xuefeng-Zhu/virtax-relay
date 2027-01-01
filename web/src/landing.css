@@ -140,7 +140,6 @@
   background: white;
   border: 1px solid #d2d4d7;
   box-shadow: 0 2px 3px #171a200a;
-  transition: background .2s, border-color .2s;
 }
 .lpActions .lpPrimary {
   background: #191b20;
@@ -156,7 +155,6 @@
 .lpPrimary .lucide, .lpChoices .lucide:last-child, .lpTextLink .lucide {
   width: 20px;
   height: 20px;
-  transition: transform .2s;
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .lpPrimary:hover .lucide,

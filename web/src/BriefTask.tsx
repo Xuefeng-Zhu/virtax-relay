@@ -1,7 +1,8 @@
 import { sameTarget, placement, type TargetPin, type TargetOffer } from './TaskCompute'
 import { useState, useRef, type ReactNode } from 'react'
-import { ArrowRight, GitBranch, GitPullRequest, ShieldCheck, LoaderCircle } from 'lucide-react'
+import { ArrowRight, GitBranch, GitPullRequest, ShieldCheck } from 'lucide-react'
 import { Button } from './components/ui/button'
+import { Spinner } from './components/ui/spinner'
 import { Input } from './components/ui/input'
 import { Textarea } from './components/ui/textarea'
 import { Trail } from './components/ui/breadcrumb'
@@ -383,7 +384,7 @@ export function BriefCreate({ profile, offer, currentPair, pools, link, onText, 
               )}
               {progress && (
                 <p role="status">
-                  <LoaderCircle size={15} />
+                  <Spinner />
                   {progress}
                 </p>
               )}

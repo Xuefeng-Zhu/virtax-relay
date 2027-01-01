@@ -3035,7 +3035,7 @@
     ]
   },
   "web/src/main.tsx": {
-    "current_sha256": "020d2e8548267cf437c00380d4bab5ec482308c63226868a3ead0e0b48c8b4d8",
+    "current_sha256": "5db377f4c0b51384b7d98748a1b33af0e85db1ad4df4b42ca3f26c06776f2d76",
     "restore": [
       [
         0,
@@ -3059,162 +3059,162 @@
       ],
       [
         45,
-        49,
+        50,
         ""
       ],
       [
-        83,
         84,
+        85,
         "          <input\n"
       ],
       [
-        101,
-        103,
+        102,
+        104,
         "        <button className=\"dark\" disabled={busy}>\n          {busy ? <LoaderCircle className=\"spin\" /> : <KeyRound />}\n"
       ],
       [
-        104,
         105,
+        106,
         "        </button>\n"
       ],
       [
-        117,
-        124,
+        118,
+        125,
         "  const [notice, setNotice] = useState<{ message: string; error?: boolean }>()\n"
       ],
       [
-        226,
-        226,
+        227,
+        227,
         "  useEffect(() => {\n    if (!notice || notice.error) return\n    const timer = setTimeout(() => setNotice(undefined), 3600)\n    return () => clearTimeout(timer)\n  }, [notice])\n"
       ],
       [
-        340,
-        342,
+        341,
+        343,
         "          <button\n"
       ],
       [
-        353,
         354,
+        355,
         "          </button>\n"
       ],
       [
-        355,
         356,
+        357,
         "            <span className=\"mode\">\n"
       ],
       [
-        358,
         359,
+        360,
         "            </span>\n"
       ],
       [
-        361,
         362,
+        363,
         "            <button\n"
       ],
       [
-        368,
         369,
+        370,
         "            </button>\n"
       ],
       [
-        384,
         385,
+        386,
         "            <button className=\"link\" onClick={() => lock()}>\n"
       ],
       [
-        387,
         388,
+        389,
         "            </button>\n"
       ],
       [
-        400,
         401,
+        402,
         "                <button className=\"outline\" onClick={() => dispatch(item)}>\n"
       ],
       [
-        402,
-        404,
+        403,
+        405,
         "                </button>\n                <button\n"
       ],
       [
-        408,
         409,
+        410,
         "                </button>\n"
       ],
       [
-        411,
-        420,
+        412,
+        421,
         "        {failure && (\n"
       ],
       [
-        422,
         423,
+        424,
         "            <button className=\"outline\" disabled={submitting} onClick={load}>\n"
       ],
       [
-        424,
         425,
+        426,
         "            </button>\n"
       ],
       [
-        433,
-        435,
+        434,
+        436,
         "                  <span\n"
       ],
       [
-        440,
         441,
+        442,
         "                    {run.selected ? <Check /> : busy ? <LoaderCircle className=\"spin\" /> : <i />}\n"
       ],
       [
-        442,
         443,
+        444,
         "                  </span>\n"
       ],
       [
-        459,
         460,
+        461,
         "                  <button className=\"outline\" onClick={() => download(false)}>\n"
       ],
       [
-        462,
         463,
+        464,
         "                  </button>\n"
       ],
       [
-        464,
-        474,
+        465,
+        475,
         "                  <a\n                    href={'/api/runs/' + run.id}\n                    download={'relay-' + short(run.id) + '.json'}\n                    className=\"outline button\"\n                  >\n                    <ArrowDownToLine />\n                    Export JSON\n                  </a>\n"
       ],
       [
-        480,
         481,
+        482,
         "                <LoaderCircle className=\"spin\" />\n"
       ],
       [
-        527,
-        534,
+        528,
+        535,
         "          <div className=\"box empty\">\n            <h1>No runs yet</h1>\n            <p>Refresh after a run starts in this workspace.</p>\n            <button className=\"outline\" disabled={submitting} onClick={load}>\n              Refresh runs\n            </button>\n          </div>\n"
       ],
       [
-        535,
-        546,
+        536,
+        547,
         "          <div className=\"box empty\">\n            <h1>Fix the duration parser</h1>\n            <p>Start the synthetic coding task to create a branch.</p>\n            <button className=\"dark\" disabled={submitting} onClick={() => open('start')}>\n              New run\n            </button>\n          </div>\n"
       ],
       [
-        547,
         548,
+        549,
         "          !failure && <p>Loading runs…</p>\n"
       ],
       [
-        564,
-        564,
+        565,
+        565,
         "      {notice && (\n        <div className={'toast ' + (notice.error ? 'error' : '')} role=\"status\">\n          {notice.error ? <CircleAlert /> : <Check />}\n          {notice.message}\n          <button aria-label=\"Dismiss\" onClick={() => setNotice(undefined)}>\n            <X />\n          </button>\n        </div>\n      )}\n"
       ],
       [
-        568,
-        581,
+        569,
+        582,
         "  document.documentElement.dataset.fleet === 'true' ? (\n    <Fleet\n      cloud={document.documentElement.dataset.cloud === 'true'}\n      native={document.documentElement.dataset.nativePool === 'true'}\n    />\n  ) : (\n    <App />\n  ),\n"
       ]
     ]
@@ -3235,7 +3235,7 @@
     ]
   },
   "web/src/style.css": {
-    "current_sha256": "3a838aacf97153236a161070081749fe14605aee102551d45c58dad91dc5d1b6",
+    "current_sha256": "ac382297441390e5bed4fdb64bfeebf22d68c7b893e4dce05c58efa1ad07b4cb",
     "restore": [
       [
         14,
@@ -3248,363 +3248,378 @@
         "}\nh2 svg {\n  width: 19px;\n  height: 19px;\n"
       ],
       [
+        95,
+        95,
+        "  transition:\n    background-color 0.14s,\n    color 0.14s;\n"
+      ],
+      [
+        96,
         99,
-        102,
         "button:disabled,\n.button:disabled {\n  cursor: default;\n  opacity: 0.46;\n}\nbutton:focus-visible,\na:focus-visible,\ninput:focus-visible,\ntextarea:focus-visible,\nselect:focus-visible,\nsummary:focus-visible {\n  outline: 3px solid #eb6d36;\n  outline-offset: 3px;\n"
       ],
       [
-        107,
-        109,
+        104,
+        106,
         "  width: 16px;\n  height: 16px;\n"
       ],
       [
-        111,
-        115,
+        108,
+        112,
         ".dark,\n.outline {\n  border-radius: 8px;\n  padding: 0 14px;\n  height: 37px;\n  border: 1px solid transparent;\n  box-shadow: 0 1px 2px #15233809;\n"
       ],
       [
-        116,
-        120,
+        113,
+        117,
         ".dark {\n  background: #191c23;\n  color: white;\n}\n.dark:hover:not(:disabled) {\n  background: #303846;\n}\n.outline {\n  background: #fff;\n  border-color: #d9dce2;\n}\n.outline:hover:not(:disabled),\n.icon:hover,\n.event:hover,\n.item:hover {\n  background: #f5f7fa;\n"
       ],
       [
-        145,
-        146,
+        142,
+        143,
         ".mode,\n.banner,\n.toast,\n.dialogActions {\n"
       ],
       [
-        173,
-        173,
+        170,
+        170,
         ".runSwitch:hover {\n  color: black;\n}\n"
       ],
       [
-        178,
-        179,
+        175,
+        176,
         "  border-radius: 5px;\n"
       ],
       [
-        214,
-        215,
+        211,
+        212,
         "  border-radius: 4px;\n"
       ],
       [
-        225,
-        227,
+        222,
+        224,
         "  border-radius: 6px;\n  background: #f0f2f6;\n"
       ],
       [
-        229,
-        230,
+        226,
+        227,
         "  color: #556174;\n"
       ],
       [
-        232,
-        234,
+        229,
+        231,
         "  background: #e2f5ee;\n  color: #097154;\n  border-radius: 20px;\n"
       ],
       [
-        238,
-        239,
+        235,
+        236,
         "  background: #12936f;\n"
       ],
       [
-        241,
-        243,
+        238,
+        240,
         "  background: #fff3cf;\n  color: #854600;\n"
       ],
       [
-        245,
-        247,
+        242,
+        244,
         "  width: 14px;\n  height: 14px;\n"
       ],
       [
+        263,
         266,
-        269,
         "  background: white;\n  border: 1px solid #e0e3e8;\n  border-radius: 14px;\n  box-shadow:\n    0 2px 4px #0b182508,\n    0 1px 1px #0b182502;\n"
       ],
       [
-        273,
-        274,
+        270,
+        271,
         ""
       ],
       [
-        298,
-        298,
+        295,
+        295,
         "  width: 18px;\n  height: 18px;\n"
       ],
       [
-        306,
-        307,
+        303,
+        304,
         "  border-radius: 7px;\n}\n.graphHead button:hover {\n  background: #394354;\n"
       ],
       [
-        309,
-        311,
+        306,
+        308,
         "  width: 14px;\n"
       ],
       [
-        334,
-        346,
+        331,
+        343,
         ".lane:hover {\n  background: #ffffff0d;\n"
       ],
       [
-        390,
-        392,
+        387,
+        389,
         "  height: 18px;\n  width: 18px;\n"
       ],
       [
-        397,
-        397,
-        ".node:hover .lucide {\n  transform: scale(1.25);\n}\n"
+        392,
+        392,
+        "  transition: transform 0.2s;\n}\n.node:hover .lucide {\n  transform: scale(1.25);\n"
       ],
       [
-        401,
-        403,
+        397,
+        399,
         "  width: 21px;\n  height: 21px;\n"
       ],
       [
-        409,
-        411,
+        405,
+        407,
         "  width: 22px;\n  height: 22px;\n"
       ],
       [
-        449,
-        450,
+        445,
+        446,
         ""
       ],
       [
-        451,
-        453,
+        447,
+        449,
         "  width: 13px;\n  height: 13px;\n"
       ],
       [
-        459,
-        459,
+        455,
+        455,
         "}\n.panelHead h2 .lucide,\n.branchTitle h2 .lucide {\n  color: #637082;\n  width: 18px;\n  height: 18px;\n"
       ],
       [
-        512,
-        513,
+        484,
+        484,
+        "  transition: transform 0.18s;\n"
+      ],
+      [
+        507,
+        508,
         "  color: #995307;\n"
       ],
       [
-        529,
-        530,
+        524,
+        525,
         "  color: #546174;\n}\n.receipts:hover,\n.link:hover {\n  color: var(--accent);\n"
       ],
       [
-        538,
-        540,
+        533,
+        535,
         "  width: 14px;\n"
       ],
       [
-        568,
-        569,
+        563,
+        564,
         "  color: #586577;\n"
       ],
       [
-        574,
-        576,
+        569,
+        571,
         "  height: 14px;\n  width: 14px;\n"
       ],
       [
-        623,
-        623,
+        618,
+        618,
         ".inspectorHeader button .lucide {\n  height: 15px;\n  width: 15px;\n}\n"
       ],
       [
-        635,
-        636,
+        630,
+        631,
         ".tabs button:hover,\n.tabs button[aria-pressed='true'] {\n"
       ],
       [
-        638,
-        639,
+        633,
+        634,
         ".tabs button[aria-pressed='true']:not(.filter) {\n"
       ],
       [
-        650,
-        651,
+        645,
+        646,
         ".tabs .filter {\n"
       ],
       [
-        661,
-        661,
+        656,
+        656,
         "table {\n  border-collapse: collapse;\n  width: 100%;\n  font-variant-numeric: tabular-nums;\n  text-align: left;\n}\nth,\ntd {\n  padding: 0 16px;\n  height: 44px;\n  border-bottom: 1px solid #edf0f3;\n  white-space: nowrap;\n}\nth:first-child,\ntd:first-child {\n  padding-left: 22px;\n}\nth {\n  background: #fafbfc;\n  font-weight: 500;\n  font-size: 12px;\n  color: #616b7c;\n  height: 39px;\n}\n"
       ],
       [
-        670,
-        674,
+        665,
+        669,
         "th button:hover {\n  text-decoration: underline;\n}\ntd {\n  font:\n    500 12px Plex,\n    monospace;\n  color: #525e70;\n"
       ],
       [
-        677,
-        679,
+        672,
+        674,
         "  background: #f3f4f6;\n  border-radius: 4px;\n"
       ],
       [
-        686,
-        688,
+        681,
+        683,
         "  width: 14px;\n  height: 14px;\n"
       ],
       [
-        690,
-        691,
+        685,
+        686,
         "th.current {\n  background: #edf0f4;\n  color: #1c2330;\n}\n"
       ],
       [
-        692,
-        696,
+        687,
+        691,
         "  background: #f9fafc;\n"
       ],
       [
-        702,
-        703,
+        697,
+        698,
         "  color: #b93c32;\n"
       ],
       [
-        711,
-        713,
+        706,
+        708,
         "  width: 14px;\n"
       ],
       [
-        752,
-        754,
+        747,
+        749,
         "  height: 13px;\n  width: 13px;\n"
       ],
       [
-        762,
-        763,
+        757,
+        758,
         ".empty {\n  padding: 50px;\n  text-align: center;\n  margin: 30px 0;\n}\n.empty p {\n  margin: 15px 0;\n}\n.banner,\n.toast {\n  gap: 10px;\n  background: white;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  padding: 14px 18px;\n  margin-bottom: 20px;\n  font-size: 13px;\n}\n.toast {\n  position: fixed;\n  z-index: 3;\n  bottom: 24px;\n  left: 50%;\n  transform: translateX(-50%);\n  background: #171f2b;\n  color: white;\n  max-width: 92vw;\n  width: max-content;\n  margin: 0;\n  border: 0;\n  box-shadow: 0 6px 30px #16233733;\n}\n.toast.error {\n  background: #772c22;\n}\n.toast button {\n  margin-left: 12px;\n}\ndialog {\n  border: 0;\n  border-radius: 15px;\n  padding: 0;\n  box-shadow: 0 25px 90px #12182840;\n  color: inherit;\n  width: min(460px, 94vw);\n  max-height: 85dvh;\n}\ndialog::backdrop {\n  background: #131b2e61;\n  backdrop-filter: blur(2px);\n}\ndialog .body {\n  padding: 22px;\n}\ndialog form {\n  display: grid;\n  gap: 17px;\n  grid-template-columns: minmax(0, 1fr);\n}\ndialog p {\n  line-height: 1.6;\n  color: #525c6d;\n}\ndialog .events {\n"
       ],
       [
-        765,
-        766,
+        760,
+        761,
         "dialog .event {\n"
       ],
       [
-        768,
-        770,
+        763,
+        765,
         "dialog .mono,\ndialog small {\n"
       ],
       [
-        780,
-        781,
+        775,
+        776,
         "  border-radius: 6px;\n"
       ],
       [
-        803,
-        803,
+        798,
+        798,
         "}\nlabel {\n  display: grid;\n  gap: 7px;\n  font-size: 13px;\n  font-weight: 550;\n}\ninput,\nselect,\ntextarea {\n  width: 100%;\n  border: 1px solid #cdd2d9;\n  border-radius: 7px;\n  background: #fff;\n  padding: 10px 12px;\n  font-size: 14px;\n  font-weight: 420;\n}\ntextarea {\n  resize: vertical;\n  min-height: 72px;\n  color: var(--ink);\n  font:\n    500 13px/1.6 Plex,\n    monospace;\n"
       ],
       [
-        862,
-        862,
-        "}\n.dialogActions {\n  justify-content: end;\n  gap: 9px;\n  margin-top: 5px;\n"
+        857,
+        857,
+        "}\n.dialogActions {\n  justify-content: end;\n  gap: 9px;\n  margin-top: 5px;\n}\n.spin {\n  animation: spin 1s linear infinite;\n}\n@keyframes spin {\n  to {\n    transform: rotate(360deg);\n  }\n"
       ],
       [
-        998,
-        998,
+        985,
+        985,
         "  .laneName .lucide {\n    width: 13px;\n  }\n"
       ],
       [
-        1043,
-        1044,
+        1030,
+        1031,
         "  .tabs .filter {\n"
       ],
       [
-        1046,
-        1046,
+        1033,
+        1033,
         "  }\n  .filter .lucide {\n    width: 21px;\n    height: 21px;\n"
       ],
       [
-        1053,
-        1055,
+        1040,
+        1042,
         "  th,\n  td {\n    padding: 0 10px;\n    font-size: 11px;\n  }\n  td code,\n  th button {\n    font-size: 11px;\n  }\n  th:first-child,\n  td:first-child {\n    padding-left: 14px;\n    position: sticky;\n    left: 0;\n    background: white;\n"
       ],
       [
-        1082,
-        1082,
+        1069,
+        1069,
         "  }\n  .banner,\n  .toast {\n    font-size: 12px;\n  }\n  .toast {\n    bottom: 12px;\n  }\n  .empty {\n    padding: 20px;\n"
       ],
       [
-        1117,
-        1117,
+        1104,
+        1104,
         "  .legend .lucide {\n    width: 11px;\n  }\n"
       ],
       [
-        1118,
-        1120,
+        1105,
+        1107,
         "    height: 15px;\n    width: 15px;\n"
       ],
       [
-        1122,
-        1124,
+        1109,
+        1111,
         "    width: 18px;\n    height: 18px;\n"
       ],
       [
-        1132,
-        1133,
+        1119,
+        1120,
         "  .tabs .filter {\n"
+      ],
+      [
+        1140,
+        1140,
+        "@media (prefers-reduced-motion: reduce) {\n  *,\n  *:after,\n  *:before {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n"
+      ],
+      [
+        1156,
+        1158,
+        "    width: 17px;\n    height: 17px;\n"
+      ],
+      [
+        1162,
+        1163,
+        "  table {\n"
+      ],
+      [
+        1165,
+        1167,
+        "  th,\n  td {\n"
+      ],
+      [
+        1170,
+        1171,
+        "  th button {\n"
+      ],
+      [
+        1173,
+        1175,
+        "  th:first-child,\n  td:first-child {\n"
       ],
       [
         1177,
         1179,
-        "    width: 17px;\n    height: 17px;\n"
-      ],
-      [
-        1183,
-        1184,
-        "  table {\n"
-      ],
-      [
-        1186,
-        1188,
-        "  th,\n  td {\n"
-      ],
-      [
-        1191,
-        1192,
-        "  th button {\n"
-      ],
-      [
-        1194,
-        1196,
-        "  th:first-child,\n  td:first-child {\n"
-      ],
-      [
-        1198,
-        1200,
         "  th:nth-child(2),\n  td:nth-child(2) {\n"
       ],
       [
-        1207,
-        1208,
+        1186,
+        1187,
         "  border-radius: 11px;\n"
       ],
       [
-        1226,
-        1227,
+        1205,
+        1206,
         "  color: #b93c32;\n"
       ],
       [
-        1273,
-        1274,
+        1252,
+        1253,
         "  border-radius: 8px;\n"
       ],
       [
-        1292,
-        1292,
+        1271,
+        1271,
         ".retry {\n  flex-wrap: wrap;\n}\n"
       ],
       [
-        1347,
-        1347,
+        1326,
+        1326,
         ".proofActions select {\n  font-size: 13px;\n  background: white;\n  border: 1px solid #cdd2dc;\n  border-radius: 7px;\n  padding: 8px;\n}\n"
       ],
       [
-        1351,
-        1352,
+        1330,
+        1331,
         "  color: #994500;\n"
       ]
     ]
@@ -3710,7 +3725,7 @@
     ]
   },
   "web/src/records.css": {
-    "current_sha256": "277b5b74d03ab68a0e4896fc92f31fd361c6a9bea932a8fc5f3b0c9b57bd986a",
+    "current_sha256": "b31bef97963e273bf1917e5516d5b041dfc7976ba0ff64ca7a64bb69f12786de",
     "restore": [
       [
         1,
@@ -3808,114 +3823,124 @@
         "  grid-template-columns: 18px 65px 1fr;\n  gap: 14px;\n  color: var(--rec-text);\n"
       ],
       [
-        308,
-        309,
+        302,
+        302,
+        ".recToggle .lucide {\n  transition: transform 0.15s ease;\n}\n\n"
+      ],
+      [
+        304,
+        305,
         "  color: #bb3f18;\n}\n\n.recToggle:hover strong,\n.recTrial a:hover {\n  color: #a33410;\n"
       ],
       [
-        313,
-        314,
+        309,
+        310,
         ""
       ],
       [
-        318,
-        321,
+        314,
+        317,
         "  color: var(--rec-ink);\n  font-size: 15px;\n"
       ],
       [
-        322,
-        322,
+        318,
+        318,
         "  letter-spacing: -0.02em;\n"
       ],
       [
-        326,
-        327,
+        322,
+        323,
         "  border-radius: 5px;\n"
       ],
       [
-        328,
-        330,
+        324,
+        326,
         "  background: #eff2f6;\n  color: #49566f;\n"
       ],
       [
-        335,
-        337,
+        331,
+        333,
         "  color: #0a6959;\n  background: #e3f7f0;\n"
       ],
       [
-        347,
-        348,
+        343,
+        344,
         "  min-height: 35px;\n"
       ],
       [
-        353,
-        356,
+        349,
+        352,
         "  border: 1px solid #d9dfe7;\n  border-radius: 7px;\n"
       ],
       [
-        358,
-        369,
+        354,
+        365,
         ".recLinks a:hover {\n  border-color: #e9b199;\n  background: #fffbf9;\n"
       ],
       [
-        372,
-        377,
+        368,
+        373,
         "  padding: 0 21px 19px 132px;\n  font-size: 13px;\n"
       ],
       [
-        389,
-        392,
+        385,
+        388,
         "  border-left: 2px solid var(--rec-accent);\n  background: #f5f7fa;\n  color: var(--rec-text);\n"
       ],
       [
-        396,
-        397,
+        392,
+        393,
         "  color: var(--rec-ink);\n"
       ],
       [
-        407,
-        408,
+        403,
+        404,
         "  color: #45516b;\n"
       ],
       [
-        411,
-        411,
+        407,
+        407,
         "}\n\n.recFiles a:hover {\n  text-decoration: underline;\n"
       ],
       [
-        428,
-        428,
+        424,
+        424,
         "  .recRow {\n    padding-inline: 16px;\n  }\n  .recPanel {\n    padding-inline: 127px 16px;\n  }\n"
       ],
       [
-        432,
-        433,
+        428,
+        429,
         "    padding-block: 22px 30px;\n"
       ],
       [
-        441,
-        442,
+        437,
+        438,
         "    padding: 21px 16px 17px;\n    gap: 17px;\n"
       ],
       [
-        479,
-        479,
+        475,
+        475,
         "  .recToolbar {\n    margin: 22px 0 12px;\n  }\n"
       ],
       [
-        485,
-        485,
+        481,
+        481,
         "    min-height: 35px;\n"
       ],
       [
-        510,
-        510,
+        506,
+        506,
         "    gap: 12px;\n"
       ],
       [
-        517,
-        518,
+        513,
+        514,
         "    padding: 0 16px 16px;\n"
+      ],
+      [
+        539,
+        539,
+        "\n@media (prefers-reduced-motion: reduce) {\n  .recToggle .lucide {\n    transition: none;\n  }\n}\n"
       ]
     ]
   },

@@ -21,11 +21,6 @@
   overflow-wrap: anywhere;
   cursor: pointer;
   user-select: none;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease,
-    box-shadow 120ms ease;
 }
 [data-slot='button'][data-variant='default'] {
   border-color: var(--rui-ink);
@@ -100,9 +95,6 @@
 
 /* Plain controls and text links inherit the local surface. Component rules
    can give whole rows and selected items their own feedback. */
-:is(button, summary, a[href], [data-slot='button']):active {
-  transition-duration: 0s;
-}
 :where(button:not([data-variant], [role='tab']), [data-variant='plain'], summary):where(
   :not(:disabled, [aria-disabled='true'], [aria-pressed='true'], [aria-current])
 ) {
@@ -215,7 +207,6 @@ legend {
   background: var(--rui-white);
   color: var(--rui-ink);
   font: 400 var(--rs-field-font)/1.45 var(--rui-sans);
-  transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
 
   &::placeholder {
     color: var(--rui-muted);
@@ -425,10 +416,6 @@ label:has(:is(input, select, textarea):is(:disabled, [aria-disabled='true'])) {
   text-align: center;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    color 120ms ease,
-    border-color 120ms ease,
-    background-color 120ms ease;
 }
 :where([data-slot='tabs-list'][data-variant='line'])
   > [data-slot='tabs-trigger'][data-state='active'] {
@@ -452,7 +439,6 @@ label:has(:is(input, select, textarea):is(:disabled, [aria-disabled='true'])) {
   &:active {
     background: var(--rui-pressed);
     color: var(--rui-ink);
-    transition-duration: 0s;
   }
 }
 
@@ -471,14 +457,6 @@ label:has(:is(input, select, textarea):is(:disabled, [aria-disabled='true'])) {
   [data-slot='button'][data-size='icon-sm']:not([data-variant='plain']) {
     width: var(--rs-control-height);
     min-width: var(--rs-control-height);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-slot='button']:not([data-variant='plain']),
-  :is([data-slot='input'], [data-slot='native-select'], textarea),
-  :where([data-slot='tabs-list'][data-variant='line']) > [data-slot='tabs-trigger'] {
-    transition: none;
-    scroll-behavior: auto;
   }
 }
 @media (forced-colors: active) {

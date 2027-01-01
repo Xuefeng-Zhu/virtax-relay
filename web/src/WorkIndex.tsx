@@ -5,6 +5,7 @@ import { Loading } from './components/ui/skeleton'
 import { Badge } from './components/ui/badge'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
+import { Spinner } from './components/ui/spinner'
 import './workIndex.css'
 import { EmptyState, ErrorState, StatusTag } from './ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -19,7 +20,6 @@ import {
   ClipboardList,
   FlaskConical,
   HelpCircle,
-  Loader2,
   Rocket,
   Search,
   Server,
@@ -380,14 +380,14 @@ export function stageInfo(
   }
 }
 
-const ROW_ICONS: Record<IconKind, typeof ClipboardList> = {
+const ROW_ICONS: Record<IconKind, typeof ClipboardList | typeof Spinner> = {
   review: ClipboardList,
   tested: FlaskConical,
   held: HelpCircle,
   blocked: AlertTriangle,
   selected: CheckCircle2,
   ready: Rocket,
-  running: Loader2,
+  running: Spinner,
   pool: Server,
 }
 
@@ -739,12 +739,7 @@ export function WorkIndex({
                           <span className="wi-accent" aria-hidden="true" />
                         )}
                         <span className="wi-row-icon">
-                          <Icon
-                            width={14}
-                            height={14}
-                            aria-hidden="true"
-                            className={row.icon === 'running' ? 'wi-spin' : undefined}
-                          />
+                          <Icon width={14} height={14} aria-hidden="true" />
                         </span>
                         <span className="wi-row-main">
                           <span className="wi-row-title">

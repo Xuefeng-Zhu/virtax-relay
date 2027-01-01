@@ -93,9 +93,6 @@ button,
   font-size: 13px;
   white-space: nowrap;
   font-weight: 540;
-  transition:
-    background-color 0.14s,
-    color 0.14s;
 }
 :focus-visible {
   outline: 2px solid var(--rui-focus);
@@ -393,7 +390,6 @@ td span {
   stroke-width: 2.3px;
   background: #19212e;
   border-radius: 50%;
-  transition: transform 0.2s;
 }
 .node.checkpoint .lucide {
   fill: #292846;
@@ -486,7 +482,6 @@ td span {
   height: 16px;
   background: white;
   border-radius: 50%;
-  transition: transform 0.18s;
   box-shadow: 0 1px 3px #0002;
 }
 .switch[aria-checked='true'] i {
@@ -861,14 +856,6 @@ summary {
   align-self: flex-start;
   margin-top: 2px;
 }
-.spin {
-  animation: spin 1s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @media (max-width: 1140px) {
   .wrap {
     width: 94%;
@@ -1149,14 +1136,6 @@ summary {
   .hero .button,
   .hero .toolbar button {
     padding-inline: 9px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *:after,
-  *:before {
-    animation: none !important;
-    transition: none !important;
   }
 }
 .tracks:not(.overflow) {

@@ -1,8 +1,9 @@
 'use client'
 
 // Adapted from the shadcn/ui radix-nova sonner example (MIT).
-import { CircleCheck, Info, Loader2, OctagonX, TriangleAlert, X } from 'lucide-react'
+import { CircleCheck, Info, OctagonX, TriangleAlert, X } from 'lucide-react'
 import { Toaster as SonnerToaster, toast, type ToasterProps } from 'sonner'
+import { Spinner } from './spinner'
 
 function Toaster({ icons, toastOptions, ...props }: ToasterProps) {
   return (
@@ -18,7 +19,7 @@ function Toaster({ icons, toastOptions, ...props }: ToasterProps) {
         info: <Info aria-hidden="true" />,
         warning: <TriangleAlert aria-hidden="true" />,
         error: <OctagonX aria-hidden="true" />,
-        loading: <Loader2 data-slot="toast-loading" aria-hidden="true" />,
+        loading: <Spinner />,
         close: <X aria-hidden="true" />,
         ...icons,
       }}

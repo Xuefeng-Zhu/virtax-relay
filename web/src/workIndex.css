@@ -49,7 +49,6 @@
   color: inherit;
   text-decoration: none;
   min-height: var(--rs-list-height);
-  transition: background-color 0.12s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -168,7 +167,6 @@
   height: var(--rui-icon-sm);
   color: var(--rui-muted);
   flex-shrink: 0;
-  transition: color 0.12s ease;
 }
 
 .wi-badge {
@@ -213,10 +211,6 @@
 
 .wi-more:focus-visible {
   border-radius: var(--rui-radius-sm);
-}
-
-.wi-spin {
-  animation: relayTurn 900ms linear infinite;
 }
 
 @media (max-width: 480px) {

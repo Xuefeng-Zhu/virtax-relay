@@ -300,10 +300,6 @@
   font-weight: 420;
 }
 
-.recToggle .lucide {
-  transition: transform 0.15s ease;
-}
-
 .recToggle[aria-expanded='true'] .lucide {
   transform: rotate(180deg);
   color: var(--rui-accent-ink);
@@ -539,11 +535,5 @@
   .recToolbar [role='group'] {
     flex-basis: 100%;
     max-width: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .recToggle .lucide {
-    transition: none;
   }
 }

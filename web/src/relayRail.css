@@ -163,6 +163,9 @@
   margin-left: auto;
   color: var(--rui-muted);
 }
+.clSwitch[aria-expanded='true'] > .lucide-chevron-down {
+  transform: rotate(180deg);
+}
 
 .fleet.rxWorkspace .rxRail .rxNav {
   display: block;
@@ -581,6 +584,7 @@
 
   .fleet.rxWorkspace .rxRail[data-open='true'] .rxNav {
     display: block;
+    animation: var(--rui-panel-in);
   }
 
   .fleet.rxWorkspace .rxRail .rxPrimary {
@@ -609,6 +613,7 @@
 
   .fleet.rxWorkspace .rxRail[data-open='true'] .rxRailFooter:has(.rxAccountFooter) {
     display: block;
+    animation: var(--rui-panel-in);
   }
 
   .fleet.rxWorkspace .rxRail .rxAccount {
@@ -631,12 +636,6 @@
 
   .fleet.rxWorkspace .rxRail .rxBack {
     max-width: 64px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fleet.rxWorkspace .rxRail .rxNav {
-    scroll-behavior: auto;
   }
 }
 
