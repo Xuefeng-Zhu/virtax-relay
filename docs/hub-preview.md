@@ -86,6 +86,47 @@ archive prevents new wakes and defers sibling freezes while a transition is in
 flight. The normal collector preserves the resume checkpoint until its live VM
 is released.
 
+Task merge or abandonment closes both launch paths and new feedback immediately.
+Existing comments remain readable during and after the archive. A closed,
+unmerged pull request on an active Task leaves the fixed review available.
+
+## Two members waking one VM
+
+The [private lab](hub-virtax.md#planning-on-a-private-development-base) supports
+a separate [wake exercise](../scripts/hub_virtax_preview.py) under the same
+four-guest limit. Run it only against that reserved, idle Northwind cluster.
+
+```sh
+python -m scripts.hub_virtax_development wake worker-1
+```
+
+On January 1, 2027, two 8573C workers exercised a Task, independent QA and a
+shared review guest. The first run restored the guest but the HTTP handler
+called the console's signal deadline from a background thread. The trial
+stopped before the marker write and restored the inventory. Revision
+`efbd6f7` moved the client wait into the background and retained the console
+deadline on the main thread. A fresh batch then passed the following checks.
+
+1. The guest held orders 1105 and 1106. Suspension sealed its memory and disks
+   and removed the original VM. A revoked actor triggered no wake.
+2. The project owner and a viewer concurrently requested the same candidate.
+   Both received HTTP 202. One restore ran on worker-0. The trial discarded
+   its response after allocation. A replacement worker reconciled exactly one
+   new VM and verified the retained state. Dispatch to binding took 5.523 s.
+3. The two requests received separate tickets for the same new origin. The
+   owner updated order 1105's marker through a loopback test handler. The
+   viewer's read checked the file, PostgreSQL and Redis in the actual guest.
+   After revocation the viewer's next request returned 404. The Task and Base
+   stayed unchanged. These checks finished 10.500 s after dispatch.
+4. The complete trial returned to three stopped machines, two incident Points,
+   14 disks, one private network and zero public ports in 144.429 s.
+
+The local evidence is in `output/hub-wake-IFZGCGfW/`. The Azure gateway ran
+in process with a fixed test handler on loopback. TLS, the browser handoff,
+v2 and v3 independence, and retries in one tab have separate local coverage.
+The timing is a single observation. It excludes public DNS, a public certificate,
+browser startup and a full application tunnel.
+
 ## Local verification
 
 ~~~sh
