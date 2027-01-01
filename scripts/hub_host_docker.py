@@ -60,9 +60,16 @@ def certificate(directory, domain):
     def openssl(*args):
         command("openssl", *args, cwd=directory)
 
+    (directory / "ca.cnf").write_text(
+        "[req]\ndistinguished_name=dn\nx509_extensions=ca_cert\n[dn]\n[ca_cert]\n"
+        "basicConstraints=critical,CA:TRUE,pathlen:0\n"
+        "keyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\n"
+    )
     openssl(
         "req",
         "-x509",
+        "-config",
+        "ca.cnf",
         "-newkey",
         "rsa:2048",
         "-nodes",
@@ -89,6 +96,7 @@ def certificate(directory, domain):
     )
     (directory / "extensions").write_text(
         "subjectAltName=DNS:" + domain + "\nextendedKeyUsage=serverAuth\n"
+        "authorityKeyIdentifier=keyid:always\nbasicConstraints=critical,CA:FALSE\n"
     )
     openssl(
         "x509",
