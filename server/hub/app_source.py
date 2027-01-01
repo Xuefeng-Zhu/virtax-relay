@@ -141,6 +141,15 @@ class AppSource:
     def __call__(self, op, source):
         return self._read(op, source, lambda: self.grant_reader(op), repair=True)
 
+    def read_merge(self, op):
+        """Fetch the confirmed merge commit with the build job's read-only grant."""
+        require(op.get("kind") == "build" and op["intent"].get("delivery_id"), "Expected a merge build")
+
+        def scope():
+            return self.grant_reader(op)
+
+        return self._read(op, scope()["source"], scope, repair=False)
+
     def read_base(self, op, service_id=None):
         """Only read a commit recorded in the dispatch intent for this exact service."""
         require(op.get("kind") in ("base_init", "base"), "Expected a Base operation")

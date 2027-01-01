@@ -7,7 +7,7 @@ from . import capacity
 from .catalog import environment, record, request_review
 from .identity import digest, require
 from .jobs import enqueue
-from .operations import release_authorized, release_binding
+from .operations import release_authorized, review_binding
 
 
 def provision(db, access, key, eid, revision_id):
@@ -32,14 +32,7 @@ def provision(db, access, key, eid, revision_id):
 def assert_release(db, op):
     approval = op["intent"]
     row = record(db, op["project_id"], "deployments", approval["target"], lock=True)
-    binding = release_binding(
-        db,
-        row["project_id"],
-        row["service_id"],
-        row["environment_id"],
-        row["revision_id"],
-        operation_id=op["id"],
-    )
+    binding = review_binding(db, row, operation_id=op["id"])
     require(
         binding == approval["binding"] == row["binding"]
         and release_authorized(db, op["project_id"], binding)

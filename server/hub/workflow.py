@@ -40,6 +40,15 @@ def _deployment_evidence(db, row):
     binding = row.get("binding") or {}
     image = binding.get("image", "").rsplit("@", 1)[-1]
     evidence = []
+    if merged := binding.get("merge"):
+        evidence.extend(
+            [
+                f"PR #{merged['pr_number']} · merge commit {merged['commit_sha']}",
+                f"Build {merged['build_id']} · checks passed",
+            ]
+        )
+        if merged.get("repair"):
+            evidence.append("Incident " + merged["repair"]["incident_id"])
     if launch := binding.get("launch"):
         evidence.append(
             f"First launch · {len(launch['images'])} services · {launch['migration_count']} migration steps"

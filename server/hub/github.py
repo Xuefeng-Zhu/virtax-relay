@@ -238,12 +238,22 @@ class DeliveryJournal:
 
 
 class GitHubDelivery:
-    def __init__(self, database, grant_reader, files_reader, app_jwt, *, integration_reader=None):
+    def __init__(
+        self,
+        database,
+        grant_reader,
+        files_reader,
+        app_jwt,
+        *,
+        integration_reader=None,
+        build_merged=False,
+    ):
         self.database = database
         self.grant_reader = grant_reader
         self.files_reader = files_reader
         self.app_jwt = app_jwt
         self.integration_reader = integration_reader
+        self.build_merged = build_merged
 
     def _run(self, op, guard, *, reconcile):
         writable = not reconcile and op["intent"]["action"] == "open_pr"
@@ -344,3 +354,7 @@ class GitHubDelivery:
             (Jsonb(saved), *params),
         )
         development.project(db, op, receipt)
+        if self.build_merged and receipt["state"] == "merged":
+            from .merge_build import after_merge
+
+            after_merge(db, op, receipt)

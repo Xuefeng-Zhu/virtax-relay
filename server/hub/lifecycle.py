@@ -23,6 +23,7 @@ GATED = {
     "preview": "previews",
     "integrate": "pr",
     "deliver": "pr",
+    "build": "release",
     "deploy": "release",
     "recover": "recovery",
     "investigate": "investigation",

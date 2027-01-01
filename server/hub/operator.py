@@ -220,6 +220,15 @@ def _execute(db, args, payload):
         if "launch" in row["binding"]:
             result["launch_digest"] = digest(row["binding"])
         return result
+    if args.command == "build-merge":
+        from .merge_build import request
+
+        oid = request(db, access, args.task)
+        return db.execute(
+            """SELECT id AS operation_id,status,intent->>'commit_sha' AS commit_sha
+               FROM hub_operation WHERE project_id=%s AND id=%s""",
+            (args.project, oid),
+        ).fetchone()
     if args.command == "init-base":
         from .base import initialize
 
@@ -279,6 +288,7 @@ def _parser():
     init = commands.add_parser("init-base")
     init.add_argument("--service", required=True)
     init.add_argument("--commit", required=True)
+    commands.add_parser("build-merge").add_argument("--task", required=True)
     stage = commands.add_parser("stage-release")
     stage.add_argument("--manifest", required=True)
     stage.add_argument("--sha256", required=True)

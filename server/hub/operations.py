@@ -325,8 +325,10 @@ def release_binding(db, pid, sid, eid, rid, *, operation_id=None):
     }
 
 
-def deployment(db, pid, sid, eid, rid):
+def deployment(db, pid, sid, eid, rid, *, merge=None):
     binding = release_binding(db, pid, sid, eid, rid)
+    if merge is not None:
+        binding["merge"] = merge
     launch = "launch" in binding
     oid = "deploy_" + digest([pid, binding])
     db.execute(
@@ -356,6 +358,28 @@ def deployment(db, pid, sid, eid, rid):
     return oid
 
 
+def review_binding(db, row, *, operation_id=None):
+    require(
+        row["id"] == "deploy_" + digest([row["project_id"], row["binding"]]),
+        409,
+        "changed",
+        "Release review binding changed",
+    )
+    binding = release_binding(
+        db,
+        row["project_id"],
+        row["service_id"],
+        row["environment_id"],
+        row["revision_id"],
+        operation_id=operation_id,
+    )
+    if "merge" in row["binding"]:
+        from .merge_build import verify_review
+
+        binding["merge"] = verify_review(db, row, binding)
+    return binding
+
+
 def approve(db, access, row, body, key):
     pid, oid = access.project_id, row["id"]
     if body.action == "close":
@@ -371,7 +395,7 @@ def approve(db, access, row, body, key):
         return
     if body.action == "approve_deployment":
         eid = row["environment_id"]
-        binding = release_binding(db, pid, row["service_id"], eid, row["revision_id"])
+        binding = review_binding(db, row)
         require(
             body.environment_id == eid
             and row["binding"] == binding
