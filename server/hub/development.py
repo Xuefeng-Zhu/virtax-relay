@@ -486,6 +486,10 @@ def project(db, op, receipt):
         (status, tid),
     ).fetchone()["version"]
     note(db, pid, tid, status.replace("_", " ").capitalize())
+    if kind in ("fork", "qa") and status in ("plan_review", "passed"):
+        from .repair import advance
+
+        advance(db, access, tid)
     if status == "review":
         request_review(db, pid, "task", tid, version, task["name"])
     elif status == "merged":

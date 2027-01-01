@@ -24,11 +24,14 @@ class Controller:
     An operation's kind fixes its lane, so one id never runs twice at once.
     """
 
-    def __init__(self, database, actor_id, project_id, drivers, *, worker_id, telemetry):
+    def __init__(
+        self, database, actor_id, project_id, drivers, *, worker_id, telemetry, repair_policy=None
+    ):
         self.database = database
         self.actor_id = actor_id
         self.project_id = project_id
         self.telemetry = telemetry
+        self.repair_policy = repair_policy
         self.errors = deque(maxlen=100)  # "stage:ExceptionType" labels, never payloads
         drivers = dict(drivers)
         self._kinds = sorted(drivers)
@@ -54,6 +57,8 @@ class Controller:
             self._capture()
             self._archive()
             self._dispatch(BACKGROUND_LANES)
+            if self.repair_policy is not None:
+                self._repairs()
 
     def wait_idle(self, timeout=None):
         """Return True once submitted jobs finish, or False on timeout."""
@@ -120,6 +125,29 @@ class Controller:
         with self._guard("capture"):
             with self._transaction() as (db, access):
                 monitor.captures(db, access, overloaded=overloaded)
+
+    def _repairs(self):
+        from .repair import authorize
+
+        with self._guard("repair-list"):
+            rows = self._rows(
+                """SELECT i.id, i.service_id,i.incident_version,
+                v.diagnostics->>'evidence_digest' AS evidence_digest
+                FROM hub_incident i JOIN hub_investigation v ON i.id=v.incident_id
+                JOIN hub_feature f ON f.project_id=i.project_id AND f.feature='investigation'
+                JOIN hub_feature t ON t.project_id=i.project_id AND t.feature='tasks'
+                WHERE i.project_id=%s AND i.linked_task IS NULL AND f.enabled AND t.enabled
+                AND i.status='investigating' AND i.severity IN ('P0','P1')
+                AND v.diagnostics->>'investigable'='true' ORDER BY i.updated_at""",
+                (self.project_id,),
+            )
+            for row in rows:
+                with self._guard("repair"):
+                    # The policy reads a prepared, scoped proof. No guest payload or model call here.
+                    proof = self.repair_policy(self.project_id, dict(row))
+                    if proof:
+                        with self._transaction() as (db, access):
+                            authorize(db, access, row["id"], proof)
 
     def _archive(self):
         requests = []
