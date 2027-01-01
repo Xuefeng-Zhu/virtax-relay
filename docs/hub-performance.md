@@ -118,6 +118,15 @@ becoming ready. P99 for those requests was 1,221 ms at integer millisecond resol
 The WAL tunnel closed before the receiver during teardown, after the final successful
 replication check. The paired run verified a clean receiver exit after reversing that order.
 
+The [timing analyzer](../scripts/hub_capture_timing.py) also reports
+`after_first_ready` for a single channel. It selects first attempts sent strictly
+after the first ready timestamp and matches their IDs against the baseline. Ties
+are ambiguous at millisecond precision. In the single trial, 207 attempts followed
+the first ready timestamp at 18,543 ms. The analyzer reports 25 and 439 ms for
+their baseline and rolling P99. A separate nearest-rank check on raw microseconds
+gave 25.535 and 439.598 ms. Prewarming the first Point alone cannot explain the
+remaining latency. The gate retains all 300 attempts in both periods.
+
 Both paired channels exceeded their own baseline P99 on 46 matching request IDs.
 Both timed out on r3, r7 and r8. The direct requests stalled once waiting for the
 first byte and twice connecting. The tunnel eventually received all three replies.
