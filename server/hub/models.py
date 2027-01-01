@@ -5,6 +5,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from ..hub_build import valid_branch, valid_directory
+
 Name = Annotated[str, Field(min_length=1, max_length=100)]
 Id = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")]
 
@@ -33,12 +35,12 @@ class Repository(Input):
     repo: str = Field(
         pattern=r"^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$", max_length=192
     )
-    branch: str = Field(default="main", pattern=r"^[A-Za-z0-9_][A-Za-z0-9_./-]*$", max_length=200)
-    path: str = Field(default=".", pattern=r"^[A-Za-z0-9_.-][A-Za-z0-9_./-]*$", max_length=256)
+    branch: str = Field(default="main", max_length=128)
+    path: str = Field(default=".", max_length=256)
 
     @model_validator(mode="after")
     def clean(self):
-        if ".." in self.branch or ".." in self.path.split("/") or "//" in self.branch:
+        if not valid_branch(self.branch) or not valid_directory(self.path):
             raise ValueError("Invalid source path")
         return self
 

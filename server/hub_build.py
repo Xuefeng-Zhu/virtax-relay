@@ -3,7 +3,6 @@
 import hashlib
 import json
 import re
-from pathlib import PurePosixPath
 
 PG = "postgres@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325"
 REDIS = "redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
@@ -46,6 +45,23 @@ def source_for(service, project_id, installation_id, generation, *, branch="main
     )
 
 
+def valid_branch(branch):
+    return (
+        isinstance(branch, str)
+        and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_./-]{0,127}", branch) is not None
+        and ".." not in branch
+        and not branch.endswith(("/", "."))
+        and "//" not in branch
+        and all(not part.startswith(".") and not part.endswith(".lock") for part in branch.split("/"))
+    )
+
+
+def valid_directory(directory):
+    return isinstance(directory, str) and (
+        directory == "." or re.fullmatch("[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*", directory) is not None
+    )
+
+
 def authorize_source(source, grant, *, repair=False):
     """Call with a fresh trusted installation scope, never with a client-supplied grant."""
     check(isinstance(source, dict) and isinstance(grant, dict), "Source binding required")
@@ -76,25 +92,8 @@ def authorize_source(source, grant, *, repair=False):
         "Invalid installation",
     )
     branch, directory = source.get("branch"), source.get("directory")
-    check(
-        isinstance(branch, str)
-        and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_./-]{0,127}", branch)
-        and ".." not in branch
-        and not branch.endswith("/")
-        and "//" not in branch,
-        "Invalid branch",
-    )
-    check(
-        isinstance(directory, str)
-        and (
-            directory == "."
-            or (
-                re.fullmatch("[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*", directory)
-                and PurePosixPath(directory).as_posix() == directory
-            )
-        ),
-        "Invalid source directory",
-    )
+    check(valid_branch(branch), "Invalid branch")
+    check(valid_directory(directory), "Invalid source directory")
     repo, repo_id = source.get("repo"), source.get("repo_id")
     check(
         isinstance(repo, str)

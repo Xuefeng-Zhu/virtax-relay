@@ -63,10 +63,15 @@ function AddService({ project, close, sources }: { project: Project; close: () =
             <option value="github">GitHub repository</option><option value="image">Pinned image</option>
           </NativeSelect></label>
           {type === 'github' ? <>
-            <label>Repository<Input name="repo" list="hubRepositories" placeholder="organization/repository" required pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+" /></label>
+            <label>Repository<Input name="repo" list="hubRepositories" placeholder="organization/repository" required maxLength={192}
+              pattern="[A-Za-z0-9_\-][A-Za-z0-9_.\-]*/[A-Za-z0-9_\-][A-Za-z0-9_.\-]*" /></label>
             <div className="hubPair">
-              <label>Branch<Input name="branch" defaultValue="main" required /></label>
-              <label>Root directory<Input name="path" defaultValue="." required /></label>
+              <label>Branch<Input name="branch" defaultValue="main" required maxLength={128}
+                pattern="(?!.*\.\.)(?!.*\.lock(?:/|$))(?!.*\/\.)(?!.*\/\/)(?!.*[.\/]$)[A-Za-z0-9][A-Za-z0-9_.\/\-]*"
+                title="Use a branch such as main or release/v1.2" /></label>
+              <label>Root directory<Input name="path" defaultValue="." required maxLength={256}
+                pattern="\.|[A-Za-z0-9_\-]+(?:/[A-Za-z0-9_\-]+)*"
+                title="Use . for the root or a directory such as services/web" /></label>
             </div>
             <label>Build command<Input name="build" placeholder="Use repository default" /></label>
           </> : <label>Image digest<Input name="image" list="hubImages" required placeholder="registry/app@sha256:…"

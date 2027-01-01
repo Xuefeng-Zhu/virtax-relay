@@ -4,7 +4,7 @@ import base64
 import re
 from contextlib import closing
 
-from ..hub_build import authorize_source
+from ..hub_build import authorize_source, valid_branch, valid_directory
 from ..hub_delivery import DeliveryError, require
 from ..hub_github import _InstallationWire, blob_id, in_scope, sha
 from . import workspace
@@ -119,11 +119,9 @@ def probe(source, app_jwt, guard):
         source["kind"] == "github"
         and re.fullmatch(r"[\w.-]+/[\w.-]+", source["repo"], re.ASCII)
         and all(part not in (".", "..") for part in source["repo"].split("/"))
-        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_./-]{0,127}", branch)
-        and ".." not in branch
-        and "//" not in branch
-        and not branch.endswith("/"),
-        "Invalid repository or branch",
+        and valid_branch(branch)
+        and valid_directory(source["directory"]),
+        "Invalid repository, branch or directory",
     )
     if source["directory"] != ".":
         workspace._check_path(source["directory"])

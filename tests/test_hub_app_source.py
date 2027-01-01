@@ -10,6 +10,7 @@ import pytest
 
 from server.hub import workspace
 from server.hub.app_source import AppSource, probe
+from server.hub.models import Repository
 from server.hub_build import source_for
 from server.hub_github import blob_id
 
@@ -124,6 +125,31 @@ def test_probe_requires_live_guard_and_real_directory(api):
     with pytest.raises(ValueError):
         probe(api.source | {"directory": "missing"}, api.jwt, lambda: None)
     assert all("/blobs/" not in path for path in api.calls)
+
+
+@pytest.mark.parametrize(
+    "branch,root",
+    [
+        ("feature//test", "."),
+        ("topic/", "."),
+        ("test.lock", "."),
+        ("test/.hidden", "."),
+        ("_topic", "."),
+        ("a" * 129, "."),
+        ("main", "../web"),
+        ("main", "apps//one"),
+        ("main", "apps/."),
+        ("main", "apps/one/"),
+    ],
+)
+def test_source_forms_and_probe_reject_unsupported_coordinates_before_provider_io(api, branch, root):
+    repo = api.source["repo"]
+    with pytest.raises(ValueError):
+        Repository(type="github", repo=repo, branch=branch, path=root)
+    with pytest.raises(ValueError):
+        probe(api.source | {"branch": branch, "directory": root}, api.jwt, lambda: None)
+    assert not api.calls
+    assert Repository(type="github", repo=repo, branch="release/v1.2", path="services/web")
 
 
 @pytest.mark.parametrize("at", range(1, 7))

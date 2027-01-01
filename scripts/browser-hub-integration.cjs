@@ -170,7 +170,19 @@ async function main() {
     await field('Service name').fill(name)
     if (kind === 'github') {
       await field('Repository').fill(repo)
-      if (name === 'Web') await field('Variable references').fill('API_URL, WEB_PORT')
+      if (name === 'Web') {
+        const branch = field('Branch')
+        const root = field('Root directory')
+        for (const [input, invalid, valid] of [[branch, 'feature//test', 'release/v1.2'], [root, '../web', 'services/web']]) {
+          await input.fill(invalid)
+          assert.equal(await input.evaluate(el => el.checkValidity()), false)
+          await input.fill(valid)
+          assert.equal(await input.evaluate(el => el.checkValidity()), true)
+        }
+        await branch.fill('main')
+        await root.fill('.')
+        await field('Variable references').fill('API_URL, WEB_PORT')
+      }
     }
     else if (kind === 'image') {
       await field('Source').selectOption('image')
