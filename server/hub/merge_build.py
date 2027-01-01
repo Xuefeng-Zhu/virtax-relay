@@ -4,8 +4,8 @@ import re
 from copy import deepcopy
 from types import SimpleNamespace
 
-from ..hub_build import authorize_source, revision, tree_digest
-from ..hub_delivery import DeliveryError
+from ..hub_build import BuildError, authorize_source, revision, tree_digest
+from ..hub_delivery import DeliveryError, delivery_intent
 from . import development, jobs, lifecycle, operations, sources
 from .base_build import _directory, _proof
 from .catalog import environment, record, service
@@ -47,6 +47,10 @@ def _inputs(db, pid, task_id, pending=None):
         and source["generation"] == generation == delivery["source_generation"]
         and item["status"] == "accepted"
         and item["accepted"] == intent["acceptance"]
+        and item["accepted"]["report_digest"] == digest(item["report"])
+        and item["report"]["passed"] is True
+        and item["report"]["source_point"] == item["source_point"]
+        and item["report"]["digest"] == item["digest"] == item["accepted"]["digest"]
         and item["digest"] == intent["digest"]
         and intent["task_id"] == task_id
         and item["id"] == receipt["candidate_id"] == intent["candidate_id"]
@@ -67,7 +71,11 @@ def _inputs(db, pid, task_id, pending=None):
             (pid, "github/" + task_id),
         ).fetchone()
     )["state"]
-    _valid(journal["source"] == source and journal["status"] == "confirmed")
+    _valid(
+        journal["source"] == source
+        and journal["status"] == "confirmed"
+        and journal["intent"] == digest(delivery_intent(item, source))
+    )
     try:
         verify_pr(journal, pr)
     except DeliveryError:
@@ -86,9 +94,7 @@ def _inputs(db, pid, task_id, pending=None):
         and manifest == revision(manifest["services"])
         and svc["name"] in manifest["services"]
     )
-    repair = db.execute(
-        "SELECT incident_id,case_digest FROM hub_repair WHERE task_id=%s FOR SHARE", (task_id,)
-    ).fetchone()
+    repair = _repair_case(db, pid, sid, task_id)
     target = dict(
         task_id=task_id,
         delivery_id=delivery["id"],
@@ -108,11 +114,54 @@ def _inputs(db, pid, task_id, pending=None):
     return env, sid, target, manifest
 
 
-def request(db, access, task_id, pending=None):
+def _repair_case(db, pid, sid, task_id):
+    """Neither side of a recorded incident link may disappear from a release."""
+    incidents = db.execute(
+        """SELECT id,service_id FROM hub_incident WHERE project_id=%s AND linked_task=%s
+        FOR SHARE""",
+        (pid, task_id),
+    ).fetchall()
+    case = db.execute(
+        "SELECT incident_id,case_digest FROM hub_repair WHERE task_id=%s FOR SHARE", (task_id,)
+    ).fetchone()
+    if incidents or case:
+        _valid(
+            case
+            and incidents == [dict(id=case["incident_id"], service_id=sid)]
+            and re.fullmatch("[0-9a-f]{64}", case["case_digest"])
+        )
+    return case
+
+
+def request(db, access, task_id, pending=None, *, retry_failed=None):
     pid = access.project_id
+    _valid(grant(db, access.actor_id, pid, "owner") == access)
     env, sid, target, _ = _inputs(db, pid, task_id, pending)
     _valid(operations.release_authorized(db, pid, {"from_version": target["from_version"]}))
-    key = "merge-build/" + digest([target, env["generation"]])
+    epoch = lifecycle.epoch(db, pid, "build")
+    if retry_failed is not None:
+        previous = jobs.operation(db, pid, retry_failed)
+        _valid(
+            previous["kind"] == "build"
+            and previous["status"] == "completed"
+            and previous["intent"] == target
+            and previous["generation"] == env["generation"]
+            and previous["feature_epoch"] == epoch
+            and previous["receipt"].get("passed") is False
+            and _journal_receipt(db, previous) == previous["receipt"]
+        )
+    # _inputs locks the candidate. Two owners requesting the same merge should
+    # observe one build even though the generic queue keys are per actor.
+    key = "merge-build/" + digest([target, env["generation"], epoch, retry_failed])
+    prior = db.execute(
+        """SELECT * FROM hub_operation WHERE project_id=%s AND kind='build'
+        AND request_key=%s""",
+        (pid, key),
+    ).fetchone()
+    if prior:
+        _valid(prior["intent"] == target)
+        jobs.check(db, prior)
+        return prior["id"]
     return jobs.enqueue(db, access, key, "build", env["id"], target, sid=sid)
 
 
@@ -204,6 +253,17 @@ def _journal_receipt(db, op):
     )["state"]
 
 
+def _compile_failure(op):
+    return dict(
+        operation_id=op["id"],
+        generation=op["generation"],
+        digest=op["digest"],
+        external_id="compile-failed/" + op["id"],
+        passed=False,
+        failure="compile",
+    )
+
+
 class MergeBuild:
     """Compiler and regression verifier are operator-owned. Neither can deploy."""
 
@@ -240,7 +300,15 @@ class MergeBuild:
             return self._source(op)
 
         scope()
-        record = self.compiler.build(dict(source), commit, files, scope)
+        try:
+            record = self.compiler.build(dict(source), commit, files, scope)
+        except BuildError:
+            # Only a definitive compiler rejection is safe to record here.
+            # Unknown outcomes still require reconciliation.
+            scope()
+            receipt = _compile_failure(op)
+            journal(SimpleNamespace(operation_id=op["id"]), "merge.compile_failed", receipt)
+            return receipt
         proof = _proof(record, source, commit)
         _valid(proof["tree"] == tree)
         release = _release(baseline, op["intent"], proof["image"])
@@ -274,6 +342,8 @@ class MergeBuild:
         if not receipt:
             return None
         source = self._source(op)["source"]
+        if receipt == _compile_failure(op):
+            return receipt
         record = self.compiler.inspect(receipt["artifact"]["key"])
         _valid(_proof(record, source, op["intent"]["commit_sha"]) == receipt["artifact"])
         return receipt
@@ -282,6 +352,11 @@ class MergeBuild:
         pid, intent = op["project_id"], op["intent"]
         baseline = _baseline(db, op)
         _valid(_journal_receipt(db, op) == receipt)
+        if receipt == _compile_failure(op):
+            development.note(
+                db, pid, intent["task_id"], "Merge compilation failed. No release requested."
+            )
+            return
         release = _release(baseline, intent, receipt["artifact"]["image"])
         if not receipt["passed"] or release == baseline:
             text = (

@@ -19,15 +19,18 @@ from server.hub.worker import Worker
 FILES = ORIGINAL | {"api.py": b"change\n"}
 
 
-def build_request(h, task_id):
+def build_request(h, task_id, *, actor=None, retry=None):
     args = operator._parser().parse_args(
-        ["--project", h.pid, "--actor", h.owner, "build-merge", "--task", task_id]
+        ["--project", h.pid, "--actor", actor or h.owner, "build-merge", "--task", task_id]
+        + (["--retry-failed", retry] if retry else [])
     )
     with h.database.connect() as db, db.transaction():
         return operator._execute(db, args, None)
 
 
-def merge(h, api, *, closed=False, auto=True, files=FILES, prior=ORIGINAL, transition=None):
+def merge(
+    h, api, *, closed=False, auto=True, files=FILES, prior=ORIGINAL, transition=None, disabled=False
+):
     approve(h, h.sid, "api", BASE)
     auth = grant(h.pid)
     path = approved_task(h, auth, files, prior)
@@ -53,6 +56,12 @@ def merge(h, api, *, closed=False, auto=True, files=FILES, prior=ORIGINAL, trans
     )
     del api.refs[api.pr["head"]["ref"]]
     later = api.refs["main"]
+    if disabled:
+        with h.database.connect() as db, db.transaction():
+            db.execute(
+                "UPDATE hub_feature SET enabled=false WHERE project_id=%s AND feature='release'",
+                (h.pid,),
+            )
     action(h, path, "check_pr")
     result = worker.tick(h.get(path)["run_id"])
     assert result["status"] == "completed"
@@ -62,7 +71,7 @@ def merge(h, api, *, closed=False, auto=True, files=FILES, prior=ORIGINAL, trans
         builds = db.execute(
             "SELECT * FROM hub_operation WHERE project_id=%s AND kind='build'", (h.pid,)
         ).fetchall()
-        if closed or not auto:
+        if closed or not auto or disabled:
             assert not builds
             return path.split("/")[-1], merged
         (job,) = builds
@@ -107,7 +116,7 @@ def test_merge_pending_and_closed_pr_never_stage(hub, api):
 
 
 @pytest.mark.parametrize(
-    "case", ["normal", "lost", "gate", "source", "moved", "evidence", "pre_dispatch", "journal"]
+    "case", ["normal", "lost", "gate", "source", "moved", "evidence", "pre_dispatch", "journal", "qa"]
 )
 def test_only_one_approved_image_can_advance(hub, api, case):
     h = hub
@@ -177,7 +186,12 @@ def test_only_one_approved_image_can_advance(hub, api, case):
                 "DELETE FROM hub_external_state WHERE project_id=%s AND scope=%s",
                 (h.pid, "merge-build/" + job["id"]),
             )
-    stale = case in {"source", "moved", "gate", "evidence", "journal"}
+        if case == "qa":
+            db.execute(
+                "UPDATE hub_candidate SET report=report || '{\"amended\": true}'::jsonb WHERE id=%s",
+                (job["intent"]["candidate_id"],),
+            )
+    stale = case in {"source", "moved", "gate", "evidence", "journal", "qa"}
     action(
         h, url, "approve_deployment", 409 if stale else 200, environment_id=h.eid, review_id=review["id"]
     )
@@ -218,3 +232,100 @@ def test_unsafe_or_failing_regression_never_stages(hub, api, case):
     else:
         assert result["status"] == "held"
     assert h.get(h.path + "/deployments")["items"] == []
+
+
+def test_closed_release_gate_does_not_lose_a_confirmed_merge(hub, api):
+    h = hub
+    task, sha = merge(h, api, disabled=True)
+    with pytest.raises(merge_build.Problem):
+        build_request(h, task)
+    with h.database.connect() as db, db.transaction():
+        db.execute(
+            "UPDATE hub_feature SET enabled=true,epoch=epoch+1 WHERE project_id=%s AND feature='release'",
+            (h.pid,),
+        )
+    assert build_request(h, task)["commit_sha"] == sha
+
+
+@pytest.mark.parametrize("reason", ["compile", "regression", "unknown"])
+def test_rebuild_only_after_a_confirmed_failure(hub, api, reason):
+    h = hub
+    job, _ = merge(h, api)
+    tid = job["intent"]["task_id"]
+    first = job["id"]
+    with pytest.raises(merge_build.Problem):
+        build_request(h, tid, actor=h.user)
+    h.member("owner")
+    assert build_request(h, tid, actor=h.user)["operation_id"] == first
+    with pytest.raises(merge_build.Problem):
+        build_request(h, tid, retry=first)
+
+    def rejected(*args):
+        if reason == "unknown":
+            raise TimeoutError
+        raise merge_build.BuildError("compiler details must not appear in the receipt")
+
+    driver = builder(h, lambda *args: report(*args) | dict(passed=False))
+    if reason != "regression":
+        driver.compiler.build = rejected
+    worker = dispatch(h, driver)
+    apply = driver.apply
+
+    def lose(*args):
+        apply(*args)
+        raise TimeoutError
+
+    driver.apply = lose
+    result = worker.tick(first)
+    assert result["status"] == "held"
+    assert h.get(h.path + "/deployments")["items"] == []
+    if reason == "unknown":
+        assert result["status"] == "held"
+        with pytest.raises(merge_build.Problem):
+            build_request(h, tid, retry=first)
+        return
+    receipt = worker.reconcile(h.pid, first)
+    assert receipt["passed"] is False
+    assert "compiler details" not in str(receipt)
+    assert build_request(h, tid)["operation_id"] == first
+    second = build_request(h, tid, retry=first)["operation_id"]
+    assert second != first
+    assert build_request(h, tid, actor=h.user, retry=first)["operation_id"] == second
+    assert dispatch(h, builder(h)).tick(second)["receipt"]["passed"]
+    with pytest.raises(merge_build.Problem):
+        build_request(h, tid, retry=second)
+    assert len(h.get(h.path + "/deployments")["items"]) == 1
+
+
+def test_repaired_incident_needs_original_regression_at_build_and_approval(hub, api):
+    h = hub
+    tid, _ = merge(h, api, auto=False)
+    case = dict(incident_id="incident-42", case_digest=digest("sample-orders"))
+    with h.database.connect() as db, db.transaction():
+        db.execute(
+            """INSERT INTO hub_incident(id,project_id,name,service_id,environment_id,status,severity,linked_task)
+            VALUES (%s,%s,'Orders',%s,%s,'investigating','P1',%s)""",
+            (case["incident_id"], h.pid, h.sid, h.eid, tid),
+        )
+    with pytest.raises(merge_build.Problem):
+        build_request(h, tid)
+    with h.database.connect() as db, db.transaction():
+        db.execute(
+            """INSERT INTO hub_repair(incident_id,task_id,plan_digest,case_digest,actor_id,
+            actor_version,member_version,service_version,feature_epoch) VALUES (%s,%s,%s,%s,%s,1,1,1,1)""",
+            (case["incident_id"], tid, digest("plan"), case["case_digest"], h.owner),
+        )
+    op = build_request(h, tid)
+
+    def checks(job, release, guard):
+        assert job["intent"]["repair"] == case
+        return report(job, release, guard)
+
+    assert dispatch(h, builder(h, checks)).tick(op["operation_id"])["receipt"]["passed"]
+    (d,) = h.get(h.path + "/deployments")["items"]
+    url = h.path + "/deployments/" + d["id"]
+    assert any(case["incident_id"] in text for text in h.get(url)["evidence"])
+    review = next(x for x in h.get("")["reviews"] if x["kind"] == "deployment")
+    with h.database.connect() as db, db.transaction():
+        db.execute("UPDATE hub_repair SET case_digest=%s WHERE task_id=%s", (digest("other"), tid))
+    action(h, url, "approve_deployment", 409, environment_id=h.eid, review_id=review["id"])

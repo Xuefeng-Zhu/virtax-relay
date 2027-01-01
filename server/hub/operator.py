@@ -223,7 +223,7 @@ def _execute(db, args, payload):
     if args.command == "build-merge":
         from .merge_build import request
 
-        oid = request(db, access, args.task)
+        oid = request(db, access, args.task, retry_failed=args.retry_failed)
         return db.execute(
             """SELECT id AS operation_id,status,intent->>'commit_sha' AS commit_sha
                FROM hub_operation WHERE project_id=%s AND id=%s""",
@@ -288,7 +288,9 @@ def _parser():
     init = commands.add_parser("init-base")
     init.add_argument("--service", required=True)
     init.add_argument("--commit", required=True)
-    commands.add_parser("build-merge").add_argument("--task", required=True)
+    merged = commands.add_parser("build-merge")
+    merged.add_argument("--task", required=True)
+    merged.add_argument("--retry-failed", metavar="OPERATION")
     stage = commands.add_parser("stage-release")
     stage.add_argument("--manifest", required=True)
     stage.add_argument("--sha256", required=True)

@@ -70,12 +70,17 @@ def binding(candidate, grant):
         manifest["tests"] and manifest["diff"] and "migrations" in manifest and manifest["services"],
         "Incomplete candidate evidence",
     )
+    return delivery_intent(candidate, source)
+
+
+def delivery_intent(candidate, source):
+    """Canonical PR identity for comparing the decision with its recorded journal."""
     return {
         "candidate": candidate["id"],
         "task": candidate["task_id"],
         "version": candidate["version"],
         "source": source,
-        "acceptance": dict(accepted),
+        "acceptance": dict(candidate["accepted"]),
         "action": "create-ready-pr",
     }
 
