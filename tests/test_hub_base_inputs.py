@@ -42,6 +42,15 @@ def pair(h):
     return web
 
 
+def test_legacy_primary_field_is_not_a_fallback_for_other_repositories():
+    op = {"service_id": "api", "intent": {"base_inputs": {"api": {"sha": TIP}, "web": {"sha": PIN}}}}
+    result = {"commit_sha": TIP}
+    assert base._commits(op, result | {"source_commits": {"web": PIN}}) == {"api": TIP, "web": PIN}
+    for bad in ({}, {"api": PIN, "web": PIN}, {"web": TIP}, {"web": PIN, "extra": TIP}):
+        with pytest.raises(ValueError, match="Base source commits changed"):
+            base._commits(op, result | {"source_commits": bad})
+
+
 def test_no_partial_or_ambiguous_checkout(hub):
     h = hub
     approve(h, h.sid, "api", TIP)

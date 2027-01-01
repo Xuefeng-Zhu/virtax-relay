@@ -49,6 +49,19 @@ def _next_version(db, pid):
     ).fetchone()["version"]
 
 
+def _commits(op, result):
+    reported = result.get("source_commits", {})
+    if "base_inputs" not in op["intent"]:
+        return reported
+    _check(isinstance(reported, dict), "Base source commits missing")
+    # Older builders already report the primary service via commit_sha. An explicit
+    # conflicting entry must still fail, and independent services cannot be inferred.
+    commits = {op["service_id"]: result["commit_sha"]} | reported
+    expected = {sid: pin["sha"] for sid, pin in op["intent"]["base_inputs"].items() if "sha" in pin}
+    _check(commits == expected, "Base source commits changed")
+    return commits
+
+
 def _verify_machine(op, result):
     _check(isinstance(result, dict), "incomplete build")
     _check(result["operation_id"] == op["id"], "wrong operation")
@@ -57,9 +70,7 @@ def _verify_machine(op, result):
     _check(result["production_access"] is False, "production access is forbidden")
     _check(isinstance(result["machine_id"], str) and result["machine_id"], "missing machine")
     _check(isinstance(result["services"], dict) and result["services"], "missing services")
-    if "base_inputs" in op["intent"]:
-        expected = {sid: pin["sha"] for sid, pin in op["intent"]["base_inputs"].items() if "sha" in pin}
-        _check(result.get("source_commits") == expected, "Base source commits changed")
+    _commits(op, result)
 
 
 def _verify(op, result):
@@ -75,7 +86,7 @@ def _verify(op, result):
 def _receipt(op, result):
     _verify(op, result)
     return {k: result[k] for k in FIELDS} | {
-        "source_commits": result.get("source_commits", {}),
+        "source_commits": _commits(op, result),
         "operation_id": op["id"],
         "generation": op["generation"],
         "digest": op["digest"],
