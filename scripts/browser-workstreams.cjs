@@ -99,21 +99,50 @@ const out = (name) => path.join(dir, name)
     )
     await role('New task', 'link').focus()
     await p.keyboard.press('Enter')
-    await role('Save spec').waitFor()
-    await role('Connect compute').waitFor()
-    check(await role('Save spec').isDisabled(), 'No grant no save')
+    const project = role('Project', 'combobox')
+    const brief = role('Requirement', 'textbox')
+    const requirement = 'Parse fortnight units as 14 days, including the ftn alias.'
+    await role('Create task').waitFor()
+    check(
+      (await project.inputValue()) === 'ms' &&
+        (await brief.inputValue()) === '' &&
+        (await p.locator('form :is(select,textarea,input)').count()) === 2,
+      'New task asks only for project and requirement',
+    )
+    check(await role('Create task').isDisabled(), 'Empty requirement blocks creation')
     await shot('02-brief')
     await shot('02-brief', 390)
     await shot('02-brief', 320)
     await p.setViewportSize(size(1440))
-    await click('Connect compute')
-    await click('Inspect Atlas Linux')
-    await p.getByLabel('Select atlas-linux-1').click()
-    check(await role('Link compute').isDisabled(), 'Consent required')
-    await p.getByLabel('Allow simulated dispatch').click()
-    await shot('03-grant')
-    await click('Link compute')
-    await p.getByRole('dialog').waitFor({ state: 'hidden' })
+    await brief.fill('   ')
+    check(await role('Create task').isDisabled(), 'Whitespace cannot create a task')
+    await brief.fill(requirement)
+    await role('Create task').and(p.locator(':enabled')).waitFor()
+    await shot('03-create')
+    check(!events.length, 'Editing the requirement has no side effects')
+    const created = p.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/api/workstreams'),
+    )
+    await click('Create task')
+    await role('Approve spec').waitFor()
+    const initial = await (await created).json()
+    const spec = initial.versions[0]
+    check(
+      initial.title === requirement &&
+        spec.requirement === requirement &&
+        spec.repair === true &&
+        spec.pool_id === 'linux' &&
+        spec.pool_generation === 1,
+      'Saved requirement and default repair on simulated Linux',
+    )
+    check(
+      events.map((e) => e[1]).join(',') === '/api/workspace/compute,/api/workstreams' &&
+        spec.stage === 'review' &&
+        !spec.approved_by &&
+        !spec.run_id,
+      'First create links once, without approval or dispatch',
+    )
+    await click('Revise spec')
     await p.waitForFunction(() => document.querySelector('#ws-pool')?.value === 'linux:1')
     const pinned = p.locator('#ws-input-2')
     check(
@@ -125,18 +154,18 @@ const out = (name) => path.join(dir, name)
     const input = p.locator('#ws-input-0')
     await input.fill('-0.5FN')
     check(
-      (await role('Save spec').isDisabled()) &&
+      (await role('Save new version').isDisabled()) &&
         (await p.getByText('Each input must be unique.').count()) === 2,
       'Reject case-insensitive duplicates before sending',
     )
     await input.fill('3 weeks')
-    check(await role('Save spec').isDisabled(), 'Reject unsupported units before sending')
+    check(await role('Save new version').isDisabled(), 'Reject unsupported units before sending')
     await input.fill('2 fortnights')
     await shot('03-ready')
     await shot('03-ready', 390, '.wsContext')
     await p.setViewportSize(size(1440))
     await p.locator('.wsCheck input').uncheck()
-    await click('Save spec')
+    await click('Save new version')
     await role('Approve spec').waitFor()
     const url = p.url()
     const id = url.split('/').pop()
@@ -145,6 +174,7 @@ const out = (name) => path.join(dir, name)
     await click('Tasks', 'link')
     const tile = p.locator('.taskTile[href="#/tasks/' + id + '"]')
     await tile.waitFor()
+    check((await tile.innerText()).includes(requirement), 'Task board uses the requirement as title')
     check(
       (await p.locator('[data-lane="planning"] .taskTile').count()) === 1,
       'Planning requires explicit approval',
@@ -174,6 +204,10 @@ const out = (name) => path.join(dir, name)
     const accepted = await ack.json()
     const first = accepted.versions.at(-1)
     check(
+      first.number === 2 && first.requirement === requirement && !first.repair,
+      'Revision preserves the requirement and turns off repair',
+    )
+    check(
       accepted.task.id === id &&
         accepted.task.lane === 'backlog' &&
         accepted.task.run_ids[0] === first.run_id,
@@ -191,7 +225,7 @@ const out = (name) => path.join(dir, name)
     check((await p.locator('.wsAttempt').count()) === 2, 'No repair when disallowed')
     await shot('05-blocked')
     check(
-      !(await p.getByRole('button', { name: /^Select branch/ }).count()),
+      !(await p.getByRole('button', { name: /^Select [AB] for export/ }).count()),
       'No failed candidate is selectable',
     )
     await click('Tasks', 'link')
@@ -216,6 +250,10 @@ const out = (name) => path.join(dir, name)
     const revised = await response.json()
     const next = revised.versions.at(-1)
     check(
+      next.number === 3 && next.requirement === requirement && next.repair,
+      'Third version preserves the requirement and restores repair',
+    )
+    check(
       revised.task.id === id &&
         revised.task.run_ids.join(',') === first.run_id + ',' + next.run_id &&
         revised.task.delivery === 'none',
@@ -232,10 +270,10 @@ const out = (name) => path.join(dir, name)
     await p.getByText('Run queued', { exact: true }).waitFor()
     await shot('06-queued', 1440)
     await p.reload()
-    const select = p.getByRole('button', { name: /^Select branch B/ })
+    const select = role('Select B for export')
     await select.waitFor()
     check(
-      !(await p.getByRole('button', { name: /^Select branch A/ }).count()),
+      !(await role('Select A for export').count()),
       'Failed branch has no selection',
     )
     check((await role('Download PR draft').count()) === 0, 'Tested needs selection')
@@ -265,14 +303,14 @@ const out = (name) => path.join(dir, name)
     await role('Plan', 'tab').focus()
     await p.keyboard.press('ArrowRight')
     await p.locator('.taskRuns').waitFor()
-    const previous = p.locator('.taskRuns section[data-version="1"]')
+    const previous = p.locator('.taskRuns section[data-version="2"]')
     check(
       (await previous.getAttribute('data-run-id')) === first.run_id &&
         (await previous.innerText()).includes('No passing result'),
       'Failed run retained with original ID',
     )
     check(
-      (await p.locator('.taskRuns section[data-version="2"]').innerText()).includes('B2 · 56/56'),
+      (await p.locator('.taskRuns section[data-version="3"]').innerText()).includes('B2 · 56/56'),
       'Runs shows exact passing repair',
     )
     await shot('07-runs')
@@ -492,10 +530,14 @@ const out = (name) => path.join(dir, name)
     if (process.env.RELAY_CHECK_GRANT === '1') {
       await click('Projects', 'link')
       await click('New task', 'link')
-      await role('Save spec').and(p.locator(':enabled')).waitFor()
-      await click('Save spec')
+      await brief.fill(requirement)
+      await click('Create task')
       await click('Approve spec')
       await role('Run candidates').and(p.locator(':enabled')).waitFor()
+      check(
+        events.filter((e) => e[1] === '/api/workspace/compute').length === 1,
+        'Next task reuses the linked computer',
+      )
       const target = p.url()
       check(target !== url, 'Second task has a different stable identity')
       const currentId = target.split('/').at(-1)

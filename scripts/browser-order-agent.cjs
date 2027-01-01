@@ -124,13 +124,37 @@ async function exercise(browser) {
       await shots('01-projects')
       await click('Create order task', 'link')
       const fixture = process.env.RELAY_OFFLINE_ORDER_TEST === '1'
-      await click(fixture ? 'Offline CLI fixture' : 'Live coding agent')
+      const project = role('Project', 'combobox'),
+        requirement = role('Requirement', 'textbox')
+      await project.selectOption('orders_live')
+      await requirement.fill(brief)
+      await role('Create task').and(p.locator(':enabled')).waitFor()
+      await shots('02-create')
+      await click('Create task')
+      await role('Approve spec').waitFor()
+      const url = p.url(),
+        id = url.split('/').pop()
+      ok(/^ws_[0-9a-f]{32}$/.test(id), 'One task ID')
+      const initial = await get(id),
+        first = initial.versions[0]
+      ok(
+        initial.versions.length === 1 &&
+          first.blueprint === 'orders_live' &&
+          first.brief === brief &&
+          first.columns.join(',') === 'id,total,customer,city' &&
+          first.pool_id === 'linux',
+        'Request saved with default columns and Linux computer',
+      )
+      ok(
+        first.stage === 'review' && !first.approved_by && !first.run_id && !initial.armed,
+        'Creating the plan does not approve, authorize or execute it',
+      )
       if (fixture) {
         const binding = p.getByRole('region', { name: 'Agent assignment' })
         await binding.getByText('Offline CLI fixture · No model calls').waitFor()
         ok((await binding.innerText()).includes('fixture-qa'), 'Offline QA fixture configured')
       }
-      await p.locator('#agent-request').fill(brief)
+      await click('Revise spec')
       await click('Move City up')
       ok(
         await p
@@ -139,36 +163,25 @@ async function exercise(browser) {
           .then((t) => t.includes('Order ID, Total, City, Customer')),
         'Custom column order',
       )
-      await role('Connect compute').waitFor()
-      ok(await role('Save spec').isDisabled(), 'No grant no task')
-      await click('Connect compute')
-      await click('Inspect Atlas Linux')
-      await p.getByLabel('Select atlas-linux-1').click()
-      ok(await role('Link compute').isDisabled(), 'Explicit node consent')
-      await p.getByLabel('Allow simulated dispatch').click()
-      await click('Link compute')
-      await p.getByRole('dialog').waitFor({ state: 'hidden' })
-      await role('Save spec').and(p.locator(':enabled')).waitFor()
-      await shots('02-create')
-      await click('Save spec')
+      await click('Save new version')
       await role('Approve spec').waitFor()
-      const url = p.url(),
-        id = url.split('/').pop()
-      ok(/ws_[0-9a-f]{32}/.test(id), 'One task ID')
       await shots('03-approve')
       await click('Approve spec')
       const gate = p.locator('.aoGate code')
       await gate.waitFor()
       const command = await gate.textContent()
       const record = await get(id),
-        v = record.versions[0]
+        v = record.versions.at(-1)
       ok(
         v.stage === 'approved' && !v.run_id && !record.armed && v.blueprint === 'orders_live',
         'No implicit execution',
       )
       ok(await role('Start agent run').isDisabled(), 'Terminal authorization required')
       ok(
-        v.brief === brief && v.columns.join(',') === 'id,total,city,customer',
+        v.number === 2 &&
+          v.digest !== first.digest &&
+          v.brief === brief &&
+          v.columns.join(',') === 'id,total,city,customer',
         'Exact approved request',
       )
       ok(command === 'authorize ' + id + ' ' + v.digest, 'Grant pinned to approved version')
@@ -182,7 +195,7 @@ async function exercise(browser) {
       )
       await p.goto(url)
       const version = async () => {
-        const v = (await get(id)).versions[0]
+        const v = (await get(id)).versions.at(-1)
         assert.equal(v.brief, brief)
         assert.equal(command, 'authorize ' + id + ' ' + v.digest)
         return v
@@ -211,7 +224,7 @@ async function exercise(browser) {
         }
         const fresh = await get(id)
         fs.writeFileSync(file('record.json'), JSON.stringify(fresh, null, 2))
-        ok(fresh.versions[0].stage === 'tested', 'Awaiting review')
+        ok(fresh.versions.at(-1).stage === 'tested', 'Awaiting review')
         ok(writes.filter((path) => path.endsWith('/run')).length === 1, 'One start only')
       } else {
         await role('Approve patch for export').waitFor()
@@ -288,7 +301,7 @@ async function exercise(browser) {
           await shots('08-' + tab.replace(' ', '-'))
         }
         for (const [path, profile, expected] of [
-          ['/draft?version=1', 'atlas-owner', 409],
+          ['/draft?version=' + v.number, 'atlas-owner', 409],
           ['', 'cedar-owner', 404],
         ]) {
           const resp = await p.request.get(origin + '/api/workstreams/' + id + path, {

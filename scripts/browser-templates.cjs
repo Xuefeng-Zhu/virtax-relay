@@ -58,11 +58,18 @@ async function trial(page) {
         })
     }
   }
+  const openTemplates = async () => {
+    await button('Open command palette').press('Enter')
+    const palette = page.getByRole('dialog', { name: 'Command palette' })
+    await palette.getByRole('combobox').fill('Templates')
+    await palette.getByRole('option', { name: 'Templates', exact: true, selected: true }).waitFor()
+    await page.keyboard.press('Enter')
+    await page.locator('.tm .panelHead').first().waitFor()
+  }
   const switchTo = async (name) => {
     await click('Switch workspace')
     await page.getByRole('menuitem', { name, exact: true }).click()
-    await link('Templates').click()
-    await page.locator('.tm .panelHead').first().waitFor()
+    await openTemplates()
   }
   const cli = (...args) =>
     JSON.parse(
@@ -107,8 +114,7 @@ async function trial(page) {
   await link('Sample workspaces').click()
   await link('Atlas owner').click()
   await wait('Add compute')
-  await link('Templates').focus()
-  await page.keyboard.press('Enter')
+  await openTemplates()
   await click('New template')
   await page.getByLabel('Template name', { exact: true }).fill('office-stock')
   await widths('01-draft')

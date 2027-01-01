@@ -24,8 +24,21 @@ fs.mkdirSync(dir, { recursive: true })
   const shell = p.locator('[data-slot=sidebar-wrapper]')
   const rail = p.locator('[data-slot=sidebar]')
   const menu = at('navigation', 'Workspace')
+  const checkSidebar = async (state) => {
+    const labels = await rail.locator('[data-slot=sidebar-menu-button]').evaluateAll(
+      (links) => links.map((link) => link.getAttribute('aria-label')),
+    )
+    assert.deepEqual(labels, [
+      'Home', 'Projects', 'Tasks', 'Blueprints', 'Reviews', 'Compute', 'Settings',
+    ])
+    check(
+      state + ' omits Templates and Evidence',
+      (await rail.locator('a[href="#/templates"], a[href="#/evidence"]').count()) === 0,
+    )
+  }
   const shot = async (name) => {
     await p.evaluate(() => document.fonts.ready)
+    check(name + ' has no error overlay', !(await p.locator('vite-error-overlay').count()))
     await p.screenshot({ path: path.join(dir, name + '.png'), animations: 'disabled' })
     check(
       name + ' fits',
@@ -78,6 +91,7 @@ fs.mkdirSync(dir, { recursive: true })
       (await crumbs.locator('ol a').first().getAttribute('href')) === '#/projects',
     )
     check('Default 216', Math.round((await rail.boundingBox()).width) === 216)
+    await checkSidebar('Expanded desktop')
     const toggle = btn('Collapse sidebar')
     await toggle.focus()
     await toggle.press('Enter')
@@ -93,8 +107,9 @@ fs.mkdirSync(dir, { recursive: true })
     check(
       'Icons survive',
       (await rail.locator('.clSwitch .clMonogram svg').isVisible()) &&
-        (await rail.locator('.rxSecondary svg').first().isVisible()),
+        (await link.locator('svg').isVisible()),
     )
+    await checkSidebar('Collapsed desktop')
     await shot('compact')
     await p.keyboard.press('Escape')
     await p.getByRole('tooltip').waitFor({ state: 'hidden' })
@@ -123,6 +138,7 @@ fs.mkdirSync(dir, { recursive: true })
       )
       await btn('Open workspace navigation').click()
       check('Mobile label ' + width, await menu.locator('.rxNavLabel').first().isVisible())
+      await checkSidebar('Mobile ' + width)
       check(
         'One mobile identity ' + width,
         (await rail.locator('.rxAccountRole:visible').count()) === 1,
@@ -135,6 +151,8 @@ fs.mkdirSync(dir, { recursive: true })
     await small.click()
     check('Medium restores 184', Math.round((await rail.boundingBox()).width) === 184)
     await size(1440)
+    await p.mouse.move(500, 40)
+    await p.getByRole('tooltip').waitFor({ state: 'hidden' })
     await shot('expanded')
     await crumbs.getByRole('link').first().click()
     await at('link', 'New task').waitFor()
@@ -143,15 +161,38 @@ fs.mkdirSync(dir, { recursive: true })
     check('Back restores review', p.url() === url)
     await p.setViewportSize({ width: 1250, height: 460 })
     await btn('Collapse sidebar').click()
-    const evidence = at('link', 'Evidence')
-    await evidence.focus()
+    const settings = menu.getByRole('link', { name: 'Settings', exact: true })
+    await settings.focus()
     check(
       'Short screen focus',
-      await evidence.evaluate((el) => {
+      await settings.evaluate((el) => {
         const r = el.getBoundingClientRect()
         return r.y >= 0 && r.bottom <= innerHeight
       }),
     )
+    await size(1440)
+    for (const name of ['Templates', 'Evidence']) {
+      await p.keyboard.press('ControlOrMeta+k')
+      const palette = at('dialog', 'Command palette')
+      await palette.getByRole('combobox').fill(name)
+      await palette.getByRole('option', { name, exact: true, selected: true }).waitFor()
+      await p.keyboard.press('Enter')
+      const target = origin + '/?profile=atlas-owner#/' + name.toLowerCase()
+      await p.waitForURL(target)
+      await at('heading', name).waitFor()
+      check(name + ' opens from search', (await p.title()) === name + ' · Relay')
+      await p.reload()
+      await at('heading', name).waitFor()
+      check(name + ' direct link survives reload', p.url() === target)
+    }
+    await size(390)
+    for (const name of ['Templates', 'Evidence']) {
+      await btn('Open workspace navigation').click()
+      await btn('Open command palette').click()
+      await at('dialog', 'Command palette').getByRole('option', { name, exact: true }).click()
+      await at('heading', name).waitFor()
+      check('Mobile search opens ' + name + ' and closes navigation', !(await menu.isVisible()))
+    }
     check('Clean console and no outbound requests or writes', !errors.length)
     console.log(JSON.stringify({ checks, errors }, null, 2))
   } catch (err) {

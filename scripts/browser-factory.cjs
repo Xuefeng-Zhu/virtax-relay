@@ -477,24 +477,6 @@ async function main() {
     try {
       console.log(JSON.stringify(await exercise(page), null, 2))
     } catch (error) {
-      // Page width alone misses overlapping values inside a fixed-layout table.
-      const comparison = role('region', 'Acceptance example comparison')
-      if (await comparison.isVisible()) {
-        const measured = await comparison.evaluate((el) => {
-          const cells = [...el.querySelectorAll('th,td')]
-          const first = cells[0].getBoundingClientRect().left
-          el.scrollLeft = el.scrollWidth
-          const anchored = Math.abs(cells[0].getBoundingClientRect().left - first) <= 1
-          el.scrollLeft = 0
-          return {
-            anchored,
-            labels: cells
-              .filter((c) => c.scrollWidth > c.clientWidth + 1)
-              .map((c) => c.textContent),
-          }
-        })
-        assert.deepEqual(measured, { anchored: true, labels: [] }, name + ' cells at ' + width)
-      }
       await page.screenshot({ path: join(screens, 'interrupted.png'), fullPage: true })
       throw error
     }

@@ -101,31 +101,55 @@ async function trial(browser) {
     await p.goto(origin)
     await click('Open projects', 'link')
     await click('Create order task', 'link')
-    await wait('Save spec')
-    await p.getByRole('radio', { name: /Decide later/ }).check()
-    if (await role('Save spec').isDisabled()) {
-      await click('Connect compute')
-      await click('Inspect Atlas Linux')
-      await p.getByLabel('Select atlas-linux-1').click()
-      await p.getByLabel('Allow simulated dispatch').click()
-      await click('Link compute')
-      await p.getByRole('dialog').waitFor({ state: 'hidden' })
-    }
-    await role('Save spec').and(p.locator(':enabled')).waitFor()
+    const project = role('Project', 'combobox'),
+      requirement = role('Requirement', 'textbox'),
+      create = role('Create task'),
+      brief = 'Export shipped orders as CSV for finance.'
+    const formFields = p
+      .locator('form')
+      .filter({ has: requirement })
+      .locator('select:visible, textarea:visible, input:visible')
+    await project.waitFor()
+    check((await project.inputValue()) === 'orders', 'Order project selected from Projects')
+    check((await formFields.count()) === 2, 'Only project and requirement are editable')
+    check(await create.isDisabled(), 'Empty requirement cannot create a task')
+    await requirement.fill(brief)
+    await create.and(p.locator(':enabled')).waitFor()
     await shots('01-create')
-    await click('Save spec')
-    await wait('Answer question')
+    check(!writes.length, 'Choosing a project and typing make no changes')
+    await create.click()
+    await wait('Approve spec')
     const url = p.url(),
       id = url.split('/').pop()
     assert(/^ws_[a-f0-9]{32}$/.test(id))
     taskPath = '/api/workstreams/' + id
+    const initial = await get(),
+      first = initial.versions[0]
+    check(
+      initial.versions.length === 1 &&
+        first.requirement === brief &&
+        first.blueprint === 'orders' &&
+        first.scope === 'matching' &&
+        first.guidance.answer === 'matching' &&
+        !first.repair &&
+        first.pool_id === 'linux',
+      'Requirement saved with matching scope and the default Linux computer',
+    )
+    check(
+      first.stage === 'review' && !first.approved_by && !first.run_id && !initial.task.run_ids.length,
+      'Creating a task leaves approval and execution pending',
+    )
+    await click('Edit plan')
+    await p.getByRole('radio', { name: /Decide later/ }).check()
+    await click('Save new version')
+    await wait('Answer question')
     check(!(await role('Approve spec').count()), 'Unanswered plan cannot be approved')
     await click('Home', 'link')
     const target = (n) => p.locator('.wi-row[href="#/tasks/' + id + '?v=' + n + '"]')
-    await target(1).waitFor()
+    await target(2).waitFor()
     check(
-      (await target(1).count()) === 1 &&
-        (await target(1).innerText()).includes('Which shipped orders'),
+      (await target(2).count()) === 1 &&
+        (await target(2).innerText()).includes('Which shipped orders'),
       'One actionable question',
     )
     check(
@@ -134,15 +158,15 @@ async function trial(browser) {
     )
     await shots('02-home')
     await click('Reviews', 'link')
-    await target(1).waitFor()
-    check((await target(1).count()) === 1, 'Reviews lists question once')
+    await target(2).waitFor()
+    check((await target(2).count()) === 1, 'Reviews lists question once')
     await click('Tasks', 'link')
     await p.locator('.taskTile[href="#/tasks/' + id + '"]').waitFor()
     check((await p.locator('.wi-count').innerText()) === '1 needs review', 'Same decision on board')
     await click('List')
     await p.locator('.wi-row[href="#/tasks/' + id + '"]').waitFor()
     await click('Home', 'link')
-    await target(1).focus()
+    await target(2).focus()
     await p.keyboard.press('Enter')
     await wait('Answer question')
     await p.reload()
@@ -157,18 +181,18 @@ async function trial(browser) {
       .fill('Accounting reconciles all shipped orders in a single file.')
     await click('Save new version')
     await wait('Approve spec')
-    check((await get()).versions[1].guidance.answer === 'matching', 'Answer persisted as v2')
+    check((await get()).versions[2].guidance.answer === 'matching', 'Answer persisted as v3')
     check(
       (await p.locator('.taskDelta').innerText()).includes('Changed'),
       'Changed scope is visible',
     )
     await p.goto(pinned)
-    await wait('Open current plan · v2', 'link')
+    await wait('Open current plan · v3', 'link')
     check(!(await role('Approve spec').count()), 'Prior deep link read only')
-    await click('Open current plan · v2', 'link')
+    await click('Open current plan · v3', 'link')
     await click('Approve spec')
     await wait('Run candidates')
-    check((await get()).versions[1].run_id === null, 'Approval did not dispatch')
+    check((await get()).versions[2].run_id === null, 'Approval did not dispatch')
     await click('Edit plan')
     await p.getByLabel('Require byte-identical').check()
     await p
@@ -176,10 +200,10 @@ async function trial(browser) {
       .fill('Avoid manual comparisons when finance exports from different pages.')
     await click('Save new version')
     await wait('Approve spec')
-    const draft = (await get()).versions[2]
+    const draft = (await get()).versions[3]
     check(
       !draft.approved_by && !draft.run_id && draft.guidance.consistent,
-      'Fresh v3 approval required',
+      'Fresh v4 approval required',
     )
     check(
       (await p.locator('.taskDelta').innerText()).includes('Added'),
@@ -187,18 +211,18 @@ async function trial(browser) {
     )
     await shots('04-revision')
     await click('Home', 'link')
-    await target(3).waitFor()
-    check((await target(3).innerText()).includes('Review spec'), 'v3 review action')
-    await target(3).click()
+    await target(4).waitFor()
+    check((await target(4).innerText()).includes('Review spec'), 'v4 review action')
+    await target(4).click()
     await click('Approve spec')
     await wait('Run candidates')
     await click('Run candidates')
-    await wait('Select B for export')
+    await role('Select B for export').waitFor({ timeout: 60000 })
     await p.reload()
     await wait('Select B for export')
     check(!(await role('Select A for export').count()), 'No failed result approval')
     const tested = await get(),
-      v = tested.versions[2]
+      v = tested.versions[3]
     store('before.json', tested)
     check(
       v.stage === 'tested' &&
@@ -209,10 +233,10 @@ async function trial(browser) {
       'One run and two evaluations before approval',
     )
     await click('Reviews', 'link')
-    await target(3).waitFor()
-    check((await target(3).innerText()).includes('Choose result'), 'Result in same review queue')
+    await target(4).waitFor()
+    check((await target(4).innerText()).includes('Choose result'), 'Result in same review queue')
     await shots('05-reviews')
-    await target(3).click()
+    await target(4).click()
     await wait('Select B for export')
     await shots('06-compare')
     await shots('07-table', '.ordGrid')
@@ -316,56 +340,29 @@ async function trial(browser) {
     const delta = await p.locator('.taskDelta').innerText()
     check(
       delta.includes('Removed') && delta.includes('Changed'),
-      'v4 removes extra check and changes scope',
+      'v5 removes extra check and changes scope',
     )
     await shots('11-removal')
     await click('Home', 'link')
-    await target(4).waitFor()
+    await target(5).waitFor()
     await p.goBack()
     await wait('Approve spec')
-    check((await get()).versions.length === 4, 'Back retains revisions')
+    const history = (await get()).versions
+    check(
+      history.length === 5 && history.every((version) => version.requirement === brief),
+      'Back retains revisions and the original requirement',
+    )
     modeSample = true
     await p.goto(url.split('#')[0] + '#/tasks/new/orders')
-    await wait('Live coding agent')
-    const agent = role('Live coding agent')
-    await agent.click()
-    await p.mouse.move(1, 1)
-    const contrast = async (label) => {
-      await p.waitForTimeout(250)
-      const rec = await agent.evaluate((el) => {
-        const lum = (s) =>
-          s
-            .match(/\d+/g)
-            .slice(0, 3)
-            .map((c) => Number(c) / 255)
-            .map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4))
-            .reduce((s, n, i) => s + n * [0.2126, 0.7152, 0.0722][i], 0)
-        const cs = getComputedStyle(el),
-          fg = lum(cs.color),
-          bg = lum(cs.backgroundColor)
-        return {
-          color: cs.color,
-          bg: cs.backgroundColor,
-          outline: cs.outline,
-          focused: el.matches(':focus-visible'),
-          hover: el.matches(':hover'),
-          ratio: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05),
-        }
-      })
-      check(rec.ratio >= 4.5, label + ' 4.5:1 minimum')
-      return rec
-    }
-    const normal = await contrast('selected')
-    await agent.hover()
-    const hover = await contrast('selected hover')
-    await p.keyboard.press('Shift+Tab')
-    await p.keyboard.press('Tab')
-    const both = await contrast('keyboard + hover')
+    await project.selectOption('orders_live')
+    await requirement.fill(brief)
+    await create.and(p.locator(':enabled')).waitFor()
     check(
-      both.focused && both.hover && both.outline.includes('solid'),
-      'Selected focus + hover outline',
+      (await project.inputValue()) === 'orders_live' && (await formFields.count()) === 2,
+      'Agent project is selectable with the same two fields',
     )
-    await p.screenshot({ path: file('12-mode-style-fixture.png') })
+    await shots('12-agent-project')
+    check(!errors.includes('Unexpected write'), 'Choosing the agent project starts no work')
     check(
       writes.filter((x) => x.endsWith('/run')).length === 1 &&
         writes.filter((x) => x.endsWith('/approve')).length === 2 &&
@@ -378,9 +375,8 @@ async function trial(browser) {
       run: v.run_id,
       hashes,
       archive: sha(archive),
-      contrast: { normal, hover, both },
       controls:
-        'Simulated response faults. Only the Live toggle visibility was simulated for the contrast test. No model calls.',
+        'Simulated response faults. Agent availability simulated for project selection only. No model calls.',
     })
     console.log(checks.length, 'passed', id, v.run_id)
   } catch (e) {

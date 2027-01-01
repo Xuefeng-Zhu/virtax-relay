@@ -107,22 +107,40 @@ async function exercise(browser) {
     await role('Create order task', 'link').waitFor()
     await shots('01-projects')
     await click('Create order task', 'link')
-    await role('Connect compute').waitFor()
-    ok(await role('Save spec').isDisabled(), 'No grant no task')
-    await click('Connect compute')
-    await click('Inspect Atlas Linux')
-    await p.getByLabel('Select atlas-linux-1').click()
-    ok(await role('Link compute').isDisabled(), 'Explicit node consent')
-    await p.getByLabel('Allow simulated dispatch').click()
-    await click('Link compute')
-    await p.getByRole('dialog').waitFor({ state: 'hidden' })
-    await role('Save spec').and(p.locator(':enabled')).waitFor()
+    const project = role('Project', 'combobox')
+    const brief = role('Requirement', 'textbox')
+    const title = 'Export all matching shipped orders as a CSV from any page.'
+    const requirement = title + '\n保留客户名称里的中文、逗号和双引号。'
+    await role('Create task').waitFor()
+    ok(
+      p.url().endsWith('#/tasks/new/orders') &&
+        (await project.inputValue()) === 'orders' &&
+        (await brief.inputValue()) === '' &&
+        (await role('Create task').isDisabled()),
+      'Project shortcut preselects Northwind and waits for a requirement',
+    )
+    await brief.fill(requirement)
+    await role('Create task').and(p.locator(':enabled')).waitFor()
     await shots('02-create')
-    await click('Save spec')
+    ok(!writes.length, 'No writes before creating a task')
+    await click('Create task')
     await role('Approve spec').waitFor()
     const url = p.url(),
       id = url.split('/').pop()
     ok(/ws_[0-9a-f]{32}/.test(id), 'One task ID')
+    const created = await get(id)
+    const spec = created.versions[0]
+    ok(
+      created.title === title &&
+        spec.requirement === requirement &&
+        spec.blueprint === 'orders' &&
+        spec.scope === 'matching' &&
+        spec.pool_id === 'linux' &&
+        spec.stage === 'review' &&
+        !spec.approved_by &&
+        !spec.run_id,
+      'The full requirement is saved with its first line as title, matching orders and simulated Linux',
+    )
     await shots('03-approve')
     await click('Approve spec')
     await role('Run candidates').waitFor()
@@ -156,7 +174,11 @@ async function exercise(browser) {
     await p.getByRole('radio', { name: /Current page only/ }).check()
     await click('Save new version')
     await role('Approve spec').waitFor()
-    ok((await get(id)).versions[1].run_id === null, 'Revision requires fresh approval')
+    const revision = (await get(id)).versions[1]
+    ok(
+      revision.run_id === null && revision.requirement === requirement && revision.scope === 'page',
+      'Revising the scope retains the original requirement and needs fresh approval',
+    )
     await click('Approve spec')
     await click('Run candidates')
     await role('Select A for export').waitFor()
@@ -180,21 +202,26 @@ async function exercise(browser) {
     )
     ok(writes.filter((n) => n.endsWith('/run')).length === 2, 'Two explicit dispatches only')
     await click('All tasks', 'link')
-    await role('New task').focus()
+    const before = writes.length
+    await role('New task', 'link').focus()
     await p.keyboard.press('Enter')
-    const option = p.getByRole('menuitem', { name: /Export filtered orders/ })
-    await option.waitFor()
+    await role('Create task').waitFor()
     ok(
-      await p.getByRole('menuitem', { name: /Support fortnight units/ }).isVisible(),
-      'Both task types selectable from Tasks',
+      p.url().endsWith('#/tasks/new') && (await brief.inputValue()) === '',
+      'Keyboard opens a fresh task directly from Tasks',
     )
-    await shots('11-menu')
-    await option.focus()
-    await p.keyboard.press('Enter')
-    await role('Save spec').waitFor()
-    ok(p.url().endsWith('#/tasks/new/orders'), 'Keyboard opens the web app task')
+    await project.selectOption('ms')
+    await brief.fill('Check the export')
+    await project.selectOption('orders')
+    ok(
+      (await project.inputValue()) === 'orders' &&
+        (await brief.inputValue()) === 'Check the export' &&
+        writes.length === before,
+      'Changing projects preserves the unsaved requirement with no writes',
+    )
+    await shots('11-new-task')
     await p.goBack()
-    await role('New task').waitFor()
+    await role('New task', 'link').waitFor()
     ok(p.url().endsWith('#/tasks'), 'Back returns to tasks')
     ok(errors.length === 0, errors.join(' ') || 'No browser errors or off-origin traffic')
     console.log(checks.length + ' checks passed', id)

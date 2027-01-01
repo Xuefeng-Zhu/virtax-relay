@@ -98,14 +98,15 @@ async function exercise(page) {
   check(
     'Project setup is available before compute but no run is submitted',
     (await link('New task').isVisible()) &&
+      (await link('New task').getAttribute('href')) === '#/tasks/new' &&
       !(await page.locator('.ovRow').count()) &&
       !writes.length,
   )
   check(
     'No dispatch before authorization',
-    (await button('New job').isDisabled()) && !writes.length,
+    !(await button('New job').count()) && !writes.length,
   )
-  await nav('Connect compute')
+  await nav('Compute')
   await click('Add compute')
   await click('Inspect Atlas cluster')
   await page.getByLabel('Select atlas-cluster-2').check()
@@ -175,7 +176,8 @@ async function exercise(page) {
     'Selected exact bytes before any CI approval',
     sha === chosen.state.sha256 && !(await queue('jobs/' + id)).run.receipts.length,
   )
-  await nav('Templates')
+  await click('Open command palette')
+  await role('option', 'Templates', dialog).click()
   await click('New template')
   await page.getByLabel('Template name', { exact: true }).fill('office-stock')
   await click('Save draft')

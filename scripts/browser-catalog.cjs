@@ -32,7 +32,7 @@ async function exercise(origin, page) {
   await enter('link', 'GitHub catalog')
   const catalog = '/?profile=atlas-owner#/projects/catalog'
   await page.waitForURL(origin + catalog)
-  const connect = role('button', 'Connect repository')
+  const importFile = role('button', 'Import file')
   const consent = page.locator('#catx-import-consent')
   const repo = page.locator('#catx-repo')
   const revision = page.locator('#catx-revision')
@@ -45,7 +45,7 @@ async function exercise(origin, page) {
       'extensions/configuration-editing/package.nls.json',
     )
     assert(!(await consent.isChecked()))
-    assert(await connect.isDisabled())
+    assert(await importFile.isDisabled())
   }
   await example()
   await page
@@ -56,13 +56,13 @@ async function exercise(origin, page) {
   await revision.fill('a'.repeat(40))
   await consent.and(page.locator(':not(:checked)')).waitFor()
   await consent.check()
-  assert(await connect.isDisabled())
+  assert(await importFile.isDisabled())
   await page.getByText('Public import is not enabled.', { exact: true }).waitFor()
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 880 })
     const diff = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     assert.equal(diff, 0)
-    const box = await connect.boundingBox()
+    const box = await importFile.boundingBox()
     assert(box && box.x >= 0 && box.x + box.width <= width)
   }
   await page.goBack()
@@ -79,7 +79,7 @@ async function exercise(origin, page) {
     assert.equal(await repo.inputValue(), '')
     await example()
     await consent.check()
-    assert(await connect.isDisabled())
+    assert(await importFile.isDisabled())
   }
   assert.deepEqual([...new Set(requests)].sort(), profiles.sort())
   assert.deepEqual(errors, [])

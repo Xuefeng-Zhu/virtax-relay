@@ -129,7 +129,7 @@ async function trial(page, film) {
   await link('Atlas owner').focus()
   await act('Enter workspace', () => page.keyboard.press('Enter'))
   await button('Add compute').waitFor()
-  checked('keyboard entry, empty compute blocks dispatch', await button('New job').isDisabled())
+  checked('keyboard entry, empty compute blocks dispatch', !(await button('New job').count()))
   await show(
     '02-empty',
     'Atlas',
@@ -393,7 +393,8 @@ async function trial(page, film) {
   }
   await confirm('Cancel job')
   await page.locator('.flStatus.cancelled').first().waitFor()
-  await nav('Evidence')
+  await press('Open command palette')
+  await act('Evidence', () => dialog.getByRole('option', { name: 'Evidence', exact: true }).click())
   await see('Archived trials, raw logs')
   await press('Native')
   await show(
