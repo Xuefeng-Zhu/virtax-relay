@@ -113,7 +113,11 @@ def cancel_queued(db, op):
         db.execute(
             "UPDATE hub_steer SET status='not_applied' WHERE run_id=%s AND status='queued'", (op["id"],)
         )
-    reason = "Automatic repair authorization changed. Review before continuing."
+    reason = (
+        "Automatic repair authorization changed. Review before continuing."
+        if op["intent"].get("repair_id")
+        else "Preview authorization or QA changed. Review before continuing."
+    )
     db.execute(
         "UPDATE hub_task SET status=%s,reason=%s,version=version+1,updated_at=now() WHERE id=%s",
         (state, reason, tid),

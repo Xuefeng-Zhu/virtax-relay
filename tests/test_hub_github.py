@@ -526,6 +526,21 @@ def test_periodic_readback_coalesces_missed_checks_and_stops(hub, api, end):
         ) == (end == "merged")
 
 
+def test_invalid_qa_is_skipped_by_periodic_checks(hub, api):
+    h = hub
+    auth = grant(h.pid)
+    path = approved_task(h, auth)
+    task = h.get(path)
+    assert dispatcher(h, auth).tick(task["run_id"])["status"] == "completed"
+    with h.database.connect() as db:
+        overdue(db, h)
+        db.execute(
+            "UPDATE hub_candidate SET report=report-'postgres' WHERE id=%s", (task["candidate_id"],)
+        )
+        assert schedule_checks(db, owner_grant(db, h.owner, h.pid)) == []
+    assert h.get(path)["status"] == "pr_open"
+
+
 def test_poll_requires_original_consent_enabled_gates_and_exact_pr(hub, api):
     h = hub
     auth = grant(h.pid)
@@ -679,6 +694,36 @@ def test_revocation_after_git_objects_prevents_branch_write(hub, api):
     api.hook = revoke
     assert dispatcher(h, auth).tick(h.get(path)["run_id"])["status"] == "held"
     assert [r for _, r, _ in api.writes] == ["/git/trees", "/git/commits"] and api.pr is None
+
+
+@pytest.mark.parametrize("change", ["none", "dependencies", "result", "conflict"])
+def test_reader_rechecks_dependency_snapshot_and_result(hub, api, change):
+    h = hub
+    auth = grant(h.pid)
+    path = approved_task(h, auth)
+    reads = []
+    deps = {"worker": "17"}
+
+    def reader(op, pr):
+        if not reads and change == "conflict":
+            api.pr["mergeable"] = False
+        if reads and change == "dependencies":
+            deps["worker"] = "18"
+        target = merge_result(pr, deps, None)["target"]
+        reads.append(target)
+        return deps, dict(target=target, passed=not (change == "result" and len(reads) == 2))
+
+    result = dispatcher(h, auth, reader=reader).tick(h.get(path)["run_id"])
+    verdict = result["receipt"]["integration"]
+    assert len(reads) == (1 if change == "conflict" else 2)
+    assert (
+        verdict["status"]
+        == {"none": "passed", "dependencies": "pending", "result": "failed", "conflict": "conflict"}[
+            change
+        ]
+    )
+    assert verdict["required_check_verified"] is False
+    assert len(api.writes) == 4
 
 
 def test_branch_moves_while_check_running(hub, api):

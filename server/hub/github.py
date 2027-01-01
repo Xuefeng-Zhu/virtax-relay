@@ -10,7 +10,7 @@ from ..hub_delivery import DeliveryError, apply, binding, require
 from ..hub_github import HubWire, branch_for, merge_result
 from . import development, qa
 from .catalog import record, service
-from .identity import digest, grant
+from .identity import Problem, digest, grant
 from .jobs import check, operation
 from .models import Action
 from .runtime import Journal
@@ -70,7 +70,13 @@ def schedule_checks(db, access, *, interval_seconds=300, limit=8):
             continue
         body = Action(action="check_pr", version=task["version"])
         key = f"github/check/{task['run_id']}/{task['version']}"
-        development.command(db, access, task, body, key)
+        try:
+            with db.transaction():
+                development.command(db, access, task, body, key)
+        except Problem as error:
+            if error.code not in ("qa", "source", "changed"):
+                raise
+            continue
         queued.append(
             db.execute("SELECT run_id FROM hub_task WHERE id=%s", (task["id"],)).fetchone()["run_id"]
         )
@@ -300,10 +306,17 @@ class GitHubDelivery:
             verify_pr(journal.record, pr)
             dependencies, receipt = None, None
             if self.integration_reader and pr["state"] == "open":
-                dependencies, receipt = self.integration_reader(op, deepcopy(pr))
+                dependencies, _ = self.integration_reader(op, deepcopy(pr))
+                # Pin the first observation before a mutable cache or the provider can change.
+                target = merge_result(pr, dependencies, None).get("target")
                 pr = wire.refresh()
                 require(pr and pr["number"] == result["pr"]["number"], "PR changed during integration")
                 verify_pr(journal.record, pr)
+                if pr["state"] == "open" and pr["merge_tree"] and not pr["conflict"]:
+                    grant_reader()
+                    dependencies, receipt = self.integration_reader(op, deepcopy(pr))
+                    if not target or merge_result(pr, dependencies, None).get("target") != target:
+                        receipt = None
         verdict = merge_result(pr, dependencies, receipt)
         grant_reader()
         return dict(

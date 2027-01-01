@@ -220,6 +220,24 @@ def check(db, op):
     )
     if op["kind"] == "restore":
         _check_restore(db, op, env)
+    if op["kind"] == "preview" and op["status"] != "completed":
+        from . import development, qa
+
+        task = record(db, pid, "tasks", op["intent"]["task_id"])
+        item = development.candidate(db, task)
+        require(
+            task["run_id"] == op["id"]
+            and task["status"] == "preparing_preview"
+            and task["service_id"] == op["service_id"]
+            and item["preview_id"] == op["environment_id"]
+            and item["id"] == op["intent"]["candidate_id"]
+            and item["digest"] == op["intent"]["digest"]
+            and item["source_point"] == op["intent"]["point_id"],
+            409,
+            "qa",
+            "Preview candidate changed",
+        )
+        qa.require_pass(db, task, item, op["service_version"])
     if (
         op["kind"] in ("agent", "preview")
         and op["intent"].get("repair_id")
@@ -368,11 +386,8 @@ class Runner:
                     _unreserve(db, op)
                 if ex.code == "source" and op["status"] == "queued":
                     sources.cancel_queued(db, op)
-                if (
-                    op["status"] == "queued"
-                    and ex.code != "source"
-                    and op["kind"] in ("agent", "preview")
-                    and op["intent"].get("repair_id")
+                elif op["status"] == "queued" and (
+                    op["kind"] == "preview" or (op["kind"] == "agent" and op["intent"].get("repair_id"))
                 ):
                     from .repair import cancel_queued
 

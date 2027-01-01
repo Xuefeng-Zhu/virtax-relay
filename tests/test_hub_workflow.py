@@ -345,6 +345,40 @@ def test_outdated_qa_cannot_create_a_preview(hub):
     assert h.get(path)["status"] == "plan_review"
 
 
+@pytest.mark.parametrize("damage", ["service", "receipt"])
+def test_unstarted_preview_does_not_consume_invalid_qa(hub, damage):
+    h = hub
+    prepare(h)
+    path = new(h)
+    action(h, path, "plan")
+    advance(h, path, "fork")
+    action(h, path, "approve_plan")
+    advance(h, path, "agent")
+    passed = advance(h, path, "qa")
+    action(h, path, "share_preview")
+    run = h.get(path)["run_id"]
+    with h.database.connect() as db:
+        if damage == "service":
+            db.execute("UPDATE hub_service SET version=version+1 WHERE id=%s", (h.sid,))
+        else:
+            db.execute(
+                "UPDATE hub_operation SET receipt=receipt-'report' WHERE id=%s", (passed["run_id"],)
+            )
+    assert Runner(h.database).claim("lab", ["preview"], run) is None
+    task = h.get(path)
+    assert task["status"] == "passed" and "share_preview" not in task["actions"]
+    assert task["candidates"][0]["qa"]["state"] == "unverified"
+    assert h.get("")["reviews"] == []
+    with h.database.connect() as db:
+        assert db.execute(
+            """SELECT e.status,c.preview_id FROM hub_operation o
+            JOIN hub_environment e ON e.id=o.environment_id
+            JOIN hub_candidate c ON c.id=o.intent->>'candidate_id' WHERE o.id=%s""",
+            (run,),
+        ).fetchone() == dict(status="retired", preview_id=None)
+    action(h, path, "revise")
+
+
 def test_retention_and_project_disable(hub):
     h = hub
     prepare(h)
