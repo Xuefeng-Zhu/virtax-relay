@@ -76,7 +76,7 @@ def test_admitted_requests_finish_before_a_new_writer_can_route(database, setup)
     assert route.writer() == (2, "b")
 
 
-@pytest.mark.parametrize("fault", ["queue", "reservation", "notification", "control"])
+@pytest.mark.parametrize("fault", ["queue", "reservation", "health", "notification", "control"])
 def test_no_route_opens_on_an_unfinished_transition(setup, fault):
     backend, op, route = setup
     state = dict(host_id="a", generation=1, phase="active", revision_id="v42")
@@ -93,6 +93,8 @@ def test_no_route_opens_on_an_unfinished_transition(setup, fault):
         assert engine.fence(op, "b")["status"] == "fenced"
         if fault == "queue":
             backend.channels["queue"].promote.side_effect = TimeoutError
+        elif fault == "health":
+            backend.healthy.side_effect = [True, False]
         else:
             backend.capacity.side_effect = [True, False]
         with pytest.raises((RecoveryError, TimeoutError)):

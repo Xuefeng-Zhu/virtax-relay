@@ -8,7 +8,7 @@ so the environment row stays unchanged while apply() runs.
 from psycopg.types.json import Jsonb
 
 from ..hub_host import HostIntent
-from ..hub_recovery import RecoveryCoordinator
+from ..hub_recovery import RecoveryCoordinator, RecoveryError
 from . import monitor
 from .app_recovery import ApplicationBackend, observe
 from .identity import require
@@ -57,7 +57,10 @@ class Recovery:
 
     @staticmethod
     def _stored(op, state):
-        result = state.get("operations", {}).get(op["id"], {}).get("result")
+        # Older journals put the receipt in the coordinator's result slot.
+        result = state.get("response", {}).get("receipt")
+        if result is None:
+            result = state.get("operations", {}).get(op["id"], {}).get("result")
         expected = {
             "operation_id": op["id"],
             "digest": op["digest"],
@@ -104,16 +107,37 @@ class Recovery:
                 or observe(runtime, manifest, scope) != result["actual"]
             ):
                 return None
-        elif result and result.get("allocation"):
-            if self.inventory is None or not self._authorized(op, result["revision_id"]):
-                return None
-            backend = self.backend_for((op["project_id"], op["environment_id"]))
-            target = dict(op, generation=result["writer_generation"])
+        elif result and result["recovery"] == "succeeded":
+            generation = result["writer_generation"]
+            takeover = generation != op["generation"]
+            allocated = bool(op["intent"].get("allocation"))
             if (
-                backend.current_host() != result["host_id"]
-                or backend.writer() != (target["generation"], result["host_id"])
-                or self.inventory(target, backend.current_machine()) != result["allocation"]
+                type(generation) is not int
+                or generation != op["generation"] + int(takeover)
+                or (takeover and result["revision_id"] != op["intent"]["revision_id"])
+                or allocated != bool(result.get("allocation"))
+                or not self._authorized(op, result["revision_id"])
             ):
+                return None
+            if not (takeover or allocated):
+                return result
+            backend = self.backend_for((op["project_id"], op["environment_id"]))
+            try:
+                writer = backend.writer()
+                if (
+                    backend.scope != (op["project_id"], op["environment_id"])
+                    or writer != (generation, result["host_id"])
+                    or type(writer[0]) is not int
+                    or backend.current_host() != result["host_id"]
+                ):
+                    return None
+                if allocated and (
+                    self.inventory is None
+                    or self.inventory(dict(op, generation=generation), backend.current_machine())
+                    != result["allocation"]
+                ):
+                    return None
+            except (OSError, RecoveryError):
                 return None
         return result
 
@@ -129,10 +153,8 @@ class Recovery:
             return True
 
         journal = self._journal(op, check)
-        if stored := self._stored(op, journal.state):
-            if "actual" in stored:
-                return require(self.lookup(op))
-            return stored
+        if self._stored(op, journal.state):
+            return require(self.lookup(op))
         intervention = self._receipt(op, current, op["generation"])
         if journal.state:  # An earlier attempt has an unknown outcome.
             return intervention
@@ -145,8 +167,8 @@ class Recovery:
             journal(parent, event, state)
 
         def finish(receipt):
-            operations = journal.state.setdefault("operations", {})
-            operations.setdefault(op["id"], {})["result"] = receipt
+            # Preserve the coordinator's separate PG reconciliation and Redis gap findings.
+            journal.state["response"]["receipt"] = receipt
             record(parent, "result", journal.state)
             return dict(receipt)
 

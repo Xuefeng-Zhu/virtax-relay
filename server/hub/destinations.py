@@ -82,7 +82,8 @@ class Destinations:
                 self.channels[channel].writer() == (op.generation + 1, target)
                 for channel in ("storage", "queue", "external")
             )
-            and self.capacity(target) is True,
+            and self.capacity(target) is True
+            and self.healthy(revision) is True,
             "Successor not ready",
         )
         self.channels["route"].promote(op.generation, self.source, target)

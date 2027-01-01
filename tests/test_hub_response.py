@@ -1,11 +1,11 @@
 # tests/test_hub_response.py
-# These tests have not been executed.
 import copy
 import unittest
 from collections import namedtuple
 from unittest import mock
 
 from server.hub import response
+from server.hub.identity import Problem
 
 Intent = namedtuple("Intent", "operation_id project_id environment_id generation actor_id mode")
 
@@ -122,6 +122,39 @@ class RecoveryTests(unittest.TestCase):
     def test_wrong_generation_is_not_success(self):
         self.engine.recover.return_value["generation"] = 5
         self.assertEqual("intervention", self.apply()["recovery"])
+
+    def test_lost_takeover_requires_live_writer_even_without_vm_inventory(self):
+        self.takeover_policy()
+        self.engine.takeover.return_value["host_id"] = "new"
+        first = self.apply()
+        self.backend.scope = ("p", "e")
+        self.backend.current_host.return_value = "new"
+        for writer in (None, (4, "old"), (5, "old"), (5.0, "new"), (6, "new")):
+            self.backend.writer.return_value = writer
+            self.assertIsNone(self.recovery.lookup(self.op))
+            with self.assertRaises(Problem):
+                self.apply()
+        self.backend.writer.side_effect = TimeoutError
+        self.assertIsNone(self.recovery.lookup(self.op))
+        self.backend.writer.side_effect = None
+        self.backend.writer.return_value = (5, "new")
+        self.backend.scope = ("other", "e")
+        self.assertIsNone(self.recovery.lookup(self.op))
+        self.backend.scope = ("p", "e")
+        self.backend.current_host.return_value = "old"
+        self.assertIsNone(self.recovery.lookup(self.op))
+        self.backend.current_host.return_value = "new"
+        self.assertEqual(first, self.recovery.lookup(self.op))
+        self.assertEqual(first, self.apply())
+        self.database.approved.clear()
+        self.assertIsNone(self.recovery.lookup(self.op))
+        self.engine.takeover.assert_called_once()
+
+    def test_legacy_receipt_is_still_readable(self):
+        receipt = self.apply()
+        journal = next(iter(self.store.values()))
+        journal["operations"] = {"op": {"result": journal["response"].pop("receipt")}}
+        self.assertEqual(self.recovery.lookup(self.op), receipt)
 
     def test_lookup_and_repeat_apply_do_not_reapply(self):
         first = self.apply()
