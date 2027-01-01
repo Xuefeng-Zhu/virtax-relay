@@ -175,21 +175,29 @@ def pin(db, pid, snap, owner, kind):
 
 
 def referenced(db, snap):
-    return db.execute(
-        """SELECT 1 FROM hub_point_pin WHERE point_id=%s
-        UNION ALL SELECT 1 FROM hub_environment WHERE source_point=%s AND status NOT IN ('expired','retired')
-        UNION ALL SELECT 1 FROM hub_base WHERE point_id=%s
-        UNION ALL SELECT 1 FROM hub_archive WHERE point_id=%s AND status='retained'
-        UNION ALL SELECT 1 FROM hub_task WHERE before_point=%s AND status NOT IN ('merged','abandoned')
-        UNION ALL SELECT 1 FROM hub_operation o JOIN hub_resource r
-          ON (o.project_id,o.environment_id,o.generation,o.external_id)=
-             (r.project_id,r.environment_id,r.generation,r.external_id)
-          WHERE o.kind='preview_resume' AND o.status='completed' AND o.intent->>'point_id'=%s
-            AND r.kind='vm' AND r.released_at IS NULL
-        UNION ALL SELECT 1 FROM hub_candidate c JOIN hub_task t ON t.id=c.task_id
-          WHERE c.source_point=%s AND t.status NOT IN ('merged','abandoned')""",
-        (snap,) * 7,
-    ).fetchone()
+    return db.execute("SELECT 1 FROM hub_point_reference WHERE point_id=%s LIMIT 1", (snap,)).fetchone()
+
+
+def expire_captures(db, pid, eid, candidates):
+    """Lock in Point order, then read references again in a fresh statement snapshot."""
+    rows = db.execute(
+        """SELECT p.id FROM hub_point p JOIN hub_capture c
+           ON c.point_id=p.id AND c.environment_id=p.environment_id
+        WHERE p.project_id=%s AND p.environment_id=%s AND p.id=ANY(%s)
+        AND p.status='ready' AND p.expires_at IS NULL
+        ORDER BY p.id FOR UPDATE OF p SKIP LOCKED""",
+        (pid, eid, candidates),
+    ).fetchall()
+    if not rows:
+        return set()
+    expired = db.execute(
+        """UPDATE hub_point p SET expires_at=clock_timestamp()
+        WHERE p.id=ANY(%s) AND NOT EXISTS (
+            SELECT 1 FROM hub_point_reference r WHERE r.point_id=p.id)
+        RETURNING id""",
+        ([r["id"] for r in rows],),
+    )
+    return {r["id"] for r in expired}
 
 
 def collect(db, pid, now=None):
@@ -204,23 +212,27 @@ def collect(db, pid, now=None):
         (pid,),
     )
     points = db.execute(
-        """SELECT * FROM hub_point p WHERE p.project_id=%s AND p.status='ready'
+        """SELECT p.id FROM hub_point p WHERE p.project_id=%s AND p.status='ready'
         AND (p.expires_at<=%s OR EXISTS (SELECT 1 FROM hub_archive a WHERE a.point_id=p.id
           AND a.status='cleanup_due')) ORDER BY p.id FOR UPDATE SKIP LOCKED""",
         (pid, now),
     ).fetchall()
-    for p in points:
-        snap = p["id"]
-        if referenced(db, snap):
-            continue
-        db.execute("UPDATE hub_point SET status='removing' WHERE id=%s", (snap,))
+    if points:
+        # Point locks fence new borrowers. Recheck existing ones in this statement.
         db.execute(
-            "INSERT INTO hub_point_removal(point_id,request_key) VALUES (%s,%s)", (snap, uid("remove"))
+            """WITH due AS (
+              UPDATE hub_point p SET status='removing'
+              FROM unnest(%s::text[],%s::text[]) AS jobs(point_id,request_key)
+              WHERE p.id=jobs.point_id AND NOT EXISTS (
+                SELECT 1 FROM hub_point_reference r WHERE r.point_id=p.id)
+              RETURNING p.id,jobs.request_key
+            ) INSERT INTO hub_point_removal(point_id,request_key) SELECT id,request_key FROM due""",
+            ([p["id"] for p in points], [uid("remove") for _ in points]),
         )
     return db.execute(
         """SELECT r.point_id,r.request_key FROM hub_point_removal r JOIN hub_point p
         ON p.id=r.point_id WHERE p.project_id=%s AND p.status='removing' AND r.receipt IS NULL
-        ORDER BY r.point_id""",
+        ORDER BY coalesce(r.last_attempt_at,r.requested_at),r.point_id""",
         (pid,),
     ).fetchall()
 
@@ -233,6 +245,14 @@ def reclaim(database, access, provider):
         jobs = collect(db, pid)
     for job in jobs:
         snap, key = job["point_id"], job["request_key"]
+        with database.connect() as db, db.transaction():
+            require(grant(db, access.actor_id, pid, "owner") == access)
+            if not db.execute(
+                """UPDATE hub_point_removal SET last_attempt_at=clock_timestamp()
+                WHERE point_id=%s AND request_key=%s AND receipt IS NULL""",
+                (snap, key),
+            ).rowcount:
+                continue
         receipt = provider.lookup(pid, snap, key)
         if receipt is None:
             with database.connect() as db, db.transaction():

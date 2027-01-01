@@ -57,6 +57,24 @@ returns to scheduling. A completed investigation keeps its receipt for review, b
 superseded pre-incident Point can no longer authorize diagnostics or a new automatic repair.
 An additional capture can still record what survived a change of writer.
 
+## Expiry and storage checks
+
+The monitor locks eligible Points in order, skips busy rows and reads active references
+again before assigning an expiry. Collection and the Virtax remover use the same
+[reference list](../server/hub/migrations/023_point_references.sql). A live environment,
+archive, Base, task, candidate, resumed preview or independent pin can block collection.
+Expiry alone never confirms deletion. A configured storage worker must reconcile the
+Point and all three disks. A failed removal stops that pass. The next pass tries other
+waiting Points before revisiting the failed request with its original key.
+
+Run `./demo --test tests/test_hub_point_window.py` to exercise the PostgreSQL path.
+The full-day case expands one synthetic receipt into 8,640 scheduled slots. At the
+aligned boundary plus one second, 178 Points cover the three age tiers and one older
+Point stays pinned to an incident. The other 8,461 receive distinct removal requests.
+The ledger still reports all 8,640 completed slots, then one real gap in the simulated
+schedule as the window advances. This uses a controlled clock and no external storage.
+The hardware coverage and latency checks remain separate.
+
 ## Detection, escalation and placement
 
 `ingest(previous, signal, policy=...)` accepts an event ID, project, environment, service and deployment

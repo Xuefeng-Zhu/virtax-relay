@@ -9,7 +9,7 @@ from .development import note
 from .identity import digest, grant, require
 from .jobs import enqueue
 from .lifecycle import epoch, fork, point
-from .retention import pin
+from .retention import expire_captures, pin
 
 
 def _capabilities(db, access):
@@ -167,12 +167,10 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
             pin(db, pid, pins["before"], iid, "before")
         for snap in pins["additional"]:
             pin(db, pid, snap, iid, "additional")
-    for snap in result["release"]:
-        db.execute(
-            """UPDATE hub_point SET expires_at=clock_timestamp() WHERE id=%s AND environment_id=%s
-            AND expires_at IS NULL AND NOT EXISTS(SELECT 1 FROM hub_point_pin WHERE point_id=%s)""",
-            (snap, eid, snap),
-        )
+    if result["release"]:
+        expired = expire_captures(db, pid, eid, result["release"])
+        result["keep"] = sorted(set(result["keep"] + result["release"]) - expired)
+        result["release"] = sorted(expired)
     request = result["capture"]
     if not request:
         return result
