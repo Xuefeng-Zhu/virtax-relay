@@ -113,10 +113,13 @@ class GatewayEvidence:
             eid, gen, rid = env["id"], env["generation"], env["revision_id"]
             if self.scope != (pid, eid, gen) or not rid or env["status"] != "ready":
                 return None
+            # Keep interventions in the ordering. They invalidate the previous
+            # binding even when the generation and approved revision did not change.
             row = db.execute(
-                """SELECT receipt->'actual' AS actual FROM hub_operation
+                """SELECT CASE WHEN kind='deploy' OR receipt->>'recovery'='succeeded'
+                THEN receipt->'actual' END AS actual FROM hub_operation
                 WHERE project_id=%s AND environment_id=%s AND generation=%s
-                AND kind='deploy' AND status='completed'
+                AND kind IN ('deploy','recover') AND status='completed'
                 AND NOT EXISTS (SELECT 1 FROM hub_production_write WHERE environment_id=%s)
                 ORDER BY created_at DESC,id DESC LIMIT 1""",
                 (pid, eid, gen, eid),

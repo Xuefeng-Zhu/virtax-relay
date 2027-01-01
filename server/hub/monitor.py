@@ -465,6 +465,8 @@ def project(db, op, receipt):
             ).fetchone()
         )
         if state == "succeeded":
+            from .runtime import _manifest, recover_allocation, recovery_observations
+
             rid = receipt["revision_id"]
             require(
                 rid == env["revision_id"]
@@ -481,16 +483,14 @@ def project(db, op, receipt):
             if receipt.get("host_id"):
                 observed["host"] = receipt["host_id"]
             if env["observed"].get("allocation"):
-                from .runtime import recover_allocation
-
                 observed["allocation"] = recover_allocation(db, op, env, receipt)
+            manifest = _manifest(db, pid, rid)
+            if "actual" in receipt:
+                observed.update(recovery_observations(db, env, receipt, manifest))
             db.execute(
                 "UPDATE hub_environment SET generation=%s,revision_id=%s,observed=%s,updated_at=now() WHERE id=%s",
                 (generation, rid, Jsonb(observed), eid),
             )
-            manifest = db.execute(
-                "SELECT manifest FROM hub_revision WHERE project_id=%s AND id=%s", (pid, rid)
-            ).fetchone()["manifest"]
             # Reconcile future release operations with the recovered version.
             scope = f"hosting/{eid}/{generation}"
             db.execute(
@@ -520,6 +520,14 @@ def project(db, op, receipt):
             )
         db.execute("UPDATE hub_incident SET recovery=%s WHERE id=%s", (state, iid))
         note(db, pid, iid, "Service recovery · " + state)
+        if state == "intervention" and receipt.get("alert"):
+            note(
+                db,
+                pid,
+                iid,
+                "Automatic recovery stopped. Verify application compatibility, "
+                "active route and write isolation before resuming.",
+            )
     elif kind in ("page", "notify"):
         require(receipt["delivered"] is True and receipt["incident_id"] == iid)
         note(

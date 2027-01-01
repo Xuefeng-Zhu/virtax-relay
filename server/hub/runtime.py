@@ -1,5 +1,7 @@
 """Host operations share a durable provider journal, approval fence and actual route read-back."""
 
+import re
+
 from psycopg.types.json import Jsonb
 
 from ..hub_build import revision
@@ -239,6 +241,75 @@ def recover_allocation(db, op, env, receipt):
     return actual
 
 
+def service_observations(db, env, actual, rev):
+    """Project fresh service health and declared edges in the receipt transaction."""
+    pid, eid = env["project_id"], env["id"]
+    services = {
+        r["name"]: r["id"]
+        for r in db.execute("SELECT id,name FROM hub_service WHERE project_id=%s", (pid,))
+    }
+    require(set(actual["services"]) == set(services), 409, "missing", "Service inventory changed")
+    observed = {}
+    for name, status in actual["services"].items():
+        require(status["ready"] is True)
+        sid = services[name]
+        observed[sid] = {
+            "status": "ready",
+            "health": "healthy",
+            "version": status["version"],
+            **({"image": status["image"]} if "image" in status else {}),
+            "dependencies": [
+                {"service_id": services[dep], "kind": "declared"}
+                for dep in rev["services"][name]["depends_on"]
+            ],
+        }
+        db.execute(
+            """INSERT INTO hub_log(project_id,service_id,environment_id,generation,version,message)
+            VALUES (%s,%s,%s,%s,%s,'Readiness confirmed')""",
+            (pid, sid, eid, env["generation"], status["version"]),
+        )
+    return observed
+
+
+def recovery_observations(db, env, receipt, rev):
+    """Only an application recovery can report fresh services on this allocation."""
+    actual = receipt["actual"]
+    require(
+        isinstance(actual, dict)
+        and actual.get("project_id") == env["project_id"]
+        and actual.get("environment_id") == env["id"]
+        and type(actual.get("generation")) is int
+        and actual["generation"] == env["generation"] == receipt["writer_generation"]
+        and actual.get("revision_id") == rev["id"]
+        and isinstance(actual.get("target"), str)
+        and actual["target"]
+        and _deployed(actual, rev),
+        409,
+        "recovery",
+        "Recovery observation does not match the active environment",
+    )
+    if actual.get("runtime") == "local-docker":
+        gateway = actual.get("gateway")
+        require(
+            not env["observed"].get("allocation")
+            and {"api", "web"} <= actual["services"].keys()
+            and actual["target"] == "api-" + actual["services"]["api"]["version"][:16]
+            and isinstance(gateway, dict)
+            and all(
+                isinstance(gateway.get(key), str) and re.fullmatch(pattern, gateway[key])
+                for key, pattern in (
+                    ("epoch", "[0-9a-f]{32}"),
+                    ("container_id", "[0-9a-f]{64}"),
+                    ("inventory", "[0-9a-f]{64}"),
+                )
+            ),
+            409,
+            "recovery",
+            "Missing recovered gateway binding",
+        )
+    return service_observations(db, env, actual, rev)
+
+
 class Hosting:
     def __init__(self, database, runtime_for, *, inventory=None, local_lab=False, materialize=None):
         self.database, self.runtime_for = database, runtime_for
@@ -453,11 +524,6 @@ class Hosting:
             )
         else:
             require(journal["revision"] == rev, 409, "stale", "Provider revision changed")
-        services = {
-            r["name"]: r["id"]
-            for r in db.execute("SELECT id,name FROM hub_service WHERE project_id=%s", (pid,))
-        }
-        require(set(actual["services"]) == set(services), 409, "missing", "Service inventory changed")
         observed = {k: env["observed"][k] for k in ("host",) if k in env["observed"]}
         if op["kind"] == "deploy":
             if self.local_lab:
@@ -472,24 +538,7 @@ class Hosting:
                 if "launch" in binding:
                     _register(db, op, allocation, op["generation"])
                 observed.update(allocation=allocation, host=allocation["host"])
-        for name, status in actual["services"].items():
-            require(status["ready"] is True)
-            sid = services[name]
-            observed[sid] = {
-                "status": "ready",
-                "health": "healthy",
-                "version": status["version"],
-                **({"image": status["image"]} if "image" in status else {}),
-                "dependencies": [
-                    {"service_id": services[dep], "kind": "declared"}
-                    for dep in rev["services"][name]["depends_on"]
-                ],
-            }
-            db.execute(
-                """INSERT INTO hub_log(project_id,service_id,environment_id,generation,version,message)
-                VALUES (%s,%s,%s,%s,%s,'Readiness confirmed')""",
-                (pid, sid, eid, env["generation"], status["version"]),
-            )
+        observed.update(service_observations(db, env, actual, rev))
         db.execute(
             """UPDATE hub_environment SET observed=%s,revision_id=%s,status='ready',updated_at=now()
             WHERE project_id=%s AND id=%s""",
