@@ -10,7 +10,6 @@ import tempfile
 from contextlib import ExitStack
 from pathlib import Path
 
-from hub_base_oci import load
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
 from test_hub_github import BASE
@@ -18,6 +17,7 @@ from test_hub_github import api as api
 from test_hub_merge_build import dispatch, merge, report
 
 from scripts.hub_build import PINS, lab_sources
+from scripts.hub_host_oci import load
 from scripts.hub_orders import CONTROL, ORDERS, PROJECT, Stack, build, run, source_repo
 from scripts.hub_repair_lab import (
     check_internal,

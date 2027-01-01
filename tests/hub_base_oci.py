@@ -2,12 +2,10 @@
 Run with pytest tests/hub_base_oci.py. No registry upload, production service or public port.
 """
 
-import io
 import json
 import os
 import secrets
 import subprocess
-import tarfile
 import tempfile
 from contextlib import ExitStack
 from pathlib import Path
@@ -20,7 +18,8 @@ from test_hub_workspace_points import Inventory
 
 from scripts.hub_build import PINS
 from scripts.hub_host import seed
-from scripts.hub_host_docker import DockerHost, command
+from scripts.hub_host_docker import command
+from scripts.hub_host_oci import BuiltHost, load
 from scripts.hub_orders import PROJECT, build, commit_fixture, source_repo
 from server.hub import base, sources
 from server.hub.git_source import LocalSource
@@ -28,49 +27,7 @@ from server.hub.identity import grant
 from server.hub.jobs import Unbuilt
 from server.hub.lifecycle import enable
 from server.hub_build import REPOSITORIES
-from server.hub_build_local import Builder, blob, fetch_github, verify_image
-
-
-def load(layout, descriptor, cleanup):
-    """Import only this verified manifest via stdin. No daemon pull or shared tags."""
-    verify_image(layout, descriptor)
-    manifest = json.loads(blob(layout, descriptor))
-    tag = "relay-base-" + secrets.token_hex(10) + ":fixture"
-    index = {
-        "schemaVersion": 2,
-        "manifests": [
-            descriptor
-            | {
-                "annotations": {
-                    "io.containerd.image.name": "docker.io/library/" + tag,
-                    "org.opencontainers.image.ref.name": tag,
-                }
-            }
-        ],
-    }
-    with tempfile.TemporaryFile() as temp:
-        with tarfile.open(mode="w", fileobj=temp) as archive:
-
-            def append(path, raw):
-                header = tarfile.TarInfo(path)
-                header.size = len(raw)
-                archive.addfile(header, io.BytesIO(raw))
-
-            append("oci-layout", (layout / "oci-layout").read_bytes())
-            append("index.json", json.dumps(index).encode())
-            for part in [descriptor, manifest["config"], *manifest["layers"]]:
-                append("blobs/sha256/" + part["digest"][7:], blob(layout, part))
-        temp.seek(0)
-        subprocess.run(["docker", "image", "load", "--quiet"], stdin=temp, check=True, timeout=90)
-    cleanup.callback(command, "docker", "image", "rm", tag)
-    identity = command("docker", "image", "inspect", "-f", "{{.Id}}", tag)
-    assert identity in (descriptor["digest"], manifest["config"]["digest"])
-    return identity
-
-
-class LocalHost(DockerHost):
-    def _start(self, alias, image, *args, **kwargs):
-        return super()._start(alias, self.ids.get(image, image), *args, **kwargs)
+from server.hub_build_local import Builder, fetch_github
 
 
 def exercise(h, root, cleanup, monkeypatch):
@@ -145,8 +102,9 @@ def exercise(h, root, cleanup, monkeypatch):
                 scope = (h.pid, op["environment_id"], op["generation"])
                 directory = root / op["id"]
                 directory.mkdir(mode=0o700)
-                live = self.host = LocalHost(scope, directory, runtime_images)
-                live.ids = materialized | {worker_ref: images["worker"]}
+                live = self.host = BuiltHost(
+                    scope, directory, runtime_images, ids=materialized | {worker_ref: images["worker"]}
+                )
                 cleanup.callback(live.close)
                 guard()
                 live.ensure(rev)
@@ -170,6 +128,7 @@ def exercise(h, root, cleanup, monkeypatch):
                 assert live.docker("network", "inspect", "-f", "{{.Internal}}", live.name) == "true"
                 for name, row in actual["services"].items():
                     spec = rev["services"][name]["image"]
+                    assert row["image"] == spec
                     resolved = live.docker("image", "inspect", "-f", "{{.Id}}", live.ids.get(spec, spec))
                     assert live.docker("inspect", "-f", "{{.Image}}", row["container_id"]) == resolved
                 return actual | dict(
