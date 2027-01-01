@@ -244,6 +244,29 @@ apply protection and clear dirty bits. The [fault path](https://github.com/boxd-
 can invalidate an individual mapping during a copy. Attribute time to these paths
 with per-stage traces before changing the worker. The default writer remains at two vCPUs.
 
+#### When slow requests began
+
+We aligned the 300 rolling first attempts per run with the controller's capture and ready
+timestamps. The table counts attempts over 100 ms divided by all attempts **sent** in each
+interval. The 100 ms cutoff helps locate long requests. The acceptance gate still uses
+the complete P99 and the 5% limit.
+
+| Dispatch interval | 1 vCPU | 2 vCPUs |
+|---|---:|---:|
+| Start of run through first Point ready | 9/90 | 9/96 |
+| During any subsequent capture call, including both endpoints | 1/1 | 0 attempts |
+| After a subsequent call returned through its Point becoming ready | 12/14 | 12/18 |
+| All other times after first ready | 4/195 | 2/186 |
+| Entire run | 26/300 | 23/300 |
+
+After first ready, 24 of 31 slow requests across the two runs began after a capture call
+returned and before its Point was ready. Six others began outside those calls and readiness
+intervals. Measuring call duration alone misses these delays. The counts cannot attribute
+latency to a specific worker stage. The 200 ms request cadence also leaves few observations
+inside short capture calls. Recompute from the checked recordings using
+`output/hub-guestqa-NPyhcN32/tail_buckets.py`. It verifies both input manifests and uses
+the original send times without trimming any request.
+
 ### Latency protection trial
 
 The separate `guarded` mode applies the Hub [latency decision](../server/hub/pressure.py)
