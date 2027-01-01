@@ -40,6 +40,8 @@ WORKERS = ("worker-0", "worker-1")
 ROOT = Path("incident-measurement/development")
 ARCHIVE_WRITES = {
     "task-write": ("task", "write", "a"),
+    "qa-install": ("qa", "write", "a"),
+    "preview-install": ("preview", "write", "a"),
     "qa-advance": ("qa", "advance", ""),
     "preview-write": ("preview", "write", "b"),
     "preview-advance": ("preview", "advance", ""),
@@ -488,6 +490,7 @@ def reserve(t, source, rolling, state, commit, root, mode, base_node):
         )
         state.update(
             trial=t.trial,
+            archive_trial=mode == "archive",
             subjects=t.layout["subjects"],
             base_node=base_node,
             inventory=t.inventory(),
@@ -507,7 +510,13 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
             from scripts.hub_virtax_workspace import run
 
             with controller(root.resolve()) as h:
-                run(h, lab, resume=mode == "resume", crash=crash_worker if mode == "crash" else None)
+                run(
+                    h,
+                    lab,
+                    resume=mode == "resume",
+                    crash=crash_worker if mode == "crash" else None,
+                    archive=mode == "archive",
+                )
     except Exception as exc:
         print("Trial stopped", type(exc).__name__, flush=True)
         for m in t.client.machine.list(labels={"relay-hub": lab.trial}):
@@ -521,8 +530,8 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
 def main():
     args = sys.argv[1:]
     require(
-        len(args) == 2 and args[0] in ("plan", "resume", "crash", "cleanup"),
-        "Expected plan WORKER, resume WORKER, crash WORKER or cleanup BATCH",
+        len(args) == 2 and args[0] in ("plan", "resume", "crash", "archive", "cleanup"),
+        "Expected plan, resume, crash or archive with WORKER, or cleanup BATCH",
     )
     mode, value = args
     cleanup = mode == "cleanup"

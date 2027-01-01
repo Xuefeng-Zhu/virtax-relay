@@ -1,6 +1,7 @@
 """Exercise the opt-in live driver with local PostgreSQL and the disconnected SDK inventory."""
 
 import json
+import time
 from dataclasses import replace
 
 import pytest
@@ -9,6 +10,7 @@ from test_hub_controller import database as database
 from test_hub_controller import hub as hub
 from test_hub_workspace_points import Inventory
 
+from scripts import hub_virtax_development as dev
 from scripts.hub_virtax_workspace import _plan_worker, run
 from server.hub.identity import digest
 from server.hub.jobs import Runner
@@ -56,6 +58,69 @@ class Lab(Inventory):
         if self.fault == "leak" and action == "write":
             self.guests[self.source.id]["value"] = arg
         return super().guest(key, action, arg)
+
+
+def archive_fixture(monkeypatch, fault=None):
+    backend = Lab()
+    backend.verify = lambda: None
+    backend.layout = dict(deadline=int(time.time() + 3000), subjects=["ctl", "host-one", "host-two"])
+    backend.client.port.list = lambda **kw: []
+    machines = backend.client.machine.list
+    backend.client.machine.list = lambda **kw: machines(**({"labels": {}} | kw))
+    state = dict(
+        batch="archive", base_node="worker-1", inventory={"machine": []}, events=[], archive_trial=True
+    )
+    lab = dev.Development(backend, state, None)
+    lab.save = lambda event: None
+
+    def bind(oid):
+        backend.bind(oid)
+        state["owner"] = oid
+        lab.source = backend.source
+        lab.source.on = state["base_node"]
+        lab.source.labels = lab.labels("source")
+
+    def console(client, mid, action, arg):
+        assert client is backend.client
+        if action == "advance":
+            assert mid != lab.source.id and backend.guests[mid]["orders"] == [1105]
+            if fault != "missing":
+                backend.guests[mid]["orders"].append(1106)
+            return {"ok": True}
+        return backend.guest(mid, action, arg)
+
+    lab.bind = bind
+    monkeypatch.setattr(
+        dev, "pool", lambda c: {"hosts": {h: dict(limit=21 << 30, used=1) for h in dev.WORKERS}}
+    )
+    monkeypatch.setattr(dev, "guest", console)
+    return lab
+
+
+def test_archive_restore(hub, monkeypatch):
+    lab = archive_fixture(monkeypatch)
+    result = run(hub, lab, archive=True)
+    archive = result["archive"]
+    assert archive["source_released"] and archive["sample_only"]
+    assert len(lab.t.cuts) == 4 and len(lab.t.requests) == 5
+    assert len(lab.inventory()["machine"]) == 4
+    assert len(set(archive["restored"].values())) == len(set(archive["points"].values())) == 2
+    for eid, mid in archive["restored"].items():
+        guest = lab.t.guests[mid]
+        assert guest == lab.t.cuts[archive["points"][eid]]
+        assert (guest["value"], guest["orders"]) == (
+            ("a", [1105]) if eid == result["environment_id"] else ("b", [1105, 1106])
+        )
+    for secret in (hub.token, hub.dev, hub.dev2):
+        assert secret not in json.dumps(lab.state)
+
+
+def test_archive_without_qa_write(hub, monkeypatch):
+    lab = archive_fixture(monkeypatch, "missing")
+    with pytest.raises(ReviewRequired, match="Unconfirmed archive step"):
+        run(hub, lab, archive=True)
+    assert lab.state["events"][-1]["event"] == "qa-advance"
+    assert len(lab.t.requests) == 2 and len(lab.t.cuts) == 2
 
 
 @pytest.mark.parametrize("resume", [True, False])

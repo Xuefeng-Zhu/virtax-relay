@@ -136,7 +136,7 @@ def wait_for_recovery(worker, pid, oid, timeout):
         time.sleep(0.25)
 
 
-def run(h, lab, *, resume=False, crash=None):
+def run(h, lab, *, resume=False, crash=None, archive=False):
     """Publish a private development base and verify one task, including one lost reply."""
     services = lab.services
     revision(services)
@@ -307,4 +307,9 @@ def run(h, lab, *, resume=False, crash=None):
         resumed=resume,
     )
     record("verified", latest, **summary)
+    if archive:
+        from scripts.hub_virtax_archive import exercise
+
+        require(not resume and crash is None, "Archive requires a fresh task")
+        summary["archive"] = exercise(h, lab, record, summary, challenge, initial)
     return summary
