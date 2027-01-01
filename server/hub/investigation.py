@@ -2,7 +2,7 @@
 
 from ..hub_incidents import IncidentError, diagnose, local_call, record
 from .capacity import _host
-from .identity import Problem, require
+from .identity import Problem, digest, require
 from .lifecycle import epoch
 
 
@@ -30,10 +30,9 @@ def recordings(source, report):
 
 def evidence(db, pid, iid, expected):
     """Only the still-pinned, live investigation that produced this receipt may answer."""
-    row = require(
-        db.execute(
-            """SELECT v.diagnostics, c.host_id, prod.observed->>'host' AS production_host,
-            o.receipt->>'host' AS captured_host
+    rows = db.execute(
+        """SELECT v.diagnostics, c.host_id, prod.observed->>'host' AS production_host,
+            o.receipt, a.detail->>'receipt_digest' AS audit_digest
             FROM hub_incident i
             JOIN hub_investigation v ON v.incident_id=i.id
             JOIN hub_environment prod ON prod.id=i.environment_id AND prod.project_id=i.project_id
@@ -43,6 +42,8 @@ def evidence(db, pid, iid, expected):
             JOIN hub_point_pin pin ON pin.point_id=p.id AND pin.owner_id=i.id
             JOIN hub_resource r ON r.environment_id=e.id AND r.generation=e.generation
             JOIN hub_operation o ON o.environment_id=e.id AND o.generation=e.generation
+            JOIN hub_audit a ON a.project_id=o.project_id AND a.object_id=o.id
+                AND a.actor_id=o.actor_id AND a.event='completed'
             WHERE i.project_id=%s AND i.id=%s AND i.status='investigating'
             AND i.internal->>'investigation_id'=e.id AND e.kind='investigation' AND e.status='ready'
             AND prod.kind='production' AND p.environment_id=prod.id AND e.source_point=p.id
@@ -53,18 +54,21 @@ def evidence(db, pid, iid, expected):
             AND o.kind='investigate' AND o.status='completed' AND o.external_id=r.external_id
             AND o.intent->>'incident_id'=i.id AND o.receipt->>'point_id'=p.id
             AND o.receipt->>'node_id'=c.node_id AND o.receipt->'diagnostics'=v.diagnostics
-            AND v.diagnostics->>'evidence_digest'=%s FOR SHARE""",
-            (pid, iid, expected),
-        ).fetchone(),
+            AND v.diagnostics->>'evidence_digest'=%s LIMIT 2 FOR SHARE""",
+        (pid, iid, expected),
+    ).fetchall()
+    require(
+        len(rows) == 1 and rows[0]["audit_digest"] == digest(rows[0]["receipt"]),
         409,
         "evidence",
         "Investigation evidence is unavailable or has changed",
     )
+    (row,) = rows
     host = _host(row["production_host"])
     require(
         host
-        and host != row["host_id"] == _host(row["captured_host"])
-        and row["diagnostics"]["investigable"] is True,
+        and host != row["host_id"] == _host(row["receipt"].get("host"))
+        and row["diagnostics"].get("investigable") is True,
         409,
         "isolation",
         "Investigation placement cannot be verified",

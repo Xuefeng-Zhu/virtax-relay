@@ -2,10 +2,11 @@ import time
 from types import SimpleNamespace
 
 import pytest
+from psycopg.types.json import Jsonb
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
 from test_hub_monitor import trial
-from test_hub_workflow import Driver, advance
+from test_hub_workflow import Driver, action, advance
 
 from server.hub import lifecycle, monitor, operations, repair
 from server.hub.identity import digest
@@ -119,6 +120,12 @@ def test_bound_but_ineligible_proof_records_reason_and_can_be_corrected(hub, cha
     with h.database.connect() as db, db.transaction():
         tid = repair.authorize(db, access, iid, proof)
         assert tid and repair.authorize(db, access, iid, proof) == tid
+        assert db.execute(
+            "SELECT incident_version,evidence_digest FROM hub_repair WHERE incident_id=%s", (iid,)
+        ).fetchone() == {
+            "incident_version": proof["version"],
+            "evidence_digest": proof["evidence_digest"],
+        }
     incident = h.get(path)
     assert incident["linked_task"] == tid and incident["reason"] is None
     assert [t["id"] for t in h.get(h.path + "/tasks")["items"]] == [tid]
@@ -150,6 +157,84 @@ def test_revoke_investigation_before_agent_claim_returns_plan_to_owner(hub):
     assert "approve_plan" in task["actions"]
 
 
+def test_unpinned_investigation_requires_manual_plan_approval(hub):
+    h = hub
+    iid, proof, access, _ = investigation_trial(h)
+    with h.database.connect() as db, db.transaction():
+        tid = repair.authorize(db, access, iid, proof)
+        assert db.execute("DELETE FROM hub_point_pin WHERE owner_id=%s", (iid,)).rowcount
+    path = h.path + "/tasks/" + tid
+    task = advance(h, path, "fork")
+    assert task["status"] == "plan_review" and "approve_plan" in task["actions"]
+    action(h, path, "approve_plan")
+    assert advance(h, path, "agent")["status"] == "testing"
+
+
+@pytest.mark.parametrize("change", ["new_digest", "matched_drift", "missing_audit", "duplicate_audit"])
+def test_replacement_diagnostics_cannot_authorize_original_edit(hub, change):
+    h = hub
+    path, run_id, _ = approved_repair(h)
+    with h.database.connect() as db, db.transaction():
+        op = db.execute(
+            "SELECT id,receipt FROM hub_operation WHERE project_id=%s AND kind='investigate'",
+            (h.pid,),
+        ).fetchone()
+        if change == "missing_audit":
+            db.execute("DELETE FROM hub_audit WHERE event='completed' AND object_id=%s", (op["id"],))
+        elif change == "duplicate_audit":
+            db.execute(
+                """INSERT INTO hub_audit(actor_id,project_id,event,object_id,detail)
+                SELECT actor_id,project_id,event,object_id,detail FROM hub_audit
+                WHERE event='completed' AND object_id=%s""",
+                (op["id"],),
+            )
+        else:
+            report = op["receipt"]["diagnostics"]
+            if change == "new_digest":
+                # Even a freshly audited replacement cannot reuse the previous grant.
+                report["evidence_digest"] = digest("replacement")
+                db.execute(
+                    """UPDATE hub_audit SET detail=jsonb_build_object('receipt_digest',%s::text)
+                    WHERE event='completed' AND object_id=%s""",
+                    (digest(op["receipt"]), op["id"]),
+                )
+            else:
+                report["clock_delta_ms"] += 1
+            db.execute(
+                "UPDATE hub_operation SET receipt=%s WHERE id=%s", (Jsonb(op["receipt"]), op["id"])
+            )
+            db.execute(
+                """UPDATE hub_investigation SET diagnostics=%s
+                WHERE incident_id=(SELECT id FROM hub_incident WHERE linked_task=%s)""",
+                (Jsonb(report), path.split("/")[-1]),
+            )
+    assert Worker(h.database, "test", {"agent": Driver(h)}).tick(run_id) is None
+    task = h.get(path)
+    assert task["status"] == "plan_review" and not task["candidates"]
+    assert "authorization changed" in task["reason"]
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_lost_isolation_at_qa_blocks_preview_and_retry(hub, failed):
+    h = hub
+    path, _, _ = approved_repair(h)
+    assert advance(h, path, "agent")["status"] == "testing"
+    with h.database.connect() as db:
+        db.execute("""UPDATE hub_environment SET observed='{"host":"DEV."}' WHERE id=%s""", (h.eid,))
+    task = advance(h, path, "qa", fail=failed)
+    assert task["status"] == ("failed" if failed else "passed")
+    if failed:
+        assert "authorization changed" in task["reason"]
+    else:
+        assert "share_preview" in task["actions"]
+    with h.database.connect() as db:
+        assert not db.execute(
+            """SELECT 1 FROM hub_operation WHERE project_id=%s
+            AND kind IN ('agent','preview') AND status='queued'""",
+            (h.pid,),
+        ).fetchone()
+
+
 def test_revoke_investigation_during_qa_prevents_automatic_retry(hub):
     h = hub
     path, run_id, access = approved_repair(h)
@@ -166,17 +251,40 @@ def test_revoke_investigation_during_qa_prevents_automatic_retry(hub):
     assert agents == [{"id": run_id, "status": "completed"}]
 
 
-def test_expired_approval_cancels_only_unstarted_preview(hub):
-    from test_hub_workflow import action
-
+@pytest.mark.parametrize("change", ["gate", "legacy", "different_revision", "missing_receipt"])
+def test_expired_approval_cancels_only_unstarted_preview(hub, change):
     h = hub
     path, _, access = approved_repair(h)
     advance(h, path, "agent")
     pending = advance(h, path, "qa")
     assert pending["status"] == "preparing_preview"
     with h.database.connect() as db, db.transaction():
-        lifecycle.enable(db, access, "investigation", False, "pause")
-        lifecycle.enable(db, access, "investigation", True, "fresh approval required")
+        if change == "gate":
+            lifecycle.enable(db, access, "investigation", False, "pause")
+            lifecycle.enable(db, access, "investigation", True, "fresh approval required")
+        elif change == "legacy":
+            db.execute(
+                "UPDATE hub_repair SET incident_version=NULL,evidence_digest=NULL WHERE task_id=%s",
+                (pending["id"],),
+            )
+        elif change == "different_revision":
+            assert (
+                db.execute(
+                    """UPDATE hub_repair r SET incident_version=v.id FROM hub_revision v
+                WHERE r.task_id=%s AND v.project_id=%s AND v.id<>r.incident_version""",
+                    (pending["id"], h.pid),
+                ).rowcount
+                == 1
+            )
+        else:
+            assert (
+                db.execute(
+                    """UPDATE hub_operation SET receipt=receipt-'diagnostics'
+                WHERE project_id=%s AND kind='investigate'""",
+                    (h.pid,),
+                ).rowcount
+                == 1
+            )
     assert Worker(h.database, "preview", {"preview": Driver(h)}).tick(pending["run_id"]) is None
     task = h.get(path)
     assert task["status"] == "passed" and "share_preview" in task["actions"]

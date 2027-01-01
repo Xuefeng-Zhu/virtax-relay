@@ -4,7 +4,7 @@ import re
 
 from . import development, investigation, operations, sources
 from .catalog import record, service
-from .identity import audit, digest, grant, require
+from .identity import Problem, audit, digest, grant, require
 from .lifecycle import epoch
 from .models import Action
 
@@ -17,7 +17,7 @@ def authorize(db, access, iid, proof):
         return inc["linked_task"]
     if inc["status"] != "investigating" or inc["severity"] not in ("P0", "P1"):
         return None
-    investigation.evidence(db, pid, iid, proof.get("evidence_digest"))
+    evidence = investigation.evidence(db, pid, iid, proof.get("evidence_digest"))
     require(
         proof.get("incident_id") == iid
         and proof.get("service_id") == inc["service_id"]
@@ -37,8 +37,8 @@ def authorize(db, access, iid, proof):
         svc = service(db, pid, inc["service_id"])
         db.execute(
             """INSERT INTO hub_repair(incident_id,task_id,plan_digest,case_digest,actor_id,
-            actor_version,member_version,service_version,feature_epoch)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            actor_version,member_version,service_version,feature_epoch,incident_version,evidence_digest)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
             (
                 iid,
                 tid,
@@ -49,6 +49,8 @@ def authorize(db, access, iid, proof):
                 access.member_version,
                 svc["version"],
                 feature_epoch,
+                inc["incident_version"],
+                evidence["evidence_digest"],
             ),
         )
         audit(
@@ -72,8 +74,9 @@ def current(db, access, task):
         """SELECT r.* FROM hub_repair r JOIN hub_incident i ON r.incident_id=i.id
         JOIN hub_feature f ON i.project_id=f.project_id AND f.feature='investigation'
         WHERE r.task_id=%s AND i.project_id=%s AND i.status='investigating' AND i.linked_task=r.task_id
+        AND i.incident_version=r.incident_version AND i.service_id=%s AND i.severity IN ('P0','P1')
         AND f.enabled AND r.feature_epoch=f.epoch FOR SHARE""",
-        (tid, pid),
+        (tid, pid, task["service_id"]),
     ).fetchone()
     if not scope or not (
         scope["actor_id"] == access.actor_id
@@ -83,6 +86,13 @@ def current(db, access, task):
         and scope["service_version"] == service(db, pid, task["service_id"])["version"]
     ):
         return
+    try:
+        investigation.evidence(db, pid, scope["incident_id"], scope["evidence_digest"])
+    except Problem as exc:
+        # Withdraw unattended authority without losing a completed QA result.
+        if exc.code not in ("evidence", "isolation"):
+            raise
+        return None
     return scope["incident_id"]
 
 
