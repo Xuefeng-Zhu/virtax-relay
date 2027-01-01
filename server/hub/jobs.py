@@ -365,6 +365,10 @@ class Runner:
                     from .runtime import cancel_dispatch
 
                     cancel_dispatch(db, op)
+                if op["kind"] == "compensate" and op["status"] == "queued":
+                    from .operations import cancel_compensation
+
+                    cancel_compensation(db, op)
                 if op["kind"] == "restore" and op["status"] == "queued":
                     # No driver ran. Only retire this request's empty destination.
                     # A lost reply instead stays held and continues to pin its source.

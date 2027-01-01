@@ -11,7 +11,7 @@ from . import impact
 from .catalog import create_task, decide, environment, record, request_review, service
 from .compensation import next_effect, reconcile_batch
 from .development import note
-from .identity import digest, grant, require
+from .identity import Problem, digest, grant, require
 from .jobs import enqueue
 from .models import Task
 
@@ -111,6 +111,11 @@ def scope_compensation(db, pid, iid, action, items):
         (iid, row["version"], fingerprint),
     ).fetchone():
         return row["version"]
+    return _propose(db, row, action, items, fingerprint)
+
+
+def _propose(db, row, action, items, fingerprint):
+    pid, iid = row["project_id"], row["id"]
     version = row["version"] + 1
     for item in sorted(items):
         done = db.execute(
@@ -174,6 +179,43 @@ def _business_scope(db, incident, expected=None):
         "Compensation scope or receipts changed",
     )
     return fingerprint
+
+
+def cancel_compensation(db, op):
+    """A denied queued operation never ran. Return only untouched items for a fresh decision."""
+    intent, pid = op["intent"], op["project_id"]
+    if op["digest"] != digest([op["kind"], op["environment_id"], op["service_id"], intent]):
+        return
+    iid, version = intent["incident_id"], intent["version"]
+    row = db.execute(
+        """SELECT i.* FROM hub_incident i JOIN hub_review r
+        ON r.project_id=i.project_id AND r.target_id=i.id AND r.version=i.version
+        WHERE i.project_id=%s AND i.id=%s AND i.version=%s AND i.compensation_status='executing'
+        AND i.status<>'closed' AND r.id=%s AND r.kind='compensation' AND r.status='approved'
+        FOR UPDATE OF i""",
+        (pid, iid, version, intent["review"]),
+    ).fetchone()
+    if not row:
+        return
+    try:
+        _business_scope(db, row, intent["fingerprint"])
+    except Problem:
+        return
+    remaining = db.execute(
+        """SELECT item_id,action,status FROM hub_compensation
+        WHERE incident_id=%s AND version=%s AND status<>'completed' ORDER BY item_id""",
+        (iid, version),
+    ).fetchall()
+    if not remaining or any(item["status"] != "pending" for item in remaining):
+        return
+    action = remaining[0]["action"]
+    items = [item["item_id"] for item in remaining]
+    note(db, pid, iid, "Compensation stopped before dispatch. Review the remaining records again.")
+    new_version = _propose(db, row, action, items, digest([iid, action, sorted(items)]))
+    db.execute(
+        "UPDATE hub_impact SET verified=false,version=%s WHERE incident_id=%s",
+        (new_version, iid),
+    )
 
 
 def repair(db, access, iid, proof):

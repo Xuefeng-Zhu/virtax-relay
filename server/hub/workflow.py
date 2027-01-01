@@ -127,6 +127,10 @@ def _incident_evidence(db, row):
         )
     if row["resolved"]:
         evidence.append("Original failure, new orders and backlog verified for the recorded revision.")
+    elif row.get("compensation_status") == "completed":
+        evidence.append(
+            "Receipts confirmed. Verify the original failure, new orders and backlog before closing."
+        )
     return evidence
 
 

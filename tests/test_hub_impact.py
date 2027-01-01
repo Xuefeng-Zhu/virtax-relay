@@ -134,6 +134,7 @@ def test_completed_requeues_do_not_prove_recovery(hub):
     business.unknown = False
     assert runner.reconcile(h.pid, result["id"])["reconciled"]
     assert runner.tick()["status"] == "completed" and len(business.calls) == 16
+    assert any("before closing" in line for line in h.get(path)["evidence"])
     with pytest.raises(Problem):
         refresh(h, iid)
 
@@ -158,6 +159,45 @@ def test_completed_requeues_do_not_prove_recovery(hub):
     resolve()
     action(h, path, "close")
     assert h.get(path)["status"] == "closed" and runner.tick() is None
+
+
+@pytest.mark.parametrize("continuation", [False, True])
+def test_revoked_before_dispatch_requires_fresh_analysis_and_new_approval(hub, continuation):
+    h = hub
+    iid, path, review = proposal(h)
+    business = Business(continuation)
+    worker = Worker(h.database, "queue", {"compensate": operations.Compensation(h.database, business)})
+    action(h, path, "approve_compensation", review_id=review)
+    if continuation:
+        held = worker.tick()
+        assert held["status"] == "held"
+        business.unknown = False
+        assert worker.reconcile(h.pid, held["id"])["reconciled"]
+    sent = set(business.calls.values())
+    assert bool(sent) == continuation
+
+    def gate(enabled):
+        with h.database.connect() as db:
+            db.execute(
+                """UPDATE hub_feature SET epoch=epoch+1,enabled=%s
+                WHERE project_id=%s AND feature='compensation'""",
+                (enabled, h.pid),
+            )
+
+    gate(False)
+    assert worker.tick() is None and set(business.calls.values()) == sent
+    assert h.get(path)["compensation_status"] == "review"
+    (replacement,) = h.get("")["reviews"]
+    assert review != replacement["id"] and h.get(path)["compensation_count"] == 16 - len(sent)
+    gate(True)
+    assert "approve_compensation" not in h.get(path)["actions"]
+    action(h, path, "approve_compensation", 409, review_id=replacement["id"])
+    assert refresh(h, iid, lambda req: analysis(req, sorted(set(req["objects"]) - sent)))
+    action(h, path, "approve_compensation", 409, review_id=review)
+    assert worker.tick() is None and set(business.calls.values()) == sent
+    action(h, path, "approve_compensation", review_id=replacement["id"])
+    assert worker.tick()["status"] == "completed"
+    assert len(business.calls) == 16 and not h.get("")["reviews"]
 
 
 @pytest.mark.parametrize("change", ["item", "remove", "after_approval"])
