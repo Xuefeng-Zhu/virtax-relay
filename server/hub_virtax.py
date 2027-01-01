@@ -62,9 +62,10 @@ def devices(shape):
 class HubVirtax:
     """guard rechecks auth and reservations. journal must commit synchronously or raise."""
 
-    def __init__(self, client, *, state, guard, journal, guest):
+    def __init__(self, client, *, state, guard, journal, guest, source_labels=None):
         self.client, self.state = client, state
         self.guard, self.journal, self.guest = guard, journal, guest
+        self.source_labels = source_labels or {"hub-role": "northwind-source"}
         state.setdefault("points", {})
         state.setdefault("environments", {})
 
@@ -132,7 +133,7 @@ class HubVirtax:
             m.id == p.source_id
             and m.on == p.source_worker
             and m.labels.get("relay-hub") == p.trial_id
-            and m.labels.get("hub-role") == "northwind-source",
+            and all(m.labels.get(key) == value for key, value in self.source_labels.items()),
             "Unexpected source",
         )
         disks, nets = devices(_running(m).shape)
@@ -248,13 +249,16 @@ class HubVirtax:
             "status": "allocating",
         }
 
+    def _verify_seed(self, before):
+        require(before["orders"] == [1105] and before["value"] == "base", "Expected Northwind seed")
+
     def capture(self, intent):
         p = self._admit(intent, "capture")
         m, disks, _ = self._source(p)
         row = self._new(intent)
         challenge = secrets.token_hex(32)
         before = self._observe_guest(m.id, challenge)
-        require(before["orders"] == [1105] and before["value"] == "base", "Expected Northwind seed")
+        self._verify_seed(before)
         row.update(machine_id=m.id, host_id=p.source_host, disks=disks, evidence=before)
         self.state["points"][intent.operation_id] = row
         started = time.monotonic_ns()
@@ -401,14 +405,7 @@ class HubVirtax:
         challenge = secrets.token_hex(32)
         original = self._observe_guest(p.source_id, challenge)
         restored = self._observe_guest(m.id, challenge)
-        require(
-            restored["markers"] == original["markers"] == retained["evidence"]["markers"]
-            and restored["orders"] == [1105]
-            and original["orders"] == [1105, 1106]
-            and restored["value"] == original["value"] == "base"
-            and (restored["memory"] == original["memory"]) is (not cold),
-            "Disk, memory challenge or source divergence failed",
-        )
+        self._verify_copy(original, restored, retained, cold)
         if not cold and restored["sync"]:
             self._write(
                 intent,
@@ -423,6 +420,16 @@ class HubVirtax:
         row.update(status="active", evidence=restored, source_evidence=original)
         self.journal(intent, "cold-control" if cold else "fork-verified", self.state)
         return self._receipt(row)
+
+    def _verify_copy(self, original, restored, retained, cold):
+        require(
+            restored["markers"] == original["markers"] == retained["evidence"]["markers"]
+            and restored["orders"] == [1105]
+            and original["orders"] == [1105, 1106]
+            and restored["value"] == original["value"] == "base"
+            and (restored["memory"] == original["memory"]) is (not cold),
+            "Disk, memory challenge or source divergence failed",
+        )
 
     def _owned(self, row):
         """Resolve lost replies by exact labels. Absence after a create is ambiguous."""
