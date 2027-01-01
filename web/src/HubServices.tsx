@@ -8,7 +8,7 @@ import { ConfirmScope, Modal } from './RelayDialog'
 import { EmptyState, ErrorState } from './ui'
 import {
   api, label, link, query, returnFocus, useCreate, useHub, useRead, version,
-  type Item, type Project, type Source, type Logs,
+  type Item, type Project, type Source, type Logs, type SnapshotCoverage,
 } from './hubApi'
 import { Facts, Head, Read, Refresh, Rows, Status, Submit } from './HubShared'
 import { HubDetail } from './HubDetail'
@@ -205,10 +205,62 @@ export function HubSettings({ project }: { project: Project }) {
 
 type View = 'services' | 'deployments' | 'environments'
 
+const snapshotReasons: Record<string, string> = {
+  invalid_sample: 'Invalid health sample',
+  identity_mismatch: 'Health sample does not match this environment',
+  stale_sample: 'Health sample expired',
+  no_segment: 'Snapshot storage unavailable',
+  invalid_capacity: 'Invalid disk capacity reading',
+  low_disk: 'Insufficient disk space',
+  limited_headroom: 'Limited disk space',
+  latency_regression: 'Request latency increased',
+  timeout_regression: 'Timeout rate increased',
+  latency_unknown: 'Latency measurements incomplete',
+  load: 'High load',
+}
+
+function utc(seconds: number) {
+  const iso = new Date(seconds * 1000).toISOString()
+  return <time dateTime={iso}>{iso.slice(0, 19).replace('T', ' ')} UTC</time>
+}
+
+function Snapshots({ sample }: { sample?: SnapshotCoverage }) {
+  const title = 'Snapshot coverage'
+  if (!sample) return <p className="hubNote">Snapshot coverage has not been reported.</p>
+  const { mode, reason, planned, covered, gaps, gap_count: count, stale } = sample
+  const state = { normal: 'Active', slow: 'Reduced frequency', pause: 'Paused', unknown: 'Unknown' }[mode]
+  const detail = reason && (snapshotReasons[reason] ?? label(reason))
+  const schedule = mode === 'normal' || mode === 'slow'
+    ? ['Every ' + sample.interval_seconds + ' seconds', detail].filter(Boolean).join(' · ')
+    : detail || 'Not reported'
+  return <section className="hubPanel hubSnapshots" aria-label={title}>
+    <header>
+      <h2>{title}</h2>
+      <Badge variant={stale || mode === 'unknown' ? 'outline' : mode === 'normal' ? 'positive' : 'warning'}>
+        {stale ? 'Last reported · ' : ''}{state}
+      </Badge>
+    </header>
+    {stale && <p role="status">Sample expired. Current snapshot coverage is unknown.</p>}
+    <Facts data={[
+      ['Coverage', planned ? `${covered} of ${planned} planned 10-second intervals` : 'No completed intervals yet'],
+      [mode === 'pause' ? 'Pause reason' : 'Frequency', schedule],
+      ['Last sample', utc(sample.observed_at)],
+    ]} />
+    <h3>{count === 1 ? '1 coverage gap' : count + ' coverage gaps'}</h3>
+    {count > gaps.length && <small>Showing the latest {gaps.length} of {count} gaps.</small>}
+    {gaps.length > 0 && <ol>{gaps.map(({ start, end }) => (
+      <li key={start}>
+        <span>{utc(start)} until {utc(end)}</span>
+        <strong>{end - start}s</strong>
+      </li>
+    ))}</ol>}
+  </section>
+}
+
 export function HubRuntime({ project, section }: { project: Project; section: View }) {
   const { route, environment } = useHub()
-  const environments = useRead(api(project, 'environments'))
   const { id, params } = route
+  const environments = useRead(api(project, 'environments'), section === 'environments' && !!id)
   const requested = section === 'environments' ? id : params.get('env') ?? environment
   const env = environments.data?.items.find((i) => requested ? i.id === requested : i.kind === 'production')
   const list = params.get('view') === 'list'
@@ -238,6 +290,7 @@ export function HubRuntime({ project, section }: { project: Project; section: Vi
         <Facts data={[['Type', label(env.kind || 'unknown')], ['Status', <Status value={env.status} />],
           ['Version', version(env.version)], ['Source', env.source_ref], ['Retained until', env.expires_at],
           ['Details', env.reason || env.description]]} />
+        {env.kind === 'production' && <Snapshots sample={env.snapshot} />}
         {env.kind === 'investigation' ? <a href={link(project.id, 'incidents')}>Open incidents</a> :
           <Button asChild><a href={query(link(project.id, 'services'), { env: env.id })}>View services</a></Button>}
       </> : <Rows items={items} empty="No environments configured"

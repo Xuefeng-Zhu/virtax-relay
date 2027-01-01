@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 
 from scripts.hub_ui_baseline import ROOT
 from server.db import uid
-from server.hub import development, operations, retention, sources, sync, workspace
+from server.hub import development, monitor, operations, retention, sources, sync, workspace
 from server.hub.catalog import environment
 from server.hub.identity import Problem, digest, grant
 from server.hub.jobs import Runner
@@ -54,6 +54,7 @@ STEPS = (
     "restore-development",
     "restore-preview",
     "verify",
+    "capture-gaps",
 )
 STEER = "验证重复发货"
 
@@ -430,6 +431,19 @@ class ReceiptFixture:
                 return self.ops(db)
             if step in ("unmerged", "verify"):
                 return self.verification(db, step)
+            if step == "capture-gaps":
+                (incident,) = db.execute(
+                    "SELECT project_id FROM hub_incident WHERE status='closed'"
+                ).fetchall()
+                owner = grant(db, self.actor, incident["project_id"], "owner")
+                enable(db, owner, "investigation", True, "isolated snapshot monitor only")
+                now = int(time.time())
+                start = now // 10 * 10 - 30
+                monitor.captures(db, owner, health={}, now=start)
+                result = monitor.captures(db, owner, health={}, now=now)
+                assert result["capture_mode"] == "pause" and result["capture"] is None
+                assert result["gaps"] == [start, start + 10, start + 20]
+                return dict(step=step, type="monitor without telemetry", observed_at=now, start=start)
             rows = db.execute(
                 "SELECT * FROM hub_task WHERE id IN (SELECT linked_task FROM hub_incident)"
                 if self.repair

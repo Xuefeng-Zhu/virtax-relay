@@ -250,6 +250,24 @@ async function main() {
     await decide('Disconnect', 'revoke', 2, 'Disconnected', 'revoked')
     assert.deepEqual(report.repository, [{ action: 'approve', version: 1 }, { action: 'revoke', version: 2 }])
   }
+  const checkSnapshots = async (touch) => {
+    const open = (control) => touch ? control.tap() : control.click()
+    await open(tab('Environments'))
+    await open(page.getByRole('link', { name: /^Production\b/ }))
+    const panel = at('region', 'Snapshot coverage')
+    await panel.getByText(/Paused$/).waitFor()
+    for (const name of ['0 of 3 planned 10-second intervals', 'Health sample does not match this environment',
+      '1 coverage gap', '30s']) await panel.getByText(name, { exact: true }).waitFor()
+    const samples = JSON.parse(fs.readFileSync(path.join(out, 'worker-fixtures.json'), 'utf8'))
+    const { observed_at, start } = samples.find((s) => s.step === 'capture-gaps')
+    const times = await panel.locator('time').evaluateAll((rows) => rows.map((r) => r.dateTime))
+    assert.deepEqual(times, [observed_at, start, start + 30].map((t) => new Date(t * 1000).toISOString()))
+    // The collector stops after the second sample. The detail page must stop claiming it is current.
+    if (touch) await panel.getByText(/Sample expired/).waitFor({ timeout: 22000 })
+    await panel.scrollIntoViewIfNeeded()
+    assert(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth))
+    await screenshot(touch ? 'snapshot-gaps-touch' : 'snapshot-gaps')
+  }
   try {
     await page.goto(origin)
     assert.equal(await page.locator('html').getAttribute('data-hub'), 'true')
@@ -584,6 +602,11 @@ async function main() {
     assert.equal(await btn('Close incident').count(), 0)
     assert.equal(report.actions.length, 22)
     await screenshot('incident-closed')
+    await advance('capture-gaps')
+    await checkSnapshots(false)
+    await page.goto(destinations[0])
+    await at('link', 'View services').waitFor()
+    assert.equal(await at('region', 'Snapshot coverage').count(), 0)
     const ownerRequest = page.request
     const grant = async (role) => {
       const response = await ownerRequest.post(origin + '/api/hub/projects/' + northwind + '/members', {
@@ -635,6 +658,9 @@ async function main() {
     await btn('Agent').tap()
     await screenshot('touch-viewer-task')
     await accessibility('touch-viewer-task')
+    await checkSnapshots(true)
+    await page.goto(previousBuild)
+    await at('heading', 'Verify shipment receipts').waitFor()
     await tab('Settings').tap()
     await text('API').waitFor()
     const viewerWeb = at('group', 'Repository access for Web')

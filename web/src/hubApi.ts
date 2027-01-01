@@ -35,6 +35,17 @@ export interface Source {
   image?: string
   mode?: string
 }
+export interface SnapshotCoverage {
+  mode: 'normal' | 'slow' | 'pause' | 'unknown'
+  reason: string | null
+  interval_seconds: number
+  observed_at: number
+  planned: number
+  covered: number
+  gaps: { start: number; end: number }[]
+  gap_count: number
+  stale: boolean
+}
 export interface Item {
   id: string
   name: string
@@ -48,6 +59,7 @@ export interface Item {
   candidate_id?: string
   description?: string
   reason?: string
+  snapshot?: SnapshotCoverage
   source?: Source
   source_blocked?: boolean
   repository_access?: {
