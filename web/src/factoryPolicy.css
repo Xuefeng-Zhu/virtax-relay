@@ -125,26 +125,15 @@
   color: var(--rui-muted);
 }
 .fpPage form {
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px solid var(--rui-line);
+  margin-top: var(--rs-panel-pad);
+  padding-top: var(--rs-panel-pad);
+  border-top: var(--rs-card-border);
 }
 .fpFields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin: 16px 0;
-}
-.fpFields label,
-.fpPicker label {
-  display: grid;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 500;
-}
-.fpFields [data-slot='native-select-wrapper'],
-.fpPicker [data-slot='native-select-wrapper'] {
-  width: 100%;
+  gap: var(--rs-field-gap);
+  margin: var(--rs-field-gap) 0;
 }
 .fpSteps {
   padding: var(--rs-panel-pad);
@@ -203,7 +192,7 @@
 }
 .fpBound small,
 .fpPicker small {
-  font-size: 12px;
+  font-size: var(--rs-field-help);
   color: var(--rui-muted);
 }
 .fpSkip b {
@@ -247,15 +236,19 @@
   font-size: 13px;
 }
 .fpPicker {
-  padding: 0 0 16px;
-  margin-bottom: 19px;
-  border-bottom: 1px solid var(--rui-line);
+  padding-bottom: var(--rs-field-gap);
+  margin-bottom: var(--rs-panel-pad);
+  border-bottom: var(--rs-card-border);
 }
 .fpPicker > .fpLine {
-  margin-bottom: 9px;
+  margin-bottom: var(--rs-label-gap);
+}
+.fpPicker > .fpLine strong {
+  font-size: var(--rs-field-label);
+  font-weight: 550;
 }
 .fpBind {
-  margin-top: var(--rs-card-gap);
+  margin-top: var(--rs-field-gap);
   background: var(--rui-soft);
   border-radius: var(--rui-radius);
   padding: var(--rs-cell-pad);
@@ -264,18 +257,14 @@
 .fpPublish label {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--rs-label-gap);
 }
 .fpBind input[type='checkbox'],
 .fpPublish input[type='checkbox'] {
-  margin: 4px 0 0;
-  accent-color: var(--rui-ink);
-  flex-shrink: 0;
-  inline-size: 16px;
-  block-size: 16px;
+  margin-top: 2px;
 }
 .fpBind input[type='number'] {
-  max-width: 100px;
+  max-width: 9em;
 }
 .fpBind .fpLine {
   justify-content: flex-start;
@@ -317,9 +306,9 @@
 .fpPublish [role='status'] b {
   display: block;
 }
-.fpPage :focus-visible,
-.fpBound :focus-visible,
-.fpPicker :focus-visible {
+.fpPage :focus-visible:not(:where(input, select, textarea)),
+.fpBound :focus-visible:not(:where(input, select, textarea)),
+.fpPicker :focus-visible:not(:where(input, select, textarea)) {
   outline: 2px solid var(--rui-accent-ink);
   outline-offset: 3px;
 }
@@ -361,10 +350,6 @@
   }
   .fpPage h1 {
     font-size: 25px;
-  }
-  .fpPicker select {
-    font-size: 13px;
-    max-width: 100%;
   }
   .fpBound button,
   .fpPicker button {

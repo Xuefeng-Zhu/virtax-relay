@@ -56,24 +56,15 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
-.catx button,
-.catx input,
-.catx select,
-.catx textarea {
+.catx button {
   font: inherit;
 }
 .catx button,
-.catx a,
-.catx input,
-.catx select,
-.catx textarea {
+.catx a {
   -webkit-tap-highlight-color: transparent;
 }
 .catx button:focus-visible,
 .catx a:focus-visible,
-.catx input:focus-visible,
-.catx select:focus-visible,
-.catx textarea:focus-visible,
 .catx pre:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--catx-accent) 38%, transparent);
   outline-offset: 2px;
@@ -135,98 +126,65 @@
 .catx-panel > div:last-child {
   margin-bottom: 0;
 }
-.catx-form-grid {
+.catx-form-grid,
+.catx-rule-grid {
   display: grid;
+  gap: var(--rs-field-gap);
+  margin: var(--rs-field-gap) 0;
+}
+.catx-form-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin: 20px 0;
 }
 .catx-form-grid label:first-child {
   grid-column: 1 / -1;
 }
 .catx-rule-grid {
-  display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin: 18px 0;
 }
 .catx label:not(.catx-check) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  gap: 7px;
-  margin-bottom: 16px;
-  color: var(--catx-ink);
-  font-size: 0.82rem;
-  font-weight: 700;
+  gap: var(--rs-label-gap);
+  color: var(--rui-ink);
+  font-size: var(--rs-field-label);
+  font-weight: 550;
 }
-.catx .catx-form-grid label,
-.catx .catx-rule-grid label {
-  margin-bottom: 0;
-}
-
-.catx input:not([type='checkbox']),
-.catx select,
-.catx textarea {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  min-height: var(--rs-control-height);
-  margin: 0;
-  padding: 8px 12px;
-  color: var(--catx-ink);
-  background: #fff;
-  border: 1px solid #bfc6cf;
-  border-radius: var(--rui-radius);
-  font-size: 0.9rem;
-  font-weight: 400;
-  line-height: 1.4;
-}
-.catx textarea {
-  min-height: 88px;
-  resize: vertical;
-}
-.catx input[type='checkbox'] {
-  appearance: auto;
-  flex: none;
-  width: 16px;
-  min-width: 16px;
-  max-width: 16px;
-  height: 16px;
-  min-height: 16px;
-  margin: 3px 0 0;
-  padding: 0;
-  accent-color: var(--catx-ink);
+.catx-panel > label:not(.catx-check) {
+  margin-bottom: var(--rs-field-gap);
 }
 .catx-check {
   display: flex;
-  gap: 11px;
+  gap: var(--rs-label-gap);
   align-items: flex-start;
   min-width: 0;
-  margin: 18px 0;
-  padding: 14px;
+  margin: var(--rs-field-gap) 0;
+  padding: 10px 12px;
   cursor: pointer;
-  background: var(--rui-soft);
-  border: 1px solid var(--catx-line);
+  background: var(--rui-white);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
+}
+.catx-check input {
+  margin-top: 3px;
 }
 .catx-check span {
   display: grid;
   min-width: 0;
-  gap: 3px;
+  gap: var(--rui-space-1);
 }
 .catx-check strong {
-  font-size: 0.88rem;
+  font-size: var(--rs-field-label);
+  font-weight: 550;
 }
 .catx-check small {
-  color: var(--catx-muted);
-  font-size: 0.78rem;
+  color: var(--rui-muted);
+  font-size: var(--rs-field-help);
   font-weight: 400;
   line-height: 1.45;
 }
 
-.catx button:disabled,
-.catx select option:disabled {
+.catx button:disabled {
   cursor: not-allowed;
   opacity: 0.52;
 }
@@ -244,26 +202,29 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.catx-reason,
-.catx-note,
 .catx-hash {
   color: var(--catx-muted);
   font-size: 0.78rem;
 }
+.catx-reason,
+.catx-note {
+  color: var(--rui-muted);
+  font-size: var(--rs-field-help);
+}
 .catx-reason {
-  margin: 10px 0 0;
+  margin: var(--rs-label-gap) 0 0;
 }
 .catx-note {
   margin: 12px 0 0;
 }
 .catx-notice {
-  margin-bottom: 20px;
-  padding: 12px 14px;
-  color: var(--catx-ink);
-  background: #fff;
-  border: 1px solid var(--catx-accent);
-  border-left-width: 4px;
+  margin-bottom: var(--rs-field-gap);
+  padding: 8px 12px;
+  color: var(--rui-danger);
+  background: var(--rui-danger-bg);
+  border: 1px solid var(--rui-danger-line);
   border-radius: var(--rui-radius);
+  font-size: var(--rs-field-help);
 }
 .catx-current {
   margin: 18px 0;

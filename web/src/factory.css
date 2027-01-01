@@ -69,7 +69,7 @@
   padding: var(--rs-panel-pad);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--rs-field-gap);
 }
 .fxEditor h2 {
   font-size: 15px;
@@ -80,48 +80,22 @@
 }
 .fxEditor label {
   display: block;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--rui-muted);
-  margin-bottom: 6px;
-}
-.fxEditor input,
-.fxEditor textarea {
-  width: 100%;
-  min-width: 0;
-  height: var(--rs-control-height);
-  padding: 0 12px;
-  border: 1px solid #d3d8e0;
-  border-radius: var(--rui-radius);
-  font: inherit;
-  font-size: 14px;
-  background: #fff;
+  font-size: var(--rs-field-label);
+  font-weight: 550;
   color: var(--rui-ink);
-  box-sizing: border-box;
+  margin-bottom: var(--rs-label-gap);
 }
-.fxEditor textarea {
-  height: auto;
-  min-height: 40px;
-  padding: 10px 12px;
-  resize: vertical;
-}
-.fxEditor input:focus-visible,
-.fxEditor textarea:focus-visible {
-  outline: 2px solid #2f6fed;
-  outline-offset: 1px;
-  border-color: #2f6fed;
-}
-.fxEditor > p {
+.fxEditor p {
   margin: 0;
   color: var(--rui-muted);
-  font-size: 13px;
+  font-size: var(--rs-field-help);
 }
 
 /* Examples */
 .fxExamples {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--rs-field-gap);
 }
 .fxRow {
   display: grid;
@@ -130,8 +104,7 @@
   align-items: end;
 }
 .fxRow input {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 13px;
+  font-family: var(--rui-mono);
 }
 .fxEditor > button[type='button'] {
   align-self: flex-start;
@@ -139,7 +112,7 @@
 
 .fxError {
   color: var(--rui-danger);
-  font-size: 13px;
+  font-size: var(--rs-field-help);
 }
 .fxError ul {
   margin: 0;
@@ -194,38 +167,33 @@
 .fxPlan fieldset {
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--rui-radius);
-  padding: 12px 14px;
-  margin: 0 0 16px;
+  padding: 10px 12px;
+  margin: 0 0 var(--rs-field-gap);
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--rs-label-gap);
 }
 .fxPlan legend {
-  font-size: 12px;
-  color: #8a93a1;
+  font-size: var(--rs-field-label);
+  font-weight: 550;
+  color: inherit;
   padding: 0 6px;
 }
 .fxPlan fieldset label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #e6e9ef;
+  gap: var(--rs-label-gap);
+  font-size: var(--rs-field-label);
+  font-weight: 550;
+  color: inherit;
   cursor: pointer;
-  overflow-wrap: break-word;
-}
-.fxPlan fieldset input[type='radio'] {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  flex-shrink: 0;
-  accent-color: #f0a35e;
+  overflow-wrap: anywhere;
 }
 .fxPlan fieldset p {
   margin: 0;
-  font-size: 13px;
-  color: #8a93a1;
+  font-size: var(--rs-field-help);
+  color: #b9c2d0;
 }
 .fxPlan .fxError {
   color: #f0b4a8;

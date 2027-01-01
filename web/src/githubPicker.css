@@ -10,7 +10,7 @@
   --ghp-danger-line: var(--rui-danger-line);
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: var(--rs-field-gap);
   width: 100%;
   min-width: 0;
   color: var(--ghp-ink);
@@ -26,46 +26,33 @@
 .ghp-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--rs-label-gap);
   min-width: 0;
 }
 
 .ghp-label {
-  font-size: 12px;
-  font-weight: 600;
+  margin: 0;
+  font-size: var(--rs-field-label);
+  font-weight: 550;
+  color: var(--rui-ink);
 }
 
 .ghp-inline {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--rs-label-gap);
   min-width: 0;
 }
 
-.ghp-input,
-.ghp-select {
+.ghp-inline .ghp-input {
   flex: 1 1 150px;
-  min-width: 0;
-  max-width: 100%;
-  padding: 5px 8px;
-  font: inherit;
-  color: var(--ghp-ink);
-  background: #ffffff;
-  border: 1px solid var(--ghp-line);
-  border-radius: var(--rui-radius);
 }
 
-.ghp-select {
-  flex-basis: 200px;
+.ghp-inline [data-slot='native-select-wrapper'] {
+  flex: 1 1 200px;
 }
 
-.ghp-input::placeholder {
-  color: var(--rui-muted);
-}
-
-.ghp-input:disabled,
-.ghp-select:disabled,
 .ghp-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -73,7 +60,7 @@
 
 .ghp-note {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--rs-field-help);
   color: var(--ghp-muted);
   overflow-wrap: anywhere;
 }
@@ -102,8 +89,8 @@
 
 .ghp-error {
   margin: 0;
-  padding: 6px 8px;
-  font-size: 12px;
+  padding: 8px 12px;
+  font-size: var(--rs-field-help);
   color: var(--ghp-danger);
   background: var(--ghp-danger-soft);
   border: 1px solid var(--ghp-danger-line);
@@ -116,11 +103,11 @@
   gap: 5px;
   min-height: 18px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--rs-field-help);
   color: var(--ghp-muted);
 }
 
-.ghp :where(a, button, input, select):focus-visible {
+.ghp :where(a, button):focus-visible {
   outline: 2px solid var(--ghp-accent);
   outline-offset: 1px;
 }
@@ -180,21 +167,6 @@
   gap: 7px;
   font-size: 13px;
   justify-content: center;
-}
-.ghp .ghp-row {
-  gap: 8px;
-}
-.ghp .ghp-label:not(.catx-check) {
-  margin: 0;
-  font-weight: 550;
-  color: var(--ink);
-}
-.ghp .ghp-inline {
-  gap: 9px;
-}
-.ghp .ghp-note,
-.ghp .ghp-status {
-  font-size: 13px;
 }
 .ghp-status:empty {
   display: none;
@@ -340,8 +312,8 @@
   .catx .catx-heading > a {
     display: none;
   }
-  .ghp .ghp-inline .ghp-input,
-  .ghp .ghp-inline .ghp-select {
+  .ghp-inline .ghp-input:not([type='search']),
+  .ghp-inline [data-slot='native-select-wrapper'] {
     flex-basis: 100%;
   }
   .ghp .ghp-btn {

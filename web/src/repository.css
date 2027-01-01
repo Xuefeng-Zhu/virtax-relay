@@ -17,11 +17,6 @@
   box-sizing: inherit;
 }
 
-.prx-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12.5px;
-}
-
 .prx-header {
   display: flex;
   align-items: baseline;
@@ -101,74 +96,63 @@
 
 .prx-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--rs-field-gap);
 }
 
 .prx-field {
-  display: block;
-  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--rs-label-gap);
+  margin-bottom: var(--rs-field-gap);
   min-width: 0;
 }
 
-.prx-input,
-.prx-select,
-.prx-textarea {
-  width: 100%;
-  background: var(--rui-soft);
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius);
-  padding: 8px 10px;
-  font-size: 13px;
+.prx-field > .prx-label {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: var(--rs-field-label);
+  font-weight: 550;
   color: var(--rui-ink);
-  font-family: inherit;
 }
 
-.prx-textarea {
-  resize: vertical;
-  line-height: 1.5;
-}
-
-.prx-input:focus,
-.prx-select:focus,
-.prx-textarea:focus {
-  outline: 2px solid rgba(232, 89, 12, 0.35);
-  outline-offset: 0;
-  border-color: var(--rui-accent-ink);
-}
-
-.prx-select:disabled {
-  color: var(--rui-muted);
-  background: var(--rui-soft);
+.prx-field > button {
+  justify-self: start;
 }
 
 .prx-hint {
   display: block;
-  font-size: 12px;
+  font-size: var(--rs-field-help);
+  font-weight: 400;
   color: var(--rui-muted);
-  margin: 6px 0 0;
+  margin: var(--rs-label-gap) 0 0;
+}
+
+.prx-field > .prx-hint {
+  margin: 0;
 }
 
 .prx-error {
-  background: #fbeae8;
-  border: 1px solid #f0c8c2;
-  color: #b3261e;
+  background: var(--rui-danger-bg);
+  border: 1px solid var(--rui-danger-line);
+  color: var(--rui-danger);
   border-radius: var(--rui-radius);
-  padding: 8px 10px;
-  font-size: 12.5px;
-  margin: 10px 0;
+  padding: 8px 12px;
+  font-size: var(--rs-field-help);
+  margin: var(--rs-label-gap) 0;
 }
 
 .prx-example-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: var(--rs-label-gap);
 }
 
 .prx-example-row .prx-input {
   flex: 1;
   min-width: 0;
+  font-family: var(--rui-mono);
 }
 
 .prx-arrow {
@@ -183,25 +167,30 @@
 
 .prx-checkbox {
   display: flex;
-  gap: 10px;
+  gap: var(--rs-label-gap);
   align-items: flex-start;
-  border: 1px solid var(--rui-line);
+  min-width: 0;
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
   padding: 10px 12px;
-  font-size: 12.5px;
-  color: #3d3a35;
-  margin: 4px 0 10px;
+  font-size: var(--rs-field-label);
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--rui-ink);
   cursor: pointer;
 }
 
 .prx-checkbox input {
   margin-top: 2px;
-  accent-color: var(--rui-accent-ink);
-  flex: none;
+}
+
+.prx-checkbox span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .prx-checkbox--disabled {
-  opacity: 0.55;
+  color: var(--rui-muted);
   cursor: not-allowed;
   background: var(--rui-soft);
 }
@@ -501,81 +490,11 @@
   font-size: 12px;
 }
 
-.prx-root .prx-label {
-  color: var(--rui-muted);
-}
-
-/* Fix: global input width:100% must not apply to checkboxes */
-.prx-root .prx-checkbox {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius);
-  padding: 10px 12px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: #33415c;
-  margin: 4px 0 10px;
-  cursor: pointer;
-  min-width: 0;
-}
-
-.prx-root .prx-checkbox input[type='checkbox'] {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 16px !important;
-  height: 16px !important;
-  min-width: 16px !important;
-  max-width: 16px !important;
-  flex: 0 0 16px;
-  margin: 2px 0 0;
-  padding: 0;
-  border: 1px solid #b8c2d0;
-  border-radius: 4px;
-  background: #ffffff;
-  accent-color: var(--rui-ink);
-  cursor: pointer;
-  position: relative;
-}
-
-.prx-root .prx-checkbox input[type='checkbox']:checked {
-  background: var(--rui-ink);
-  border-color: var(--rui-ink);
-}
-
-.prx-root .prx-checkbox input[type='checkbox']:checked::after {
-  content: '';
-  position: absolute;
-  left: 4px;
-  top: 1px;
-  width: 4px;
-  height: 8px;
-  border: solid #ffffff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-.prx-root .prx-checkbox span {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: auto;
-  word-break: normal;
-  overflow-wrap: break-word;
-}
-
-.prx-root .prx-checkbox--disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  background: var(--rui-soft);
-}
-
-.prx-root .prx-hint,
 .prx-root .prx-note {
   color: var(--rui-muted);
 }
 
-.prx-root .prx-mono {
+.prx-root .prx-mono:not(input) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12.5px;
   overflow-wrap: anywhere;
@@ -658,18 +577,6 @@
 
   .prx-root .prx-title {
     font-size: 22px;
-  }
-
-  .prx-root .prx-example-row {
-    flex-wrap: wrap;
-  }
-
-  .prx-root .prx-example-row .prx-input {
-    flex: 1 1 100%;
-  }
-
-  .prx-root .prx-arrow {
-    display: none;
   }
 
   .prx-root .prx-status-text {
@@ -854,11 +761,6 @@
 }
 .prx-repair .prx-repair-failures li {
   margin: 2px 0;
-}
-.prx-repair .prx-hint {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: #555;
 }
 @media (max-width: 640px) {
   .prx-repair .prx-repair-list {

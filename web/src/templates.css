@@ -112,7 +112,7 @@
 .tmForm fieldset {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--rs-field-gap);
 }
 .tmStack,
 .tmForm,
@@ -120,11 +120,16 @@
   overflow-wrap: anywhere;
 }
 .tmStack p,
-.tmForm p,
 .tmEmpty,
 .tmError {
   font-size: 13px;
   line-height: 1.6;
+  color: var(--rui-muted);
+}
+.tmForm p {
+  font-size: var(--rs-field-help);
+  font-weight: 400;
+  line-height: 1.5;
   color: var(--rui-muted);
 }
 .tmStack h2,
@@ -265,7 +270,7 @@
   border-radius: var(--rui-radius);
 }
 .tmForm fieldset {
-  gap: 9px;
+  gap: var(--rs-label-gap);
   border: 0;
   padding: 0;
   margin: 0;
@@ -273,52 +278,39 @@
 }
 .tmForm legend {
   padding: 0;
-  margin-bottom: 5px;
-  font-weight: 600;
-}
-.tmForm label small {
-  font-weight: 420;
-  line-height: 1.5;
+  margin-bottom: var(--rs-label-gap);
+  color: var(--rui-ink);
 }
 .tmRule {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 12px 80px 36px;
+  grid-template-columns: minmax(0, 1fr) 12px 88px 36px;
   align-items: center;
-  gap: 6px;
+  gap: var(--rs-label-gap);
 }
 .tmRule label {
   display: flex;
   align-items: center;
 }
-.tmRule input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--ink);
-  flex-shrink: 0;
-}
 .tmRule input[type='number'],
-.tmInputs :is(input, select) {
+.tmInputs input[type='number'] {
   min-width: 0;
-  padding: 8px 6px;
-  font-size: 13px;
-}
-.tmRule input:disabled {
-  background: #f4f6f9;
-  color: var(--rui-muted);
+  padding-inline: 6px;
+  font-variant-numeric: tabular-nums;
 }
 .tmInputs {
   display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr 28px;
+  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr)) auto;
   align-items: center;
-  gap: 6px;
+  gap: var(--rs-label-gap);
+}
+.tmInputs small {
+  font-size: var(--rs-field-help);
+  font-weight: 550;
 }
 .tmRow {
   display: contents;
 }
 .tmInputs .icon {
-  width: 28px;
-  height: 36px;
   color: var(--rui-muted);
 }
 .tmError {
@@ -404,9 +396,6 @@
   .tm .tmEvents .tmBetween {
     gap: 4px;
   }
-  .tmForm {
-    gap: 12px;
-  }
   .relayDialog:has(.tmForm) {
     max-height: 94dvh;
   }
@@ -418,34 +407,44 @@
   .tmForm .tmLimits {
     margin-bottom: 0;
   }
-  .tmForm .tmInputs {
-    row-gap: 4px;
-  }
-  .tmForm fieldset {
+  .tmRule {
+    grid-template-columns: minmax(0, 1fr) 10px 66px 32px;
     gap: 6px;
   }
-  .tmRule {
-    grid-template-columns: minmax(0, 1fr) 10px 62px 32px;
+  .tmInputs {
+    grid-template-columns: minmax(0, 1.55fr) repeat(2, minmax(0, 1fr)) auto;
+    column-gap: var(--rui-space-1);
   }
-  .tmRule input[type='number'],
-  .tmInputs :is(input, select) {
-    height: var(--rs-control-height);
+  /* Keep the menu indicator clear of the SKU beside both quantity fields. */
+  .tmInputs select[data-slot='native-select'] {
+    padding-inline: 6px 24px;
+  }
+  .tmInputs [data-slot='native-select-icon'] {
+    inset-inline-end: 5px;
+  }
+  .tmForm input[type='number'] {
+    appearance: textfield;
+    padding-inline: 4px;
+  }
+  .tmForm input[type='number']::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
   }
 }
 @media (max-width: 370px) {
   .tm .tmLine button {
     padding-inline: 9px;
   }
+  /* Leave 8px of the panel padding for the longest SKU and two five-digit counts. */
   .tmInputs {
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1fr) 24px;
-    gap: 6px 4px;
+    margin-inline: calc(var(--rui-space-2) - var(--rs-panel-pad));
+    grid-template-columns: minmax(0, 1.7fr) repeat(2, minmax(0, 1fr)) auto;
   }
-  .tmInputs :is(input, select) {
+  .tmInputs input[type='number'] {
     padding-inline: 2px;
-    font-size: 12px;
   }
-  .tmInputs .icon {
-    width: 24px;
+  .tmInputs select[data-slot='native-select'] {
+    padding-inline: 4px 22px;
   }
   .tmInputs small {
     font-size: 11px;
