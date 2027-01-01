@@ -52,6 +52,11 @@ def source_repo(name, output):
             "web.py",
         ):
             (dest / path.name).write_bytes(path.read_bytes())
+    return commit_fixture(dest, name)
+
+
+def commit_fixture(dest, name):
+    """Commit newly created fixture files without inheriting user Git settings."""
     env = dict(PATH=os.environ["PATH"], GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
     for who in ("AUTHOR", "COMMITTER"):
         env[f"GIT_{who}_NAME"] = "Relay Fixture"

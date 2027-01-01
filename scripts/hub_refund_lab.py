@@ -16,7 +16,9 @@ import traceback
 from pathlib import Path
 
 from scripts.hub_build import PINS
-from scripts.hub_orders import PG, PROJECT, REDIS, ROOT, Stack, run
+from scripts.hub_orders import PG, PROJECT, REDIS, ROOT, Stack, commit_fixture, run
+from scripts.hub_refund_point import Point
+from scripts.hub_refund_preview import review
 from server.hub.workspace import tree_digest
 
 KINDS = ("fork", "agent", "qa")
@@ -244,6 +246,7 @@ class Lab:
         self.prefix = "relay-refund-" + secrets.token_hex(6)
         self.base = f"localhost/{self.prefix}:api"
         self.count = 0
+        self.point = Point()
 
     def tag(self, tag):
         self.cleanup.callback(run, "docker", "image", "rm", "--no-prune", tag)
@@ -304,7 +307,7 @@ class Lab:
         )
         stack.wait("pg", "pg_isready", "-h", "127.0.0.1", "-U", "orders")
         stack.wait("redis", "sh", "-c", "redis-cli ping | grep -q PONG")
-        self.sql(stack, SCHEMA)
+        self.point.setup(self, stack, SCHEMA)
         for _ in range(2):
             self.sql(stack, files["migration.sql"])
         env = {"PGPASSWORD": password, "QUEUE_PASSWORD": queue, "API_VERSION": "41"}
@@ -377,7 +380,8 @@ def workflow_drill(lab, evidence):
     from scripts.hub_ui_worker import ReceiptFixture, point
     from server.db import DB
     from server.hub import agent, catalog, development, identity, models, store, workflow, workspace
-    from server.hub.jobs import Runner
+    from server.hub.checkout import Checkout
+    from server.hub.jobs import Runner, check, operation
     from server.hub_build import source_for
     from server.local import postgres
 
@@ -459,32 +463,26 @@ def workflow_drill(lab, evidence):
             require(lease, f"no {kind} job")
             runner.execute(lease, driver)
 
-        class Session:
-            repo, base_sha = binding["repo"], "0" * 40
-            files = dict(original)
-
-            def read(self, op):
-                return dict(self.files)
-
-            def compare_and_set(self, op, old_hash, after):
-                require(workspace.tree_digest(self.files) == old_hash, "stale workspace")
-                self.files = dict(after)
-                return True
-
-        session = Session()
         built, fork_points = [], []
         evidence["points"] = {"fork": None, "qa": []}
 
         class Model:
-            turn = 0
-
             def in_scope(self, text):
                 return "refund" in str(text).lower()
 
             def propose(self, plan, before, instructions):
-                self.turn += 1
-                require(self.turn <= 2, "unexpected retry")
-                after = fixture(f"candidate{self.turn}")
+                require(before == original and not built, "unexpected first attempt")
+                after = fixture("candidate1")
+                return {k: v for k, v in after.items() if before.get(k) != v}
+
+            def propose_retry(self, plan, before, instructions, feedback):
+                require(len(built) == 1 and before == built[0][0], "unexpected retry")
+                require(
+                    feedback["failed_tests"] == ["postgres", "redis", "worker", "tests"],
+                    "wrong retry feedback",
+                )
+                evidence["feedback"] = feedback
+                after = fixture("candidate2")
                 return {k: v for k, v in after.items() if before.get(k) != v}
 
         def build(op, files):
@@ -519,14 +517,14 @@ def workflow_drill(lab, evidence):
                     seen = evidence[f"candidate{turn}"] = lab.drill(*built[-1])
                 else:
                     evidence["dev_before"] = lab.snapshot(dev)
+                    before = tx(lambda db: point(db, pid, op["environment_id"]))
+                    fork_points.append(before)
+                    evidence["points"]["fork"] = before
                     seen = evidence["reproduction"] = lab.drill(original, evidence["dev_image"])
                     evidence["digests"]["reproduction"] = {
                         "tree": workspace.tree_digest(original),
                         "build_image": seen["image"],
                     }
-                    before = tx(lambda db: point(db, pid, op["environment_id"]))
-                    fork_points.append(before)
-                    evidence["points"]["fork"] = before
                 result = dict(
                     operation_id=op["id"],
                     generation=op["generation"],
@@ -557,9 +555,34 @@ def workflow_drill(lab, evidence):
                 return result
 
         act("plan")
+        fork = tx(lambda db: operation(db, pid, task()["run_id"]))
         stage(KINDS[0], Driver(False))
-        require(not built and session.files == original, "edited before approval")
-        evidence["before_approval"] = workspace.tree_digest(session.files)
+        root = Path(temp).resolve()
+        repo = root / "source"
+        repo.mkdir()
+        for name, data in original.items():
+            (repo / name).write_bytes(data)
+        sha = evidence["base_sha"] = commit_fixture(repo, "refund")
+        files = {
+            path: subprocess.check_output(["git", "show", f"{sha}:{path}"], cwd=repo)
+            for path in original
+        }
+        session = Checkout(
+            root / "checkout",
+            repo=binding["repo"],
+            base_sha=sha,
+            scope=(
+                pid,
+                fork["environment_id"],
+                fork["generation"],
+                sid,
+                tid,
+                fork["intent"]["branch_id"],
+            ),
+            authorize=lambda op: tx(lambda db: check(db, op)),
+        )
+        evidence["before_approval"] = session.initialize(files)
+        require(not built and session.read(fork) == original, "edited before approval")
         act("approve_plan")
         editor = agent.Editor(database, session, Model(), build, lambda op: grant)
         for _ in range(2):
@@ -568,6 +591,11 @@ def workflow_drill(lab, evidence):
         require(len(evidence["points"]["qa"]) == 2, "two QA runs required")
         candidates = tx(lambda db: workflow.detail(db, access, "tasks", tid))["candidates"]
         evidence["statuses"] = [c["status"] for c in candidates]
+        evidence["review_diffs"] = {}
+        for index, candidate in enumerate(reversed(candidates), 1):
+            delta = agent.plan_diff(original, built[index - 1][0])
+            require(candidate["diff"] == delta, "incomplete review diff")
+            evidence["review_diffs"][f"candidate{index}"] = hashlib.sha256(delta.encode()).hexdigest()
         evidence["qa"] = tx(
             lambda db: db.execute(
                 """SELECT id,version,digest,report,qa_id FROM hub_candidate
@@ -585,6 +613,17 @@ def workflow_drill(lab, evidence):
             ),
             "QA report binding changed",
         )
+        evidence["preview"] = review(lab, database, access, token, tid, *built[-1])
+        require(
+            evidence["preview"]["network"]
+            not in {
+                dev.network,
+                *(evidence[key]["network"] for key in ("reproduction", "candidate1", "candidate2")),
+            },
+            "shared preview network",
+        )
+        evidence["source_data"] = lab.point.report()
+        require(evidence["source_data"]["restored"] == 4, "expected four independent restores")
         evidence["dev_after"] = lab.snapshot(dev)
 
 
@@ -611,7 +650,7 @@ def main(argv=None):
         "dirty_files": sorted(dirty),
         "status": "failed",
         "evidence": evidence,
-        "simulated": ["deterministic model", "GitHub grant", "point and VM metadata"],
+        "simulated": ["deterministic model", "GitHub grant", "point and VM metadata", "owner approval"],
     }
     try:
         with contextlib.ExitStack() as cleanup:
@@ -621,7 +660,10 @@ def main(argv=None):
             report["prefix"] = lab.prefix
             report["inputs"] = {
                 str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-                for p in (Path(__file__).resolve(), PROJECT / "web/web.py")
+                for p in (
+                    *Path(__file__).resolve().parent.glob("hub_refund*.py"),
+                    PROJECT / "web/web.py",
+                )
             }
             workflow_drill(lab, evidence)
             verify(evidence)
