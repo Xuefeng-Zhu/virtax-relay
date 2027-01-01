@@ -18,6 +18,7 @@ ROOTS = {
     "redis": Path("/srv/northwind/redis"),
 }
 SERVICES = ("web", "api", "worker", "cron", "pg", "redis", "observer")
+APP = Path("/opt/northwind/app")
 SYSTEMD = False
 CONNECTION = None
 PREFIX = b"relay-lab-v1 "
@@ -168,6 +169,39 @@ def sample(memory, challenge):
     }
 
 
+def diagnose(memory, challenge):
+    """Observe the seeded Docker fixture, including its deliberately stale cache."""
+    data = sample(memory, challenge)
+    check(data["orders"] in ([1105], [1105, 1106]) and data["backlog"] == data["orders"])
+    check(all(type(item) is int for item in data["backlog"]) and data["cache"] == "pending")
+    check(data["value"] in ("base", "a", "b"))
+    marks = data["markers"].values()
+    check(len(set(marks)) == 3 and all(re.fullmatch("[a-f0-9]{64}", mark) for mark in marks))
+
+    # The mounted cron.py contains the corrected producer. The original in
+    # /opt/northwind is a different file and cannot identify the running fixture.
+    sources = {"api": "api", "worker": "worker", "web": "web", "cron": "cron", "observer": "sink"}
+    mounts = docker("inspect", "-f", "{{json .Mounts}}", *("northwind-" + n for n in sources))
+    lines = mounts.splitlines()
+    check(len(lines) == len(sources) and APP.resolve(strict=True) == APP)
+    for line in lines:
+        (app,) = [m for m in json.loads(line) if re.match(r"^/app(/|$)", m["Destination"])]
+        check(app["Type"] == "bind" and app["Source"] == str(APP))
+        check(app["Destination"] == "/app" and app["RW"] is False)
+    revision = {}
+    for name in sources.values():
+        path = APP / (name + ".py")
+        check(not path.is_symlink() and path.is_file() and 0 < path.stat().st_size <= 1 << 20)
+        revision[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+
+    ttl = {}
+    for key in ("status", "dead"):
+        raw = redis("PTTL", key)
+        check(re.fullmatch(r"-1|0|[1-9][0-9]{0,18}", raw) and int(raw) < 1 << 63)
+        ttl[key] = int(raw)
+    return dict(data, clock_ms=time.time_ns() // 1_000_000, ttl_ms=ttl, revision=revision)
+
+
 def canary(label):
     """Only the fixed, disposable witness on the dedicated private overlay."""
     global CONNECTION
@@ -253,6 +287,8 @@ def handle(memory, action, arg):
         }
     if action == "read":
         return sample(memory, arg)
+    if action == "diagnose" and not SYSTEMD:
+        return diagnose(memory, arg)
     if action == "seed":
         check(sql("SELECT count(*) FROM orders") == "0" and redis("DBSIZE") in ("0", "1"))
         check(not any((root / "relay-marker").exists() for root in ROOTS.values()))
