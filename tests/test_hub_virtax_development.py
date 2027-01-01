@@ -104,3 +104,140 @@ def test_cleanup_preserves_unknown_cut(fault):
     lab.client.point = Row(list=lambda **_: [item])
     with pytest.raises(ReviewRequired):
         lab.retire_children()
+
+
+@pytest.fixture
+def archive_lab(monkeypatch):
+    lab = workspace()
+    lab.state["archive_trial"] = True
+    lab.source.on = "worker-1"
+    live = {"new": lab.source}
+    lab.c.machine = Row(get=live.__getitem__, list=lambda: list(live.values()))
+    lab.save = lambda event: None
+    room = {"limit": 8 << 30, "used": 0}
+    monkeypatch.setattr(dev, "pool", lambda _: {"hosts": dict.fromkeys(dev.WORKERS, room)})
+
+    def record(event, oid, **data):
+        lab.record(event, dict(operation_id=oid, project_id="project", inventory={}, **data))
+
+    def add(mid, oid, worker):
+        live[mid] = Row(
+            id=mid,
+            phase="running",
+            wanted="running",
+            on=worker,
+            labels={"hub-role": "machine", "hub-op": oid, "relay-hub": lab.trial},
+        )
+
+    return Row(lab=lab, add=add, live=live, record=record)
+
+
+def operation(oid, kind=None):
+    return dict(id=oid, kind=kind or oid, project_id="project")
+
+
+def archive_task(a):
+    a.add("task-vm", "task", "worker-0")
+    a.record("task-reconciled", "task", machine_id="task-vm")
+
+
+def archive_child(a, role):
+    a.record(role + "-dispatch", role, source_id="task-vm", worker="worker-1")
+    p = a.lab.placement_for(operation(role), "task-vm", "create-machine")
+    assert (p.source_worker, p.target_worker) == ("worker-0", "worker-1")
+    a.add(role + "-vm", role, "worker-1")
+    a.record(role + "-bound", role, machine_id=role + "-vm")
+
+
+def test_archive_fork_checkpoint_before_receipt_and_four_guest_cap(archive_lab):
+    a = archive_lab
+    operation_id = operation("task", "fork")
+    assert a.lab.placement_for(operation_id, "new", "reserve").target_worker == "worker-0"
+    a.add("task-vm", "task", "worker-0")
+    assert a.lab.placement_for(operation_id, "task-vm", "create-point").source_worker == "worker-0"
+    a.record("task-reconciled", "task", machine_id="task-vm")
+    assert a.lab.state["events"][-1]["worker"] == "worker-0"
+    with pytest.raises(ReviewRequired, match="repeated"):
+        a.lab.placement_for(operation_id, "new", "create-machine")
+    for role in ("qa", "preview"):
+        archive_child(a, role)
+    a.record("freeze-dispatch", "freeze")
+    freeze = operation("freeze", "archive_freeze")
+    assert a.lab.placement_for(freeze, "preview-vm", "capture").source_worker == "worker-1"
+    with pytest.raises(ReviewRequired, match="limit"):
+        a.lab.placement_for(freeze, "preview-vm", "create-machine")
+    with pytest.raises(ReviewRequired, match="Stale"):
+        a.lab.placement_for(operation_id, "task-vm", "capture")
+    a.lab.state["archive_trial"] = 1  # bool only
+    with pytest.raises(ReviewRequired, match="limit"):
+        a.lab.placement_for(freeze, "preview-vm", "inspect")
+
+
+def test_archive_detached_source_keeps_recorded_worker(archive_lab):
+    a = archive_lab
+    archive_task(a)
+    archive_child(a, "preview")
+    del a.live["task-vm"]
+    a.record("release-dispatch", "release")
+    p = a.lab.placement_for(operation("release", "archive_release"), "task-vm", "stop")
+    assert p.target_worker == a.live["preview-vm"].on
+    del a.live["preview-vm"]
+    a.record("restore-dispatch", "restore", source_id="preview-vm", worker="worker-0")
+    p = a.lab.placement_for(operation("restore"), "preview-vm", "create-machine")
+    assert (p.source_worker, p.target_worker) == ("worker-1", "worker-0")
+    with pytest.raises(ReviewRequired):
+        a.lab.placement_for(operation("restore"), "task-vm", "create-machine")
+    with pytest.raises(ReviewRequired):
+        a.lab.placement_for(operation("restore", "qa"), "preview-vm", "capture")
+
+
+@pytest.mark.parametrize("drift", ["worker", "binding", "labels", "duplicate", "phase", "retained"])
+def test_archive_rechecks_all_live_owners(archive_lab, drift):
+    a = archive_lab
+    archive_task(a)
+    if drift == "worker":
+        a.live["task-vm"].on = "worker-1"
+    elif drift == "binding":
+        a.lab.state["events"][-1]["worker"] = "worker-1"
+    elif drift == "labels":
+        a.live["task-vm"].labels["hub-op"] = "base"
+    elif drift == "duplicate":
+        a.add("another", "task", "worker-0")
+    elif drift == "phase":
+        a.live["task-vm"].phase = "starting"
+    else:
+        a.add("retained", "task", "worker-0")
+    with pytest.raises(ReviewRequired):
+        a.lab.placement_for(operation("task"), "new", "inspect")
+
+
+@pytest.mark.parametrize(
+    "event,role,action,arg",
+    [
+        ("task-write", "task", "write", "a"),
+        ("qa-advance", "qa", "advance", ""),
+        ("preview-write", "preview", "write", "b"),
+        ("preview-advance", "preview", "advance", ""),
+    ],
+)
+def test_archive_guest_dispatch_is_one_shot_and_bound(
+    archive_lab, monkeypatch, event, role, action, arg
+):
+    a = archive_lab
+    lab = a.lab
+    archive_task(a)
+    if role != "task":
+        archive_child(a, role)
+    mid = role + "-vm"
+    calls = []
+    monkeypatch.setattr(dev, "guest", lambda c, *args: calls.append(args))
+    with pytest.raises(ReviewRequired):
+        lab.guest(mid, action, arg)
+    a.record(event, role, machine_id=mid)
+    for machine, command, value in (("new", action, arg), (mid, action, "c"), (mid, "seed", "")):
+        with pytest.raises(ReviewRequired):
+            lab.guest(machine, command, value)
+    lab.guest(mid, action, arg)
+    with pytest.raises(ReviewRequired):
+        lab.guest(mid, action, arg)
+    assert calls == [(mid, action, arg)]

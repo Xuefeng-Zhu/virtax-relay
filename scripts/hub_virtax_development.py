@@ -38,6 +38,20 @@ INPUTS = {
 }
 WORKERS = ("worker-0", "worker-1")
 ROOT = Path("incident-measurement/development")
+ARCHIVE_WRITES = {
+    "task-write": ("task", "write", "a"),
+    "qa-advance": ("qa", "advance", ""),
+    "preview-write": ("preview", "write", "b"),
+    "preview-advance": ("preview", "advance", ""),
+}
+ARCHIVE_BINDINGS = {
+    "base-bound",
+    "task-reconciled",
+    "qa-bound",
+    "preview-bound",
+    "restore-bound",
+    *ARCHIVE_WRITES,
+}
 
 
 def services():
@@ -115,6 +129,14 @@ class Development(Session):
         require(
             self.state.setdefault("project", data["project_id"]) == data["project_id"], "Project drift"
         )
+        if self.state.get("archive_trial") is True and event in ARCHIVE_BINDINGS:
+            vm = self.owned_vm(data["machine_id"])
+            require(
+                vm.labels["hub-op"] == data["operation_id"]
+                and vm.on in WORKERS
+                and data.setdefault("worker", vm.on) == vm.on,
+                "Changed allocation",
+            )
         self.state["events"].append(dict(event=event, **data))
         self.save(event)
         print(event, data["operation_id"], {k: len(v) for k, v in data["inventory"].items()}, flush=True)
@@ -195,7 +217,88 @@ class Development(Session):
     def owns_operation(self, labels):
         return any(e["operation_id"] == labels.get("hub-op") for e in self.state["events"])
 
+    def _archive_scope(self, mid, action, op=None):
+        """Resolve original placements even after a Task or Preview VM has been released."""
+        events = self.state["events"]
+        current = events[-1]["operation_id"]
+        require(op is None or op["id"] == current, "Stale archive operation")
+        base = self.source.id
+        owners = {base: self.state["owner"]}
+        plans = {owners[base]: ("base", None, self.state["base_node"])}
+        for e in events:
+            event, oid = e.get("event"), e["operation_id"]
+            if event in ("task-dispatch", "qa-dispatch", "preview-dispatch", "restore-dispatch"):
+                role = event.removesuffix("-dispatch")
+                parent = base if role == "task" else e.get("source_id")
+                require(parent in owners and oid not in plans, "Unknown parent or reused operation")
+                parent_role, _, source = plans[owners[parent]]
+                target = WORKERS[1 - WORKERS.index(source)]
+                require(
+                    (parent_role == "base" if role == "task" else parent_role in ("task", "preview"))
+                    and (role == "restore" or parent_role != "preview")
+                    and e.get("worker", target) == target,
+                    "Invalid archive destination",
+                )
+                plans[oid] = role, parent, target
+            if event in ARCHIVE_BINDINGS:
+                key = e["machine_id"]
+                require(
+                    oid in plans
+                    and plans[oid][0] == event.split("-")[0]
+                    and plans[oid][2] == e["worker"]
+                    and key not in self.state["inventory"]["machine"]
+                    and owners.setdefault(key, oid) == oid,
+                    "Changed archive binding",
+                )
+        live = {}
+        for item in self.c.machine.list():
+            if stopped(item) and item.wanted == "stopped":
+                continue
+            m = self.owned_vm(item.id)
+            owner = m.labels["hub-op"]
+            # Fork probes the new target before its worker can publish a bound receipt.
+            require(
+                owner in plans
+                and (m.id in owners or owner == current)
+                and owners.setdefault(m.id, owner) == owner
+                and m.labels["hub-role"] == ("source" if m.id == base else "machine")
+                and item.labels == m.labels
+                and item.on == m.on == plans[owner][2]
+                and m.phase == m.wanted == "running",
+                "Archive VM drift",
+            )
+            live[m.id] = owner
+        require(len(set(owners.values())) == len(owners), "Duplicate VM owner")
+        require(len(live) <= 4 and (action != "create-machine" or len(live) < 4), "Guest limit")
+        require(
+            mid in owners and (mid in live or (op and op.get("kind") in ("restore", "archive_release"))),
+            "Missing archive source",
+        )
+        if action in ("reserve", "fork", "create-machine"):
+            require(
+                current in plans and plans[current][1] == mid and current not in owners.values(),
+                "Unapproved or repeated archive fork",
+            )
+        return plans[owners[mid]]
+
     def guest(self, mid, action, arg):
+        if self.state.get("archive_trial") is True:
+            self.t.verify()
+            require(time.time() < self.t.layout["deadline"] and not self.c.port.list(), "Scope changed")
+            role, _, _ = self._archive_scope(mid, action)
+            if action != "read":
+                event = self.state["events"][-1]
+                require(
+                    event.get("machine_id") == mid
+                    and ARCHIVE_WRITES.get(event.get("event")) == (role, action, arg)
+                    and not event.get("issued"),
+                    "Unapproved guest action",
+                )
+                event["issued"] = True
+                self.save("before-" + event["event"])
+            else:
+                require(re.fullmatch("[a-f0-9]{64}", arg), "Unapproved guest action")
+            return guest(self.c, mid, action, arg)
         m = self.owned_vm(mid)
         require(
             (action == "read" and re.fullmatch("[a-f0-9]{64}", arg))
@@ -219,18 +322,21 @@ class Development(Session):
             and self.owns_operation({"hub-op": op["id"]}),
             "Scope changed",
         )
-        active = [m for m in self.c.machine.list() if not stopped(m) or m.wanted != "stopped"]
-        for m in active:
-            self.owned_vm(m.id)
-        require(len(active) <= 2 and (action != "create-machine" or len(active) == 1), "Guest limit")
-        source = self.state["base_node"]
-        if mid != self.source.id:
-            require(
-                any(e.get("machine_id") == mid for e in self.state["events"])
-                or any(m.id == mid and m.labels["hub-op"] == op["id"] for m in active),
-                "Unknown task",
-            )
-            source = WORKERS[1 - WORKERS.index(source)]
+        if self.state.get("archive_trial") is True:
+            _, _, source = self._archive_scope(mid, action, op)
+        else:
+            active = [m for m in self.c.machine.list() if not stopped(m) or m.wanted != "stopped"]
+            for m in active:
+                self.owned_vm(m.id)
+            require(len(active) <= 2 and (action != "create-machine" or len(active) == 1), "Guest limit")
+            source = self.state["base_node"]
+            if mid != self.source.id:
+                require(
+                    any(e.get("machine_id") == mid for e in self.state["events"])
+                    or any(m.id == mid and m.labels["hub-op"] == op["id"] for m in active),
+                    "Unknown task",
+                )
+                source = WORKERS[1 - WORKERS.index(source)]
         target = WORKERS[1 - WORKERS.index(source)]
         if action in ("capture", "create-point", "fork", "create-machine"):
             host = source if action in ("capture", "create-point") else target
