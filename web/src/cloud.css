@@ -12,7 +12,7 @@
 .clGrid {
   display: grid;
   min-width: 0;
-  gap: 18px;
+  gap: var(--rs-card-gap);
 }
 .clDirectory,
 .clGrid,
@@ -51,7 +51,7 @@
 .clProfiles h2 {
   font-size: 20px;
   gap: 12px;
-  padding: 22px;
+  padding: var(--rs-panel-pad);
 }
 .clMonogram {
   display: inline-grid;
@@ -89,23 +89,46 @@
   gap: 12px;
 }
 .clProfiles a {
-  padding: 19px 22px;
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) var(--rs-panel-pad);
   justify-content: space-between;
 }
 .clProfiles a:focus-visible {
   outline-offset: -3px;
 }
 .clProfiles a:hover,
-.clProfiles a[aria-current],
 a.clPlacement:hover,
 .clCandidate:hover {
   background: var(--rui-soft);
+}
+.clProfiles a[aria-current] {
+  background: var(--rui-peach);
+}
+.clProfiles a[aria-current] > svg {
+  color: var(--rui-accent-ink);
 }
 .clProfiles a + a,
 .clAccess > div,
 .clNode,
 .clActions {
-  border-top: 1px solid var(--rui-line);
+  border-top: var(--rs-card-border);
+}
+.clProfiles b,
+.clAccess b,
+.clNode b,
+.clCandidate b,
+.clGuide > summary {
+  font-size: var(--rs-list-title);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.clProfiles small,
+.clAccess small,
+.clNode small,
+.clCandidate small,
+.clPoolHead small,
+.clNodeBody small {
+  font-size: var(--rs-list-meta);
 }
 .clProfiles b,
 .clAccess b,
@@ -154,7 +177,7 @@ a.clPlacement:hover,
   flex-wrap: wrap;
 }
 .clStart {
-  padding: 26px;
+  padding: var(--rs-panel-pad);
 }
 .clStart h2 {
   font-size: 19px;
@@ -211,13 +234,14 @@ a.clPlacement:hover,
   font-size: 14px;
 }
 .clPlacement {
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
-  padding: 13px 18px;
-  gap: 10px 20px;
+  padding: var(--rs-row-pad) var(--rs-panel-pad);
+  min-height: var(--rs-list-height);
+  gap: 10px var(--rs-card-gap);
   background: var(--rui-white);
-  margin-bottom: 18px;
-  font-size: 13px;
+  margin-bottom: var(--rs-card-gap);
+  font-size: var(--rs-list-meta);
 }
 .clPlacement > * {
   gap: 7px;
@@ -267,7 +291,7 @@ a.clPlacement:hover,
 }
 .clAccess {
   padding: var(--rs-panel-pad);
-  gap: 16px;
+  gap: var(--rs-card-gap);
 }
 .clLiveGuide p {
   grid-column: 1/-1;
@@ -275,7 +299,8 @@ a.clPlacement:hover,
   line-height: 1.55;
 }
 .clAccess > div {
-  padding-top: 15px;
+  padding-top: var(--rs-row-pad);
+  min-height: var(--rs-list-height);
   align-items: start;
 }
 .clAccess > div > svg,
@@ -292,7 +317,7 @@ a.clPlacement:hover,
 .clPoolStats {
   padding: var(--rs-panel-pad);
   color: var(--rui-muted);
-  font-size: 12px;
+  font-size: var(--rs-list-meta);
 }
 .clPoolStats b,
 .clPoolStats time {
@@ -304,20 +329,27 @@ a.clPlacement:hover,
   font-size: 14px;
   font-weight: 550;
 }
+.clNodeDetail,
+.clGuide {
+  padding: 0;
+}
 .clNode,
-.clActions {
-  padding: 16px var(--rs-panel-pad);
+.clGuide > summary {
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) var(--rs-panel-pad);
 }
 .clNode span {
   min-width: 28%;
+  overflow-wrap: anywhere;
 }
 .clNode a {
   font-size: 12px;
   gap: 6px;
 }
 .clActions {
+  padding: var(--rs-card-gap) var(--rs-panel-pad);
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--rs-action-gap);
   background: var(--rui-soft);
 }
 .clNote {
@@ -326,7 +358,8 @@ a.clPlacement:hover,
   font-size: 13px;
 }
 .clPool .clNote {
-  padding-inline: 22px;
+  padding: var(--rs-row-pad) var(--rs-panel-pad);
+  border-top: var(--rs-card-border);
 }
 .relayDialog:has(.clWizard) {
   width: min(568px, 94vw);
@@ -344,7 +377,7 @@ a.clPlacement:hover,
 .clCandidate,
 .clWizard fieldset label,
 .clWizard .clConsent {
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
   padding: 14px;
   cursor: pointer;
@@ -355,8 +388,9 @@ a.clPlacement:hover,
 .clCandidate span {
   flex: 1;
 }
-.clCandidate b {
-  font-size: 14px;
+.clCandidate {
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
 }
 .clCandidate > svg:first-child {
   width: var(--rui-icon-lg);
@@ -370,8 +404,10 @@ a.clPlacement:hover,
   font-size: 13px;
 }
 .clChecks li {
-  padding: 9px 0;
-  border-bottom: 1px solid var(--rui-line);
+  padding: var(--rs-row-pad) 0;
+}
+.clChecks li + li {
+  border-top: var(--rs-card-border);
 }
 .clChecks span {
   color: var(--rui-muted);
@@ -483,10 +519,6 @@ a.clPlacement:hover,
   .clStart ol {
     grid-template-columns: minmax(0, 1fr);
   }
-  .clProfiles h2,
-  .clProfiles a {
-    padding: 13px 16px;
-  }
   .clProfiles h2 {
     font-size: 17px;
   }
@@ -507,9 +539,6 @@ a.clPlacement:hover,
     gap: 6px;
     font-size: 13px;
   }
-  .clStart {
-    padding: 17px;
-  }
   .clStartTitle {
     display: grid;
     gap: 12px;
@@ -522,9 +551,7 @@ a.clPlacement:hover,
     display: none;
   }
   .clPlacement {
-    padding: 12px 14px;
     gap: 10px;
-    font-size: 12px;
   }
   a.clPlacement > b {
     width: 100%;
@@ -582,15 +609,11 @@ a.clPlacement:hover,
   .clNode > :last-child {
     grid-area: 1/2;
   }
-  .clPool .clNote {
-    padding: 12px 14px;
-  }
   .clActions button {
     flex: 1 1 auto;
   }
   .clAccess {
     display: flex;
-    padding: 16px;
   }
   .relayDialog .body {
     padding: 15px;
@@ -639,27 +662,36 @@ a.clPlacement:hover,
 .clGuide summary::-webkit-details-marker {
   display: none;
 }
-.clNodeDetail summary:hover {
+.clNodeDetail summary:hover,
+.clGuide > summary:hover {
   background: var(--rui-soft);
+}
+.clNodeDetail[open] > summary,
+.clGuide[open] > summary {
+  background: var(--rui-peach);
+  margin-bottom: var(--rs-row-pad);
+}
+.clNodeDetail summary:focus-visible,
+.clGuide > summary:focus-visible {
+  outline-offset: -3px;
 }
 .clNode .clExpand {
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--rs-list-meta);
   color: var(--rui-muted);
 }
 .clNodeDetail[open] .clExpand svg {
   transform: rotate(90deg);
 }
-.clGuide summary {
-  padding: 16px 22px;
-  font-weight: 600;
-  font-size: 14px;
+.clGuide > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 .clGuide summary:after {
-  float: right;
   content: '+';
 }
 .clGuide[open] summary:after {
@@ -674,12 +706,12 @@ a.clPlacement:hover,
   overflow-wrap: anywhere;
 }
 .clNodeBody {
-  padding: 0 22px 18px;
+  padding: 0 var(--rs-panel-pad) var(--rs-card-gap);
 }
 .clGuide p,
 .clGuide code {
   display: block;
-  margin: 0 22px 14px;
+  margin: 0 var(--rs-panel-pad) var(--rs-card-gap);
 }
 .clGuide code {
   padding: 9px;
@@ -695,8 +727,8 @@ a.clPlacement:hover,
   align-items: center;
   column-gap: 8px;
   color: var(--rui-ink);
-  border-top: 1px solid var(--rui-line);
-  padding: 8px 0;
+  border-top: var(--rs-card-border);
+  padding: var(--rs-row-pad) 0;
   flex-wrap: wrap;
 }
 .clNodeBody a:hover span {
@@ -712,12 +744,6 @@ a.clPlacement:hover,
   height: var(--rui-icon-sm);
 }
 @media (max-width: 600px) {
-  .clNodeBody {
-    padding-inline: 14px;
-  }
-  .clGuide summary {
-    padding-inline: 14px;
-  }
   .clNodeBody a span {
     width: 100%;
   }

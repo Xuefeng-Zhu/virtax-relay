@@ -47,15 +47,15 @@
 }
 .prRun.flWork .flEvidence table :is(th, td) {
   width: 24%;
-  padding-inline: 12px;
+  padding-inline: var(--rs-cell-pad);
 }
 .prRun.flWork .flEvidence table :is(th, td):first-child {
   width: 28%;
-  padding-left: 18px;
+  padding-left: var(--rs-cell-pad);
 }
 .prRun.flWork .flEvidence table :is(th, td):last-child {
   width: 28%;
-  background: #f0f5f9;
+  background: var(--rui-peach);
 }
 @container (max-width: 560px) {
   .prRun.flWork .flEvidence table :is(th, td):last-child {
@@ -131,6 +131,6 @@
   .prRun .flEvidence .tabs {
     justify-content: space-between;
     gap: 6px;
-    padding-inline: 12px;
+    padding-inline: var(--rs-cell-pad);
   }
 }

@@ -89,18 +89,18 @@
 .ovSummary {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
-  padding: 24px 30px;
-  gap: 32px;
+  padding: var(--rs-panel-pad);
+  gap: var(--rs-panel-pad);
   background:
     radial-gradient(#a1b7e01a 0.85px, transparent 0.9px) 4px 3px/15px 15px,
     #171e2b;
   color: white;
   border-radius: var(--rui-radius-lg);
-  margin-bottom: 24px;
+  margin-bottom: var(--rs-section-gap);
   align-items: center;
 }
 .ovSummary p {
-  font-size: 13px;
+  font-size: var(--rs-list-meta);
   color: #c3cedf;
   line-height: 1.6;
 }
@@ -114,7 +114,7 @@
 }
 .ovAttention {
   display: flex;
-  gap: 15px;
+  gap: var(--rs-card-gap);
   align-items: center;
 }
 .ovAttention p {
@@ -155,7 +155,7 @@
   background: #324056;
 }
 .ovCapacity {
-  padding-left: 32px;
+  padding-left: var(--rs-panel-pad);
   border-left: 1px solid #374253;
 }
 .ovCapacity h2 {
@@ -185,7 +185,7 @@
   background: #ff9367;
 }
 .ovControls {
-  padding-inline: 14px;
+  padding-inline: var(--rs-cell-pad);
   min-height: 64px;
   justify-content: space-between;
 }
@@ -244,26 +244,29 @@
   display: grid;
   grid-template-columns: minmax(228px, 1.55fr) 1fr 0.85fr minmax(142px, 1fr) 0.7fr 0.8fr 16px;
   align-items: center;
-  gap: 16px;
-  padding: 11px 24px;
-  background: #f8f9fb;
-  color: #566175;
-  font-size: 12px;
-  font-weight: 550;
-  border-top: 1px solid var(--rui-line);
+  gap: var(--rs-card-gap);
+  padding: var(--rui-space-2) var(--rs-cell-pad);
+  min-height: var(--rs-table-head-height);
+  background: var(--rui-soft);
+  color: var(--rui-muted);
+  font-size: var(--rs-list-meta);
+  font-weight: 600;
+  border-top: var(--rs-card-border);
+  overflow-wrap: anywhere;
 }
 .ovRow {
-  background: white;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 470;
-  padding-block: 17px;
+  background: var(--rui-white);
+  color: var(--rui-ink);
+  font-size: 14px;
+  font-weight: 400;
+  padding-block: var(--rs-row-pad);
+  min-height: var(--rs-list-height);
   position: relative;
 }
 .ovRow:hover,
 .ovInbox button:hover,
 .ovEmpty button:hover {
-  background: #fafbfc;
+  background: var(--rui-soft);
 }
 .ovOpen {
   justify-content: start;
@@ -281,29 +284,32 @@
 .ovOpen:focus-visible::after,
 .ovInbox button:focus-visible,
 .ovEmpty button:focus-visible {
-  outline: 3px solid #e56538;
-  outline-offset: -3px;
+  outline: 2px solid var(--rui-accent);
+  outline-offset: -2px;
 }
 .ovName {
-  gap: 13px;
+  gap: var(--rui-space-3);
   min-width: 0;
 }
 .ovName > span:last-child {
   display: grid;
-  gap: 5px;
+  gap: var(--rui-space-1);
   min-width: 0;
 }
 .ovName b,
+.ovReason b,
 .ovEmpty b {
-  font-size: 14px;
-  letter-spacing: -0.1px;
-  line-height: 1.42;
+  font-size: var(--rs-list-title);
+  font-weight: 550;
+  line-height: 1.4;
 }
 .ovName small {
-  font-weight: 450;
+  font-size: var(--rs-list-meta);
+  font-weight: 400;
+  color: var(--rui-muted);
 }
 .ovName code {
-  font-size: 11px;
+  font-size: 12px;
 }
 .ovIcon {
   display: grid;
@@ -348,7 +354,7 @@
 }
 .ovStep[data-kind='hold'],
 .ovEffect[data-held='true'] {
-  color: #ae321d;
+  color: var(--rui-danger);
   font-weight: 600;
 }
 .ovStep[data-kind='idle'] {
@@ -363,8 +369,9 @@
   line-height: 1.6;
 }
 .ovFoot {
-  padding: 14px 24px;
-  border-top: 1px solid var(--line);
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
+  border-top: var(--rs-card-border);
+  font-size: var(--rs-list-meta);
 }
 .ovLimits {
   padding: 15px 2px;
@@ -395,27 +402,29 @@
   min-height: 30px;
 }
 .ovInbox {
-  margin-bottom: 20px;
+  margin-bottom: var(--rs-section-gap);
 }
 .ovInbox h2 {
-  padding: 15px 23px;
-  background: #fafbfc;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
+  background: var(--rui-soft);
   font-size: 15px;
 }
 .ovInbox[data-kind='hold'] h2 {
-  color: #a22e19;
-  background: #fff5f1;
+  color: var(--rui-danger);
+  background: var(--rui-danger-bg);
 }
 .ovInbox button,
 .ovEmpty button {
   display: grid;
   text-align: left;
-  background: white;
+  background: var(--rui-white);
   white-space: normal;
   width: 100%;
-  border-top: 1px solid var(--line);
-  padding: 20px 24px;
-  gap: 16px;
+  min-height: var(--rs-list-height);
+  border-top: var(--rs-card-border);
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
+  gap: var(--rs-card-gap);
+  overflow-wrap: anywhere;
 }
 .ovInbox button {
   grid-template-columns: 1fr 1.5fr minmax(142px, 0.5fr);
@@ -428,14 +437,13 @@
   gap: 4px;
   line-height: 1.45;
 }
-.ovReason b {
-  font-size: 14px;
-}
 .ovReason > span,
 .ovReason code,
+.ovReview small,
 .ovEmpty small {
-  color: #556175;
-  font-weight: 430;
+  color: var(--rui-muted);
+  font-size: var(--rs-list-meta);
+  font-weight: 400;
 }
 .ovReview {
   text-align: right;
@@ -446,15 +454,12 @@
   font-weight: 600;
   text-transform: none;
 }
-.ovReview small {
-  font-weight: 480;
-}
 .ovEmpty {
-  padding-top: 24px;
+  padding-top: var(--rs-panel-pad);
 }
 .ovEmpty h2,
 .ovEmpty p {
-  margin: 0 26px;
+  margin: 0 var(--rs-cell-pad);
 }
 .ovEmpty h2 {
   font-size: 19px;
@@ -462,15 +467,12 @@
 .ovEmpty p {
   color: var(--sub);
   margin-top: 6px;
-  margin-bottom: 20px;
+  margin-bottom: var(--rs-panel-pad);
   line-height: 1.5;
 }
 .ovEmpty button {
   grid-template-columns: auto 1fr auto;
   align-items: center;
-}
-.ovEmpty small {
-  font-size: 13px;
 }
 .ovNone {
   padding: 52px 16px;
@@ -500,20 +502,12 @@
   .ovControls > div:first-child {
     gap: 0;
   }
-  .ovSummary {
-    padding: 22px;
-    gap: 20px;
-  }
-  .ovCapacity {
-    padding-left: 20px;
-  }
   .ovAttention > .lucide {
     display: none;
   }
   .ovCols {
     grid-template-columns: minmax(206px, 1.5fr) 115px 92px 1fr 72px 90px 14px;
     gap: 10px;
-    padding-inline: 18px;
   }
   .ovName {
     gap: 10px;
@@ -583,10 +577,10 @@
   }
   .ovSummary {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: var(--rs-card-gap);
   }
   .ovCapacity {
-    padding: 14px 0 0;
+    padding: var(--rs-card-gap) 0 0;
     border-left: none;
     border-top: 1px solid #394353;
   }
@@ -650,11 +644,6 @@
   .ovTitle p span {
     margin-inline: 1px;
   }
-  .ovSummary {
-    padding: 17px;
-    margin-bottom: 16px;
-    gap: 13px;
-  }
   .ovAttention > .lucide {
     display: none;
   }
@@ -668,10 +657,6 @@
     margin-bottom: 5px;
     padding-right: 40px;
   }
-  .ovAttention p,
-  .ovCapacity p {
-    font-size: 12px;
-  }
   .ovSummary a {
     font-size: 0;
     gap: 0;
@@ -679,9 +664,6 @@
     position: absolute;
     top: 0;
     right: 0;
-  }
-  .ovCapacity {
-    padding-top: 12px;
   }
   .ovCapacity h2 {
     font-size: 13px;
@@ -724,7 +706,6 @@
   .ovRow {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px 6px;
-    padding: 16px 14px;
   }
   .ovName {
     align-items: start;
@@ -733,10 +714,6 @@
   .ovName .ovIcon {
     width: 30px;
     height: 32px;
-  }
-  .ovName b,
-  .ovEmpty b {
-    font-size: 14px;
   }
   .ovName > span:last-child {
     gap: 3px;
@@ -781,47 +758,19 @@
     justify-self: end;
     min-height: 20px;
   }
-  .ovFoot {
-    padding: 12px 14px;
-    font-size: 11px;
-  }
   .ovInbox button {
     grid-template-columns: 1fr;
-    padding: 15px;
-    gap: 13px;
-  }
-  .ovInbox h2 {
-    padding: 13px 15px;
   }
   .ovReview {
     align-items: center;
     flex-wrap: wrap;
   }
-  .ovReview small,
-  .ovReview time {
-    font-size: 11px;
-  }
-  .ovReason code {
-    font-size: 11px;
-  }
   .ovLimits a {
     display: flex;
     margin: 5px 0;
   }
-  .ovEmpty {
-    padding-top: 17px;
-  }
-  .ovEmpty h2,
-  .ovEmpty p {
-    margin-inline: 16px;
-  }
   .ovEmpty button {
-    padding: 16px;
     gap: 10px;
-  }
-  .ovEmpty p,
-  .ovEmpty small {
-    font-size: 12px;
   }
   .ovEmpty h2 {
     font-size: 17px;
@@ -857,9 +806,6 @@
   }
   .ovAttention p {
     padding-top: 6px;
-  }
-  .ovInbox button {
-    padding: 12px;
   }
   .ovFoot span:last-child {
     display: none;

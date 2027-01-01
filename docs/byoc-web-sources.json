@@ -2390,8 +2390,13 @@
     ]
   },
   "web/src/cloud.css": {
-    "current_sha256": "bbbab5c78a5b2e0e9b4dc6e615ed78f42d3182baf51ffc802776dc075a672849",
+    "current_sha256": "a1def261d15c8e50e49cdc6d2b648e8d7fe03487f14d4333574fe2ca75825f0f",
     "restore": [
+      [
+        14,
+        15,
+        "  gap: 18px;\n"
+      ],
       [
         16,
         20,
@@ -2413,6 +2418,11 @@
         "    #171e2b;\n  color: white;\n"
       ],
       [
+        53,
+        54,
+        "  padding: 22px;\n"
+      ],
+      [
         58,
         61,
         "  border-radius: 8px;\n  background: #ffe6d9;\n  color: #aa3c19;\n"
@@ -2423,249 +2433,344 @@
         "  background: #cef2e7;\n  color: #12634c;\n"
       ],
       [
+        91,
+        93,
+        "  padding: 19px 22px;\n"
+      ],
+      [
+        99,
+        99,
+        ".clProfiles a[aria-current],\n"
+      ],
+      [
         101,
-        102,
+        108,
         "  background: #f5f7fb;\n"
       ],
       [
-        107,
-        108,
+        113,
+        131,
         "  border-top: 1px solid var(--line);\n"
       ],
       [
-        124,
-        125,
+        147,
+        148,
         "  color: #556175;\n"
       ],
       [
-        132,
-        133,
+        155,
+        156,
         "  border-radius: 8px;\n"
       ],
       [
-        137,
-        138,
+        160,
+        161,
         "  background: #f2f4f8;\n"
       ],
       [
-        143,
-        143,
+        166,
+        166,
         "}\ndialog:has(.clDirectory) {\n  width: min(780px, 94vw);\n"
       ],
       [
-        184,
-        185,
+        179,
+        180,
+        "  padding: 26px;\n"
+      ],
+      [
+        207,
+        208,
         "  border-top: 1px solid var(--line);\n"
       ],
       [
-        187,
-        188,
+        210,
+        211,
         "  color: #525e70;\n"
       ],
       [
-        204,
-        205,
+        227,
+        228,
         "  background: #f1f3f7;\n"
       ],
       [
-        209,
-        210,
+        232,
+        233,
         "  color: var(--ink);\n"
       ],
       [
-        213,
-        215,
-        "  border: 1px solid #dce1e9;\n  border-radius: 10px;\n"
+        236,
+        244,
+        "  border: 1px solid #dce1e9;\n  border-radius: 10px;\n  padding: 13px 18px;\n  gap: 10px 20px;\n  background: #fff;\n  margin-bottom: 18px;\n  font-size: 13px;\n"
       ],
       [
-        217,
-        218,
-        "  background: #fff;\n"
-      ],
-      [
-        231,
-        231,
+        255,
+        255,
         ".clHealth {\n  color: #586371;\n  border-radius: 5px;\n  background: #eef1f5;\n  font-weight: 580;\n  padding: 4px 8px;\n  font-size: 12px;\n  gap: 6px;\n}\n.clHealth[data-state='ready'] {\n  color: #076449;\n  background: #e2f6ee;\n}\n.clHealth[data-state='stale'] {\n  color: #8f500a;\n  background: #fff0d8;\n}\n"
       ],
       [
-        240,
-        240,
+        264,
+        264,
         "  gap: 22px;\n"
       ],
       [
-        242,
-        244,
+        266,
+        268,
         "  border-radius: 13px;\n  padding: 23px;\n"
       ],
       [
-        249,
-        252,
+        273,
+        276,
         "  color: #ff976c;\n  width: 28px;\n  height: 28px;\n"
       ],
       [
-        265,
-        266,
+        289,
+        290,
         "  color: white;\n"
-      ],
-      [
-        268,
-        269,
-        "  padding: 20px;\n"
-      ],
-      [
-        273,
-        274,
-        "  color: var(--sub);\n"
-      ],
-      [
-        282,
-        283,
-        "  color: #59657a;\n"
-      ],
-      [
-        286,
-        287,
-        "  padding: 20px 22px 0;\n"
       ],
       [
         292,
         294,
-        "  padding: 20px 22px;\n  color: var(--sub);\n"
+        "  padding: 20px;\n  gap: 16px;\n"
       ],
       [
-        299,
-        300,
-        "  color: var(--ink);\n"
+        297,
+        298,
+        "  color: var(--sub);\n"
       ],
       [
+        301,
+        303,
+        "  padding-top: 15px;\n"
+      ],
+      [
+        307,
         308,
-        309,
-        "  padding: 15px 22px;\n"
+        "  color: #59657a;\n"
       ],
       [
+        311,
+        312,
+        "  padding: 20px 22px 0;\n"
+      ],
+      [
+        317,
         320,
-        321,
-        "  background: #fafbfc;\n"
+        "  padding: 20px 22px;\n  color: var(--sub);\n  font-size: 12px;\n"
       ],
       [
         324,
         325,
+        "  color: var(--ink);\n"
+      ],
+      [
+        331,
+        335,
+        ""
+      ],
+      [
+        336,
+        339,
+        ".clActions {\n  padding: 15px 22px;\n"
+      ],
+      [
+        342,
+        343,
+        ""
+      ],
+      [
+        349,
+        350,
+        ""
+      ],
+      [
+        351,
+        353,
+        "  gap: 8px;\n  background: #fafbfc;\n"
+      ],
+      [
+        356,
+        357,
         "  background: #f3f6fb;\n"
       ],
       [
-        330,
-        331,
+        360,
+        362,
+        "  padding-inline: 22px;\n"
+      ],
+      [
+        363,
+        364,
         "dialog:has(.clWizard) {\n"
       ],
       [
-        346,
-        348,
+        379,
+        381,
         "  border: 1px solid #dfe3ea;\n  border-radius: 10px;\n"
       ],
       [
-        361,
-        364,
+        390,
+        393,
+        ".clCandidate b {\n  font-size: 14px;\n"
+      ],
+      [
+        395,
+        398,
         "  width: 21px;\n  height: 21px;\n  color: #43516a;\n"
       ],
       [
-        373,
-        374,
-        "  border-bottom: 1px solid var(--line);\n"
+        406,
+        410,
+        "  padding: 9px 0;\n  border-bottom: 1px solid var(--line);\n"
       ],
       [
-        376,
-        377,
+        412,
+        413,
         "  color: #576477;\n"
       ],
       [
-        382,
-        383,
-        "  color: #af3b1c;\n"
-      ],
-      [
-        385,
-        386,
-        "  color: var(--green);\n"
-      ],
-      [
-        408,
-        409,
-        "  accent-color: var(--ink);\n"
-      ],
-      [
-        417,
+        418,
         419,
-        "  border-color: #608b7e;\n  background: #f1faf6;\n"
+        "  color: #af3b1c;\n"
       ],
       [
         421,
         422,
+        "  color: var(--green);\n"
+      ],
+      [
+        444,
+        445,
+        "  accent-color: var(--ink);\n"
+      ],
+      [
+        453,
+        455,
+        "  border-color: #608b7e;\n  background: #f1faf6;\n"
+      ],
+      [
+        457,
+        458,
         "  background: #f5f7fa;\n"
       ],
       [
-        424,
-        425,
+        460,
+        461,
         ".clApp dialog select {\n"
       ],
       [
-        460,
-        460,
+        496,
+        496,
         "    gap: 16px;\n"
       ],
       [
-        491,
-        491,
+        521,
+        521,
+        "  .clProfiles h2,\n  .clProfiles a {\n    padding: 13px 16px;\n  }\n"
+      ],
+      [
+        523,
+        523,
         "  }\n  .clDirectory,\n  .clStack {\n    gap: 14px;\n"
       ],
       [
-        553,
-        553,
-        "  .clNode,\n  .clPoolStats,\n  .clPoolHead,\n  .clActions {\n    padding: 14px;\n  }\n"
+        541,
+        541,
+        "  .clStart {\n    padding: 17px;\n  }\n"
       ],
       [
-        588,
-        589,
+        553,
+        553,
+        "    padding: 12px 14px;\n"
+      ],
+      [
+        554,
+        554,
+        "    font-size: 12px;\n"
+      ],
+      [
+        579,
+        579,
+        "  }\n  .clNode,\n  .clPoolStats,\n  .clPoolHead,\n  .clActions {\n    padding: 14px;\n"
+      ],
+      [
+        611,
+        611,
+        "  .clPool .clNote {\n    padding: 12px 14px;\n  }\n"
+      ],
+      [
+        612,
+        613,
         "    flex: 1;\n    padding-inline: 10px;\n    font-size: 12px;\n"
       ],
       [
-        594,
-        595,
+        616,
+        616,
+        "    padding: 16px;\n"
+      ],
+      [
+        617,
+        618,
         "  .clApp dialog .body {\n"
       ],
       [
-        642,
-        643,
-        "  background: #f8f9fc;\n"
+        664,
+        676,
+        ".clNodeDetail summary:hover {\n  background: #f8f9fc;\n"
       ],
       [
-        650,
-        651,
+        682,
+        684,
+        "  font-size: 12px;\n  color: var(--sub);\n"
+      ],
+      [
+        688,
+        692,
+        ".clGuide summary {\n  padding: 16px 22px;\n  font-weight: 600;\n  font-size: 14px;\n"
+      ],
+      [
+        694,
+        694,
+        "  float: right;\n"
+      ],
+      [
+        704,
+        705,
         "  color: var(--sub);\n"
       ],
       [
-        672,
-        673,
-        "  color: var(--sub);\n"
+        708,
+        709,
+        "  padding: 0 22px 18px;\n"
       ],
       [
-        685,
-        687,
+        713,
+        714,
+        "  margin: 0 22px 14px;\n"
+      ],
+      [
+        717,
+        719,
         "  background: #f4f6fa;\n  color: var(--ink);\n"
       ],
       [
-        696,
-        698,
-        "  color: var(--ink);\n  border-top: 1px solid var(--line);\n"
+        728,
+        731,
+        "  color: var(--ink);\n  border-top: 1px solid var(--line);\n  padding: 8px 0;\n"
       ],
       [
-        707,
-        712,
+        739,
+        744,
         ".clNodeBody a svg {\n  width: 14px;\n"
+      ],
+      [
+        746,
+        746,
+        "  .clNodeBody {\n    padding-inline: 14px;\n  }\n  .clGuide summary {\n    padding-inline: 14px;\n  }\n"
       ]
     ]
   },
   "web/src/detail.css": {
-    "current_sha256": "1ec07f66d53ff5525a1cdec5b263e509cafad9251337fc78eea82c4f0eadf6c6",
+    "current_sha256": "ecba7f99a3a490ff708ffb3635e7eb7d271fc916e48d674e80ecde4e14043493",
     "restore": [
       [
         62,
@@ -2673,54 +2778,94 @@
         "  border-radius: 10px;\n"
       ],
       [
-        115,
-        118,
+        78,
+        79,
+        "  padding: 20px;\n  gap: 12px;\n"
+      ],
+      [
+        114,
+        117,
         "  border-radius: 10px;\n  color: #086f52;\n  background: #e8f8f1;\n"
       ],
       [
-        124,
-        126,
+        123,
+        125,
         "  width: 19px;\n  height: 19px;\n"
       ],
       [
-        143,
-        143,
+        136,
+        137,
+        "  padding: 17px 20px 8px;\n"
+      ],
+      [
+        142,
+        142,
         "}\n.flWork .flInspect h2 svg {\n  color: #6a7282;\n"
       ],
       [
-        239,
-        240,
+        149,
+        149,
+        ".flWork .flEvidence th.current,\n.flWork .flEvidence td.current {\n  background: #f0f5f9;\n}\n"
+      ],
+      [
+        150,
+        151,
+        "  color: #243d58;\n"
+      ],
+      [
+        178,
+        181,
+        "  padding: 13px 10px;\n  border-bottom: 1px solid var(--line);\n"
+      ],
+      [
+        186,
+        189,
+        ".jdPoint:hover {\n  background: #f6f7f9;\n"
+      ],
+      [
+        236,
+        237,
         "dialog:has(.jdInspector) {\n"
       ],
       [
-        243,
-        244,
+        240,
+        241,
         "dialog:has(.jdInspector) .body {\n"
       ],
       [
-        248,
-        249,
+        245,
+        246,
         "  border-radius: 10px;\n"
       ],
       [
-        283,
-        284,
+        280,
+        281,
         "  border-radius: 6px;\n"
       ],
       [
-        289,
-        291,
+        286,
+        288,
         "  width: 14px;\n  height: 14px;\n"
       ],
       [
-        388,
-        410,
+        318,
+        318,
+        "  .flWork .flPanel,\n"
+      ],
+      [
+        319,
+        320,
+        "    padding: 16px;\n  }\n  .flWork .flPanel {\n    gap: 10px;\n"
+      ],
+      [
+        381,
+        403,
         ""
       ]
     ]
   },
   "web/src/fleet.css": {
-    "current_sha256": "850996f0c5ac20b408d71a1d3f3e9dfb0b7ce00d4ff3ff82d7c057f20a72a536",
+    "current_sha256": "73e4b66a627b26c369a3c6f28388aa809b70bb033a370e3abd635c8b86876664",
     "restore": [
       [
         2,
@@ -2763,33 +2908,53 @@
         "  border-radius: 9px;\n"
       ],
       [
-        169,
-        172,
+        162,
+        162,
+        "  padding: 8px 10px;\n  height: 40px;\n"
+      ],
+      [
+        167,
+        170,
         ""
       ],
       [
-        204,
-        209,
+        173,
+        173,
+        "  padding-left: 12px;\n"
+      ],
+      [
+        201,
+        205,
         ""
       ],
       [
-        237,
-        238,
+        233,
+        234,
         "  padding: 18px;\n"
       ],
       [
-        306,
-        306,
+        302,
+        302,
         "  .fleet {\n    --gutter: 14px;\n  }\n"
       ],
       [
-        308,
-        308,
+        304,
+        304,
         "  }\n  .flPanel,\n  .flManifest {\n    padding: 14px;\n"
       ],
       [
-        375,
-        377,
+        313,
+        313,
+        "  }\n  .flPanel,\n  .flManifest {\n    padding: 17px;\n"
+      ],
+      [
+        334,
+        334,
+        "  }\n  .flEvidence td,\n  .flEvidence th {\n    padding-inline: 10px;\n  }\n  .flEvidence th:first-child,\n  .flEvidence td:first-child {\n    padding-left: 12px;\n"
+      ],
+      [
+        359,
+        361,
         "  width: 13px;\n"
       ]
     ]
@@ -3040,7 +3205,7 @@
     ]
   },
   "web/src/style.css": {
-    "current_sha256": "a3d5fafdae8a79f8efffa9e4319e3e356cd3becbd65132c1aaf639c143d13b13",
+    "current_sha256": "6451b8fd55277121bafb7d341a98f30f584ca6c793f04554e8b2e584ad8a6ecc",
     "restore": [
       [
         14,
@@ -3118,273 +3283,298 @@
         "  width: 14px;\n  height: 14px;\n"
       ],
       [
-        287,
+        286,
         289,
-        "  border: 1px solid #e0e3e8;\n  border-radius: 14px;\n"
+        "  background: white;\n  border: 1px solid #e0e3e8;\n  border-radius: 14px;\n  box-shadow:\n    0 2px 4px #0b182508,\n    0 1px 1px #0b182502;\n"
       ],
       [
-        320,
-        320,
+        317,
+        317,
         "  width: 18px;\n  height: 18px;\n"
       ],
       [
-        328,
-        329,
+        325,
+        326,
         "  border-radius: 7px;\n"
       ],
       [
-        334,
-        336,
+        331,
+        333,
         "  width: 14px;\n"
       ],
       [
-        405,
-        407,
+        402,
+        404,
         "  height: 18px;\n  width: 18px;\n"
       ],
       [
-        419,
-        421,
+        416,
+        418,
         "  width: 21px;\n  height: 21px;\n"
       ],
       [
-        427,
-        429,
+        424,
+        426,
         "  width: 22px;\n  height: 22px;\n"
       ],
       [
-        467,
-        468,
+        464,
+        465,
         ""
       ],
       [
-        469,
-        471,
+        466,
+        468,
         "  width: 13px;\n  height: 13px;\n"
       ],
       [
-        477,
-        477,
+        474,
+        474,
         "}\n.panelHead h2 .lucide,\n.branchTitle h2 .lucide {\n  color: #637082;\n  width: 18px;\n  height: 18px;\n"
       ],
       [
-        530,
-        531,
+        527,
+        528,
         "  color: #995307;\n"
       ],
       [
-        547,
-        548,
+        544,
+        545,
         "  color: #546174;\n"
       ],
       [
-        560,
-        562,
+        557,
+        559,
         "  width: 14px;\n"
       ],
       [
-        590,
-        591,
+        587,
+        588,
         "  color: #586577;\n"
       ],
       [
-        596,
-        598,
+        593,
+        595,
         "  height: 14px;\n  width: 14px;\n"
       ],
       [
-        645,
-        645,
+        642,
+        642,
         ".inspectorHeader button .lucide {\n  height: 15px;\n  width: 15px;\n}\n"
+      ],
+      [
+        655,
+        656,
+        ".tabs button[aria-pressed='true'] {\n"
       ],
       [
         658,
         659,
-        ".tabs button[aria-pressed='true'] {\n"
-      ],
-      [
-        661,
-        662,
         ".tabs button[aria-pressed='true']:not(.filter) {\n"
       ],
       [
-        673,
-        674,
+        670,
+        671,
         ".tabs .filter {\n"
       ],
       [
-        728,
-        730,
+        680,
+        680,
+        "}\ntable {\n  border-collapse: collapse;\n  width: 100%;\n  font-variant-numeric: tabular-nums;\n  text-align: left;\n}\nth,\ntd {\n  padding: 0 16px;\n  height: 44px;\n  border-bottom: 1px solid #edf0f3;\n  white-space: nowrap;\n}\nth:first-child,\ntd:first-child {\n  padding-left: 22px;\n}\nth {\n  background: #fafbfc;\n  font-weight: 500;\n  font-size: 12px;\n  color: #616b7c;\n  height: 39px;\n"
+      ],
+      [
+        693,
+        693,
+        "td {\n  font:\n    500 12px Plex,\n    monospace;\n  color: #525e70;\n}\n"
+      ],
+      [
+        695,
+        697,
         "  background: #f3f4f6;\n  border-radius: 4px;\n"
       ],
       [
-        737,
-        739,
+        704,
+        706,
         "  width: 14px;\n  height: 14px;\n"
       ],
       [
-        753,
-        754,
+        708,
+        709,
+        "th.current {\n  background: #edf0f4;\n  color: #1c2330;\n}\n"
+      ],
+      [
+        710,
+        714,
+        "  background: #f9fafc;\n"
+      ],
+      [
+        720,
+        721,
         "  color: #b93c32;\n"
       ],
       [
-        762,
-        764,
+        729,
+        731,
         "  width: 14px;\n"
       ],
       [
-        803,
-        805,
+        770,
+        772,
         "  height: 13px;\n  width: 13px;\n"
       ],
       [
-        821,
-        822,
+        788,
+        789,
         ".banner,\n.toast {\n"
       ],
       [
-        825,
-        826,
+        792,
+        793,
         "  border-radius: 10px;\n"
       ],
       [
-        830,
-        831,
+        797,
+        798,
         ".toast {\n  position: fixed;\n  z-index: 3;\n  bottom: 24px;\n  left: 50%;\n  transform: translateX(-50%);\n  background: #171f2b;\n  color: white;\n  max-width: 92vw;\n  width: max-content;\n  margin: 0;\n  border: 0;\n  box-shadow: 0 6px 30px #16233733;\n}\n.toast.error {\n  background: #772c22;\n}\n.toast button {\n  margin-left: 12px;\n}\ndialog {\n  border: 0;\n  border-radius: 15px;\n  padding: 0;\n  box-shadow: 0 25px 90px #12182840;\n  color: inherit;\n  width: min(460px, 94vw);\n  max-height: 85dvh;\n}\ndialog::backdrop {\n  background: #131b2e61;\n  backdrop-filter: blur(2px);\n}\ndialog .body {\n"
       ],
       [
-        833,
-        834,
+        800,
+        801,
         "dialog form {\n"
       ],
       [
-        838,
-        839,
+        805,
+        806,
         "dialog p {\n"
       ],
       [
-        842,
-        843,
+        809,
+        810,
         "dialog .events {\n"
       ],
       [
-        845,
-        846,
+        812,
+        813,
         "dialog .event {\n"
       ],
       [
-        848,
-        850,
+        815,
+        817,
         "dialog .mono,\ndialog small {\n"
       ],
       [
-        860,
-        861,
+        827,
+        828,
         "  border-radius: 6px;\n"
       ],
       [
-        895,
-        896,
+        862,
+        863,
         "  border-radius: 7px;\n"
       ],
       [
-        1108,
-        1108,
+        1075,
+        1075,
         "  .laneName .lucide {\n    width: 13px;\n  }\n"
       ],
       [
-        1153,
-        1154,
+        1120,
+        1121,
         "  .tabs .filter {\n"
       ],
       [
-        1156,
-        1156,
+        1123,
+        1123,
         "  }\n  .filter .lucide {\n    width: 21px;\n    height: 21px;\n"
       ],
       [
-        1206,
-        1207,
+        1130,
+        1132,
+        "  th,\n  td {\n    padding: 0 10px;\n    font-size: 11px;\n  }\n  td code,\n  th button {\n    font-size: 11px;\n  }\n  th:first-child,\n  td:first-child {\n    padding-left: 14px;\n    position: sticky;\n    left: 0;\n    background: white;\n"
+      ],
+      [
+        1160,
+        1161,
         "  .banner,\n  .toast {\n"
       ],
       [
-        1208,
-        1208,
+        1162,
+        1162,
         "  }\n  .toast {\n    bottom: 12px;\n"
       ],
       [
-        1246,
-        1246,
+        1200,
+        1200,
         "  .legend .lucide {\n    width: 11px;\n  }\n"
       ],
       [
-        1247,
-        1249,
+        1201,
+        1203,
         "    height: 15px;\n    width: 15px;\n"
       ],
       [
-        1251,
-        1253,
+        1205,
+        1207,
         "    width: 18px;\n    height: 18px;\n"
       ],
       [
-        1261,
-        1262,
+        1215,
+        1216,
         "  .tabs .filter {\n"
       ],
       [
-        1306,
-        1308,
+        1260,
+        1262,
         "    width: 17px;\n    height: 17px;\n"
       ],
       [
-        1312,
-        1313,
+        1266,
+        1267,
         "  table {\n"
       ],
       [
-        1315,
-        1317,
+        1269,
+        1271,
         "  th,\n  td {\n"
       ],
       [
-        1320,
-        1321,
+        1274,
+        1275,
         "  th button {\n"
       ],
       [
-        1323,
-        1325,
+        1277,
+        1279,
         "  th:first-child,\n  td:first-child {\n"
       ],
       [
-        1327,
-        1329,
+        1281,
+        1283,
         "  th:nth-child(2),\n  td:nth-child(2) {\n"
       ],
       [
-        1336,
-        1337,
+        1290,
+        1291,
         "  border-radius: 11px;\n"
       ],
       [
-        1355,
-        1356,
+        1309,
+        1310,
         "  color: #b93c32;\n"
       ],
       [
-        1402,
-        1403,
+        1356,
+        1357,
         "  border-radius: 8px;\n"
       ],
       [
-        1483,
-        1484,
+        1437,
+        1438,
         "  border-radius: 7px;\n"
       ],
       [
-        1490,
-        1491,
+        1444,
+        1445,
         "  color: #994500;\n"
       ]
     ]
@@ -3490,7 +3680,7 @@
     ]
   },
   "web/src/records.css": {
-    "current_sha256": "c54b6896d331274825fbb2eec710692177b2eb0dc2bd0b8388c58a6d775e3304",
+    "current_sha256": "2ed56f837313151a040dcd61722efb3c49b8bc1282007033161f7170e3254091",
     "restore": [
       [
         1,
@@ -3506,6 +3696,11 @@
         18,
         19,
         "  margin: 6px 0 22px;\n"
+      ],
+      [
+        26,
+        27,
+        "  padding: 26px clamp(24px, 3vw, 42px);\n"
       ],
       [
         28,
@@ -3559,98 +3754,138 @@
       ],
       [
         242,
-        245,
-        "  background: #fff;\n  border: 1px solid var(--line);\n  border-radius: 14px;\n"
+        249,
+        "  background: #fff;\n  border: 1px solid var(--line);\n  border-radius: 14px;\n  box-shadow: 0 2px 4px #15233806;\n"
       ],
       [
-        249,
-        250,
+        252,
+        253,
         "  border-top: 1px solid var(--line);\n"
       ],
       [
-        264,
-        265,
-        "  color: var(--rec-text);\n"
+        259,
+        270,
+        "  gap: 18px;\n  padding: 15px 21px;\n"
       ],
       [
-        276,
+        274,
         277,
+        "  grid-template-columns: 18px 65px 1fr;\n  gap: 14px;\n  color: var(--rec-text);\n"
+      ],
+      [
+        288,
+        289,
         "  color: #bb3f18;\n"
       ],
       [
-        281,
-        282,
+        293,
+        294,
         "  color: #a33410;\n"
-      ],
-      [
-        290,
-        291,
-        "  color: var(--rec-ink);\n"
       ],
       [
         298,
         299,
-        "  border-radius: 5px;\n"
+        ""
       ],
       [
-        300,
-        302,
-        "  background: #eff2f6;\n  color: #49566f;\n"
+        303,
+        306,
+        "  color: var(--rec-ink);\n  font-size: 15px;\n"
       ],
       [
         307,
-        309,
+        307,
+        "  letter-spacing: -0.02em;\n"
+      ],
+      [
+        311,
+        312,
+        "  border-radius: 5px;\n"
+      ],
+      [
+        313,
+        315,
+        "  background: #eff2f6;\n  color: #49566f;\n"
+      ],
+      [
+        320,
+        322,
         "  color: #0a6959;\n  background: #e3f7f0;\n"
       ],
       [
-        319,
-        320,
+        332,
+        333,
         "  min-height: 35px;\n"
       ],
       [
-        325,
-        327,
+        338,
+        341,
         "  border: 1px solid #d9dfe7;\n  border-radius: 7px;\n"
       ],
       [
-        330,
-        332,
+        344,
+        346,
         "  border-color: #e9b199;\n  background: #fffbf9;\n"
       ],
       [
         349,
-        352,
+        354,
+        "  padding: 0 21px 19px 132px;\n  font-size: 13px;\n"
+      ],
+      [
+        366,
+        369,
         "  border-left: 2px solid var(--rec-accent);\n  background: #f5f7fa;\n  color: var(--rec-text);\n"
       ],
       [
-        356,
-        357,
+        373,
+        374,
         "  color: var(--rec-ink);\n"
       ],
       [
-        367,
-        368,
+        384,
+        385,
         "  color: #45516b;\n"
       ],
       [
-        402,
-        403,
+        409,
+        409,
+        "  .recRow {\n    padding-inline: 16px;\n  }\n  .recPanel {\n    padding-inline: 127px 16px;\n  }\n"
+      ],
+      [
+        413,
+        414,
         "    padding-block: 22px 30px;\n"
       ],
       [
-        450,
-        450,
+        422,
+        423,
+        "    padding: 21px 16px 17px;\n    gap: 17px;\n"
+      ],
+      [
+        460,
+        460,
         "  .recToolbar {\n    margin: 22px 0 12px;\n  }\n"
       ],
       [
-        456,
-        456,
+        466,
+        466,
         "    min-height: 35px;\n"
+      ],
+      [
+        491,
+        491,
+        "    gap: 12px;\n"
+      ],
+      [
+        498,
+        499,
+        "    padding: 0 16px 16px;\n"
       ]
     ]
   },
   "web/src/intermission.css": {
-    "current_sha256": "592bcfefe296020edad1cce27334b3c8a263df438bf09f21f4ed447c7d4574dc",
+    "current_sha256": "bd82217ebcfad7e6fd9309609621d85a6e54cf7d36a9b55145d93afec52714ec",
     "restore": [
       [
         15,
@@ -3683,6 +3918,11 @@
         "  width: 13px;\n  height: 13px;\n  stroke-width: 2;\n"
       ],
       [
+        76,
+        78,
+        "  gap: 18px 32px;\n  padding: 19px 22px;\n"
+      ],
+      [
         87,
         88,
         "  color: #405cb4;\n"
@@ -3698,24 +3938,39 @@
         "  background: #405cb4;\n"
       ],
       [
-        171,
-        172,
+        153,
+        155,
+        "  font-size: 12px;\n  color: #535f71;\n"
+      ],
+      [
+        164,
+        169,
+        ".flWork:has(.imProgress) .flEvidence table :is(td, th) {\n  width: 33.33%;\n"
+      ],
+      [
+        174,
+        175,
         "  background: #f3f6fb;\n"
       ],
       [
-        173,
-        174,
+        176,
+        177,
         "  border-radius: 9px;\n"
       ],
       [
-        185,
-        187,
+        188,
+        190,
         "  width: 13px;\n"
+      ],
+      [
+        195,
+        196,
+        "    padding: 15px;\n    gap: 13px;\n"
       ]
     ]
   },
   "web/src/overview.css": {
-    "current_sha256": "2a4a8e9b64048540e0d6ee0617e1f4a3d23a1aea5df0b48739efa11e66eaab26",
+    "current_sha256": "355391b2e0a6f62b2aa6b73f1c7abf7074c13fe183a64f2d020e1ec459a5959c",
     "restore": [
       [
         47,
@@ -3743,9 +3998,24 @@
         "  color: #545f70;\n"
       ],
       [
+        91,
+        93,
+        "  padding: 24px 30px;\n  gap: 32px;\n"
+      ],
+      [
         97,
-        98,
-        "  border-radius: 14px;\n"
+        99,
+        "  border-radius: 14px;\n  margin-bottom: 24px;\n"
+      ],
+      [
+        102,
+        103,
+        "  font-size: 13px;\n"
+      ],
+      [
+        116,
+        117,
+        "  gap: 15px;\n"
       ],
       [
         138,
@@ -3758,34 +4028,244 @@
         "  border-radius: 8px;\n"
       ],
       [
-        252,
-        253,
-        "  border-top: 1px solid #e7eaf0;\n"
+        157,
+        158,
+        "  padding-left: 32px;\n"
       ],
       [
-        310,
-        313,
+        187,
+        188,
+        "  padding-inline: 14px;\n"
+      ],
+      [
+        246,
+        255,
+        "  gap: 16px;\n  padding: 11px 24px;\n  background: #f8f9fb;\n  color: #566175;\n  font-size: 12px;\n  font-weight: 550;\n  border-top: 1px solid #e7eaf0;\n"
+      ],
+      [
+        257,
+        263,
+        "  background: white;\n  color: var(--ink);\n  font-size: 13px;\n  font-weight: 470;\n  padding-block: 17px;\n"
+      ],
+      [
+        268,
+        269,
+        "  background: #fafbfc;\n"
+      ],
+      [
+        286,
+        288,
+        "  outline: 3px solid #e56538;\n  outline-offset: -3px;\n"
+      ],
+      [
+        290,
+        291,
+        "  gap: 13px;\n"
+      ],
+      [
+        295,
+        296,
+        "  gap: 5px;\n"
+      ],
+      [
+        299,
+        300,
+        ""
+      ],
+      [
+        301,
+        304,
+        "  font-size: 14px;\n  letter-spacing: -0.1px;\n  line-height: 1.42;\n"
+      ],
+      [
+        306,
+        309,
+        "  font-weight: 450;\n"
+      ],
+      [
+        311,
+        312,
+        "  font-size: 11px;\n"
+      ],
+      [
+        316,
+        319,
         "  background: #f4f6f9;\n  border: 1px solid #e7eaf0;\n  color: #455069;\n"
       ],
       [
-        315,
-        316,
+        321,
+        322,
         "  border-radius: 9px;\n"
       ],
       [
-        319,
-        321,
+        325,
+        327,
         "  width: 18px;\n  height: 18px;\n"
       ],
       [
-        324,
-        325,
+        330,
+        331,
         "  color: #535f71;\n"
       ],
       [
-        376,
-        377,
+        356,
+        357,
+        "  color: #ae321d;\n"
+      ],
+      [
+        371,
+        374,
+        "  padding: 14px 24px;\n  border-top: 1px solid var(--line);\n"
+      ],
+      [
+        383,
+        384,
         "  color: #313c50;\n"
+      ],
+      [
+        404,
+        405,
+        "  margin-bottom: 20px;\n"
+      ],
+      [
+        407,
+        409,
+        "  padding: 15px 23px;\n  background: #fafbfc;\n"
+      ],
+      [
+        412,
+        414,
+        "  color: #a22e19;\n  background: #fff5f1;\n"
+      ],
+      [
+        419,
+        420,
+        "  background: white;\n"
+      ],
+      [
+        422,
+        427,
+        "  border-top: 1px solid var(--line);\n  padding: 20px 24px;\n  gap: 16px;\n"
+      ],
+      [
+        439,
+        439,
+        ".ovReason b {\n  font-size: 14px;\n}\n"
+      ],
+      [
+        441,
+        442,
+        ""
+      ],
+      [
+        443,
+        446,
+        "  color: #556175;\n  font-weight: 430;\n"
+      ],
+      [
+        456,
+        456,
+        ".ovReview small {\n  font-weight: 480;\n}\n"
+      ],
+      [
+        457,
+        458,
+        "  padding-top: 24px;\n"
+      ],
+      [
+        461,
+        462,
+        "  margin: 0 26px;\n"
+      ],
+      [
+        469,
+        470,
+        "  margin-bottom: 20px;\n"
+      ],
+      [
+        475,
+        475,
+        "}\n.ovEmpty small {\n  font-size: 13px;\n"
+      ],
+      [
+        504,
+        504,
+        "  .ovSummary {\n    padding: 22px;\n    gap: 20px;\n  }\n  .ovCapacity {\n    padding-left: 20px;\n  }\n"
+      ],
+      [
+        510,
+        510,
+        "    padding-inline: 18px;\n"
+      ],
+      [
+        579,
+        580,
+        "    gap: 16px;\n"
+      ],
+      [
+        582,
+        583,
+        "    padding: 14px 0 0;\n"
+      ],
+      [
+        646,
+        646,
+        "  .ovSummary {\n    padding: 17px;\n    margin-bottom: 16px;\n    gap: 13px;\n  }\n"
+      ],
+      [
+        659,
+        659,
+        "  .ovAttention p,\n  .ovCapacity p {\n    font-size: 12px;\n  }\n"
+      ],
+      [
+        666,
+        666,
+        "  }\n  .ovCapacity {\n    padding-top: 12px;\n"
+      ],
+      [
+        708,
+        708,
+        "    padding: 16px 14px;\n"
+      ],
+      [
+        716,
+        716,
+        "  }\n  .ovName b,\n  .ovEmpty b {\n    font-size: 14px;\n"
+      ],
+      [
+        760,
+        760,
+        "  .ovFoot {\n    padding: 12px 14px;\n    font-size: 11px;\n  }\n"
+      ],
+      [
+        762,
+        762,
+        "    padding: 15px;\n    gap: 13px;\n  }\n  .ovInbox h2 {\n    padding: 13px 15px;\n"
+      ],
+      [
+        767,
+        767,
+        "  .ovReview small,\n  .ovReview time {\n    font-size: 11px;\n  }\n  .ovReason code {\n    font-size: 11px;\n  }\n"
+      ],
+      [
+        771,
+        771,
+        "  .ovEmpty {\n    padding-top: 17px;\n  }\n  .ovEmpty h2,\n  .ovEmpty p {\n    margin-inline: 16px;\n  }\n"
+      ],
+      [
+        772,
+        772,
+        "    padding: 16px;\n"
+      ],
+      [
+        773,
+        773,
+        "  }\n  .ovEmpty p,\n  .ovEmpty small {\n    font-size: 12px;\n"
+      ],
+      [
+        808,
+        808,
+        "  }\n  .ovInbox button {\n    padding: 12px;\n"
       ]
     ]
   }

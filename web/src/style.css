@@ -284,12 +284,9 @@ aside {
 }
 .box,
 .graph {
-  background: white;
-  border: 1px solid var(--rui-line);
+  background: var(--rui-white);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
-  box-shadow:
-    0 2px 4px #0b182508,
-    0 1px 1px #0b182502;
   min-width: 0;
   overflow: hidden;
 }
@@ -682,30 +679,6 @@ td span {
 .scroll {
   overflow: auto;
 }
-table {
-  border-collapse: collapse;
-  width: 100%;
-  font-variant-numeric: tabular-nums;
-  text-align: left;
-}
-th,
-td {
-  padding: 0 16px;
-  height: 44px;
-  border-bottom: 1px solid #edf0f3;
-  white-space: nowrap;
-}
-th:first-child,
-td:first-child {
-  padding-left: 22px;
-}
-th {
-  background: #fafbfc;
-  font-weight: 500;
-  font-size: 12px;
-  color: #616b7c;
-  height: 39px;
-}
 th button {
   font:
     500 12px Plex,
@@ -717,12 +690,6 @@ th button {
 }
 th button:hover {
   text-decoration: underline;
-}
-td {
-  font:
-    500 12px Plex,
-    monospace;
-  color: #525e70;
 }
 td code {
   padding: 2px 5px;
@@ -739,12 +706,12 @@ td .lucide {
   height: var(--rui-icon-sm);
   stroke-width: 2;
 }
-th.current {
-  background: #edf0f4;
-  color: #1c2330;
-}
+th.current,
 td.current {
-  background: #f9fafc;
+  background: var(--rui-peach);
+}
+th.current {
+  color: var(--rui-accent-ink);
 }
 .pass,
 .success {
@@ -1161,21 +1128,8 @@ textarea {
   .tabs button:not(.filter) .lucide {
     display: none;
   }
-  th,
-  td {
-    padding: 0 10px;
-    font-size: 11px;
-  }
-  td code,
-  th button {
-    font-size: 11px;
-  }
-  th:first-child,
-  td:first-child {
-    padding-left: 14px;
-    position: sticky;
-    left: 0;
-    background: white;
+  .inspector :is(td code, th button) {
+    font-size: 12px;
   }
   .code,
   .machine,

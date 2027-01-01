@@ -24,19 +24,21 @@
   padding: var(--rs-panel-pad);
 }
 .wkIdentity p {
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--rui-muted);
   max-width: 68ch;
-  margin: 16px 0;
+  margin: var(--rs-card-gap) 0;
 }
 .wkIdentity .wkWho {
-  font-size: 18px;
-  font-weight: 610;
+  font-size: var(--rs-list-title);
+  font-weight: 550;
   color: var(--rui-ink);
 }
 .wkWho small {
   text-transform: capitalize;
-  font-weight: 540;
+  font-size: var(--rs-list-meta);
+  color: var(--rui-muted);
+  font-weight: 400;
 }
 .wkWho .clMonogram {
   display: inline-grid;
@@ -47,8 +49,8 @@
 .wkChoice {
   display: grid;
   gap: 8px;
-  border-bottom: 1px solid var(--rui-line);
-  padding-bottom: 14px;
+  border-bottom: var(--rs-card-border);
+  padding-bottom: var(--rs-row-pad);
 }
 .wkChoice p {
   margin: 0;
@@ -64,13 +66,21 @@
 }
 .wkPlacement {
   display: flex;
-  gap: 6px 20px;
+  gap: 6px var(--rs-card-gap);
   align-items: center;
   flex-wrap: wrap;
-  border-top: 1px solid var(--rui-line);
+  border-top: var(--rs-card-border);
+  min-height: var(--rs-list-height);
 }
 .wkPlacement a:first-child {
   flex: 1 1 290px;
+}
+.wkPlacement a:first-child span {
+  font-size: var(--rs-list-title);
+  font-weight: 550;
+}
+.wkPlacement a:first-child small {
+  color: var(--rui-muted);
 }
 .clNodeBody .wkPlacement a {
   border: 0;
@@ -79,7 +89,7 @@
   color: var(--rui-link);
 }
 .wkMachines .jdAudit p {
-  margin: 14px 0 0;
+  margin: var(--rs-card-gap) 0 0;
 }
 .wkMachines .jdAudit dl {
   display: grid;
@@ -92,9 +102,6 @@
   gap: 12px;
 }
 @media (max-width: 600px) {
-  .wkMachines .jdAudit {
-    padding: 14px;
-  }
   .wkMachines .jdAudit dl > div {
     grid-template-columns: 1fr;
     gap: 2px;

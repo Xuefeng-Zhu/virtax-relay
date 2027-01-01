@@ -36,18 +36,15 @@
   display: block;
   min-width: 0;
 }
-.ovRow .ovCreated {
-  font-size: 11px;
-}
 .ovStep[data-kind='blocked'] {
-  color: #97510b;
+  color: var(--rui-warning);
 }
 .ovHistory > p {
-  font-size: 13px;
+  font-size: var(--rs-list-meta);
   line-height: 1.5;
-  color: #526072;
-  background: #fafbfc;
-  padding: 0 23px 14px;
+  color: var(--rui-muted);
+  background: var(--rui-soft);
+  padding: 0 var(--rs-cell-pad) var(--rs-row-pad);
 }
 .ovHistory .ovReview > span {
   color: var(--green);
@@ -59,8 +56,5 @@
   .ovRunTitle {
     gap: 2px;
     padding-bottom: 12px;
-  }
-  .ovHistory > p {
-    padding-inline: 15px;
   }
 }

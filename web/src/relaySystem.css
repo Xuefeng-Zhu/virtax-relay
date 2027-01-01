@@ -29,6 +29,15 @@
   --rs-compact-height: 32px;
   --rs-action-gap: var(--rui-space-2);
   --rs-panel-pad: 20px;
+  --rs-card-border: 1px solid var(--rui-line);
+  --rs-card-gap: var(--rui-space-4);
+  --rs-list-height: 52px;
+  --rs-list-title: 15px;
+  --rs-list-meta: 13px;
+  --rs-row-pad: var(--rui-space-3);
+  --rs-cell-pad: var(--rui-space-4);
+  --rs-table-head-height: 40px;
+  --rs-table-row-height: 48px;
   --rs-section-gap: var(--rui-space-6);
   --rs-gutter: var(--rui-space-8);
   --rs-page-top: 28px;
@@ -44,6 +53,10 @@
     --rs-page-top: 20px;
     --rs-section-gap: 20px;
     --rs-panel-pad: var(--rui-space-4);
+    --rs-card-gap: var(--rui-space-3);
+    --rs-list-height: 48px;
+    --rs-row-pad: 10px;
+    --rs-cell-pad: var(--rui-space-3);
     --rs-compact-height: 36px;
   }
 }
@@ -124,47 +137,7 @@
   color: var(--rs-muted);
 }
 
-.fleet.rxWorkspace .box {
-  background: var(--rs-canvas);
-  border: 1px solid var(--rs-rule);
-  border-radius: var(--rui-radius-lg);
-  box-shadow: none;
-}
-
-/* Lists, tables, rows */
-.fleet.rxWorkspace .ovList,
-.fleet.rxWorkspace .ovInbox,
-.fleet.rxWorkspace .ovHistory {
-  border-color: var(--rs-rule);
-}
-.fleet.rxWorkspace .ovList th,
-.fleet.rxWorkspace .ovInbox th,
-.fleet.rxWorkspace .ovHistory th {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--rs-muted);
-  border-bottom: 1px solid var(--rs-rule);
-  background: var(--rs-panel);
-}
-.fleet.rxWorkspace .ovList td,
-.fleet.rxWorkspace .ovInbox td,
-.fleet.rxWorkspace .ovHistory td {
-  padding: 12px 14px;
-  font-size: 15px;
-  line-height: 1.5;
-  border-bottom: 1px solid var(--rs-rule);
-  color: var(--rs-ink);
-}
-.fleet.rxWorkspace .ovRows > *,
-.fleet.rxWorkspace .ovCols > * {
-  border-color: var(--rs-rule);
-}
-.fleet.rxWorkspace .ovName {
-  font-weight: 600;
-  color: var(--rs-ink);
-}
+/* Filters above workspace lists */
 .fleet.rxWorkspace .ovControls,
 .fleet.rxWorkspace .ovSearch,
 .fleet.rxWorkspace .ovSelect {
@@ -184,13 +157,12 @@
   background-color: var(--rs-peach);
 }
 
-/* Panels */
-.fleet.rxWorkspace .flPanel,
-.fleet.rxWorkspace .clPool,
-.fleet.rxWorkspace .clAccess,
-.fleet.rxWorkspace .wkIdentity {
+/* Standalone panels use the same shell. Their contents own the insets. */
+.fleet.rxWorkspace :is(.flPanel, .clPool, .clAccess, .wkIdentity),
+.catx .catx-panel,
+.prx-root .prx-card {
   background: var(--rs-canvas);
-  border: 1px solid var(--rs-rule);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
   box-shadow: none;
 }
@@ -284,28 +256,6 @@
   padding-left: 0;
   padding-right: 0;
 }
-.wsPage .wsHistory .wsTable {
-  border-color: var(--ws-border);
-  font-size: 14px;
-}
-.wsPage .wsHistory .wsTable th {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ws-muted);
-  background: var(--rs-panel);
-  border-bottom: 1px solid var(--ws-border);
-}
-.wsPage .wsHistory .wsTable td {
-  border-bottom: 1px solid var(--ws-border);
-  padding: 10px 12px;
-}
-.wsPage .wsTimeline {
-  border-left: 1px solid var(--ws-border);
-  padding-left: 16px;
-  color: var(--ws-muted);
-  font-size: 14px;
-}
 
 /* Compact nested variant inside history tab/drawer */
 .rxHistory .wsPage {
@@ -318,12 +268,6 @@
   background: var(--rs-canvas);
   color: var(--rs-ink);
   font-family: 'Geist', sans-serif;
-}
-.catx .catx-panel {
-  background: var(--rs-canvas);
-  border: 1px solid var(--rs-rule);
-  border-radius: var(--rui-radius-lg);
-  box-shadow: none;
 }
 .catx .catx-note {
   background: var(--rs-panel);
@@ -374,27 +318,12 @@
   font: inherit;
   min-height: var(--rs-control-height);
 }
-.catx .ghp .ghp-repo {
-  border: 1px solid var(--rs-rule);
-  border-radius: var(--rui-radius);
-  padding: 12px 14px;
-  font-size: 15px;
-}
-.catx .ghp .ghp-repo:hover {
-  background: var(--rs-panel);
-}
 
 /* ---------- Private repo picker (.prx) ---------- */
 .prx-root {
   background: var(--rs-canvas);
   color: var(--rs-ink);
   font-family: 'Geist', sans-serif;
-}
-.prx-root .prx-card {
-  background: var(--rs-canvas);
-  border: 1px solid var(--rs-rule);
-  border-radius: var(--rui-radius-lg);
-  box-shadow: none;
 }
 .prx-root .prx-tabs button {
   background: transparent;
@@ -432,9 +361,9 @@
 }
 .lf .lf-brief {
   background: var(--rs-panel);
-  border: 1px solid var(--rs-rule);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
-  padding: 16px 20px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
 }
 .lf .lf-request {
   font-size: 16px;
@@ -564,12 +493,6 @@
   .lp .lpCopy p {
     font-size: 15px;
   }
-  .fleet.rxWorkspace .ovList td,
-  .fleet.rxWorkspace .ovInbox td,
-  .fleet.rxWorkspace .ovHistory td {
-    padding: 10px 10px;
-    font-size: 14px;
-  }
   .lp .lpPrimary {
     min-height: 44px;
   }
@@ -591,14 +514,6 @@
   min-height: 16px;
   accent-color: var(--rui-ink);
 }
-.fleet.rxWorkspace .wsPage .wsTable td {
-  font-size: 14px;
-}
-@media (max-width: 740px) {
-  .fleet.rxWorkspace .wsPage .wsTable td {
-    font-size: 12px;
-  }
-}
 .fleet.rxWorkspace .prx-root {
   padding: 0 0 48px;
 }
@@ -607,13 +522,6 @@
 }
 .fleet.rxWorkspace .catx {
   padding-inline: 0;
-}
-.lf .ruiTable tbody :is(th, td) {
-  font-size: 14px;
-}
-.lf .ruiTable th {
-  text-transform: none;
-  letter-spacing: 0;
 }
 @media (max-width: 740px) {
   .fleet.rxWorkspace .ovTitle.ruiHeading {

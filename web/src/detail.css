@@ -76,8 +76,7 @@
   gap: var(--detail-gap);
 }
 .flWork .flPanel {
-  padding: 20px;
-  gap: 12px;
+  gap: var(--rs-card-gap);
 }
 .flWork .flPanel h2 {
   font-size: 17px;
@@ -135,7 +134,7 @@
   scroll-margin-top: 130px;
 }
 .flWork .flInspect {
-  padding: 17px 20px 8px;
+  padding: var(--rs-panel-pad) var(--rs-panel-pad) var(--rui-space-2);
 }
 .flWork .flInspect h2 {
   font-family: Plex, monospace;
@@ -148,12 +147,8 @@
 .flWork .flEvidence th button {
   min-height: 27px;
 }
-.flWork .flEvidence th.current,
-.flWork .flEvidence td.current {
-  background: #f0f5f9;
-}
 .flWork .flEvidence th.current button {
-  color: #243d58;
+  color: var(--rui-accent-ink);
 }
 .flWork .flCode pre {
   white-space: pre-wrap;
@@ -181,15 +176,17 @@
   width: 100%;
   text-align: left;
   white-space: normal;
-  padding: 13px 10px;
-  border-bottom: 1px solid var(--line);
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
+  min-height: var(--rs-list-height);
+  border-bottom: var(--rs-card-border);
 }
 .jdPoint small {
   display: block;
   margin-top: 4px;
 }
-.jdPoint:hover {
-  background: #f6f7f9;
+.jdPoint:hover,
+.jdPoint:focus-visible {
+  background: var(--rui-soft);
 }
 .jdEvents {
   list-style: none;
@@ -319,12 +316,8 @@
   .flWork .flLoss {
     order: 1;
   }
-  .flWork .flPanel,
   .flWork .flLoss {
-    padding: 16px;
-  }
-  .flWork .flPanel {
-    gap: 10px;
+    padding: var(--rs-panel-pad);
   }
   .flWork .jdDecision:has(.dark:enabled) {
     padding-top: 14px;

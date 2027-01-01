@@ -34,7 +34,7 @@ from server import workload  # noqa: E402
 DEFAULT = ROOT / "results/byoc-web"
 # The single-worker trial predates the integrated Fleet UI. Pin the reverse
 # edits independently of the bundle and check the current files before use.
-WEB_DELTA_SHA256 = "1e128ae6773c8afbef914b4a05dff4b4830d373425ea43f890ce9029a74107f1"
+WEB_DELTA_SHA256 = "16e089333aa2a03ae55ea2df9063c35c595a65349083536f2b5625a3faf6a098"
 READY = "Virtax single server · ready · generation 2"
 BROWSER_CHECKS = {
     "Dedicated owner workspace",

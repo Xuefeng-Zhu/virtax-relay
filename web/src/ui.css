@@ -77,69 +77,19 @@
   }
 }
 
-/* CheckTable */
+/* CheckTable renders short code samples and branch comparisons. */
 .ruiTable {
   position: relative;
-  --rui-row: 51px;
-  overflow-x: auto;
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius-lg);
-  background: var(--rui-white);
 }
-.ruiTable:focus-visible {
-  outline: 2px solid var(--rui-accent);
-  outline-offset: 2px;
-}
-.ruiTable table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 17px;
-}
-.ruiTable th,
-.ruiTable td {
-  height: var(--rui-row);
-  padding: 0 var(--rui-space-4);
-  text-align: left;
-  font-weight: 400;
+.ruiTable :is(th, td) {
   white-space: nowrap;
-  border-bottom: 1px solid var(--rui-line);
 }
-.ruiTable thead th {
-  font-family: var(--rui-sans);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--rui-muted);
-  background: var(--rui-soft);
-}
-.ruiTable tbody th,
-.ruiTable tbody td {
+.ruiTable tbody :is(th, td) {
   font-family: var(--rui-mono);
-}
-.ruiTable tbody th {
-  color: var(--rui-ink);
   font-weight: 500;
 }
-.ruiTable tbody td {
-  color: var(--rui-muted);
-}
-.ruiTable tbody tr:last-child th,
-.ruiTable tbody tr:last-child td {
-  border-bottom: none;
-}
 .ruiTable__hl {
-  background: #f0fbf6;
-}
-@media (max-width: 640px) {
-  .ruiTable table {
-    font-size: 14px;
-  }
-  .ruiTable th,
-  .ruiTable td {
-    height: 44px;
-    padding: 0 var(--rui-space-3);
-  }
+  background: var(--rui-positive-bg);
 }
 
 /* CheckMark */

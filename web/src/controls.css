@@ -230,36 +230,51 @@
   color: var(--rui-ink);
 }
 
-[data-slot='table'] {
+/* A framed table scrolls inside its own region. Tables already in a panel
+   use the panel's border and keep the same row typography and alignment. */
+:where(.ruiTable, .gfMatrix, .prx-table-wrap, .fxScroll) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border: var(--rs-card-border);
+  border-radius: var(--rui-radius-lg);
+  background: var(--rui-white);
+}
+:where(.ruiTable, .gfMatrix, .prx-table-wrap, .fxScroll):focus-visible {
+  outline: 2px solid var(--rui-accent);
+  outline-offset: 2px;
+}
+:where([data-slot='table'], .gfMatrix table) {
   width: 100%;
   border-collapse: collapse;
   border-spacing: 0;
   color: var(--rui-ink);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.45;
-}
-[data-slot='table-head'] {
-  padding: 9px 12px;
-  border-bottom: 1px solid var(--rui-line);
-  background: var(--rui-soft);
-  color: var(--rui-muted);
-  font-size: 12px;
-  font-weight: 550;
+  font: 400 14px/1.45 var(--rui-sans);
+  font-variant-numeric: tabular-nums;
   text-align: left;
-  vertical-align: middle;
 }
-:is([data-slot='table-cell'], [data-slot='table-row-header']) {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--rui-line);
-  font-weight: 400;
+:where([data-slot='table'], .gfMatrix table) :is(th, td) {
+  height: var(--rs-table-row-height);
+  padding: var(--rui-space-2) var(--rs-cell-pad);
+  border-bottom: var(--rs-card-border);
   text-align: left;
   vertical-align: middle;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-[data-slot='table-row'] {
-  border-bottom: 1px solid var(--rui-line);
+:where([data-slot='table'], .gfMatrix table) thead th {
+  height: var(--rs-table-head-height);
+  color: var(--rui-muted);
+  background: var(--rui-soft);
+  font-size: var(--rs-list-meta);
+  font-weight: 600;
+}
+:where([data-slot='table'], .gfMatrix table) tbody th {
+  font-weight: 550;
+}
+:where([data-slot='table'], .gfMatrix table) tbody tr:last-child > :is(th, td) {
+  border-bottom: 0;
 }
 [data-slot='table-row'][data-state='selected'] {
   background: var(--rui-peach);
@@ -351,7 +366,7 @@
   [data-slot='textarea']:not(:disabled):hover {
     border-color: #b8c1ce;
   }
-  [data-slot='table-row']:hover {
+  :where([data-slot='table'], .gfMatrix table) tbody tr:hover {
     background: var(--rui-soft);
   }
   [data-slot='table-row'][data-state='selected']:hover {
@@ -437,9 +452,6 @@
 [data-slot='badge'] > i {
   background-color: currentColor;
   flex-shrink: 0;
-}
-[data-slot='table-row-header'] {
-  font-weight: 550;
 }
 [data-slot='tabs-content'],
 .relaySections {
