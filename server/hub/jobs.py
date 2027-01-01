@@ -322,6 +322,12 @@ def finish(db, op, receipt, project):
         (Jsonb(receipt), receipt["external_id"], op["id"]),
     )
     audit(db, op["actor_id"], op["project_id"], "completed", op["id"], receipt_digest=digest(receipt))
+    # An automatic preview needs the same persisted QA receipt as a manual one.
+    if op["kind"] == "qa" and op["intent"].get("repair_id"):
+        from .repair import advance
+
+        access = grant(db, op["actor_id"], op["project_id"], "developer")
+        advance(db, access, op["intent"]["task_id"])
 
 
 def _record_held_release(db, oid):

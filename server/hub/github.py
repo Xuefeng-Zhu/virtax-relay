@@ -8,7 +8,7 @@ from psycopg.types.json import Jsonb
 
 from ..hub_delivery import DeliveryError, apply, binding, require
 from ..hub_github import HubWire, branch_for, merge_result
-from . import development
+from . import development, qa
 from .catalog import record, service
 from .identity import digest, grant
 from .jobs import check, operation
@@ -95,6 +95,7 @@ def approved(db, op, provider):
     )
     item = development.candidate(db, task)
     svc = service(db, pid, op["service_id"])
+    qa.require_pass(db, task, item, svc["version"])
     fields = dict(
         role=access.role,
         actor_id=access.actor_id,

@@ -2,8 +2,8 @@
 
 import re
 
-from . import development, impact, sources
-from .catalog import record
+from . import development, impact, qa, sources
+from .catalog import record, service
 from .identity import audit, require
 
 
@@ -189,8 +189,8 @@ def detail(db, access, section, oid, *, previews=False):
         result["live_preview"] = None
         if previews and row.get("live_preview") and access.role != "viewer":
             result["live_preview"] = location
-        result["candidates"] = db.execute(
-            """SELECT c.id,c.version,c.digest,c.status,c.reason,
+        candidates = db.execute(
+            """SELECT c.id,c.version,c.digest,c.status,c.reason,c.source_point,c.qa_id,c.report,c.manifest,
             c.preview IS NOT NULL AND c.status IN ('review','accepted') AS shared,
             c.manifest->>'diff' AS diff,c.manifest->'tests' AS tests,
             (SELECT coalesce(jsonb_agg(jsonb_build_object(
@@ -201,8 +201,39 @@ def detail(db, access, section, oid, *, previews=False):
             FROM hub_candidate c WHERE c.project_id=%s AND c.task_id=%s ORDER BY c.version DESC""",
             (access.project_id, oid),
         ).fetchall()
-        for c in result["candidates"]:
+        results = (
+            qa.results(db, row, candidates, service(db, access.project_id, row["service_id"])["version"])
+            if candidates
+            else {}
+        )
+        result["candidates"] = []
+        for item in candidates:
+            c = {
+                k: item[k]
+                for k in (
+                    "id",
+                    "version",
+                    "digest",
+                    "status",
+                    "reason",
+                    "shared",
+                    "diff",
+                    "tests",
+                    "comments",
+                )
+            }
+            c["qa"] = results[c["id"]]
             c["preview"] = location + "?candidate=" + c["id"] if previews and c["shared"] else None
+            result["candidates"].append(c)
+        if results.get(row["candidate_id"], {}).get("state") == "unverified":
+            result["actions"] = [
+                a
+                for a in result["actions"]
+                if a not in ("share_preview", "accept", "open_pr", "check_pr")
+            ]
+            result["reason"] = (
+                "QA results could not be verified for this service version. Test a new candidate."
+            )
         if issue := sources.task_issue(db, row):
             result["actions"] = [a for a in result["actions"] if a not in sources.SOURCE_ACTIONS]
             result["reason"] = issue

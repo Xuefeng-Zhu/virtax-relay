@@ -6,13 +6,14 @@ from urllib.parse import urlsplit
 from psycopg.types.json import Jsonb
 
 from ..db import uid
+from . import qa as evidence
 from . import sources, sync
 from .catalog import decide, record, request_review, service
 from .identity import digest, grant, require
 from .jobs import enqueue
 from .lifecycle import fork, point
 
-QA_CHECKS = ("original_reproduced", "postgres", "redis", "worker", "page", "migration", "tests")
+QA_CHECKS = evidence.QA_CHECKS
 
 
 def note(db, pid, oid, message):
@@ -37,10 +38,10 @@ def allow(db, access, task, features):
         return ["steer"]
     if state == "suspended":
         return ["resume", "sync"] if sync.target(db, task) else ["resume"]
-    if state == "passed" and "previews" in features:
-        return ["share_preview"]
-    if state in ("review", "accepted", "pr_open", "pr_closed", "failed"):
+    if state in ("passed", "review", "accepted", "pr_open", "pr_closed", "failed"):
         result = []
+        if state == "passed" and "previews" in features:
+            result.append("share_preview")
         if access.role == "owner":
             if state == "review":
                 result.append("accept")
@@ -164,8 +165,8 @@ def command(db, access, task, body, key, *, repair_id=None):
         require(
             action == "check_pr" or item["id"] == body.candidate_id, 409, "stale", "Candidate changed"
         )
-        require(item["report"] and item["report"].get("passed") is True, 409, "qa", "QA incomplete")
         svc = service(db, pid, task["service_id"])
+        evidence.require_pass(db, task, item, svc["version"])
         intent.update(candidate_id=item["id"], digest=item["digest"])
         if action == "share_preview":
             require(item["preview_id"] is None, 409, "exists", "Review preview already exists")
@@ -531,7 +532,7 @@ def project(db, op, receipt):
         (status, tid),
     ).fetchone()["version"]
     note(db, pid, tid, status.replace("_", " ").capitalize())
-    if kind == "fork" or (kind == "qa" and repair_id and status == "passed"):
+    if kind == "fork":
         from .repair import advance
 
         advance(db, access, tid)

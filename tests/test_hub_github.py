@@ -638,6 +638,21 @@ def test_no_dispatch_without_current_consent(hub, api, damage):
     assert not api.calls and not api.writes
 
 
+def test_qa_receipt_change_after_approval_blocks_dispatch(hub, api):
+    h = hub
+    auth = grant(h.pid)
+    path = approved_task(h, auth)
+    task = h.get(path)
+    with h.database.connect() as db:
+        db.execute(
+            """UPDATE hub_operation SET receipt=jsonb_set(receipt,'{report,worker}','false')
+             WHERE project_id=%s AND kind='qa' AND request_key=%s""",
+            (h.pid, task["candidate_id"]),
+        )
+    assert dispatcher(h, auth).tick(task["run_id"])["status"] == "held"
+    assert not api.calls and not api.writes
+
+
 def test_revocation_after_first_delivery_read_stops_all_followup_requests(hub, api):
     h = hub
     auth = grant(h.pid)

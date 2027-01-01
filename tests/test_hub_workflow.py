@@ -243,10 +243,20 @@ def test_steer_immutable_qa_acceptance_and_single_review_environment(hub):
     runner.execute(lease, Driver(h))
     first = advance(h, path, "qa", True)
     assert first["status"] == "running" and first["candidates"][0]["status"] == "failed"
+    failed = first["candidates"][0]["qa"]
+    assert failed["state"] == "failed" and failed["checks"]["tests"] is False
     action(h, path, "accept", 409)
     advance(h, path, "agent")
     second = advance(h, path, "qa")
     assert second["status"] == "passed"
+    passed, prior = second["candidates"]
+    assert prior["qa"] == failed
+    assert passed["qa"] == {
+        "state": "passed",
+        "checks": dict.fromkeys(development.QA_CHECKS, True),
+        "source_point": failed["source_point"],
+        "service_version": 1,
+    }
     action(h, path, "share_preview")
     assert h.get(path)["status"] == "preparing_preview"
     ready = advance(h, path, "preview")
@@ -267,6 +277,72 @@ def test_steer_immutable_qa_acceptance_and_single_review_environment(hub):
     action(h, path, "open_pr")
     assert h.get(path)["status"] == "delivering"
     assert not h.get(h.path + "/deployments")["items"]
+
+
+@pytest.mark.parametrize(
+    "damage", ["service", "flag", "extra", "point", "audit", "missing", "duplicate"]
+)
+def test_review_requires_the_exact_completed_qa(hub, damage):
+    h = hub
+    prepare(h)
+    path = new(h)
+    action(h, path, "plan")
+    advance(h, path, "fork")
+    action(h, path, "approve_plan")
+    advance(h, path, "agent")
+    task = advance(h, path, "qa")
+    action(h, path, "share_preview")
+    advance(h, path, "preview")
+    review = h.get("")["reviews"][0]
+    with h.database.connect() as db:
+        if damage == "service":
+            db.execute("UPDATE hub_service SET version=version+1 WHERE id=%s", (h.sid,))
+        elif damage in ("extra", "flag"):
+            patch = '{"worker":1}' if damage == "flag" else '{"private":"never-expose-this"}'
+            db.execute(
+                "UPDATE hub_candidate SET report=report || %s::jsonb WHERE id=%s",
+                (patch, task["candidate_id"]),
+            )
+        elif damage == "point":
+            db.execute("UPDATE hub_task SET before_point=base_point WHERE id=%s", (task["id"],))
+        elif damage == "missing":
+            db.execute("UPDATE hub_operation SET status='held' WHERE id=%s", (task["run_id"],))
+        elif damage == "audit":
+            db.execute(
+                "UPDATE hub_audit SET detail='{}' WHERE event='completed' AND object_id=%s",
+                (task["run_id"],),
+            )
+        else:
+            db.execute(
+                """INSERT INTO hub_audit(actor_id,project_id,event,object_id,detail)
+                SELECT actor_id,project_id,event,object_id,detail FROM hub_audit
+                WHERE event='completed' AND object_id=%s""",
+                (task["run_id"],),
+            )
+    changed = h.get(path)
+    assert changed["candidates"][0]["qa"]["state"] == "unverified"
+    assert "never-expose-this" not in str(changed)
+    assert "accept" not in changed["actions"] and "revise" in changed["actions"]
+    action(h, path, "accept", 409, review_id=review["id"])
+    assert h.get("")["reviews"] == [review] and h.get(path)["status"] == "review"
+
+
+def test_outdated_qa_cannot_create_a_preview(hub):
+    h = hub
+    prepare(h)
+    path = new(h)
+    action(h, path, "plan")
+    advance(h, path, "fork")
+    action(h, path, "approve_plan")
+    advance(h, path, "agent")
+    advance(h, path, "qa")
+    with h.database.connect() as db:
+        db.execute("UPDATE hub_service SET version=version+1 WHERE id=%s", (h.sid,))
+    action(h, path, "share_preview", 409)
+    assert "share_preview" not in h.get(path)["actions"]
+    assert not any(e["kind"] == "preview" for e in h.get(h.path + "/environments")["items"])
+    action(h, path, "revise")
+    assert h.get(path)["status"] == "plan_review"
 
 
 def test_retention_and_project_disable(hub):

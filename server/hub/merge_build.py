@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from ..hub_build import BuildError, authorize_source, revision, tree_digest
 from ..hub_delivery import DeliveryError, delivery_intent
-from . import development, jobs, lifecycle, operations, sources
+from . import development, jobs, lifecycle, operations, qa, sources
 from .base_build import _directory, _proof
 from .catalog import environment, record, service
 from .github import verify_pr
@@ -31,6 +31,7 @@ def _inputs(db, pid, task_id, pending=None):
     sid = task["service_id"]
     svc = service(db, pid, sid)
     item = development.candidate(db, task)
+    qa.require_pass(db, task, item, svc["version"])
     intent = delivery["intent"]
     source = item["manifest"]["source"]
     pr = receipt["pr"]
