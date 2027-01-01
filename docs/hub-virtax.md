@@ -388,7 +388,11 @@ before capture, after capture and again during investigation. The control plane 
 observations against each other and the pinned file digests before projecting the report.
 The original and duplicate must agree on the mismatch. Tests also change a single side,
 remove a clock or TTL reading, change the queue, damage an identity or expose a NIC. These
-cases produce no usable report. A measured change to a TTL is reported as changed.
+cases produce no usable report. A measured difference between the first source TTL and the
+copy TTL is reported as changed. Repeated checks on the quiet source allow a remaining TTL
+to decrease. A renewal that increases the remaining time, adding or removing an expiry,
+or a missing key blocks the report. These observations cannot identify
+a write that shortens an existing TTL. The countdown and renewal cases ran locally.
 
 On January 1, 2027, batch `1736d5f581b930e3b9cf6dc4` at `8fead57` ran on two Xeon 8573C
 workers with an independent controller. The source ran on `worker-1` and its copy on

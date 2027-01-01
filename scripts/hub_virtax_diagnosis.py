@@ -139,11 +139,24 @@ def run(h, lab):
     record("capture-dispatch", capture, machine_id=mid, incident_id=iid)
     lab.state["source_observation"] = before
     lab.save("observed-source")
+    previous_ttl = before["ttl_ms"]
 
     def verify_source():
+        nonlocal previous_ttl
         _check_vm(lab, mid, owner, "source", lab.trial)
         after = observe(lab, mid, challenge)
-        require(after == dict(before, clock_ms=after["clock_ms"]), "Source changed across capture")
+        # Compare successive readings for countdowns, preserving the original
+        # observation for the report. Redis -1 means no expiry, never zero.
+        current = after["ttl_ms"]
+        require(
+            after == dict(before, clock_ms=after["clock_ms"], ttl_ms=current)
+            and all(current[k] == v or 0 <= current[k] < v for k, v in previous_ttl.items()),
+            "Source changed across capture",
+        )
+        previous_ttl = current
+        lab.state.setdefault("source_rechecks", []).append(
+            dict(clock_ms=after["clock_ms"], ttl_ms=current)
+        )
 
     def diagnose(op, clone, guard):
         guard()

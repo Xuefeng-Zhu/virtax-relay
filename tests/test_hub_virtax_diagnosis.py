@@ -19,6 +19,13 @@ def _trial(hub, monkeypatch, fault):
     lab.t.layout["subjects"] = ["ctl", "dev-" + hub.pid, "prod-" + hub.pid]
     original_bind = lab.bind
     read = lab.guest
+    remaining = {
+        "countdown": (1000, 800, 500),
+        "extended": (1000, 800, 900),
+        "persisted": (1000, 800, -1),
+        "new-expiry": (-1, -1, 500),
+    }
+    samples = iter(zip((1000, 1200, 1500), remaining.get(fault, ())))
 
     def bind(oid):
         original_bind(oid)
@@ -40,7 +47,11 @@ def _trial(hub, monkeypatch, fault):
             ttl_ms={"status": -1, "dead": -1},
             revision=dict(INPUTS, cron=COMMITTED_CRON),
         )
-        if not source:
+        if fault in remaining:
+            clock, ttl = next(samples) if source else (1450, 550)
+            sample["clock_ms"] = clock
+            sample["ttl_ms"]["status"] = ttl
+        elif not source:
             if fault == "memory":
                 sample["memory"] = "0" * 64
             if fault == "disk":
@@ -63,15 +74,19 @@ def _trial(hub, monkeypatch, fault):
     return lab
 
 
-@pytest.mark.parametrize("expiry", [False, True])
+@pytest.mark.parametrize("expiry", [None, "expiry", "countdown"])
 def test_incident_projection_retains_contradictory_state(hub, monkeypatch, expiry):
-    lab = _trial(hub, monkeypatch, "expiry" if expiry else None)
+    lab = _trial(hub, monkeypatch, expiry)
     receipt = run(hub, lab)
     report = receipt["diagnostics"]
     assert report["investigable"] and report["pending_count"] == 1
     assert report["orders"] == {"1105": {"postgres": "incompatible", "redis": "pending"}}
     assert report["clock_delta_ms"] == 450
     assert report["ttl"] == ("changed" if expiry else "unchanged")
+    if expiry == "countdown":
+        assert lab.state["source_observation"]["ttl_ms"]["status"] == 1000
+        assert [s["ttl_ms"]["status"] for s in lab.state["source_rechecks"]] == [800, 500]
+        assert lab.state["copy_observation"]["ttl_ms"]["status"] == 550
     (request,) = lab.t.requests
     assert request.start.point.point == receipt["point_id"]
     assert request.on == receipt["node_id"] == "worker-0" and lab.source.on == "worker-1"
@@ -90,7 +105,20 @@ def test_incident_projection_retains_contradictory_state(hub, monkeypatch, expir
 
 @pytest.mark.parametrize(
     "fault",
-    ["owner", "egress", "memory", "disk", "revision", "queue", "cache", "missing-ttl", "missing-clock"],
+    [
+        "owner",
+        "egress",
+        "memory",
+        "disk",
+        "revision",
+        "queue",
+        "cache",
+        "missing-ttl",
+        "missing-clock",
+        "extended",
+        "persisted",
+        "new-expiry",
+    ],
 )
 def test_untrusted_source_or_changed_copy_has_no_diagnostic_access(hub, monkeypatch, fault):
     lab = _trial(hub, monkeypatch, fault)
