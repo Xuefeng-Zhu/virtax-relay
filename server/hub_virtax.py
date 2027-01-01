@@ -344,7 +344,8 @@ class HubVirtax:
             require(disk.labels == row["resources"][name]["labels"], "Clone disk ownership changed")
         return machine
 
-    def fork(self, intent, point_id, expires_at, *, cold=False):
+    def _restore_isolated(self, intent, point_id, expires_at, *, cold):
+        """Restore in quarantine. Only fork() can admit an attested environment."""
         p = self._admit(intent, "fork", target=True)
         retained = self._point(point_id)
         point, nets = self._safe_point(p, retained)
@@ -420,6 +421,10 @@ class HubVirtax:
         row["machine_id"] = m.id
         _observe(m, self.client.machine.get, _running, timeout=90)
         self._check_clone(p, row)
+        return p, retained, row, m
+
+    def fork(self, intent, point_id, expires_at, *, cold=False):
+        p, retained, row, m = self._restore_isolated(intent, point_id, expires_at, cold=cold)
         challenge, original, restored = self._probe_pair(p, retained, m.id)
         self._verify_copy(original, restored, retained, cold)
         if not cold and restored["sync"]:
