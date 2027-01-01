@@ -113,3 +113,65 @@ from unresolved orders, which should be 0.
 - The drill assumes the API runs `/app/api.py`, Redis uses the `status` hash and `dead` list,
   and the PostgreSQL image includes `nc`.
 - A forced process kill can leave containers, networks or `localhost/hub-repair-*` tags behind.
+
+## From a private investigation to a repair candidate
+
+The [handoff drill](../scripts/hub_virtax_handoff.py) runs in the
+[private two-worker lab](hub-virtax.md). It uses a synthetic failure signal,
+a disposable Northwind source and a pinned local Git checkout. Keep the
+existing incident Points out of this exercise. Keep the public console off.
+
+1. The monitor captures an additional Point and starts a separate investigation.
+   The drill checks the mounted source hashes, process markers, order 1105 in
+   PostgreSQL, the Redis backlog and the clock observations. It then stops
+   only the disposable writer to free one slot. The investigation must stay live.
+2. Build a fresh Development Base on blank data disks. The operator queues a
+   [reproduction](../server/hub/reproduction.py) on an integration VM forked
+   from that Base. The clean copy receives express order 7101, standard order
+   7102 and a duplicate of 7101. The failure signature includes the dead letter
+   and the absence of a carrier dispatch for the incompatible order.
+3. The [policy](../scripts/hub_repair_policy.py) checks current evidence, the
+   repository, the exact build and the reproduced behavior. Its proof carries
+   the operation ID and observation digest. Before creating the Task, Relay
+   rechecks the completed audit receipt, Base version, service and source
+   generations, gates and active investigation. A changed input stops this path.
+   The Task description contains only a case digest and the incident ID.
+4. One Task forks the clean Base. The editor applies one allowlisted producer
+   change to the checkout. The fixture builder independently derives the same
+   source tree inside the guest. QA and Preview fork the pre-edit Task Point
+   separately. Each rebuilds the candidate and checks the image and behavior.
+   Both orders must ship once despite the duplicate submission and a simulated
+   carrier error followed by a successful retry.
+5. Two authorized members must resolve the same fixed Preview. The drill stops
+   at human review. It checks that no delivery, deployment, recovery or
+   compensation operation was queued and removes only this batch's resources.
+
+The operator provides the proposed replacement tuple on standard input to
+`python -m scripts.hub_virtax_development handoff worker-1`. The command
+accepts only the known fixture correction. It does not give the model access
+to investigation memory, credentials or the running guest. It does not run
+an open-ended coding agent or expose a public preview URL.
+
+### Cross-host repair result
+
+On January 1, 2027 the isolated run at `57c93f6` used two Xeon 8573C workers.
+The 8-vCPU host ran the synthetic writer and later the clean Base, QA and
+Preview. The 4-vCPU host ran the investigation, reproduction and Task.
+The lab ran at most four guests at once. The investigation saw order 1105
+as incompatible in PostgreSQL and pending in Redis. Neither observed Redis
+key had an expiry. Point capture took 22.606 s. The investigation reported
+its result 14.812 s after dispatch.
+
+The original build reproduced the mismatch on order 7101. The fixed build
+shipped 7101 and 7102 and left no dead letters in either verification guest.
+Both builds of the candidate matched the editor's image digest. Both members
+resolved the same fixed Preview. The lab reached review in 422.687 s including
+source preparation and restored its starting inventory at 427.162 s. No public
+ports were allocated. The original two incident Points remained intact.
+
+Kiro supplied the constrained edit before the run. The trial exercised
+the editor and the audited policy with a pinned synthetic repository.
+It did not exercise a live model call during the incident, a public route,
+production data repair, GitHub delivery or an actual release. The initial
+launch attempt with a late stdin read stopped before allocation. Its fix
+reads the approved input before SSH inventory probes.

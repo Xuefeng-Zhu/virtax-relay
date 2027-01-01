@@ -7,7 +7,22 @@ incident and scheduling timestamps. Fields ending in `_ms` use milliseconds.
 
 ## Capture and preserve
 
-`rolling(points, now, since=start, incidents=episodes, overloaded=False)` operates on one environment.
+The default for a monitored production environment is **incident only**. The
+investigation gate, a healthy writer and a worker are prerequisites. A detected
+incident requests a Point. The Point records the state when the capture occurred.
+An overwritten value or an expired queue item can disappear before detection.
+Use [routine diagnostics](hub.md#routine-diagnostics) to investigate the lead-up.
+
+The separate `rolling_snapshots` project gate opts into scheduled whole-VM
+captures. It starts disabled for both new installations and upgrades. Existing
+investigation grants, historical Points and pins are preserved. Disabling and
+re-enabling this gate fences queued work from its previous epoch. A scheduled
+cut already sent to the platform must still be reconciled. Alert captures
+continue to use their independent admission checks. The schedule has no
+coverage denominator while disabled. Development Base, Task, QA and Preview
+Points do not depend on this setting.
+
+For an opted-in project, `rolling(points, now, since=start, incidents=episodes, overloaded=False)` operates on one environment.
 Each Point records `id`, `at`, `kind` (scheduled, incident or manual), `ready`, `verified`, an optional
 scheduled `slot`, `incident_id`, `pending`, `references` and `retired`. Only set verified after checking
 the authoritative capture receipt. Keep the timing record after retiring the underlying resource.

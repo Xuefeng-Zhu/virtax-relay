@@ -28,15 +28,59 @@ A dedicated database defaults to `.local/hub`. For a shared controller and worke
 
 ## Project rollout
 
+The default [capture policy](hub-incidents.md#capture-and-preserve) for projects
+with investigation enabled is **incident only**. Operators can opt in to
+`rolling_snapshots` with a separate production receipt through the
+[activation command](#initialize-and-activate-a-project). Use
+`disable --feature rolling_snapshots` to turn off the schedule without
+turning off incident investigation. The default stays off until a reviewed
+performance result justifies a future change. No background process can
+promote the default.
+
 Supply the [Virtax pressure reader](hub-performance.md#protect-the-running-writer) or implement `telemetry.snapshot_health(project_id)` following the [sample contract](../server/hub/pressure.py). The controller polls in a separate thread. Missing or stale storage data pauses capture. Valid storage with unknown latency slows the periodic cadence. Excessive P99 or timeout growth pauses capture, preserving evidence and recording missed slots. Recovery and notification workers remain independent. The operator must also enforce free space at the point of allocation.
 
-Open **Environments → Production → Snapshot coverage** to check the most recent observation, cadence or pause reason, counts and gap times in UTC. The denominator includes every completed ten-second interval since monitoring started, limited to 24 hours. A slow interval or an alert capture cannot remove a missed scheduled slot. The panel shows up to 20 recent contiguous gaps and labels stale observations. Coverage measures captures made on time. A successfully reclaimed Point retains its historical credit and cannot be restored.
+Open **Environments → Production → Snapshot coverage** to check the trigger policy and last sample. For opted-in projects the denominator includes completed ten-second intervals since the current schedule started, limited to 24 hours. The panel shows the latest 20 contiguous gaps in UTC. An alert capture cannot remove a missed scheduled slot. A reclaimed Point retains historical credit but cannot be restored.
 
 For Development Base refreshes register a [base publisher](../server/hub/base.py) with a trusted tip reader and an isolated builder. A moving tip prevents promotion. The optional [release builder](hub-github.md#build-a-merged-revision) tracks the confirmed merge commit independently.
 
 For automatic incident repair an operator can provide `repair_policy` to the controller. It supplies a previously approved budget, case digest, plan digest, evidence digest and exact source scope, with a current main-branch check. The repair must match an investigating P0 or P1 incident. Any plan drift requires human review. The automated repair stops at the candidate review.
 
 Register a read-only `impact_reader` to [propose compensation for missing orders](hub-repair.md#automatic-impact-review). It runs independently of service recovery. A separate owner decision authorizes writes. Requeue receipts alone cannot close an incident.
+
+## Routine diagnostics
+
+The [evidence collector](../server/hub/telemetry.py) operates independently
+of VM capture. A trusted telemetry provider implements `evidence(project_id)`
+with bounded read timeouts. The controller polls at most once a second, with
+one read in flight. A trusted operator can submit the same structured batch
+using the existing Hub database configuration.
+
+```sh
+.venv-sqlite/bin/python -m server.hub.operator --project "$PROJECT" --actor "$OWNER" \
+  ingest-telemetry --batch "$EVENTS"
+```
+
+Each JSON array contains up to 100 fresh events. See the
+[complete test batch](../tests/test_hub_telemetry.py) for the fields.
+Bind each event to the current project, production environment, writer
+generation, revision and service. Preserve its 32-hex event ID across retries.
+Use integer Unix seconds for `observed_at`. Events older than 60 seconds,
+unknown fields, raw log strings, and conflicting duplicates reject the batch.
+
+* Logs use predefined event codes. Optional trace and span IDs connect a log
+  to the distributed trace. Spans store operation, duration, status and parentage.
+* A PostgreSQL recovery index checks a single timeline and the complete expected
+  sequence of WAL segment digests. A trusted backup provider supplies these
+  observations and retains the actual base backup and WAL. An index alone
+  cannot prove point-in-time recovery.
+* Per service and environment, keep the newest 4,096 log events, 4,096 spans
+  and 256 recovery indexes. There is no time-based retention guarantee here.
+
+The production service inspector shows counts and separate freshness for the
+latest signal and recovery index. With no provider or operator import, the
+counts remain zero and the status is missing. Project members can read the
+latest 20 sanitized records for the current writer via
+`GET /api/hub/projects/{pid}/services/{sid}/telemetry`.
 
 ## Connect a Virtax worker
 

@@ -267,6 +267,40 @@ inside short capture calls. Recompute from the checked recordings using
 `output/hub-guestqa-NPyhcN32/tail_buckets.py`. It verifies both input manifests and uses
 the original send times without trimming any request.
 
+### Eight-vCPU host comparison
+
+On January 1 the same Azure worker VM was temporarily resized from D4s v5
+to D8s v5 (8 vCPUs and 32 GiB). The separate observer VM stayed on the
+other worker. Both workers reported Xeon Platinum 8573C after reallocation.
+The earlier four-vCPU runs used another CPU model on the writer host.
+Compare the absolute results with the gate. A cross-allocation difference
+cannot establish the effect of changing core count alone.
+
+Three consecutive private trials used 2 GiB writer guests, synchronous
+PostgreSQL WAL and a fixed five GETs per second. Each fresh fixture ran a
+60-second baseline followed by a 60-second rolling period. The middle run
+selected the optional `triple` profile. Both surrounding runs used `split`.
+
+| Guest vCPUs | Baseline P99 | Rolling P99 | Matched P99 after first ready | Pool growth with three Points retained |
+| --- | ---: | ---: | ---: | ---: |
+| 2 | 33.527 ms | 1,073.475 ms | 32.523 → 456.011 ms | 4,416 MiB |
+| 3 | 36.514 ms | 1,066.416 ms | 36.514 → 402.474 ms | 4,160 MiB |
+| 2 | 31.651 ms | 1,025.021 ms | 31.231 → 460.630 ms | 4,160 MiB |
+
+Each run had 300 first attempts per period, 207 matched requests after the
+first Point became ready and six valid scheduled slots. All 1,800 requests
+returned the expected data within three seconds. All three P99 comparisons
+failed the 5% limit. Each baseline had zero net pool growth. The rolling
+values are short-window allocation deltas before final cleanup. They cannot
+predict an hourly storage bill.
+
+In the first 900 ms from the first capture call the nearest worker samples
+showed 98.9–99.2% of accounted CPU ticks in system time and no guest tick
+growth. Over the full rolling minute there was substantial idle capacity
+and no recorded memory pressure. These samples do not measure VM pause
+duration directly. More cores did not bring this workload within the gate.
+The default remains incident-only. These results leave Q02 failed.
+
 ### Latency protection trial
 
 The separate `guarded` mode applies the Hub [latency decision](../server/hub/pressure.py)
