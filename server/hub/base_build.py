@@ -65,7 +65,7 @@ class ProjectBuilder:
             services = sources.check_base_catalog(db, op)
         return {svc["name"]: svc for svc in services.values()}
 
-    def _plan(self, op, *, saved=None):
+    def _plan(self, op, *, saved=None, guard=None):
         catalog = self._catalog(op)
         commits, builds, images = {}, {}, {}
         inputs = op["intent"]["base_inputs"]
@@ -80,6 +80,8 @@ class ProjectBuilder:
                     continue
 
                 def scope(service_id=sid):
+                    if guard is not None:
+                        guard()
                     return self.registry(op, service_id=service_id)
 
                 access = scope()
@@ -152,7 +154,7 @@ class ProjectBuilder:
         journal = self._journal(op, guard)
         check(journal.version is None, "Base already dispatched")
         try:
-            plan = self._plan(op)
+            plan = self._plan(op, guard=guard)
         except (BuildError, Problem, DeliveryError, WorkspaceError, OSError, subprocess.SubprocessError):
             # Source and isolated compiler failures precede runtime dispatch.
             raise Unbuilt("Base compilation failed") from None

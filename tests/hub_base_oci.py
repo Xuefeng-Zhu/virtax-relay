@@ -13,6 +13,7 @@ from pathlib import Path
 from test_hub_base_inputs import init
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
+from test_hub_managed_base import bind_offline
 from test_hub_project_build import configure, dispatch, lose_reply
 from test_hub_workspace_points import Inventory
 
@@ -26,8 +27,63 @@ from server.hub.git_source import LocalSource
 from server.hub.identity import grant
 from server.hub.jobs import Unbuilt
 from server.hub.lifecycle import enable
+from server.hub.managed_base import ManagedBase
+from server.hub.virtax import Virtax
 from server.hub_build import REPOSITORIES
 from server.hub_build_local import Builder, fetch_github
+from server.hub_host import require
+
+
+def inspect_private(live, rev):
+    """Check the actual local containers against the disposable development profile."""
+    point = live.development_point(rev)
+    inventory = live.inventory()
+    names = {live.target(rev) if n == "api" else n: n for n in rev["services"]}
+    require(inventory.keys() == names.keys() | {"observer", "gateway"}, "Unexpected service")
+    network = json.loads(live.docker("network", "inspect", live.name))[0]
+    require(
+        network["Internal"] is True and set(network["Containers"]) == set(inventory.values()),
+        "Unexpected network participant",
+    )
+    for alias, cid in inventory.items():
+        # Never record environment values in the receipt or a pytest assertion message.
+        container = json.loads(live.docker("inspect", cid))[0]
+        config = container["HostConfig"]
+        require(
+            list(container["NetworkSettings"]["Networks"]) == [live.name]
+            and not config["PortBindings"]
+            and not config["Privileged"]
+            and all(
+                m["Type"] == "volume" and m["Name"] == f"{live.name}-{alias}"
+                for m in container["Mounts"]
+            ),
+            "Unexpected host access",
+        )
+        image = container["Image"]
+        expected = json.loads(live.docker("image", "inspect", image))[0]["Config"].get("Env") or []
+        env = dict(pair.split("=", 1) for pair in expected)
+        if alias == "gateway":
+            env["LAB_DOMAIN"] = live.domain
+        elif alias in names:
+            spec = rev["services"][names[alias]]
+            ref = live.ids.get(spec["image"], spec["image"])
+            resolved = live.docker("image", "inspect", "-f", "{{.Id}}", ref)
+            require(image == resolved, "Wrong container image")
+            for key, ref in spec["config_refs"].items():
+                env[key] = live.creds.get(ref, ref.split("/")[-1])
+        actual = container["Config"]["Env"]
+        require(
+            len(actual) == len(env) and set(actual) == {k + "=" + v for k, v in env.items()},
+            "Unexpected environment",
+        )
+    return dict(
+        machine_id=live.machine_id,
+        seed=point["seed"],
+        revision_id=point["revision_id"],
+        synthetic_only=True,
+        production_access=False,
+        control_access=False,
+    )
 
 
 def exercise(h, root, cleanup, monkeypatch):
@@ -83,10 +139,10 @@ def exercise(h, root, cleanup, monkeypatch):
     def run(sha, *, initial=False, unchanged=None):
         lab = Inventory()
 
-        class Runtime:
+        class Provider:
             host = None
 
-            def start(self, op, rev, guard):
+            def allocate(self, op, rev, guard):
                 assert self.host is None
                 guard()
                 records = json.loads((compiler.layout / "index.json").read_text())["manifests"]
@@ -97,8 +153,10 @@ def exercise(h, root, cleanup, monkeypatch):
                 for name in ("api", "web"):
                     ref = runtime_images[name]
                     if ref not in materialized:
+                        guard()
                         materialized[ref] = load(compiler.layout, refs[ref], cleanup)
                 runtime_images["observer"] = images["observer"]
+                guard()
                 scope = (h.pid, op["environment_id"], op["generation"])
                 directory = root / op["id"]
                 directory.mkdir(mode=0o700)
@@ -107,47 +165,39 @@ def exercise(h, root, cleanup, monkeypatch):
                 )
                 cleanup.callback(live.close)
                 guard()
-                live.ensure(rev)
+                live.machine_id = bind_offline(lab, op)
+                self.operation = op["id"]
+                return live.machine_id
+
+            def attach(self, op, rev, mid):
+                assert self.operation == op["id"] and self.host.machine_id == mid
+                return self.host
+
+            def seed(self, live, rev, guard):
+                guard()
                 seed(live)
-                lab.source.labels["hub-op"] = op["id"]
                 jobs.append(
                     dict(
-                        operation=op["id"],
+                        operation=self.operation,
                         revision=rev["id"],
-                        images=runtime_images,
+                        images=live.images,
                         seed=live.development_point(rev)["seed"],
                     )
                 )
-                return self.lookup(op, rev)
 
-            def lookup(self, op, rev):
-                live = self.host
-                actual = live.inspect(rev)
-                assert live.scope == (h.pid, op["environment_id"], op["generation"])
-                assert live.development_point(rev)["seed"] == "northwind-standard-1121"
-                assert live.docker("network", "inspect", "-f", "{{.Internal}}", live.name) == "true"
-                for name, row in actual["services"].items():
-                    spec = rev["services"][name]["image"]
-                    assert row["image"] == spec
-                    resolved = live.docker("image", "inspect", "-f", "{{.Id}}", live.ids.get(spec, spec))
-                    assert live.docker("inspect", "-f", "{{.Image}}", row["container_id"]) == resolved
-                return actual | dict(
-                    machine_id=lab.source.id,
-                    operation_id=op["id"],
-                    environment_id=op["environment_id"],
-                    generation=op["generation"],
-                    isolated=True,
-                    synthetic_only=True,
-                    production_access=False,
-                )
+            read_development = staticmethod(inspect_private)
 
-        runtime = Runtime()
+        provider = Provider()
+
+        def managed():
+            platform = Virtax(h.database, lab.client, lab.placement_for, lab.guest)
+            return ManagedBase(platform, provider, seed_id="northwind-standard-1121")
 
         def tip(pid, sid):
             assert (pid, sid) == (h.pid, h.sid)
             return sha
 
-        worker, publisher = dispatch(h, lab, read, compiler, runtime, tip)
+        worker, publisher = dispatch(h, lab, read, compiler, managed(), tip)
         if initial:
             oid = init(h, sha)
             lose_reply(publisher)
@@ -173,7 +223,7 @@ def exercise(h, root, cleanup, monkeypatch):
             assert (
                 result["status"] == "failed" and len(failures) == 1 and isinstance(failures[0], Unbuilt)
             )
-            assert not lab.cuts and not runtime.host
+            assert not lab.cuts and not provider.host
             builds = {
                 item["name"]: item["base_build"]
                 for item in h.get(h.path + "/services")["items"]
@@ -201,7 +251,7 @@ def exercise(h, root, cleanup, monkeypatch):
         if initial:
             assert result["status"] == "held" and len(lab.cuts) == 1
             calls_before = list(calls)
-            worker, _ = dispatch(h, lab, read, compiler, runtime, tip)
+            worker, _ = dispatch(h, lab, read, compiler, managed(), tip)
             receipt = worker.reconcile(h.pid, oid)
             assert calls == calls_before and len(lab.cuts) == 1
         else:
