@@ -14,6 +14,7 @@ from scripts.hub_orders import ORDERS
 from scripts.hub_repair_lab import check_receipts
 from server.hub import impact, monitor, operations, repair
 from server.hub.identity import Problem, digest, grant
+from server.hub.orchestrator import Controller
 from server.hub.worker import Worker
 from server.hub_host import Unhealthy
 
@@ -42,6 +43,37 @@ class Incident:
         self.dead = host._exec("redis", "redis-cli", "--json", "LRANGE", "dead", "0", "-1")
         self.failed = {str(i): state for i, state in host.tls()["orders"] if state == "incompatible"}
         assert sorted(self.failed) == self.ids
+
+    def trace(self):
+        return self.host._exec("observer", "cat", "/tmp/receipts.jsonl")
+
+    def check_tools(self, fingerprint, trace):
+        h = self.h
+        controller = Controller(h.database, h.owner, h.pid, {}, worker_id="case", telemetry=None)
+        try:
+            read = controller.investigation(self.iid, fingerprint)
+            assert read("queue") == {"pending": 16, "disagreements": 16}
+            assert read("order", order_id=1105) == {"postgres": "incompatible", "redis": "pending"}
+            decisions = {}
+            for phase in ("before", "waiting", "after"):
+                for origin in ("inherited", "new", "retry", "cron"):
+                    outcomes = []
+                    for order_id, fmt in ((1105, 2), (1121, 1)):
+                        outcome = read(
+                            "replay",
+                            request=dict(operation="ship", order_id=order_id, format=fmt),
+                            phase=phase,
+                            origin=origin,
+                            allow_mock=True,
+                        )
+                        outcomes.append(outcome.get("reason", outcome["mode"]))
+                    expected = ["mock" if phase == "before" else "unmatched", "ambiguous"]
+                    assert outcomes == (["isolation"] * 2 if origin == "inherited" else expected)
+                    decisions[f"{phase}/{origin}"] = outcomes
+            assert self.trace() == trace
+            return decisions
+        finally:
+            controller.close()
 
     def signal(self, db, item, now):
         h = self.h
@@ -100,8 +132,22 @@ class Incident:
             self.host._exec("redis", "redis-cli", "--json", "HMGET", "status", *self.ids)
         )
         assert cached == ["pending"] * len(self.ids)
+        trace = self.trace()
+        attempts = [json.loads(line) for line in trace.splitlines()]
+        check_receipts(attempts, [1121])
+        assert self.host._sql("SELECT state FROM orders WHERE id=1121") == "shipped"
+        assert self.host._exec("redis", "redis-cli", "HGET", "status", "1121") == "shipped"
         states = dict(
-            postgres=self.failed, redis=dict(zip(self.ids, cached, strict=True)), pending=self.ids
+            postgres=self.failed | {"1121": "shipped"},
+            redis=dict(zip(self.ids, cached, strict=True)) | {"1121": "shipped"},
+            pending=self.ids,
+            recordings=[
+                dict(
+                    request=dict(operation="ship", order_id=r["id"], format=1),
+                    response=dict(status=r["code"], state="accepted" if r["code"] == 200 else "failed"),
+                )
+                for r in attempts
+            ],
         )
         probe = Probe(h, time.time(), node, order_states=states)
         worker = Worker(
@@ -112,6 +158,7 @@ class Incident:
             jobs = monitor.respond(db, access, self.iid, nodes=[node], now=now + 1)
         assert worker.tick(jobs["recover"])["status"] == "completed"
         investigation = worker.tick(jobs["investigate"])["receipt"]
+        self.decisions = self.check_tools(investigation["diagnostics"]["evidence_digest"], trace)
         self.refresh()
         assert h.get(self.path)["compensation_count"] == 15
         self.earlier = self.review()
@@ -233,6 +280,7 @@ class Incident:
         assert not h.get("")["reviews"]
         return dict(
             incident=self.iid,
+            diagnostic_calls=self.decisions,
             task=self.task,
             case=self.case,
             release=review["id"],

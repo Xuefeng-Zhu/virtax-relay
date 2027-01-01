@@ -227,6 +227,7 @@ def cutover(h, running, review, compiler, cleanup, incident=None):
     return dict(
         before=before,
         after=after,
+        deployment=review["id"],
         release=release["id"],
         switches=changes,
         loaded=loaded,

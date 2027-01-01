@@ -45,7 +45,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | I02 | H04 | local | Runtime, HTTP and business probes, duplicate suppression and escalation. |
 | I03 | I01, I02 | partial | Separate urgent and recovery lanes, capacity reservations and a real loopback HTTPS delivery with lost-reply reconciliation. External on-call delivery unverified. |
 | I04 | I03 | partial | Offline SDK tests cover post-takeover investigation, stale placement refusal and reassignment. Physical memory and disk probes ran separately. |
-| I05 | I04 | partial | Redaction, replay, blocked unknown requests and network isolation. Full three-phase live exercise pending. |
+| I05 | I04 | partial | [Scoped tools](hub-incidents.md#using-the-tools-from-a-trusted-repair-policy) check owner, pinned Point, placement and receipts. Local tests cover unique, ambiguous and missing matches, inherited connections, retries and Cron. Separate physical captures in three request phases remain open. |
 | U08 | I05, U05 | local | Incident and production versions rendered separately with investigation state. |
 | R01 | P02, P03, H04 | partial | Fences and revival policy tested with a controlled backend. No live partition proof for all four channels. |
 | R02 | R01 | partial | Abrupt VM stop and cross-zone PostgreSQL promotion verified. Offline SDK takeover transferred resource ownership and captured the successor. Full live writer, route and queue takeover still pending. |

@@ -85,6 +85,45 @@ are denied. `local_call` blocks inherited connections, requires a verified copy 
 calls, retries and Cron. Only a unique allowlisted match may replay. An explicit mock before a call
 can return a local failure. A request already waiting on its provider cannot infer success.
 
+### Using the tools from a trusted repair policy
+
+The owner controller accepts an incident ID and the evidence digest delivered to
+`repair_policy(project_id, case)`. Keep this binding on the operator side. Give a model
+only the allowed tool inputs and sanitized results. Do not give it Python execution,
+the controller, its database connection or guest access.
+
+```python
+read = controller.investigation(case["id"], case["evidence_digest"])
+summary = read("summary")
+backlog = read("queue")
+states = read("order", order_id=1105)
+decision = read(
+    "replay",
+    request={"operation": "ship", "order_id": 1105, "format": 2},
+    origin="retry",
+    phase="waiting",
+)
+```
+
+Each call checks owner and gate versions, incident state, the protected unexpired
+Point, the current VM generation and placement, and the completed investigation
+receipt. Automatic repair checks that evidence again before creating the linked Task.
+A controller shutdown or a revoked grant invalidates the callable.
+
+The operator's trusted Point observation may include a `recordings` list of request
+and response pairs. Capture only approved fields at the source. The investigation
+receipt projects those pairs through `record`, excludes metadata from the digest,
+rejects unknown orders and keeps duplicate matches ambiguous. A missing list means
+no recorded match. The adapter supplies the observed phase and origin. An inherited
+connection is always blocked. Mocking is opt-in and returns a local 503 only for an
+unmatched request before dispatch. No tool can send an external request.
+
+The [joint drill](hub-repair.md#joint-local-drill) submits 24 diagnostic calls for
+two captured orders using three supplied phases and four origins. It compares the
+simulated carrier log before and after the calls. These labels exercise controller
+decisions on one controlled copy. A separate live trial must capture and restore
+three distinct VM states during real request transitions.
+
 Run `.venv-sqlite/bin/python -m pytest -q tests/test_hub_incidents.py`. The tests cover synthetic
 observations and trap outbound socket operations. Physical isolation, inherited live sockets,
 external receiver audits and native capture cadence require the separate production-like lab.
