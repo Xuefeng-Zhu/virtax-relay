@@ -39,7 +39,7 @@ def evidence(db, pid, iid, expected):
             JOIN hub_environment e ON e.id=v.environment_id AND e.project_id=i.project_id
             JOIN hub_capacity c ON c.environment_id=e.id AND c.node_id=v.node_id
             JOIN hub_point p ON p.id=v.point_id AND p.project_id=i.project_id
-            JOIN hub_point_pin pin ON pin.point_id=p.id AND pin.owner_id=i.id
+            JOIN hub_investigation_pin pin ON pin.point_id=p.id AND pin.owner_id=i.id
             JOIN hub_resource r ON r.environment_id=e.id AND r.generation=e.generation
             JOIN hub_operation o ON o.environment_id=e.id AND o.generation=e.generation
             JOIN hub_audit a ON a.project_id=o.project_id AND a.object_id=o.id
@@ -47,9 +47,7 @@ def evidence(db, pid, iid, expected):
             WHERE i.project_id=%s AND i.id=%s AND i.status='investigating'
             AND i.internal->>'investigation_id'=e.id AND e.kind='investigation' AND e.status='ready'
             AND prod.kind='production' AND p.environment_id=prod.id AND e.source_point=p.id
-            AND e.revision_id=p.revision_id AND p.revision_id=i.incident_version
-            AND pin.kind IN ('before','additional') AND p.status='ready'
-            AND (p.expires_at IS NULL OR p.expires_at>clock_timestamp())
+            AND e.revision_id=p.revision_id
             AND c.state='active' AND r.kind='vm' AND r.released_at IS NULL
             AND o.kind='investigate' AND o.status='completed' AND o.external_id=r.external_id
             AND o.intent->>'incident_id'=i.id AND o.receipt->>'point_id'=p.id

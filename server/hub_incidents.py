@@ -45,7 +45,8 @@ def rolling(points, now, *, since, incidents=(), overloaded=False, writer_genera
             continue
         if p.get("ready") is not True or p.get("verified") is not True:
             continue
-        if kind == "scheduled" and at < planned + 10:
+        # An older grant can reserve a slot without satisfying the new schedule.
+        if kind == "scheduled" and p.get("current_schedule", True) and at < planned + 10:
             scheduled.add(planned)
         if p.get("retired"):
             continue

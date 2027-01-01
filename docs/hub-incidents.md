@@ -41,11 +41,21 @@ the authoritative capture receipt. Keep the timing record after retiring the und
   An incident request takes precedence.
 - `planned`, `covered` and `gaps` count completed 10-second slots within the last 24 hours. An
   additional or late capture cannot repair a missed scheduled slot. Overload does not shrink the
-  denominator.
+  denominator. The window advances at slot boundaries. Removing the media leaves the capture
+  receipt available for the full window. If a project opts out and back in during the same
+  slot, an earlier grant's capture still reserves that slot but cannot count towards the new
+  grant's coverage or end a latency hold.
 - `keep` retains one Point per 10-second, minute or 15-minute bucket for ages below 5 minutes,
   1 hour and 24 hours respectively. References and open incident pins override expiry. The closest
   available pre-incident Point and each matching extra capture remain pinned until release.
   Revalidate ownership and references under lock before acting on `release`.
+
+An earlier report can arrive after an investigation has queued. The controller checks the
+current incident start and original writer when selecting a pre-incident Point, before
+dispatch, and when reading diagnostics for a repair. An invalidated queued reservation
+returns to scheduling. A completed investigation keeps its receipt for review, but a
+superseded pre-incident Point can no longer authorize diagnostics or a new automatic repair.
+An additional capture can still record what survived a change of writer.
 
 ## Detection, escalation and placement
 

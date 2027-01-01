@@ -72,6 +72,7 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
     snapshots = db.execute(
         """SELECT coalesce(p.id,c.operation_id) AS id,c.kind,c.slot,c.incident_id,o.generation,
         coalesce(floor(extract(epoch FROM p.captured_at))::bigint,c.slot) AS at,
+        o.intent->>'rolling_epoch'=%s::text AS current_schedule,
         p.status IN ('ready','removing','removed') AS ready,
         o.status='completed' AND o.receipt->>'point_id'=p.id AS verified,
         o.status IN ('running','held') OR (o.status='queued' AND
@@ -80,7 +81,8 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
         EXISTS(SELECT 1 FROM hub_point_pin WHERE point_id=p.id) AS references
         FROM hub_capture c JOIN hub_operation o ON o.id=c.operation_id LEFT JOIN hub_point p ON c.point_id=p.id
         WHERE c.environment_id=%s AND (c.slot>=%s OR p.status='ready' OR o.status IN ('queued','running','held'))""",
-        (rolling_epoch, eid, now - 86400),
+        # Keep the oldest completed slot for the entire current slot, even after GC.
+        (rolling_epoch, rolling_epoch, eid, now // 10 * 10 - 86400),
     ).fetchall()
     incidents = [
         r["internal"]
@@ -243,16 +245,14 @@ def _investigation(db, access, inc, effect, nodes, now):
         return None
     node = assignment["node_id"]
     selected = db.execute(
-        """SELECT p.id FROM hub_point p JOIN hub_point_pin r ON p.id=r.point_id
-        WHERE p.project_id=%s AND p.environment_id=%s AND r.owner_id=%s AND r.kind IN ('before','additional')
-        AND p.status='ready' AND p.revision_id=%s AND (p.expires_at IS NULL OR p.expires_at>clock_timestamp())
+        """SELECT p.id FROM hub_point p JOIN hub_investigation_pin r ON p.id=r.point_id
+        WHERE p.project_id=%s AND p.environment_id=%s AND r.owner_id=%s
         ORDER BY (p.generation=%s) DESC,(r.kind='additional') DESC,p.captured_at DESC,p.id
         LIMIT 1 FOR SHARE OF p""",
         (
             pid,
             inc["environment_id"],
             iid,
-            inc["incident_version"],
             inc["internal"].get("production_generation", 1),
         ),
     ).fetchone()

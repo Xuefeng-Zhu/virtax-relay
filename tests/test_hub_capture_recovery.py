@@ -113,6 +113,8 @@ def test_verified_scheduled_point_clears():
     [
         {"kind": "incident"},
         {"kind": "manual"},
+        {"current_schedule": False},
+        {"current_schedule": None},
         {"ready": False},
         {"verified": False},
         {"generation": 2},

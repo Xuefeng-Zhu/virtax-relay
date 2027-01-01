@@ -45,6 +45,7 @@ def recovery(last, generation, sampled, mode, reason, points):
 
     if sampled >= cut + 10 and any(
         p.get("kind") == "scheduled"
+        and p.get("current_schedule", True)
         and p.get("ready") is True
         and p.get("verified") is True
         and p.get("generation") == generation

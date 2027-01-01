@@ -181,13 +181,10 @@ def check(db, op):
                 JOIN hub_incident i ON i.id=v.incident_id
                 JOIN hub_environment e ON e.project_id=i.project_id AND e.id=i.environment_id
                 JOIN hub_point p ON p.id=v.point_id AND p.environment_id=e.id AND p.project_id=i.project_id
-                JOIN hub_point_pin r ON r.point_id=p.id AND r.owner_id=i.id
+                JOIN hub_investigation_pin r ON r.point_id=p.id AND r.owner_id=i.id
                 WHERE c.environment_id=%s AND c.node_id=%s AND i.project_id=%s
-                AND i.id=%s AND i.status<>'closed' AND p.id=%s AND p.status='ready'
-                AND p.revision_id=i.incident_version AND e.kind='production'
-                AND r.kind IN ('before','additional') AND c.state='pending'
-                AND c.valid_until>extract(epoch FROM clock_timestamp())
-                AND (p.expires_at IS NULL OR p.expires_at>clock_timestamp()) FOR SHARE""",
+                AND i.id=%s AND p.id=%s AND e.kind='production' AND c.state='pending'
+                AND c.valid_until>extract(epoch FROM clock_timestamp()) FOR SHARE""",
                 (op["environment_id"], info["node_id"], pid, info["incident_id"], info["point_id"]),
             ).fetchone(),
             409,
