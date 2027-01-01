@@ -186,17 +186,26 @@
 }
 .shopRow {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  font-size: 12px;
-  gap: 14px;
-  border-bottom: 1px solid #eef0f3;
-  padding: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  min-height: var(--rs-table-row-height);
+  padding: var(--rui-space-2) var(--rs-cell-pad);
+  gap: var(--rs-card-gap);
+  border-bottom: var(--rs-card-border);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+summary + .shopRow {
+  min-height: var(--rs-table-head-height);
+  background: var(--rui-soft);
+  color: var(--rui-muted);
+  font-size: var(--rs-list-meta);
 }
 .shopRow [data-bad='true'] {
-  color: #ac361f;
+  color: var(--rui-danger);
 }
 .shopRow span:last-child:not([data-bad='true']) {
-  color: #176445;
+  color: var(--rui-positive);
 }
 .shopReview .shopAdd {
   background: #e0f5e8;
@@ -239,7 +248,7 @@
   }
   .shopRow {
     gap: 6px;
-    padding-inline: 0;
+    padding-inline: var(--rui-space-2);
   }
   .shopAction button {
     width: 100%;

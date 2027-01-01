@@ -67,8 +67,9 @@
   accent-color: var(--rui-accent-ink);
 }
 .bt .btOption {
-  padding: 14px 16px;
-  border: 1px solid var(--rui-line);
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
   margin: 9px 0;
 }
@@ -129,7 +130,8 @@
 }
 .btCoverage button {
   width: 100%;
-  padding: 13px 8px;
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
   border: 0;
   border-bottom: 1px solid var(--rui-line);
   color: inherit;

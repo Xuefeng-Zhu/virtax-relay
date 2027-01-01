@@ -28,9 +28,9 @@
   list-style: none;
 }
 .srTrack li {
-  border-bottom: 1px solid #eee;
-  padding: 12px 9px;
-  min-height: 64px;
+  border-bottom: var(--rs-card-border);
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
+  min-height: var(--rs-list-height);
 }
 .srTrack li > svg {
   color: var(--rui-muted);
@@ -50,12 +50,12 @@
 }
 .srTrack strong {
   font-weight: 550;
-  font-size: 14px;
+  font-size: var(--rs-list-title);
 }
 .srTrack time,
 .srTrack header span,
 .srContext dt {
-  font-size: 12px;
+  font-size: var(--rs-list-meta);
   color: var(--rui-muted);
 }
 .srTrack time {
@@ -66,7 +66,7 @@
 .srContext {
   border: 1px solid var(--rui-line);
   border-radius: var(--rui-radius-lg);
-  padding: 20px;
+  padding: var(--rs-panel-pad);
 }
 .srContext dl {
   margin: 12px 0;
@@ -136,7 +136,7 @@
     font-size: 24px;
   }
   .srTrack time {
-    font-size: 10px;
+    font-size: 12px;
     white-space: normal;
   }
   .srDecision form,

@@ -128,9 +128,12 @@
   align-items: stretch;
   gap: 1px 0;
   background: var(--rui-line);
-  border-block: 1px solid var(--rui-line);
-  margin: 14px 0 8px;
-  font-size: 13px;
+  border: var(--rs-card-border);
+  border-radius: var(--rui-radius-lg);
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+  margin: var(--rs-card-gap) 0 var(--rui-space-2);
+  font-size: 14px;
 }
 .jMatrix > span,
 .jMatrixRow > span,
@@ -141,11 +144,15 @@
   flex-direction: column;
   justify-content: center;
 }
+.jMatrixRow > * {
+  min-height: var(--rs-table-row-height);
+}
 .jMatrix > span {
-  font-size: 12px;
+  min-height: var(--rs-table-head-height);
+  font-size: var(--rs-list-meta);
   color: var(--rui-muted);
   background: var(--rui-soft);
-  font-weight: 550;
+  font-weight: 600;
 }
 .jMatrix > span:not(:first-child),
 .jMatrixRow > span {
@@ -184,9 +191,9 @@
   outline-color: #c34316;
 }
 .jInspect {
-  gap: 10px;
-  border: 1px solid var(--rui-line);
-  padding: 14px;
+  gap: var(--rs-card-gap);
+  border: var(--rs-card-border);
+  padding: var(--rs-panel-pad);
   border-radius: var(--rui-radius-lg);
 }
 .jInspect img {

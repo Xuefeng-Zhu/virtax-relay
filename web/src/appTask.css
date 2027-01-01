@@ -77,10 +77,6 @@
 .apCapture [aria-pressed='true'] {
   font-weight: 600;
 }
-.gfPage .apMatrix td,
-.gfPage .apMatrix thead th {
-  padding-inline: 9px;
-}
 @media (max-width: 640px) {
   .gfPage .apMatrix td {
     padding-inline: 1px;
@@ -100,10 +96,6 @@
   .gfPage .apMatrix tbody th {
     min-width: 0;
   }
-}
-.gfPage .apMatrix tbody :is(th, td) {
-  height: auto;
-  max-height: none;
 }
 .gfPage .apMatrix details[open] {
   height: max-content;
