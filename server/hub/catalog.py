@@ -168,13 +168,17 @@ def collection(db, access, section, eid):
     if section == "reviews":
         return {"items": reviews(db, access.actor_id, pid)}
     if section == "environments":
-        return {
-            "items": db.execute(
-                """SELECT id,project_id,name,kind,status,reason,generation AS version,
+        from .monitor import snapshot_status
+
+        items = db.execute(
+            """SELECT id,project_id,name,kind,status,reason,generation AS version,
             revision_id AS source_ref,expires_at,updated_at FROM hub_environment WHERE project_id=%s ORDER BY updated_at,id""",
-                (pid,),
-            ).fetchall()
-        }
+            (pid,),
+        ).fetchall()
+        for env in items:
+            if env["kind"] == "production" and (status := snapshot_status(db, env)):
+                env["snapshot"] = status
+        return {"items": items}
     if section == "history":
         return {
             "items": db.execute(

@@ -42,7 +42,9 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
     snapshots = db.execute(
         """SELECT coalesce(p.id,c.operation_id) AS id,c.kind,c.slot,c.incident_id,
         coalesce(floor(extract(epoch FROM p.captured_at))::bigint,c.slot) AS at,
-        p.status='ready' AS ready,p.status='ready' AS verified,o.status IN ('queued','running','held') AS pending,
+        p.status IN ('ready','removing','removed') AS ready,
+        o.status='completed' AND o.receipt->>'point_id'=p.id AS verified,
+        o.status IN ('queued','running','held') AS pending,
         p.status IN ('removing','removed') OR p.expires_at<=clock_timestamp() AS retired,
         EXISTS(SELECT 1 FROM hub_point_pin WHERE point_id=p.id) AS references
         FROM hub_capture c JOIN hub_operation o ON o.id=c.operation_id LEFT JOIN hub_point p ON c.point_id=p.id
@@ -69,11 +71,28 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
     result.update(capture_mode=mode, pause_reason=reason)
     if mode == "pause":
         result["capture"] = None
+    sampled = health.get("observed_at") if isinstance(health, dict) else None
+    if type(sampled) is not int or not 0 <= now - sampled <= 10 or sampled < 0:
+        sampled = None
     db.execute(
-        """INSERT INTO hub_monitor VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(environment_id) DO UPDATE SET
+        """INSERT INTO hub_monitor(environment_id,since_at,observed_at,interval_seconds,gaps,
+           capture_mode,pause_reason,generation,sampled_at,planned)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(environment_id) DO UPDATE SET
            observed_at=excluded.observed_at,interval_seconds=excluded.interval_seconds,gaps=excluded.gaps,
-           capture_mode=excluded.capture_mode,pause_reason=excluded.pause_reason""",
-        (eid, since, now, result["interval"], Jsonb(result["gaps"]), mode, reason),
+           capture_mode=excluded.capture_mode,pause_reason=excluded.pause_reason,
+           generation=excluded.generation,sampled_at=excluded.sampled_at,planned=excluded.planned""",
+        (
+            eid,
+            since,
+            now,
+            result["interval"],
+            Jsonb(result["gaps"]),
+            mode,
+            reason,
+            env["generation"],
+            sampled,
+            result["planned"],
+        ),
     )
     for iid, pins in result["pins"].items():
         if pins["before"]:
@@ -103,6 +122,39 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
             (oid, key, pid),
         )
     return dict(result, operation_id=oid)
+
+
+def snapshot_status(db, production):
+    """Keep the denominator at ten seconds even during slow or paused operation."""
+    row = db.execute(
+        """SELECT * FROM hub_monitor WHERE environment_id=%s AND planned IS NOT NULL""",
+        (production["id"],),
+    ).fetchone()
+    if not row:
+        return None
+    periods = []
+    for slot in row["gaps"]:
+        if periods and periods[-1]["end"] == slot:
+            periods[-1]["end"] += 10
+        else:
+            periods.append({"start": slot, "end": slot + 10})
+    now = _seconds(db)
+    stale = (
+        row["generation"] != production["version"]
+        or not 0 <= now - row["observed_at"] <= 10
+        or (row["sampled_at"] is not None and not 0 <= now - row["sampled_at"] <= 10)
+    )
+    return dict(
+        mode=row["capture_mode"],
+        reason=row["pause_reason"],
+        interval_seconds=row["interval_seconds"],
+        observed_at=row["observed_at"],
+        stale=stale,
+        planned=row["planned"],
+        covered=row["planned"] - len(row["gaps"]),
+        gap_count=len(periods),
+        gaps=periods[-20:][::-1],
+    )
 
 
 def _investigation(db, access, inc, effect, nodes, now):
