@@ -215,6 +215,16 @@ def handle(memory, action, arg):
         hardware(data_only=True)
         return attest(memory, arg)
     hardware()
+    if not SYSTEMD and action in (
+        "refund-seed",
+        "refund-state",
+        "refund-build",
+        "refund-install",
+        "refund-exercise",
+    ):
+        from hub_virtax_refund_guest import handle as refund
+
+        return refund(action, arg, docker, sql, redis)
     if action == "probe" and not SYSTEMD:
         return canary(arg)
     if action in ("protect", "replication") and not SYSTEMD:
