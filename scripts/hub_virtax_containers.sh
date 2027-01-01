@@ -5,6 +5,9 @@ umask 077
 cd /opt/northwind
 [[ $(hostname) == northwind-efi && $EUID == 0 && -e /etc/cloud/cloud-init.disabled ]]
 test "$(cat /sys/class/block/vda/serial)" = boot
+sha256sum --strict --check producer.sha256
+read -r producer path < producer.sha256
+[[ $path == app/cron.py && $producer =~ ^[0-9a-f]{64}$ ]]
 install -d -m 700 /var/lib/relay-lab
 stage() { echo "$1" > /run/northwind-stage; }
 stage disks
@@ -61,6 +64,10 @@ launch(){
     shift
     stage "$name"
     if docker inspect "northwind-$name" >/dev/null 2>&1; then
+        if [[ $name == cron ]]; then
+            # The running process may predate a refreshed read-only bind mount.
+            [[ $(docker inspect -f '{{index .Config.Labels "relay.producer"}}' northwind-cron) == "$producer" ]]
+        fi
         if [[ $(docker inspect -f '{{.State.Running}}' "northwind-$name") != true ]]; then
             docker start "northwind-$name"
         fi
@@ -100,7 +107,11 @@ for job in observer api web cron worker; do
         web) flags=(-p "$source_ip:8080:8080");;
         observer) script=sink.py;;
     esac
+    if [[ $job == cron ]]; then flags+=(--label "relay.producer=$producer"); fi
     launch "$job" "${opts[@]}" "${flags[@]}" northwind-python:lab python -B -u "$script"
+    if [[ $job == cron ]]; then
+        [[ $(docker exec northwind-cron sha256sum /app/cron.py) == "$producer  /app/cron.py" ]]
+    fi
     if [[ $job == api || $job == web ]]; then
         port=8000
         if [[ $job == web ]]; then port=8080; fi

@@ -74,8 +74,15 @@ if [[ $1 == prepare || $1 == install ]]; then
     fi
     echo "Package install complete"
 else
-    [[ -f fixture/install.py && -f scripts/hub_virtax_guest.py ]]
-    python3 -I fixture/install.py "$root"
+    installer=scripts/hub_virtax_install.py
+    # Older lab staging layouts placed the same installer in fixture/.
+    if [[ ! -f $installer ]]; then installer=fixture/install.py; fi
+    [[ -f $installer && -f scripts/hub_virtax_guest.py ]]
+    python3 -I "$installer" "$root"
+    if [[ ${PWD##*/} == docker ]]; then
+        (cd "$root/opt/northwind"; sha256sum --strict --check producer.sha256)
+        cmp scripts/hub_virtax_containers.sh "$root/opt/northwind/containers"
+    fi
 fi
 sync -f "$root"
 echo "$1 finished"

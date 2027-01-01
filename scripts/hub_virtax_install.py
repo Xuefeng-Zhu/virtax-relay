@@ -3,7 +3,12 @@
 import os
 import shutil
 import sys
+from hashlib import sha256
 from pathlib import Path
+
+# W1 remains reproducible. Only the Docker guest runs the corrected producer.
+W1_CRON = "35d53e3561b988078351256e982f746d62f147f3179faa40cc583da2078daa6c"
+COMMITTED_CRON = "034767c1614dd08f5834640fbaff67e4ba66fed09e5c001022bfb5ac88dfc619"
 
 PREPARE = """#!/bin/bash
 set -eu
@@ -85,6 +90,22 @@ def committed_producer(source: str) -> str:
     return result
 
 
+def stage_container_app(app):
+    """Install the same producer bytes as the synchronous WAL trial."""
+    original = (app / "cron.py").read_bytes()
+    if sha256(original).hexdigest() != W1_CRON:
+        raise ValueError("Expected the frozen W1 producer")
+    producer = committed_producer(original.decode()).encode()
+    if sha256(producer).hexdigest() != COMMITTED_CRON:
+        raise ValueError("Unexpected guest producer")
+    mounted = app / "app"
+    mounted.mkdir(exist_ok=True)
+    for name in ("api.py", "worker.py", "web.py", "sink.py"):
+        shutil.copyfile(app / name, mounted / name)
+    (mounted / "cron.py").write_bytes(producer)
+    (app / "producer.sha256").write_text(f"{COMMITTED_CRON}  app/cron.py\n")
+
+
 def install(root):
     if (
         not root.is_mount()
@@ -154,16 +175,13 @@ TimeoutStartSec=180
             (wanted / member).symlink_to("../" + member)
 
     if Path.cwd().name == "docker":
+        stage_container_app(app)
         shutil.copytree(
             Path("cache").resolve(),
             app / "cache",
             dirs_exist_ok=True,
             ignore=shutil.ignore_patterns("*.log"),
         )
-        (app / "app").mkdir(exist_ok=True)
-        for name in ("api.py", "cron.py", "worker.py", "web.py", "sink.py"):
-            shutil.copyfile(app / name, app / "app" / name)
-        (path := app / "app" / "cron.py").write_text(committed_producer(path.read_bytes().decode("utf-8")), encoding="utf-8", newline="")
         shutil.copyfile("lan.json", app / "lan.json")
         shutil.copyfile("scripts/hub_virtax_containers.sh", app / "containers")
         (app / "containers").chmod(0o700)
