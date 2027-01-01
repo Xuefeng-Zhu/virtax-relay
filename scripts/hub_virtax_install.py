@@ -66,8 +66,12 @@ def committed_producer(source: str) -> str:
     """Dedent the pipeline block so it runs after the transaction commits."""
     lines = source.splitlines(True)
     text = [s.rstrip("\r\n") for s in lines]
-    anchors = ("while True:", "    with db.transaction():",
-               "        with cache.pipeline() as queue:", "    time.sleep(0.25)")
+    anchors = (
+        "while True:",
+        "    with db.transaction():",
+        "        with cache.pipeline() as queue:",
+        "    time.sleep(0.25)",
+    )
     found = []
     for anchor in anchors:
         hits = [i for i, s in enumerate(text) if s.strip() == anchor.strip()]
@@ -75,13 +79,16 @@ def committed_producer(source: str) -> str:
             raise ValueError("bad or duplicate anchor")
         found += hits
     w, t, p, s = found
-    body = text[p+1:s]
-    if not (t == w+1 < p-1 and p < s
-            and text[t+1].startswith(("        rows=", "        rows ="))
-            and all(not x.strip() or x.startswith(" "*8) for x in text[t+1:p])
-            and any(x.strip() for x in body)
-            and all(not x.strip() or x.startswith(" "*12) for x in body)
-            and not any(q in x for x in body for q in ('"""', "'''"))):
+    body = text[p + 1 : s]
+    if not (
+        t == w + 1 < p - 1
+        and p < s
+        and text[t + 1].startswith(("        rows=", "        rows ="))
+        and all(not x.strip() or x.startswith(" " * 8) for x in text[t + 1 : p])
+        and any(x.strip() for x in body)
+        and all(not x.strip() or x.startswith(" " * 12) for x in body)
+        and not any(q in x for x in body for q in ('"""', "'''"))
+    ):
         raise ValueError("unexpected layout")
     compile(source, "<fixture>", "exec")
     lines[p:s] = [x[4:] if x.strip() else x for x in lines[p:s]]

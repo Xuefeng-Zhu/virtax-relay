@@ -32,9 +32,38 @@ The live controller expects `telemetry.snapshot_health(project_id)` to return th
 
 For post-merge builds register a [base publisher](../server/hub/base.py) with a trusted local tip reader and an isolated builder. A moving tip prevents promotion. For automatic incident repair an operator can provide `repair_policy` to the controller. It supplies a previously approved budget, case digest, plan digest, evidence digest and exact source scope, with a current main-branch check. The repair must match an investigating P0 or P1 incident. Any plan drift requires human review. The automated path stops at the candidate review.
 
-The current [Virtax adapter](../server/hub/virtax.py) requires the original live source, a matching capture journal, a current placement and a trusted guest probe. A detached archive still needs its storage provider's restore path. The CLI does not install site-specific drivers.
+## Connect a Virtax worker
+
+Use [Virtax](../server/hub/virtax.py) in the trusted worker process. Supply a client bound to the operator's reservation, a fresh physical placement reader, a restricted guest probe and read-only workload receipts. The API process does not receive these capabilities.
+
+```python
+from server.hub.orchestrator import Controller
+from server.hub.virtax import Virtax
+
+platform = Virtax(database, client, placement, guest, workload_lookup=workloads.lookup)
+drivers = platform.workspace_drivers(workloads, builder, tip)
+controller = Controller(database, actor_id, project_id, drivers, worker_id=worker_id, telemetry=telemetry)
+```
+
+This registers base publication, capture, task creation, QA, preview, investigation, suspension, archive and restore. Register the editor, deployment, notifications, recovery and business-specific drivers separately. The operator must supply these integrations. A missing worker leaves the operation pending.
+
+* The builder provisions a synthetic isolated machine labeled with the reservation's `relay-hub`, the `hub-op` operation ID and a supported `hub-role`. Its build and readback supply machine ID, operation ID, exact commit, service manifest, readiness and isolation evidence. The platform captures the immutable base. The task worker captures again before invoking read-only exploration. A workload cannot select that checkpoint. QA and preview each fork the recorded task Point.
+* The placement reader must resolve the historical machine ID, worker, host and reservation even after a VM is released. Authorize the destination against fresh physical inventory. For a resumed task, archived workspace or incident after takeover, the worker checks the original hardware, frozen disk sizes, disk markers and response to a controller-held memory challenge. A legacy Point without the required journal cannot be restored this way. Live-source verification still applies to ordinary forks.
+* The [hibernation driver](../server/hub/hibernate.py) checks ownership of every allocation before removing a workspace. Restore requests are checked at dispatch, before writes and when saving receipts. If a worker dies, the controller waits for lease expiry and looks for independent receipts. Unconfirmed writes remain held. Keep the original reservation and its journals available for reconciliation.
+* For an authorized storage sweep, invoke `retention.reclaim(database, access, PointRemover(database, access, client, cluster_id))`. The [remover](../server/hub/reclaim.py) requires the owner grant and a trusted reader that verifies the live storage binding and returns its `relay-hub` reservation ID. It checks the actual deadline, references, pins, capture labels and disk identities. A lost deletion reply requires the Point and its three frozen disks to be absent on readback. Run this process independently of notification and recovery.
+
+## Initialize and activate a project
 
 Use the offline operator with `--project PROJECT --actor OWNER`. The `status` command lists feature epochs. The `disable --feature FEATURE` command fences previously queued work while retaining evidence. Audit and reconcile already dispatched jobs before reenabling a feature.
+
+For a new project with a GitHub source and no Tasks gate decision, pin its first Development Base from a trusted checkout. Use an existing project service ID and the full 40-character commit at the branch tip.
+
+```sh
+.venv-sqlite/bin/python -m server.hub.operator --project "$PROJECT" --actor "$OWNER" \
+  init-base --service "$SERVICE" --commit "$COMMIT"
+```
+
+Rerun with the same arguments to read the operation and environment IDs, publication status, generation and revision. A moved tip supersedes that request. Review and pin the new commit explicitly. A successful publication leaves all feature gates unchanged. Independent activation evidence must match the currently recommended base. A later merge uses the ordinary refresh queue.
 
 Activation requires `activate --feature FEATURE --receipt FILE --sha256 DIGEST`. Obtain a trusted digest from the independent reviewer. Receipt fields are `project_id`, `feature`, `environment_id`, `generation`, `revision_id`, `passed` and `checks`. Each required check must reference independently verifiable evidence. The operator verifies the file digest, scope and current environment. A digest alone cannot establish the truth of a measurement. See [operator requirements](../server/hub/operator.py). No gate opens automatically on installation.
 

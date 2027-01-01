@@ -5,13 +5,13 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | ID | Depends on | Scope | Verified behavior and limits |
 |---|---|---|---|
 | C01 | — | local | Old and empty ledgers matched both snapshots. Two cases reran individually because of the macOS shared-memory limit. |
-| C02 | — | local | Disposable Northwind orders, independent sink and observer. The remote synchronous run needs the separate queue fix in the guest. |
+| C02 | — | local | Disposable Northwind orders, independent sink and observer. The EFI container image checks the corrected post-commit producer against the prior guest trial. W1 stays frozen. |
 | C03 | — | partial | Dedicated Azure zones and observed worker identities. The laboratory shares some control, observation and protection functions. |
 | U00 | — | local | Rebuilt the original web client and compared 43 browser observations. |
 | C04 | C01 | local | Dedicated and explicit Cloud migrations, repeat startup, mode mismatch rejection. |
 | C05 | C04 | local | Real PostgreSQL identities, scoped access, revocation and rejected retries. |
 | C06 | C04 | local | Persistent environments and runs, generation checks and a unique live VM per environment. |
-| C07 | C05, C06 | local | Durable dispatch and lookup after lost receipts. Ambiguous effects remain held. |
+| C07 | C05, C06 | local | The controller recovers expired leases after worker process exit. Lost replies trigger read-only reconciliation. Ambiguous effects remain held. |
 | C08 | C05, C06 | local | Attached inventory import with tenant and digest checks, no implicit authority. |
 | C09 | C07, C08 | local | Project lists and separately versioned review queues. |
 | U01 | U00, C05 | local | Existing navigation, session changes and browser history exercised with a local API. |
@@ -29,22 +29,22 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | H01 | V04, B03 | partial | Six local container services plus live guest probes. Generic production boot and controller restart need a joined trial. |
 | H02 | H01 | partial | Private TLS, logs, route checks and access tests. No external domain or certificate. |
 | H03 | H02 | local | API-only deployment kept other service versions and isolated data. |
-| H04 | H03 | partial | Local clean base promotion, rejected version and instant task pinning verified. No live project-wide base pipeline. |
+| H04 | H03 | partial | Owner-only first base initialization, stale-tip supersession, guarded activation and post-merge publication exercised locally. Live source and build pipeline pending. |
 | U03 | U01, B03 | partial | Separate project settings and source forms. Installation authorization remains unverified. |
 | U04 | U02, U03, H03 | local | Service relationships, list and topology navigation and responsive detail views. |
 | U05 | U04, H04 | local | Scoped environments, deployments and logs with project-global Overview. |
-| D01 | H04 | partial | PostgreSQL dispatch and duplicate requests verified. End-to-end task worker and VM crash trial pending. |
-| D02 | D01 | partial | Manual three-way sync, conflict, suspend and resume via controlled copies. Live memory-backed restore pending. |
+| D01 | H04 | partial | Ten duplicate requests plus a worker process exit and receipt recovery resulted in one registered workspace. Old and new tasks use their own base versions. Real VM crash trial pending. |
+| D02 | D01 | partial | Three-way sync and conflict tested separately. A disconnected inventory restored a suspended Task after removing its source machine and writable disks. Live restore pending. |
 | D03 | D01 | partial | Editor and Runner applied a scoped multi-file refund change with a deterministic model and test grant. |
 | D04 | D02, D03 | local | Steering idempotency, revocation, plan boundaries and uncertain write reconciliation. |
-| D05 | D03 | partial | Independent Docker copies verified the original refund bug, failed B1 and passed B2. Point metadata was a fixture. |
-| D06 | D02, D05 | partial | Two browser members shared a TLS preview. Revocation denied access. Physical preview VM allocation pending. |
+| D05 | D03 | partial | Docker refund trial used fixture metadata. A separate SDK trial captured the task before exploration, then forked QA and preview from that same Point. A damaged disk prevented QA. |
+| D06 | D02, D05 | partial | Two members shared a TLS preview. Revocation denied access. Offline provider verified independent Task and preview restore data. Physical allocation pending. |
 | U06 | D04, U05 | local | Task workspace, steering, service links and controlled browser actions. |
 | U07 | U06, D06 | local | Fixed candidate links, comments and rejection of stale decisions. |
-| I01 | H04 | partial | Capture slots, pinning and pressure pauses tested. Four of six scheduled captures succeeded on a degraded guest. Healthy load acceptance pending. |
+| I01 | H04 | partial | Pressure pauses tested. Four of six captures succeeded on a degraded guest. Updated collector records every skipped slot and first attempt. Healthy-load trial pending. |
 | I02 | H04 | local | Runtime, HTTP and business probes, duplicate suppression and escalation. |
 | I03 | I01, I02 | partial | Separate urgent and recovery lanes plus host-level reservations. No external notification destination. |
-| I04 | I03 | partial | Verified SDK request encoding against an offline inventory, live memory and disk probes in a separate run. |
+| I04 | I03 | partial | Offline SDK tests cover post-takeover investigation, stale placement refusal and reassignment. Physical memory and disk probes ran separately. |
 | I05 | I04 | partial | Redaction, replay, blocked unknown requests and network isolation. Full three-phase live exercise pending. |
 | U08 | I05, U05 | local | Incident and production versions rendered separately with investigation state. |
 | R01 | P02, P03, H04 | partial | Fences and revival policy tested with a controlled backend. No live partition proof for all four channels. |
@@ -54,7 +54,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | G02 | G01 | partial | GitHub App wire tests verify reconciliation and ready PR behavior. No real accepted candidate or live PR. |
 | G03 | G02 | partial | Local integration invalidates stale tips. Private branch protection unavailable on the current account. |
 | G04 | G03 | partial | Merge receipt queues a clean base. Controlled build, moved tip, lost reply and unsafe candidate verified. Live GitHub webhook pending. |
-| G05 | G04 | partial | 167/168-hour controlled-clock tests, reference-safe reclamation and readback. See Q01. |
+| G05 | G04 | partial | Offline inventory covered task and preview freeze, release, detached restoration, expiry and a lost deletion reply. Real seven-day verification remains open under Q01. |
 | U09 | U07, G05 | local | Current-candidate approval, pending receipt and merged/closed presentation with controlled PR outcomes. |
 | L01 | I05, R02, R03, C09 | local | Project release approvals bound to environment, revision, service configuration and generation. |
 | L02 | L01 | partial | Local routing and refusal tests. No approved external deployment target. |

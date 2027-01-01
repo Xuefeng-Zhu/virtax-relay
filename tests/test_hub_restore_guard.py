@@ -103,9 +103,12 @@ def test_restore_losing_retention_fences_next_write_and_receipt(hub, restore, be
     with hub.database.connect() as db:
         op = operation(db, hub.pid, restore)
         assert op["status"] == "held" and op["receipt"] is None
-        assert db.execute(
-            "SELECT source_point FROM hub_environment WHERE id=%s", (op["environment_id"],)
-        ).fetchone()["source_point"] == op["intent"]["point_id"]
+        assert (
+            db.execute(
+                "SELECT source_point FROM hub_environment WHERE id=%s", (op["environment_id"],)
+            ).fetchone()["source_point"]
+            == op["intent"]["point_id"]
+        )
         assert not db.execute(
             "SELECT 1 FROM hub_resource WHERE environment_id=%s", (op["environment_id"],)
         ).fetchone()
