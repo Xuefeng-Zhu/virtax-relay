@@ -1,6 +1,6 @@
 """Short paired latency exercise on a new private, WAL-protected Northwind fixture.
 
-Run as 'sample', 'paired' (two HTTP paths) or 'cleanup BATCH' from the EFI
+Run as 'sample', 'paired' (two HTTP paths), 'guarded' or 'cleanup BATCH' from the EFI
 builder directory. Never resume the retained incident source or retire its cuts.
 """
 
@@ -280,7 +280,7 @@ class Protected(Development):
             self.state["events"].append(dict(event=event, operation_id=intent.operation_id))
         self.commit(intent, event, self.state)
 
-    def measure(self, root, paired):
+    def measure(self, root, trial):
         owner = self.t.intent("protected-source").operation_id
         self.state["events"].append(dict(event="base-dispatch", operation_id=owner))
         self.bind(owner)
@@ -305,12 +305,27 @@ class Protected(Development):
             require(web(self)["orders"] == HEALTHY, "Unstable writer")
             print("WAL protected, both orders visible", flush=True)
             summaries = {}
+            guard = None
             for mode in ("baseline", "rolling"):
                 alive()
                 self(self.intent("admission"), "inspect")
                 require(time.time() + 300 < self.layout["deadline"], "Insufficient runway")
+                if trial == "guarded" and mode == "rolling":
+                    from scripts.hub_rolling_guard import RollingGuard
+
+                    guard = RollingGuard(
+                        json.loads((root / "baseline/run.json").read_text())["requests"]
+                    )
                 summaries[mode] = run(
-                    self, root, mode, 60, 5, source_worker=NODE, adapter=adapter, peer_http=paired
+                    self,
+                    root,
+                    mode,
+                    60,
+                    5,
+                    source_worker=NODE,
+                    adapter=adapter,
+                    peer_http=trial == "paired",
+                    guard=guard,
                 )
                 alive()
                 print(mode, summaries[mode]["requests"], summaries[mode]["points"], flush=True)
@@ -333,7 +348,10 @@ class Protected(Development):
 def main():
     args = sys.argv[1:]
     cleanup = len(args) == 2 and args[0] == "cleanup" and re.fullmatch("[0-9a-f]{24}", args[1])
-    require(cleanup or args in (["sample"], ["paired"]), "Expected sample, paired or cleanup BATCH")
+    require(
+        cleanup or args in (["sample"], ["paired"], ["guarded"]),
+        "Expected sample, paired, guarded or cleanup BATCH",
+    )
     batch = args[1] if cleanup else secrets.token_hex(12)
     root = ROOT / batch
     require((root / "ledger.json").is_file() if cleanup else not root.exists(), "Check journal")
@@ -351,7 +369,7 @@ def main():
             try:
                 if not cleanup:
                     with deadline(720):
-                        lab.measure(root, args[0] == "paired")
+                        lab.measure(root, args[0])
             finally:
                 lab.finish()
                 inspect(t, source, rolling)

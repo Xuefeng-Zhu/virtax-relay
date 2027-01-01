@@ -397,7 +397,7 @@ def plan(t, run_id, mode, seconds, rate, start, before, degraded=False, *, sourc
     )
 
 
-def schedule(t, a, start, run, path, *, original=None, source_worker="worker-0"):
+def schedule(t, a, start, run, path, *, original=None, source_worker="worker-0", guard=None):
     require(
         run.get("source") == _source_host(t, source_worker)
         and run.get("source_worker", "worker-0") == source_worker,
@@ -414,6 +414,13 @@ def schedule(t, a, start, run, path, *, original=None, source_worker="worker-0")
             if row["checked_ms"] >= target + STEP:
                 row.update(status="skipped", reason="backlog")
                 continue
+            if guard is not None:
+                stage = "latency"
+                reason = guard.check(row["slot"], run["requests"])
+                row["decision"] = guard.decisions[-1]
+                if reason:
+                    row.update(status="skipped", reason=reason)
+                    continue
             stage = "pool"
             host = pool(t.client)["hosts"][source_worker]
             free = host["limit"] - host["used"]
@@ -492,9 +499,12 @@ def run(
     peer_http=False,
     source_worker="worker-0",
     adapter=None,
+    guard=None,
 ):
     c = t.client
     require(mode in ("baseline", "rolling"), "Unknown measurement mode")
+    if guard is not None:
+        require(mode == "rolling" and not peer_http and (seconds, rate) == (60, 5), "Wrong veto trial")
     source_host = _source_host(t, source_worker)
     run_id = mode if round_number is None else f"{round_number}-{mode}"
     current = root / run_id
@@ -528,7 +538,11 @@ def run(
             initial=initial,
             source_worker=source_worker,
         ) as (start, result):
-            retain = schedule(t, a, start, result, current / "slots.json", source_worker=source_worker)
+            if guard is not None:
+                result.update(mode="guarded-rolling", Q02="excluded")
+            retain = schedule(
+                t, a, start, result, current / "slots.json", source_worker=source_worker, guard=guard
+            )
         rows = result["requests"]
         after = pool(c)
         final = console(c, t.source_id, "replication", "")
@@ -552,6 +566,7 @@ def run(
         result = {
             "id": run_id,
             "mode": result["mode"],
+            **({"Q02": "excluded", "decisions": guard.decisions} if guard is not None else {}),
             **({"diagnostic": result["diagnostic"], "Q02": "excluded"} if peer_http else {}),
             "spec": result["spec"],
             "raw_run": f"{run_id}/run.json",

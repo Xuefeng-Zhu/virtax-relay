@@ -105,6 +105,16 @@ def decide(sample, *, env_id, generation, now):
     available, reserve, bound = disk
     if available - reserve < bound:
         return "pause", "low_disk"
+    mode, reason = latency_mode(sample)
+    if mode != "normal":
+        return mode, reason
+    if available - reserve < 2 * bound:
+        return "slow", "limited_headroom"
+    return "normal", None
+
+
+def latency_mode(sample):
+    """Latency veto only. Dispatch still requires placement, capacity and freshness checks."""
     baseline = _number(sample.get("baseline_p99_ms"))
     current = _number(sample.get("current_p99_ms"))
     delta = _number(sample.get("timeout_delta_pp"))
@@ -117,6 +127,4 @@ def decide(sample, *, env_id, generation, now):
         return "pause", "request_mix_changed"
     if not p99_ok or delta is None:
         return "slow", "latency_unknown"
-    if available - reserve < 2 * bound:
-        return "slow", "limited_headroom"
     return "normal", None
