@@ -202,7 +202,7 @@ class ReceiptFixture:
         self.actor = actor
         self.runner = Runner(database)
 
-    def seed(self, db, pid, version):
+    def seed(self, db, pid, version, *, sources=None):
         if version == 42:
             access = grant(db, self.actor, pid, "owner")
             for feature in ("tasks", "previews", "pr"):
@@ -216,7 +216,7 @@ class ReceiptFixture:
                VALUES (%s,%s,'Development Base','development_base','ready',%s)""",
             (eid, pid, revision),
         )
-        recommend(db, pid, version, point(db, pid, eid))
+        recommend(db, pid, version, point(db, pid, eid, sources=sources or {}))
 
     def ops(self, db):
         """Real decision records on synthetic, offline-only deployment inputs."""

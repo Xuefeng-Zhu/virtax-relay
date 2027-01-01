@@ -383,9 +383,20 @@ class Lab:
 def workflow_drill(lab, evidence, *, kiro_retry=False):
     from scripts.hub_ui_worker import ReceiptFixture, point
     from server.db import DB
-    from server.hub import agent, catalog, development, identity, models, store, workflow, workspace
-    from server.hub.checkout import Checkout
-    from server.hub.jobs import Runner, check, operation
+    from server.hub import (
+        agent,
+        base,
+        catalog,
+        development,
+        identity,
+        models,
+        store,
+        workflow,
+        workspace,
+    )
+    from server.hub.editors import Editors
+    from server.hub.git_source import LocalSource
+    from server.hub.jobs import Runner
     from server.hub_build import source_for
     from server.local import postgres
 
@@ -443,7 +454,21 @@ def workflow_drill(lab, evidence, *, kiro_retry=False):
                 ),
             )
         )["id"]
-        tx(lambda db: ReceiptFixture(database, actor_id).seed(db, pid, 42))
+        root = Path(temp).resolve()
+        repo = root / "source"
+        repo.mkdir(mode=0o700)
+        for name, data in original.items():
+            (repo / name).write_bytes(data)
+        sha = evidence["base_sha"] = commit_fixture(repo, "refund")
+        tx(
+            lambda db: ReceiptFixture(database, actor_id).seed(
+                db, pid, 42, sources=base.source_pins(db, pid, sid, sha, {})
+            )
+        )
+        mirrors = {(pid, binding["repo_id"], binding["repo"]): repo}
+        source_reader = LocalSource(mirrors, base.revision_reader(database))
+        checkouts = root / "checkouts"
+        checkouts.mkdir(mode=0o700)
 
         def task():
             return tx(lambda db: catalog.record(db, pid, "tasks", tid))
@@ -561,37 +586,24 @@ def workflow_drill(lab, evidence, *, kiro_retry=False):
                 return result
 
         act("plan")
-        fork = tx(lambda db: operation(db, pid, task()["run_id"]))
         stage(KINDS[0], Driver(False))
-        root = Path(temp).resolve()
-        repo = root / "source"
-        repo.mkdir()
-        for name, data in original.items():
-            (repo / name).write_bytes(data)
-        sha = evidence["base_sha"] = commit_fixture(repo, "refund")
-        files = {
-            path: subprocess.check_output(["git", "show", f"{sha}:{path}"], cwd=repo)
-            for path in original
-        }
-        session = Checkout(
-            root / "checkout",
-            repo=binding["repo"],
-            base_sha=sha,
-            scope=(
-                pid,
-                fork["environment_id"],
-                fork["generation"],
-                sid,
-                tid,
-                fork["intent"]["branch_id"],
-            ),
-            authorize=lambda op: tx(lambda db: check(db, op)),
+        require(
+            not built
+            and not list(checkouts.iterdir())
+            and all((repo / name).read_bytes() == data for name, data in original.items()),
+            "edited before approval",
         )
-        evidence["before_approval"] = session.initialize(files)
-        require(not built and session.read(fork) == original, "edited before approval")
+        evidence["before_approval"] = tree_digest(original)
         act("approve_plan")
-        editor = agent.Editor(database, session, Model(), build, lambda op: grant)
         for _ in range(2):
+            editor = Editors(
+                database,
+                checkouts,
+                source_reader=source_reader,
+                model_reader=lambda op: Model(),
+                build=build,
+                grant_reader=lambda op: grant,
+            )
             stage(KINDS[1], editor)
             stage(KINDS[2], Driver(True))
         require(len(evidence["points"]["qa"]) == 2, "two QA runs required")
