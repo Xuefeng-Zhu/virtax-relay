@@ -8,6 +8,28 @@ from scripts import hub_virtax_development as dev
 from server.provider import ReviewRequired
 
 
+@pytest.mark.parametrize("payload", [b"(order, 1),\n", b"", b"unapproved"])
+def test_handoff_consumes_proposal_before_any_ssh_inventory(monkeypatch, tmp_path, payload):
+    import io
+
+    monkeypatch.setattr(dev, "ROOT", tmp_path)
+    monkeypatch.setattr(dev.sys, "argv", ["driver", "handoff", "worker-1"])
+    stream = io.BytesIO(payload)
+    monkeypatch.setattr(dev.sys, "stdin", Row(buffer=stream))
+
+    def begin():
+        assert stream.read() == b""
+        raise AssertionError("provider opened")
+
+    monkeypatch.setattr(dev, "begin", begin)
+    if payload.startswith(b"("):
+        with pytest.raises(AssertionError, match="provider opened"):
+            dev.main()
+    else:
+        with pytest.raises(ReviewRequired, match="approved fixture"):
+            dev.main()
+
+
 def test_missing_refund_dependency_blocks_reservation_but_not_cleanup():
     # Only a fresh interpreter exercises the transitive imports on a staged controller.
     import subprocess

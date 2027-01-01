@@ -535,7 +535,7 @@ def reserve(t, source, rolling, state, commit, root, mode, base_node):
         commit(t.intent("development"), "begin", state)
 
 
-def drive(t, source, rolling, state, commit, root, mode, base_node):
+def drive(t, source, rolling, state, commit, root, mode, base_node, *, line=None):
     # Check the optional editor stack before reserving a new trial. Cleanup must
     # still work on a controller that lacks the refund drill's dependencies.
     session = Development
@@ -553,7 +553,7 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
 
         session = hub_virtax_repair.Incident
         if mode == "handoff":
-            line = hub_virtax_repair.proposal(sys.stdin.buffer)
+            require(line is not None, "Missing approved proposal")
     reserve(t, source, rolling, state, commit, root, mode, base_node)
     lab = session(t, state, commit)
     try:
@@ -602,6 +602,13 @@ def main():
     batch = value if cleanup else secrets.token_hex(12)
     root = ROOT / batch
     require((root / "ledger.json").is_file() if cleanup else not root.exists(), "Check journal")
+    # The inventory SSH subprocesses inherit stdin. Validate the bounded proposal
+    # before any host probes can consume it.
+    line = None
+    if mode == "handoff":
+        from scripts.hub_virtax_repair import proposal
+
+        line = proposal(sys.stdin.buffer)
     provider, layout = begin()
     try:
         t = Trial(provider.client, layout)
@@ -611,7 +618,7 @@ def main():
             locked(root) as (state, commit),
         ):
             print("Workspace batch", batch, flush=True)
-            drive(t, source, rolling, state, commit, root, mode, value)
+            drive(t, source, rolling, state, commit, root, mode, value, line=line)
     finally:
         provider.close()
 
