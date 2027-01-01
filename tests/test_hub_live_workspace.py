@@ -9,8 +9,9 @@ from test_hub_controller import database as database
 from test_hub_controller import hub as hub
 from test_hub_workspace_points import Inventory
 
-from scripts.hub_virtax_workspace import run
+from scripts.hub_virtax_workspace import _plan_worker, run
 from server.hub.identity import digest
+from server.hub.jobs import Runner
 from server.hub_build import northwind_services
 from server.provider import ReviewRequired
 
@@ -79,3 +80,31 @@ def test_workspace_refuses_unsafe_input(hub, fault):
         run(hub, lab)
     assert len(lab.requests) == int(fault == "leak")
     assert not any(e == "verified" for e, _ in lab.events)
+
+
+def test_expired_exploration_cannot_rerun(hub):
+    class Abandoned(BaseException):
+        pass
+
+    def abandon():
+        raise Abandoned()
+
+    def crash(h, lab, oid, *args):
+        worker = _plan_worker(h, lab, *args, drop=True, on_explored=abandon)
+        worker.runner = Runner(h.database, seconds=0.6)
+        with pytest.raises(Abandoned):
+            worker.tick(oid)
+        with h.database.connect() as db:
+            assert (
+                db.execute("SELECT status FROM hub_operation WHERE id=%s", (oid,)).fetchone()["status"]
+                == "running"
+            )
+
+    lab = Lab()
+    result = run(hub, lab, crash=crash)
+    assert result["worker_crash"] is True
+    assert len(lab.requests) == 1 and len(lab.cuts) == 2
+    events = [name for name, _ in lab.events]
+    assert (
+        events.index("task-worker-exited") < events.index("task-held") < events.index("task-reconciled")
+    )

@@ -5,6 +5,7 @@ No provider credentials, branch writes, approval or delivery hooks live here.
 """
 
 import secrets
+import time
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
@@ -41,7 +42,7 @@ def _check_vm(lab, vm_id, oid, role, trial):
     return vm
 
 
-def _plan_worker(h, lab, base_id, source, challenge, initial, *, drop):
+def _plan_worker(h, lab, base_id, source, challenge, initial, *, drop, on_explored=None):
     def tip(pid, sid):
         require((pid, sid) == (h.pid, h.sid), "Wrong project or service")
         return lab.commit_sha
@@ -96,6 +97,8 @@ def _plan_worker(h, lab, base_id, source, challenge, initial, *, drop):
             "northwind-explored",
             dict(machine=machine, checkpoint=cut["point_id"], sample=digest(sample), workload=workload),
         )
+        if on_explored is not None:
+            on_explored()
         raise TimeoutError("Deliberately lost worker reply after durable exploration")
 
     def lookup(op, machine):
@@ -117,7 +120,23 @@ def _plan_worker(h, lab, base_id, source, challenge, initial, *, drop):
     return worker
 
 
-def run(h, lab, *, resume=False):
+def wait_for_recovery(worker, pid, oid, timeout):
+    """Wait for actual lease expiry. Never backdate the heartbeat or replay the write."""
+    end = time.monotonic() + timeout
+    while True:
+        worker.runner.recover_expired(pid, oid)
+        with worker.runner.database.connect() as db:
+            row = db.execute(
+                "SELECT status FROM hub_operation WHERE project_id=%s AND id=%s", (pid, oid)
+            ).fetchone()
+        require(row and row["status"] in ("running", "held"), "Unexpected dispatch result")
+        if row["status"] == "held":
+            return row
+        require(time.monotonic() < end, "Worker lease remained active")
+        time.sleep(0.25)
+
+
+def run(h, lab, *, resume=False, crash=None):
     """Publish a private development base and verify one task, including one lost reply."""
     services = lab.services
     revision(services)
@@ -192,7 +211,12 @@ def run(h, lab, *, resume=False):
     )
     oid, eid = task["run_id"], task["environment_id"]
     before = record("task-dispatch", oid, environment_id=eid, task_id=task_id)
-    job = worker.tick(oid)
+    if crash is None:
+        job = worker.tick(oid)
+    else:
+        crash(h, lab, oid, base_id, source, challenge, initial)
+        record("task-worker-exited", oid, environment_id=eid)
+        job = wait_for_recovery(worker, h.pid, oid, 45)
     held = record("task-held", oid, environment_id=eid)
     require(job and job["status"] == "held", "Missing lost reply")
     journal = Journal(h.database, {"id": oid, "project_id": h.pid}, "northwind-explore/" + oid, None)
@@ -278,6 +302,7 @@ def run(h, lab, *, resume=False):
         machine_id=machine,
         plan_requests=len(replies),
         lost_reply=True,
+        worker_crash=crash is not None,
         base_unchanged=True,
         resumed=resume,
     )

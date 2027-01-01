@@ -6,11 +6,14 @@ All created resources carry a new batch ID. Preserve the two incident journals.
 
 import hashlib
 import json
+import multiprocessing
+import os
 import re
 import secrets
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import virtax
 
@@ -305,6 +308,53 @@ class Development(Session):
         print("Initial inventory restored", flush=True)
 
 
+def _planning_child(state, url, pid, sid, oid, base_id, source, challenge, initial):
+    """The parent retains the trial locks and is the only cleanup authority."""
+    from scripts.hub_virtax_workspace import _plan_worker
+    from server.db import DB
+    from server.hub.jobs import Runner
+
+    provider, layout = begin()
+    try:
+        t = Trial(provider.client, layout)
+        require(
+            state["subjects"] == layout["subjects"]
+            and state["trial"] == t.trial
+            and state["project"] == pid
+            and state["owner"] == base_id
+            and state["events"][-1]["event"] == "task-dispatch"
+            and state["events"][-1]["operation_id"] == oid,
+            "Worker trial changed",
+        )
+        lab = Development(t, state, None)
+        lab.source = lab.owned_vm(source)
+        h = SimpleNamespace(database=DB(url), pid=pid, sid=sid)
+        worker = _plan_worker(
+            h, lab, base_id, source, challenge, initial, drop=True, on_explored=lambda: os._exit(77)
+        )
+        worker.runner = Runner(h.database, seconds=15)
+        worker.tick(oid)
+        raise RuntimeError("Child did not reach exploration")
+    finally:
+        provider.close()
+
+
+def crash_worker(h, lab, oid, base_id, source, challenge, initial):
+    args = lab.state, h.database.url, h.pid, h.sid, oid, base_id, source, challenge, initial
+    # Spawn a clean interpreter with independent gRPC/DB connections. No private
+    # data is put in argv. An unplanned exit must not count as a successful trial.
+    child = multiprocessing.get_context("spawn").Process(target=_planning_child, args=args)
+    child.start()
+    try:
+        child.join(timeout=360)
+        require(child.exitcode == 77, "Unexpected child outcome")
+    finally:
+        if child.is_alive():
+            child.kill()
+            child.join()
+        child.close()
+
+
 def drive(t, source, rolling, state, commit, root, mode, base_node):
     batch = root.name
     if mode == "cleanup":
@@ -343,7 +393,7 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
             from scripts.hub_virtax_workspace import run
 
             with controller(root.resolve()) as h:
-                run(h, lab, resume=mode == "resume")
+                run(h, lab, resume=mode == "resume", crash=crash_worker if mode == "crash" else None)
     except Exception as exc:
         print("Trial stopped", type(exc).__name__, flush=True)
         for m in t.client.machine.list(labels={"relay-hub": lab.trial}):
@@ -357,8 +407,8 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
 def main():
     args = sys.argv[1:]
     require(
-        len(args) == 2 and args[0] in ("plan", "resume", "cleanup"),
-        "Expected plan WORKER, resume WORKER or cleanup BATCH",
+        len(args) == 2 and args[0] in ("plan", "resume", "crash", "cleanup"),
+        "Expected plan WORKER, resume WORKER, crash WORKER or cleanup BATCH",
     )
     mode, value = args
     cleanup = mode == "cleanup"
