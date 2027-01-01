@@ -139,6 +139,16 @@ class AppSource:
         self.grant_reader, self.revision_reader, self.app_jwt = grant_reader, revision_reader, app_jwt
 
     def __call__(self, op, source):
+        return self._read(op, source, repair=True)
+
+    def read_base(self, op):
+        """Read the primary service commit that was approved for this Base operation."""
+        require(op.get("kind") in ("base_init", "base"), "Expected a Base operation")
+        grant = self.grant_reader(op)
+        require("write_repo_id" not in grant, "Base access must be read-only")
+        return self._read(op, grant["source"], repair=False)
+
+    def _read(self, op, source, *, repair):
         source = dict(source)
         require(
             source["kind"] == "github" and op["project_id"] == source["project_id"],
@@ -148,11 +158,11 @@ class AppSource:
         def guard():
             grant = self.grant_reader(op)
             require(
-                authorize_source(grant["source"], grant, repair=True) == source, "Source grant changed"
+                authorize_source(grant["source"], grant, repair=repair) == source, "Source grant changed"
             )
 
         guard()
-        revision = sha(self.revision_reader(op, dict(source)))
+        revision = sha(self.revision_reader(op, dict(source)) if repair else op["intent"]["commit_sha"])
         with closing(_Reader(source, self.app_jwt, guard)) as wire:
             wire.connect()
             files = wire.files(revision)

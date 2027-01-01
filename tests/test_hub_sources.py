@@ -231,7 +231,14 @@ def test_denied_first_base_can_be_requested_again_only_after_reapproval(hub, api
     decide(h, verify(h, api)["version"])
     fresh = initialize()
     assert old != fresh == initialize()
-    assert runner.claim("fresh", ["base_init"], fresh)
+    operation = runner.guard(runner.claim("fresh", ["base_init"], fresh))
+    checkout = AppSource(sources.Registry(h.database), None, api.jwt)
+    before = len(api.calls)
+    with pytest.raises(Problem):
+        checkout.read_base(dict(operation, intent={"commit_sha": PIN}))
+    assert len(api.calls) == before
+    api.tree["tree"] = api.tree["tree"][:2]
+    assert checkout.read_base(operation) == (TIP, {"app/run": RAW})
     assert h.get(h.path + "/services")["items"][0]["base_build"]["status"] == "running"
     with h.database.connect() as db:
         assert (

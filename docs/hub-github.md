@@ -56,8 +56,8 @@ from server.hub_github import BranchTip
 
 registry = Registry(database)
 tip = BranchTip(registry.source, registry.read, app_jwt)
-drivers = platform.workspace_drivers(workloads, builder, tip)
 checkout = AppSource(registry, base.revision_reader(database), app_jwt)
+drivers = platform.workspace_drivers(workloads, builder, tip)
 edits = Editors(
     database, private_root, source_reader=checkout, sync_reader=read_synced_files,
     model_reader=model_for_task, build=build_candidate, grant_reader=registry,
@@ -77,6 +77,12 @@ Call `tick()` regularly. The background source lane checks once per minute and r
 to 16 active grants per poll in the last 15 minutes of their one-hour verification window.
 An unchanged renewal preserves the grant generation. Expired or revoked access requires
 a fresh operator check and owner approval. Without a signer, reverify manually before expiry.
+
+Inside the operator's `builder.build(op, guard)`, call `guard()`, then
+`commit, files = checkout.read_base(op)` for the primary service. This reads the
+ledger-bound commit of an active `base_init` or `base` operation with read-only
+repository permission. Each additional repository needs its own authorized source
+and immutable commit. Report the additional commits in `source_commits`.
 
 The editor reads the commit pinned in the Task's Base. It checks each blob's identity
 and size, caps the checkout at 2,048 files and 16 MiB, and limits reads to the selected

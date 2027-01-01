@@ -27,10 +27,18 @@ def connect_and_pin(h, api):
     assert decide(h, pending["version"])["state"] == "active"
     registry = sources.Registry(h.database)
     tip = BranchTip(registry.source, registry.read, api.jwt)
+    checkout = AppSource(registry, base.revision_reader(h.database), api.jwt)
+
+    class ReadOnlyBuild(Build):
+        def build(self, op, guard):
+            assert "write_repo_id" not in registry(op)
+            assert checkout.read_base(op) == (BASE, ORIGINAL)
+            return super().build(op, guard)
+
     with h.database.connect() as db:
         base.queue_tip(db, h.pid, h.sid, pending["tip"])
     oid = base.stage_pending(h.database, h.pid, h.owner, tip)
-    publisher = Worker(h.database, "publish", {"base": base.Publisher(Build(), tip)})
+    publisher = Worker(h.database, "publish", {"base": base.Publisher(ReadOnlyBuild(), tip)})
     assert oid and publisher.tick(oid)["status"] == "completed"
     assert h.get(h.path + "/services")["items"][0]["base_build"] == {"sha": BASE, "status": "published"}
     return registry
@@ -42,6 +50,7 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, case):
     enrolled = case not in ("legacy", "tamper")
     prepare(h)
     registry = connect_and_pin(h, api) if enrolled else None
+    task_start = len(api.calls)
     path = new(h)
     action(h, path, "plan")
     advance(h, path, "fork")
@@ -137,7 +146,7 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, case):
     assert h.get(path)["status"] == "accepted" and not api.writes
     if enrolled:
         assert all(scope == {"contents": "read"} for scope in api.token_scopes)
-        commits = [path for _, path in api.calls if "/git/commits/" in path]
+        commits = [path for _, path in api.calls[task_start:] if "/git/commits/" in path]
         assert commits == [api.prefix + "/git/commits/" + BASE]
     else:
         assert not api.calls
