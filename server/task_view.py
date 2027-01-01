@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from . import factory_binding
 
 _HEX64 = re.compile(r"[0-9a-f]{64}")
 _WS_ID = re.compile(r"ws_[0-9a-f]{32}")
@@ -124,4 +125,5 @@ def task_view(stream: dict, revision: str) -> dict:
         "lane": lane,
         "run_ids": run_ids,
         "delivery": delivery,
+        **factory_binding.describe(cur),
     }

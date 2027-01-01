@@ -69,6 +69,7 @@ def revise(latest, v, body, now):
         excluded == latest.get("excluded", [])
         and decision == latest.get("decision")
         and amendment == latest.get("amendment", "")
+        and v.get("factory") == latest.get("factory")
     ):
         raise controller.Conflict("no-op revision")
 
