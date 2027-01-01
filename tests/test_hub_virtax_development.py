@@ -8,6 +8,35 @@ from scripts import hub_virtax_development as dev
 from server.provider import ReviewRequired
 
 
+def test_guest_marker_keeps_console_deadline_on_main_thread():
+    from http.client import HTTPConnection
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from threading import current_thread, main_thread
+
+    from scripts.hub_virtax_preview import _request
+    from scripts.resident_native import deadline
+
+    class Marker(BaseHTTPRequestHandler):
+        def do_GET(self):
+            with deadline(3):
+                assert current_thread() is main_thread()
+                self.send_response(204)
+                self.end_headers()
+
+    with HTTPServer(("127.0.0.1", 0), Marker) as http:
+
+        def request():
+            assert current_thread() is not main_thread()
+            client = HTTPConnection(*http.server_address, timeout=4)
+            try:
+                client.request("GET", "/marker")
+                return client.getresponse().status
+            finally:
+                client.close()
+
+        assert _request(http, request) == 204
+
+
 def workspace():
     client = Row(port=Row(list=lambda **_: []))
     state = dict(

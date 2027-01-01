@@ -7,7 +7,6 @@ import secrets
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from threading import Thread
 
 from fastapi.testclient import TestClient
 
@@ -28,12 +27,24 @@ def wakes(h, previous):
         ).fetchall()
 
 
+def _request(http, request, *args, **kwargs):
+    # The Virtax console bounds guest access with SIGALRM. Run its handler
+    # on the main thread and let the client wait for the gateway in a worker.
+    http.timeout = 5
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(request, *args, **kwargs)
+        http.handle_request()
+        return future.result()
+
+
 def verify_delivery(h, issued, previous, mid, write, read):
     """Check ticket redemption, a shared marker write/read and immediate revocation."""
     operations = []
     route = "/marker/" + secrets.token_hex(24)
 
     class Marker(BaseHTTPRequestHandler):
+        timeout = 4
+
         def log_message(self, *args):
             pass
 
@@ -90,18 +101,18 @@ def verify_delivery(h, issued, previous, mid, write, read):
             require(response.status_code == 200, "Ticket was not redeemed")
             clients.append(client)
         owner, viewer = clients
-        server = Thread(target=http.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
-        server.start()
-        stack.callback(server.join)
-        stack.callback(http.shutdown)
         require(
-            owner.post(
-                route, headers={"Origin": origin, "Content-Type": "text/plain"}, content=b"a"
+            _request(
+                http,
+                owner.post,
+                route,
+                headers={"Origin": origin, "Content-Type": "text/plain"},
+                content=b"a",
             ).text
             == "confirmed",
             "Owner write failed",
         )
-        require(viewer.get(route).text == "confirmed", "Shared marker was not visible")
+        require(_request(http, viewer.get, route).text == "confirmed", "Shared marker was not visible")
         h.member("revoked")
         require(
             viewer.get(route).status_code == 404 and operations == ["write", "read"],
