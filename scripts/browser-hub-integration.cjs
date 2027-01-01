@@ -168,7 +168,10 @@ async function main() {
   const addService = async (name, kind, repo) => {
     await btn('Add service').click()
     await field('Service name').fill(name)
-    if (kind === 'github') await field('Repository').fill(repo)
+    if (kind === 'github') {
+      await field('Repository').fill(repo)
+      if (name === 'Web') await field('Variable references').fill('API_URL, WEB_PORT')
+    }
     else if (kind === 'image') {
       await field('Source').selectOption('image')
       await field('Image digest').fill('registry.invalid/worker@sha256:' + 'a'.repeat(64))
@@ -249,6 +252,7 @@ async function main() {
     await addService('Worker', 'image')
     await addService('Postgres', 'postgres')
     await addService('Redis', 'redis')
+    await text('Variables · API_URL, WEB_PORT').waitFor()
     await screenshot('sources')
     await reviewRepository(northwind)
     await tab('Overview').click()

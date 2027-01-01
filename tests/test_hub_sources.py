@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 from test_hub_app_source import PIN, RAW, TIP
 from test_hub_app_source import api as api
+from test_hub_controller import Hub
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
 from test_hub_tracking import add
@@ -153,6 +154,28 @@ def test_approval_and_revocation_are_project_bound(hub, api):
         )
 
 
+def test_same_repository_in_two_projects_has_independent_access_and_builds(hub, api):
+    first = hub
+    second = Hub(first.database)
+    try:
+        for h in (first, second):
+            decide(h, verify(h, api)["version"])
+        prepare(first)
+        with first.database.connect() as db, db.transaction():
+            assert base.queue_tip(db, first.pid, first.sid, TIP)
+        assert first.get(first.path + "/services")["items"][0]["base_build"] == {
+            "status": "queued",
+            "sha": TIP,
+        }
+        assert "base_build" not in second.get(second.path + "/services")["items"][0]
+        decide(first, 2, "revoke")
+        assert status(first)["state"] == "revoked"
+        assert status(second)["state"] == "active"
+        assert sources.Registry(first.database).read(second.pid, second.sid)["project_id"] == second.pid
+    finally:
+        second.client.close()
+
+
 def test_stale_or_failed_probe_never_restores_a_revoked_grant(hub, api):
     h = hub
     verify(h, api)
@@ -202,12 +225,14 @@ def test_denied_first_base_can_be_requested_again_only_after_reapproval(hub, api
     decide(h, 2, "revoke")
     runner = Runner(h.database)
     assert runner.claim("stale", ["base_init"], old) is None
+    assert h.get(h.path + "/services")["items"][0]["base_build"]["status"] == "denied"
     with pytest.raises(Problem):
         initialize()
     decide(h, verify(h, api)["version"])
     fresh = initialize()
     assert old != fresh == initialize()
     assert runner.claim("fresh", ["base_init"], fresh)
+    assert h.get(h.path + "/services")["items"][0]["base_build"]["status"] == "running"
     with h.database.connect() as db:
         assert (
             db.execute("SELECT status FROM hub_operation WHERE id=%s", (old,)).fetchone()["status"]

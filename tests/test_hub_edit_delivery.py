@@ -32,6 +32,7 @@ def connect_and_pin(h, api):
     oid = base.stage_pending(h.database, h.pid, h.owner, tip)
     publisher = Worker(h.database, "publish", {"base": base.Publisher(Build(), tip)})
     assert oid and publisher.tick(oid)["status"] == "completed"
+    assert h.get(h.path + "/services")["items"][0]["base_build"] == {"sha": BASE, "status": "published"}
     return registry
 
 

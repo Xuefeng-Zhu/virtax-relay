@@ -62,9 +62,23 @@ def attach(db, pid, services):
             (pid,),
         )
     }
+    builds = {
+        row["service_id"]: row
+        for row in db.execute(
+            """SELECT DISTINCT ON (r.service_id) r.service_id, r.commit_sha,
+               CASE WHEN r.status='dispatched' OR o.status='denied' THEN o.status
+                    ELSE r.status END AS status
+            FROM hub_base_refresh r
+            LEFT JOIN hub_operation o ON o.project_id=r.project_id AND o.id=r.operation_id
+            WHERE r.project_id=%s ORDER BY r.service_id,r.created_at DESC,r.commit_sha""",
+            (pid,),
+        )
+    }
     for item in services:
         if item["source"]["type"] == "github":
             item["repository_access"] = _status(grants.get(item["id"]), item["source"])
+            if build := builds.get(item["id"]):
+                item["base_build"] = {"sha": build["commit_sha"], "status": build["status"]}
 
 
 def _binding(svc, installation_id, repo_id, generation):

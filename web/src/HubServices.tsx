@@ -181,10 +181,13 @@ export function HubSettings({ project }: { project: Project }) {
           <a href={link(project.id, 'services', item.id)}>
             <strong>{item.name}</strong>
             <small>{sourceName(item.source)}</small>
+            {!!item.config?.variables?.length && <small>Variables · {item.config.variables.join(', ')}</small>}
             {item.reason && <small>{item.reason}</small>}
           </a>
           <small>{item.source?.type === 'managed' ? 'Managed' : item.source?.type === 'image' ?
-            'Pinned image' : item.build_status ? 'Build ' + label(item.build_status) : 'No build reported'}</small>
+            'Pinned image' : item.base_build ?
+              <>Base · {label(item.base_build.status)} <code title={item.base_build.sha}>{item.base_build.sha.slice(0, 8)}</code></> :
+              item.build_status ? 'Production build · ' + label(item.build_status) : 'No build reported'}</small>
           <RepositoryAccess project={project} item={item} refresh={result.refresh}
             key={item.id + '/' + item.repository_access?.version + '/' + item.repository_access?.state} />
         </div>)}
@@ -379,6 +382,9 @@ function Inspector({ project, env, service, items, href, full }: {
       ['Environment', env.name], ['Version', version(service.version)],
       ['Health', <Status value={service.health || service.status} />],
       ['Source', sourceName(service.source)], ['Build', service.build_status], ['Endpoint', service.endpoint],
+      ...(service.source?.type === 'github' ? [['Repository access',
+        <a href={link(project.id, 'settings')}>{service.repository_access ?
+          accessLabels[service.repository_access.state] : 'Project settings'}</a>] as [string, React.ReactNode]] : []),
       ['Health check', service.config?.health_path], ['Last update', service.updated_at],
       ...(service.reason ? [['Details', service.reason] as [string, string]] : []),
     ]} />

@@ -64,6 +64,7 @@ export interface Item {
   endpoint?: string
   health?: string
   build_status?: string
+  base_build?: { sha: string; status: string }
   dependencies?: { service_id: string; kind: 'declared' | 'observed' }[]
   config?: { build?: string; start?: string; port?: number; domain?: string; health_path?: string; variables?: string[] }
 }
