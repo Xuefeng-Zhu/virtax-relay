@@ -60,7 +60,7 @@
   word-break: break-all;
 }
 
-.wsPage :focus-visible {
+.wsPage :focus-visible:where(:not(input, textarea, select)) {
   outline: 2px solid var(--rui-accent);
   outline-offset: 2px;
 }
@@ -261,12 +261,6 @@
   cursor: pointer;
 }
 
-.wsPage .wsCheck input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
-  margin: 2px 0 0;
-}
 .wsPage .wsPath p {
   overflow-wrap: anywhere;
 }
@@ -431,25 +425,19 @@
   display: grid;
   align-items: center;
   grid-template-columns: repeat(2, minmax(0, 1fr)) var(--rs-control-height);
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: var(--rs-label-gap);
+  margin-bottom: var(--rs-label-gap);
 }
 .wsLabels {
-  font-size: 13px;
-  font-weight: 540;
-  color: var(--ws-muted);
-  margin-top: 16px;
+  font-size: var(--rs-field-label);
+  font-weight: 550;
+  color: var(--ws-ink);
+  margin-top: var(--rs-field-gap);
 }
 .wsExampleRow input[data-slot='input'] {
-  font:
-    14px Plex,
-    monospace;
+  font-family: var(--ws-mono);
   min-width: 0;
   width: 100%;
-}
-.wsExampleRow input[readonly] {
-  background: var(--rui-soft);
-  color: var(--rui-muted);
 }
 .wsExampleRow input[type='number'] {
   appearance: textfield;
@@ -458,10 +446,12 @@
 .wsExampleRow input::-webkit-inner-spin-button {
   appearance: none;
 }
-.wsExampleRow small {
+.wsExampleRow small,
+.wsWorkspace .wsEditRequirement [role='alert'] {
   grid-column: 1/-1;
   color: var(--rui-danger);
-  font-size: 13px;
+  font-size: var(--rs-field-help);
+  margin: 0;
 }
 .wsLocked {
   display: grid;
@@ -476,16 +466,16 @@
   margin-left: -12px;
 }
 .wsRepair {
-  margin: 16px 0 var(--rs-section-gap);
+  margin: var(--rs-field-gap) 0 var(--rs-section-gap);
 }
 .wsRepair .wsCheck {
-  gap: 8px;
-  margin: 16px 0 4px;
+  gap: var(--rs-label-gap);
+  margin: var(--rs-field-gap) 0 var(--rui-space-1);
   cursor: pointer;
-  font-weight: 550;
 }
 .wsRepair p {
   margin-left: 24px;
+  font-size: var(--rs-field-help);
 }
 .wsContext {
   display: block;
@@ -519,20 +509,15 @@
   font-size: 12px;
 }
 .wsContext label {
-  font-size: 14px;
-  font-weight: 580;
   display: block;
-  margin: 16px 0 8px;
+  margin: var(--rs-field-gap) 0 var(--rs-label-gap);
 }
 .wsContext p,
 .wsWorkspace .wsProvenance {
-  font-size: 13px;
-  margin: 8px 0 0;
+  font-size: var(--rs-field-help);
+  margin: var(--rs-label-gap) 0 0;
 }
 .wsContext select {
-  font:
-    14px Geist,
-    sans-serif;
   width: 100%;
   min-width: 0;
 }
@@ -685,11 +670,7 @@
     padding: 10px 0 6px;
   }
   .wsExampleRow input[data-slot='input'] {
-    font-size: 13px;
     padding-inline: 8px;
-  }
-  .wsRepair .wsCheck {
-    font-size: 14px;
   }
   .wsWorkspace .wsSaved a strong {
     width: 100%;
@@ -746,8 +727,7 @@
 }
 .wsEditRequirement {
   display: grid;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: var(--rs-label-gap);
+  margin-bottom: var(--rs-field-gap);
 }
-.wsEditRequirement label { font-weight: 600; }
-.wsEditRequirement textarea { width: 100%; resize: vertical; }
+.wsEditRequirement textarea { width: 100%; }

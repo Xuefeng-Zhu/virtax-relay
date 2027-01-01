@@ -1,23 +1,9 @@
 .aoPlan textarea {
   width: 100%;
-  min-height: 100px;
-  resize: vertical;
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius);
-  margin: 12px 0 18px;
-  background: #fff;
-  padding: 13px;
-  font: inherit;
-  font-size: 14px;
-  color: var(--rui-ink);
-  line-height: 1.55;
-}
-.aoPlan textarea:focus-visible {
-  outline: 2px solid #a9451d;
-  outline-offset: 2px;
+  margin: var(--rs-label-gap) 0 var(--rs-field-gap);
 }
 .aoPlan h2 label {
-  font: inherit !important;
+  font: inherit;
   letter-spacing: inherit;
 }
 .aoOptions,
@@ -30,7 +16,7 @@
   flex-wrap: wrap;
 }
 .aoOptions {
-  margin: 13px 0;
+  margin: var(--rs-label-gap) 0 var(--rs-field-gap);
 }
 .aoOptions button[aria-pressed='true'] {
   background: var(--rui-peach);
@@ -77,6 +63,11 @@
 }
 .aoPlan p {
   overflow-wrap: anywhere;
+}
+.aoPlan h2 + p {
+  font-size: var(--rs-field-help);
+  color: var(--rui-muted);
+  margin-bottom: 0;
 }
 .aoGate {
   padding: var(--rs-panel-pad);
@@ -190,9 +181,6 @@
   }
   .aoOptions {
     gap: 5px;
-  }
-  .aoPlan textarea {
-    font-size: 16px;
   }
 }
 .aoPlan .aoOptions button[aria-pressed='true']:disabled {

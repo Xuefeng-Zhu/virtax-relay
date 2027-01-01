@@ -129,9 +129,9 @@
   padding: 0;
 }
 .taskQuestion {
-  margin: 8px 0 16px;
+  margin: var(--rs-label-gap) 0 var(--rs-field-gap);
   display: grid;
-  gap: 8px;
+  gap: var(--rs-label-gap);
 }
 .taskChoice {
   align-items: flex-start;
@@ -150,31 +150,24 @@
 }
 .taskChoice small {
   display: block;
-  font-size: var(--rs-list-meta);
+  font-size: var(--rs-field-help);
   font-weight: 400;
 }
 .taskChoice:has(:checked) {
   background: var(--rui-peach);
   border-color: var(--rui-accent-ink);
 }
-.fleet .wsWorkspace .taskQuestion .taskChoice input {
-  padding: 0;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  min-height: 0;
-  accent-color: var(--rui-accent-ink);
-  margin: 2px 0 0;
+.taskChoice input {
+  margin: 3px 0 0;
 }
 .taskReason {
-  font-size: 13px;
   display: grid;
-  gap: 8px;
+  gap: var(--rs-label-gap);
 }
 .taskReason input {
   width: 100%;
 }
-.taskChoice:focus-within {
+.taskChoice:has(:focus-visible) {
   outline: 2px solid var(--rui-accent-ink);
   outline-offset: 2px;
 }

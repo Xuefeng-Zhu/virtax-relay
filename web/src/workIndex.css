@@ -194,28 +194,6 @@
   pointer-events: none;
 }
 
-.wi-search-input {
-  width: 100%;
-  padding: 0 12px 0 32px;
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius);
-  font-family: inherit;
-  font-size: 14px;
-  color: var(--rui-ink);
-  background: var(--rui-white);
-  box-sizing: border-box;
-}
-
-.wi-search-input::placeholder {
-  color: var(--rui-muted);
-}
-
-.wi-search-input:focus-visible {
-  outline: 2px solid var(--rui-accent);
-  outline-offset: -1px;
-  border-color: transparent;
-}
-
 .wi-error {
   display: flex;
   align-items: center;

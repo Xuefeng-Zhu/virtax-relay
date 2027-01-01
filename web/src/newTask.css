@@ -13,13 +13,12 @@
 .taskCreate form, .taskCreateField {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--rs-field-gap);
 }
-.taskCreateField { gap: 8px; }
-.taskCreate label { font-weight: 600; }
+.taskCreateField { gap: var(--rs-label-gap); }
 .taskCreate p, .taskCreateLabel span {
   color: var(--rui-muted);
-  font-size: 13px;
+  font-size: var(--rs-field-help);
   margin: 0;
 }
 .taskCreate [data-slot="native-select-wrapper"],
@@ -28,14 +27,8 @@
   min-width: 0;
   max-width: 100%;
 }
-.taskCreate select, .taskCreate textarea {
-  font: inherit;
-  color: inherit;
-}
 .taskCreate textarea {
   min-height: 156px;
-  padding: 12px;
-  resize: vertical;
   field-sizing: fixed;
 }
 .taskCreate [role="alert"], .taskCreate [data-invalid="true"] { color: var(--rui-danger); }
@@ -49,7 +42,4 @@
 .taskCreateActions a { text-decoration: underline; color: var(--rui-link); }
 @media (max-width: 740px) {
   .taskCreateActions { flex-direction: column; align-items: stretch; }
-}
-@media (max-width: 560px) {
-  .taskCreate select, .taskCreate textarea { font-size: 16px; }
 }

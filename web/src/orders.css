@@ -21,14 +21,14 @@
 }
 .ordChoices {
   display: grid;
-  gap: var(--rs-card-gap);
+  gap: var(--rs-field-gap);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: var(--rs-panel-pad) 0 var(--rs-row-pad);
+  margin: var(--rs-field-gap) 0 var(--rs-label-gap);
 }
 .ordChoices label {
   display: flex;
   align-items: flex-start;
-  gap: var(--rs-action-gap);
+  gap: var(--rs-label-gap);
   border: var(--rs-card-border);
   border-radius: var(--rui-radius);
   padding: var(--rs-row-pad) var(--rs-cell-pad);
@@ -45,17 +45,10 @@
   border-color: var(--rui-accent-ink);
   background: var(--rui-peach);
 }
-.fleet .wsFields .ordChoices input[type='radio'] {
-  display: block;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  min-height: 0;
-  accent-color: var(--rui-accent-ink);
+.ordChoices input[type='radio'] {
   margin: 3px 0 0;
-  padding: 0;
 }
-.ordChoices label:focus-within {
+.ordChoices label:has(:focus-visible) {
   outline: 2px solid var(--rui-accent-ink);
   outline-offset: 2px;
 }
