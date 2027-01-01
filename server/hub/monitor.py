@@ -283,9 +283,24 @@ def project(db, op, receipt):
             )
             generation = receipt["writer_generation"]
             require(generation in (env["generation"], env["generation"] + 1))
+            # Do not show the previous host's service results as fresh evidence.
+            observed = {}
+            if receipt.get("host_id"):
+                observed["host"] = receipt["host_id"]
             db.execute(
-                "UPDATE hub_environment SET generation=%s,revision_id=%s WHERE id=%s",
-                (generation, rid, eid),
+                "UPDATE hub_environment SET generation=%s,revision_id=%s,observed=%s,updated_at=now() WHERE id=%s",
+                (generation, rid, Jsonb(observed), eid),
+            )
+            manifest = db.execute(
+                "SELECT manifest FROM hub_revision WHERE project_id=%s AND id=%s", (pid, rid)
+            ).fetchone()["manifest"]
+            # Reconcile future release operations with the recovered version.
+            scope = f"hosting/{eid}/{generation}"
+            db.execute(
+                """INSERT INTO hub_external_state(project_id,scope,state) VALUES (%s,%s,%s)
+                ON CONFLICT(project_id,scope) DO UPDATE SET
+                  state=hub_external_state.state || excluded.state,version=hub_external_state.version+1""",
+                (pid, scope, Jsonb({"scope": [pid, eid, generation], "revision": manifest})),
             )
             db.execute(
                 """UPDATE hub_incident SET production_version=%s,resolved=false,version=version+resolved::int
