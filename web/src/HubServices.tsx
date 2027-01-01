@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Database, ExternalLink, Layers, List, Maximize2, Network, Plus, Server, X } from 'lucide-react'
+import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { NativeSelect } from './components/ui/native-select'
-import { Modal } from './RelayDialog'
+import { ConfirmScope, Modal } from './RelayDialog'
 import { EmptyState, ErrorState } from './ui'
 import {
   api, label, link, query, returnFocus, useCreate, useHub, useRead, version,
@@ -15,12 +16,12 @@ import { NewTask } from './HubPages'
 
 function sourceName(source?: Source) {
   if (!source) return 'Source unavailable'
-  if (source.type === 'github') return [source.repo, source.branch, source.path].filter(Boolean).join(' · ')
+  if (source.type === 'github') return [source.repo, source.branch, source.path === '.' ? undefined : source.path].filter(Boolean).join(' · ')
   if (source.type === 'image') return source.image
   return source.mode ? label(source.mode) : 'Managed'
 }
 
-function AddService({ project, close }: { project: Project; close: () => void }) {
+function AddService({ project, close, sources }: { project: Project; close: () => void; sources: Item[] }) {
   const action = useCreate(api(project, 'services'))
   const { refresh } = useHub()
   const [kind, setKind] = useState('app')
@@ -62,14 +63,18 @@ function AddService({ project, close }: { project: Project; close: () => void })
             <option value="github">GitHub repository</option><option value="image">Pinned image</option>
           </NativeSelect></label>
           {type === 'github' ? <>
-            <label>Repository<Input name="repo" placeholder="organization/repository" required pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+" /></label>
+            <label>Repository<Input name="repo" list="hubRepositories" placeholder="organization/repository" required pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+" /></label>
             <div className="hubPair">
               <label>Branch<Input name="branch" defaultValue="main" required /></label>
               <label>Root directory<Input name="path" defaultValue="." required /></label>
             </div>
             <label>Build command<Input name="build" placeholder="Use repository default" /></label>
-          </> : <label>Image digest<Input name="image" required placeholder="registry/app@sha256:…"
+          </> : <label>Image digest<Input name="image" list="hubImages" required placeholder="registry/app@sha256:…"
             pattern="[^@\s]+@sha256:[0-9a-f]{64}" /></label>}
+          <datalist id="hubRepositories">{[...new Set(sources.map((s) => s.source?.repo).filter(Boolean))]
+            .map((repo) => <option key={repo} value={repo} />)}</datalist>
+          <datalist id="hubImages">{[...new Set(sources.map((s) => s.source?.image).filter(Boolean))]
+            .map((image) => <option key={image} value={image} />)}</datalist>
           <label>Start command<Input name="start" placeholder="Use image default" /></label>
           <div className="hubPair">
             <label>Port<Input name="port" type="number" required defaultValue={8080} min={1} max={65535} /></label>
@@ -80,7 +85,7 @@ function AddService({ project, close }: { project: Project; close: () => void })
           <label>Domain<Input name="domain" placeholder="Optional" /></label>
           <label>Variable references<Input name="variables" placeholder="DATABASE_URL, PORT"
             pattern="[A-Za-z_][A-Za-z0-9_]*(,\s*[A-Za-z_][A-Za-z0-9_]*)*" /></label>
-          <p>Use variable names only. Connect your GitHub account through the workspace owner.</p>
+          <p>Use variable names only. {type === 'github' && 'Set up repository access in project settings after adding the service.'}</p>
         </> : kind === 'redis' ? <>
           <label>Redis mode<NativeSelect value={mode} onChange={(e) => setMode(e.target.value)}>
             <option value="cache">Cache</option><option value="persistent">Persistent</option>
@@ -101,28 +106,90 @@ function AddService({ project, close }: { project: Project; close: () => void })
   </Modal>
 }
 
-function Add({ project }: { project: Project }) {
+function Add({ project, sources = [] }: { project: Project; sources?: Item[] }) {
   const [adding, toggle] = useState(false)
   const { online } = useHub()
   return project.role === 'owner' ? <>
     <Button variant="default" disabled={!online} onClick={() => toggle(true)}><Plus />Add service</Button>
-    {adding && <AddService project={project} close={() => toggle(false)} />}
+    {adding && <AddService project={project} sources={sources} close={() => toggle(false)} />}
   </> : null
 }
 
+const accessLabels = {
+  pending: 'Awaiting approval', active: 'Connected', revoked: 'Disconnected', unverified: 'Not verified',
+  expired: 'Verification expired', changed: 'Source changed', unavailable: 'Check failed',
+}
+
+function RepositoryAccess({ project, item, refresh }: { project: Project; item: Item; refresh: () => void }) {
+  const access = item.repository_access
+  const [dialog, show] = useState<'setup' | 'approve' | 'revoke'>()
+  const request = useCreate(api(project, 'services') + '/' + item.id + '/access')
+  const { online } = useHub()
+  if (!access) return null
+  const { state, tip, version, expires_at: expires } = access
+  const connected = state === 'active'
+  const pending = state === 'pending'
+  const title = pending ? 'Approve access' : 'Disconnect'
+  const owner = project.role === 'owner'
+  const action = pending ? 'approve' : 'revoke'
+  const facts: [string, string][] = [
+    ['Repository', item.source?.repo || ''], ['Branch', item.source?.branch || ''],
+    ['Directory', item.source?.path && item.source.path !== '.' ? item.source.path : 'Repository root'],
+  ]
+  return <div className="hubAccess" role="group" aria-label={'Repository access for ' + item.name}>
+    <div className="hubAccessState">
+      <Badge variant={connected ? 'positive' : pending ? 'info' : 'outline'}>{accessLabels[state]}</Badge>
+      {tip && <small title={tip}>Tip <code>{tip.slice(0, 8)}</code></small>}
+    </div>
+    {owner && (pending || connected ?
+      <Button disabled={!online || request.disabled} onClick={() => show(action)}>{title}</Button> :
+      <Button onClick={() => show('setup')}>Set up</Button>)}
+    {dialog === 'setup' && <Modal title="Connect GitHub" close={() => show(undefined)}>
+      <div className="hubForm">
+        <p>Ask your workspace operator to verify this service with the GitHub App installed on the repository.</p>
+        <Facts data={[['Project ID', project.id], ['Service ID', item.id], ...facts]} />
+        <p>Refresh Sources after verification, then approve access here. Keep installation credentials on the worker.</p>
+        <Button onClick={() => { show(undefined); refresh() }}>Refresh sources</Button>
+      </div>
+    </Modal>}
+    {(dialog === 'approve' || dialog === 'revoke') && <ConfirmScope title={title}
+      description={project.name + ' · ' + item.name} action={title}
+      disabled={request.disabled || dialog !== action} onCancel={() => show(undefined)}
+      onConfirm={() => void request.submit({ action, version }, () => { show(undefined); refresh() })}>
+      <div className="hubForm">
+        <p>{pending ? 'Allow Relay to read this source and prepare changes for this service. Opening a pull request still requires acceptance.' :
+          'Stop new source reads and block queued work using this connection. Running services stay online.'}</p>
+        <Facts data={[...facts, ['Verified tip', tip], ['Verification expires', expires && new Date(expires).toLocaleString()]]} />
+        {request.error && <p role="alert">{request.error}</p>}
+      </div>
+    </ConfirmScope>}
+    {!dialog && request.error && <small role="alert">{request.error}</small>}
+  </div>
+}
+
 export function HubSettings({ project }: { project: Project }) {
-  const result = useRead(api(project, 'services'))
+  const result = useRead(api(project, 'services'), true)
   return <>
-    <Head title="Project settings" note={project.name}><Add project={project} /></Head>
+    <Head title="Project settings" note={project.name}><Add project={project} sources={result.data?.items} /></Head>
     <Facts data={[['Role', label(project.role)], ['Development Base', project.base_status ?
       <Status value={project.base_status} /> : 'Not configured'], ['Baseline version', project.base_version]]} />
     <section className="hubPanel">
       <header><h2>Service sources</h2><Refresh name="Sources" onClick={result.refresh} /></header>
       <Read result={result} name="Sources">{({ items }) => <>
-        <Rows items={items} empty="No connected services" href={(i) => link(project.id, 'services', i.id)}
-          note={(i) => [sourceName(i.source), i.build_status && 'Build ' + label(i.build_status), i.reason].filter(Boolean).join(' · ')} />
-        {items.some((i) => /authoriz|permission|access/i.test(i.reason || i.status)) &&
-          <a href="#/settings">Check workspace integrations</a>}
+        {!items.length && <EmptyState compact title="No connected services" />}
+        {items.map((item) => <div className="hubSource" key={item.id}>
+          <a href={link(project.id, 'services', item.id)}>
+            <strong>{item.name}</strong>
+            <small>{sourceName(item.source)}</small>
+            {item.reason && <small>{item.reason}</small>}
+          </a>
+          <small>{item.source?.type === 'managed' ? 'Managed' : item.source?.type === 'image' ?
+            'Pinned image' : item.build_status ? 'Build ' + label(item.build_status) : 'No build reported'}</small>
+          <RepositoryAccess project={project} item={item} refresh={result.refresh}
+            key={item.id + '/' + item.repository_access?.version + '/' + item.repository_access?.state} />
+        </div>)}
+        {project.role !== 'owner' && items.some((i) => i.repository_access && i.repository_access.state !== 'active') &&
+          <p className="hubNote">Ask a project owner to review repository access.</p>}
       </>}</Read>
     </section>
   </>

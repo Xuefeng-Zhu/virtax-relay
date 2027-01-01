@@ -49,6 +49,14 @@ export interface Item {
   description?: string
   reason?: string
   source?: Source
+  source_blocked?: boolean
+  repository_access?: {
+    state: 'unverified' | 'pending' | 'active' | 'expired' | 'changed' | 'revoked' | 'unavailable'
+    version: number
+    tip?: string | null
+    checked_at?: string
+    expires_at?: string
+  }
   source_ref?: string
   from_version?: string
   updated_at?: string

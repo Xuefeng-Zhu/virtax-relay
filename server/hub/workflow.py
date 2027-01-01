@@ -161,7 +161,8 @@ def detail(db, access, section, oid, *, previews=False):
         for c in result["candidates"]:
             c["preview"] = location + "?candidate=" + c["id"] if previews and c["shared"] else None
         if not sources.available(db, access.project_id, row["service_id"]):
-            result["reason"] = "Repository access required. Check project settings."
+            result["reason"] = "Repository access required."
+            result["source_blocked"] = True
         elif row["status"] == "backlog" and "plan" not in result["actions"] and access.role != "viewer":
             result["reason"] = "A ready Development Base and project task access are required."
     return result

@@ -10,7 +10,7 @@ assert.match(domain, /^relaypreview\.test:\d+$/)
 assert.match(pin, /^[a-zA-Z0-9+/]{43}=$/)
 const report = {
   scope: 'Local FastAPI and PostgreSQL with in-memory routing, order events and worker receipts. No production, VM, provider, agent or GitHub calls.',
-  states: [], requests: [], actions: [], restores: [], errors: [],
+  states: [], requests: [], actions: [], restores: [], repository: [], errors: [],
 }
 const redact = (s) => s.replaceAll(owner, '[owner]').replaceAll(viewer, '[viewer]')
 const save = () => fs.writeFileSync(path.join(out, 'browser.json'), redact(JSON.stringify(report, null, 2)) + '\n')
@@ -97,9 +97,20 @@ async function main() {
     if (u.pathname.startsWith('/api/')) report.requests.push([r.request().method(), u.pathname + u.search, r.status()])
     if (r.status() >= 400) report.errors.push(r.status() + ' ' + u.pathname)
   })
+  let allowedAccess = null
   await page.context().route('**/*', (route) => {
     const req = route.request(), url = new URL(req.url())
     if (previewRequest(req) || previewWrite(req, true)) return route.continue()
+    if (allowedAccess && req.url() === allowedAccess.url && req.method() === 'POST' &&
+        req.headers().authorization === 'Bearer ' + owner && req.headers()['idempotency-key']) {
+      const body = req.postDataJSON()
+      if (Object.keys(body).sort().join() === 'action,version' &&
+          body.action === allowedAccess.action && body.version === allowedAccess.version) {
+        report.repository.push(body)
+        allowedAccess = null
+        return route.continue()
+      }
+    }
     if (url.origin === origin && req.method() === 'POST' && req.headers()['idempotency-key'] &&
       /^\/api\/hub\/projects\/[\w-]+\/tasks\/[\w-]+\/restore$/.test(url.pathname)) {
       const body = req.postDataJSON()
@@ -168,6 +179,62 @@ async function main() {
     await page.getByRole('dialog').waitFor({state:'hidden'})
     await text(name).waitFor()
   }
+  const reviewRepository = async (pid) => {
+    const href = await page.getByRole('link', { name: /\bWeb\b/ }).getAttribute('href')
+    const match = /^#\/p\/([\w-]+)\/services\/([\w-]+)$/.exec(href)
+    assert(match && match[1] === pid, 'Expected the Web service in this project')
+    const sid = match[2]
+    const services = origin + '/api/hub/projects/' + pid + '/services'
+    const group = at('group', 'Repository access for Web')
+    const button = (name) => group.getByRole('button', { name, exact: true })
+    const refresh = async () => {
+      const result = page.waitForResponse((r) => r.url() === services && r.request().method() === 'GET')
+      await btn('Refresh Sources').click()
+      const response = await result
+      assert.equal(response.status(), 200)
+      return (await response.json()).items.find((item) => item.id === sid).repository_access
+    }
+    await button('Set up').click()
+    const setup = at('dialog', 'Connect GitHub')
+    const instructions = await setup.innerText()
+    assert(instructions.includes(pid) && instructions.includes(sid))
+    await screenshot('repository-setup')
+    await page.keyboard.press('Escape')
+    await setup.waitFor({ state: 'hidden' })
+    await advance('verify-repository')
+    const pending = await refresh()
+    assert.equal(pending.state, 'pending')
+    assert.equal(pending.version, 1)
+    const dialog = page.getByRole('alertdialog')
+    await button('Approve access').click()
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await dialog.waitFor({ state: 'hidden' })
+    assert.equal(report.repository.length, 0)
+
+    const decide = async (label, action, version, status, state) => {
+      await button(label).click()
+      const commit = dialog.getByRole('button', { name: label, exact: true })
+      await commit.waitFor()
+      if (action === 'approve') await screenshot('repository-approve-narrow')
+      allowedAccess = { url: services + '/' + sid + '/access', action, version }
+      await commit.click()
+      await dialog.waitFor({ state: 'hidden' })
+      assert.equal(allowedAccess, null)
+      const badge = group.getByText(status, { exact: true })
+      await badge.waitFor()
+      const saved = await refresh()
+      assert.equal(saved.state, state)
+      assert.equal(saved.version, version + 1)
+      await badge.waitFor()
+      await group.scrollIntoViewIfNeeded()
+      await screenshot('repository-' + status.toLowerCase())
+    }
+    await page.setViewportSize({ width: 390, height: 844 })
+    await decide('Approve access', 'approve', 1, 'Connected', 'active')
+    await page.setViewportSize({ width: 1440, height: 940 })
+    await decide('Disconnect', 'revoke', 2, 'Disconnected', 'revoked')
+    assert.deepEqual(report.repository, [{ action: 'approve', version: 1 }, { action: 'revoke', version: 2 }])
+  }
   try {
     await page.goto(origin)
     assert.equal(await page.locator('html').getAttribute('data-hub'), 'true')
@@ -183,6 +250,7 @@ async function main() {
     await addService('Postgres', 'postgres')
     await addService('Redis', 'redis')
     await screenshot('sources')
+    await reviewRepository(northwind)
     await tab('Overview').click()
     await text('API').waitFor()
     await screenshot('overview')
@@ -553,7 +621,11 @@ async function main() {
     await accessibility('touch-viewer-task')
     await tab('Settings').tap()
     await text('API').waitFor()
+    const viewerWeb = at('group', 'Repository access for Web')
+    await viewerWeb.getByText('Disconnected', { exact: true }).waitFor()
+    await viewerWeb.scrollIntoViewIfNeeded()
     assert.equal(await btn('Add service').count(), 0)
+    for (const label of ['Set up', 'Approve access', 'Disconnect']) assert.equal(await btn(label).count(), 0)
     await screenshot('viewer-settings')
     await grant('revoked')
     const denied = await viewerPreview.reload()

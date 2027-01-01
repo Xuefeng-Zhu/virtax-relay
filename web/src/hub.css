@@ -152,3 +152,20 @@
 @media (max-width: 879px) {
   .hub .hubDesk, .hub .hubImpact { grid-template-columns: minmax(0, 1fr); }
 }
+
+.hub .hubSource {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(126px, 19%) minmax(250px, 34%);
+  align-items: center; gap: 16px; border-top: 1px solid var(--rs-rule); padding: 16px 4px;
+}
+.hub .hubSource:last-child { padding-bottom: 4px; }
+.hub .hubSource > a {
+  display: grid; gap: 4px; min-width: 0; color: var(--rs-ink); text-decoration: none; font-size: 14px;
+}
+.hub .hubSource strong { font-weight: 580; }
+.hub .hubSource > a:hover strong { text-decoration: underline; }
+.hub .hubAccess { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+.hub .hubAccessState { display: grid; gap: 4px; justify-items: start; }
+@container (max-width: 690px) {
+  .hub .hubSource { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 16px 0; }
+  .hub .hubAccess { margin-top: 6px; }
+}

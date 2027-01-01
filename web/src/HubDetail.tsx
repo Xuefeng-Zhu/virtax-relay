@@ -105,6 +105,9 @@ function RecordPanel({ project, record, section, path, changed, environment, ref
     <Head title={name} note={reason || description}><Status value={status} />
       <Refresh name="Record" onClick={refresh} />
     </Head>
+    {section === 'tasks' && record.source_blocked && <p className="hubNote">
+      <a href={link(project.id, 'settings')}>Review repository access in project settings</a>
+    </p>}
     {changed && <ErrorState compact title="This version is no longer current"
       description="The record has changed. Return to the list to review its current version." />}
     {route.params.has('review') && !controls && !changed &&

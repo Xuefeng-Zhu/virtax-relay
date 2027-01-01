@@ -122,7 +122,7 @@ def create_app(database, *, attached=False, preview=None):
                 request,
                 access.actor_id,
                 body,
-                lambda: sources.decide(db, access, sid, body.action, body.version),
+                lambda: dict(sources.decide(db, access, sid, body.action, body.version), id=sid),
             )
 
     @app.post(PROJECT + "/tasks")

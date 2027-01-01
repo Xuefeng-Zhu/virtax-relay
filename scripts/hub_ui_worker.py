@@ -4,12 +4,13 @@ import json
 import subprocess
 import time
 from datetime import UTC, datetime
+from unittest.mock import patch
 
 from psycopg.types.json import Jsonb
 
 from scripts.hub_ui_baseline import ROOT
 from server.db import uid
-from server.hub import development, operations, retention, sync, workspace
+from server.hub import development, operations, retention, sources, sync, workspace
 from server.hub.catalog import environment
 from server.hub.identity import Problem, digest, grant
 from server.hub.jobs import Runner
@@ -19,6 +20,7 @@ from server.hub.worker import Worker
 from server.hub_build import northwind_services, revision
 
 STEPS = (
+    "verify-repository",
     "enable",
     "fork",
     "suspend",
@@ -202,6 +204,43 @@ class ReceiptFixture:
         self.actor = actor
         self.runner = Runner(database)
 
+    def verify_repository(self):
+        with self.database.connect() as db, db.transaction():
+            (web,) = db.execute(
+                """SELECT s.id,s.project_id FROM hub_service s JOIN hub_project p ON p.id=s.project_id
+                WHERE p.name='Northwind Orders' AND s.name='Web' AND s.source->>'repo'='northwind/web'"""
+            ).fetchall()
+            access = grant(db, self.actor, web["project_id"], "owner")
+
+        def offline(source, app_jwt, guard):
+            assert source == dict(
+                project_id=access.project_id,
+                service="Web",
+                kind="github",
+                repo="northwind/web",
+                branch="main",
+                directory=".",
+                installation_id=17,
+                repo_id=42,
+                generation=1,
+            )
+            assert app_jwt() == "offline"
+            guard()
+            return "b" * 40
+
+        with patch("server.hub.app_source.probe", autospec=True, side_effect=offline) as probe:
+            result = sources.verify(
+                self.database,
+                access,
+                web["id"],
+                installation_id=17,
+                repo_id=42,
+                app_jwt=lambda: "offline",
+            )
+            probe.assert_called_once()
+        assert (result["state"], result["version"]) == ("pending", 1)
+        return dict(step="verify-repository", type="offline GitHub App probe", service_id=web["id"])
+
     def seed(self, db, pid, version, *, sources=None):
         if version == 42:
             access = grant(db, self.actor, pid, "owner")
@@ -364,6 +403,8 @@ class ReceiptFixture:
         return dict(step=step, type="controlled retention receipts", operations=records)
 
     def run(self, step):
+        if step == "verify-repository":
+            return self.verify_repository()
         if step in ("freeze", "archive", "restore-development", "restore-preview"):
             return self.archive(step)
         self.repair = step.startswith("repair-")
