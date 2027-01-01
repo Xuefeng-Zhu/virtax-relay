@@ -62,11 +62,11 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | U10 | L02, L03, U08 | local | Release and recovery details with stale target rejection. |
 | O01 | U09, U10 | partial | Reproduction gaps, missing source, budget, repeated edits, changed approvals and plan drift tested. Automatic repair stopped at review. Live Kiro retry exercised separately. Physical investigation handoff pending. |
 | O02 | O01 | partial | [Merge build checks](hub-github.md#build-a-merged-revision) exercised a local two-parent Git merge, isolated regression, independent approval and verified Docker cutover. GitHub was simulated. Live PR merge, registry publication and external deployment remain unverified. |
-| O03 | U09, U10 | local | 16 simulated compensations, stale scopes, lost response and idempotent continuation. |
-| U11 | O02, O03 | local | Independent decisions and closure checks driven through API and browser fixtures. |
+| O03 | U09, U10 | local | [Order drill](hub-repair.md#joint-local-drill) with PostgreSQL, Redis and a simulated carrier. Changed scope blocked stale approval. Lost fourth reply reconciled before the remaining 12 of 16 requeues. Revoked queued approvals tested separately. |
+| U11 | O02, O03 | local | Independent release and compensation decisions through the Hub API. Browser fixtures cover review navigation. Closure requires current incident checks, receipts and an empty verified result for automatic scopes. |
 | Q01 | G05 | pending | Two incident snapshots are held separately. They cannot prove seven-day development and preview recovery or expiry. |
 | Q02 | L02, L03 | failed | Degraded sample failed. P99 rose from 27 to 520 ms, 4/6 slots covered. Four seconds also had different arrival counts. The separate paired observer has offline tests only. Full healthy-load comparison remains unverified. |
-| Q03 | U11 | pending | No single live end-to-end run spanning identity, failover, investigation, delivery and compensation. |
+| Q03 | U11 | pending | Local incident, linked Task, Git merge, Docker switch, order compensation and closure joined. Live identity, physical failover and investigation, GitHub delivery and real approvals remain unverified together. |
 | Q04 | U11 | partial | Browser observations, API actions and old UI checks available. Full production-connected scenario set unverified. |
 | Q05 | Q01, Q02, Q03, Q04 | partial | Per-project gate and stale-epoch tests passed. External release authorization remains closed. |
 

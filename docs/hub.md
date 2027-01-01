@@ -36,6 +36,8 @@ For Development Base refreshes register a [base publisher](../server/hub/base.py
 
 For automatic incident repair an operator can provide `repair_policy` to the controller. It supplies a previously approved budget, case digest, plan digest, evidence digest and exact source scope, with a current main-branch check. The repair must match an investigating P0 or P1 incident. Any plan drift requires human review. The automated repair stops at the candidate review.
 
+Register a read-only `impact_reader` to [propose compensation for missing orders](hub-repair.md#automatic-impact-review). It runs independently of service recovery. A separate owner decision authorizes writes. Requeue receipts alone cannot close an incident.
+
 ## Connect a Virtax worker
 
 Use [Virtax](../server/hub/virtax.py) in the trusted worker process. Supply a client bound to the operator's reservation, a fresh physical placement reader, a restricted guest probe and read-only workload receipts. The API process does not receive these capabilities.
