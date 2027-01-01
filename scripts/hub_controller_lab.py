@@ -191,6 +191,70 @@ def recover_provision(database, actor, scope, private, built, request, stack):
     }
 
 
+def collect_gateway(db_url, client, actor, target, service_ids, revision_id):
+    """Separate worker with no runtime credentials. Check the user-facing projections."""
+    pid, eid, generation = target.scope
+    receipt = json.loads(
+        subprocess.check_output(
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "server.hub.collect",
+                "--once",
+                "--project",
+                pid,
+                "--actor",
+                actor,
+                "--environment",
+                eid,
+                "--generation",
+                str(generation),
+                "gateway",
+                "--name",
+                target.name,
+            ],
+            env={**os.environ, "RELAY_DATABASE_URL": db_url},
+            cwd=ROOT,
+            timeout=30,
+        )
+    )
+    require(receipt["state"] == "observed" and receipt["batch_size"] > 0, "No gateway evidence")
+    counts = {}
+    for name in ("web", "api"):
+        sid = service_ids[name]
+        row = client.get(f"/api/hub/projects/{pid}/services/{sid}/telemetry").json()
+        require(
+            row["revision_id"] == revision_id
+            and row["environment_id"] == eid
+            and row["generation"] == generation
+            and row["status"] == "current"
+            and row["logs"] == row["spans"] == row["traces"] > 0
+            and row["recovery_indexes"] == 0,
+            "Missing scoped request diagnostics",
+        )
+        logged = {
+            (r["detail"]["trace_id"], r["detail"]["span_id"])
+            for r in row["samples"]
+            if r["kind"] == "log" and r["detail"]["code"] == "request_ok"
+        }
+        require(
+            any(
+                r["kind"] == "span"
+                and r["detail"]["status"] == "ok"
+                and (r["detail"]["trace_id"], r["detail"]["span_id"]) in logged
+                for r in row["samples"]
+            ),
+            "Uncorrelated gateway sample",
+        )
+        counts[name] = {field: row[field] for field in ("logs", "spans", "traces")}
+    require(
+        receipt["batch_size"] == sum(v["logs"] + v["spans"] for v in counts.values()),
+        "Gateway samples crossed releases",
+    )
+    return counts
+
+
 def exercise(db_url, built, private, stack):
     database = DB(db_url)
     client = stack.enter_context(TestClient(application(db_url, "hub")))
@@ -365,9 +429,19 @@ def exercise(db_url, built, private, stack):
                 before_approval=before,
                 inventory=observed,
                 actual=actual,
+                gateway_evidence=collect_gateway(db_url, client, actor, target, svc_ids, new),
             )
         )
     live = releases[0]["actual"]
+    with database.connect() as db:
+        require(
+            not db.execute("SELECT 1 FROM hub_capture WHERE environment_id=%s", (prod,)).fetchone(),
+            "Routine evidence triggered a snapshot",
+        )
+    require(
+        live["gateway"]["epoch"] != actual["gateway"]["epoch"],
+        "Gateway reused the previous route epoch",
+    )
     require(
         all(observed[k] == releases[0]["inventory"][k] for k in ("volumes", "network")),
         "Upgrade replaced persistent resources",

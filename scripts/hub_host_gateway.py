@@ -3,13 +3,15 @@
 import fcntl
 import json
 import os
+import queue
 import re
+import secrets
 import ssl
 import sys
 import threading
 import time
 from contextlib import contextmanager
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -17,6 +19,7 @@ ROUTE = Path("/tmp/active")
 PAUSE = Path("/tmp/maintenance")
 DOMAIN = os.getenv("LAB_DOMAIN")
 TARGET = re.compile(r"api-[0-9a-f]{16}")
+SAMPLES = queue.Queue(maxsize=512)
 
 
 @contextmanager
@@ -26,8 +29,17 @@ def lock(name, *, write=False):
         yield
 
 
+def binding():
+    # Existing gateways used a plain alias. Do not invent an epoch for old requests.
+    raw = ROUTE.read_text() if ROUTE.exists() else ""
+    if not raw or TARGET.fullmatch(raw):
+        return raw, None
+    current = json.loads(raw)
+    return current["target"], current["epoch"]
+
+
 def read():
-    return ROUTE.read_text() if ROUTE.exists() else ""
+    return binding()[0]
 
 
 def check(alias, version):
@@ -50,7 +62,7 @@ def switch(expected, target, version):
         if read() != expected:
             raise ValueError("changed target")
         temp = ROUTE.with_suffix(".tmp")
-        temp.write_text(target)
+        temp.write_text(json.dumps(dict(target=target, epoch=secrets.token_hex(16))))
         os.replace(temp, ROUTE)
 
 
@@ -58,7 +70,7 @@ def switch(expected, target, version):
 def selected():
     while True:
         with lock("route"):
-            current = read()
+            current, epoch = binding()
             if not TARGET.fullmatch(current):
                 raise ValueError
             if not PAUSE.exists() or float(PAUSE.read_text()) < time.monotonic():
@@ -67,9 +79,34 @@ def selected():
                 break
         time.sleep(0.03)
     try:
-        yield current
+        yield current, epoch
     finally:
         lease.__exit__(None, None, None)
+
+
+def flush_samples():
+    while True:
+        print(json.dumps(SAMPLES.get(), separators=(",", ":")), flush=True)
+
+
+def sample(target, epoch, method, status, start, timeout):
+    # Never queue request paths, headers, bodies or exception strings. A slow
+    # Docker log driver may drop samples but must not stall routed traffic.
+    row = dict(
+        target=target,
+        epoch=epoch,
+        method=method,
+        status=status,
+        timeout=timeout,
+        observed_at=int(time.time()),
+        duration_ms=(time.monotonic_ns() - start) // 1_000_000,
+        trace_id=secrets.token_hex(16),
+        span_id=secrets.token_hex(8),
+    )
+    try:
+        SAMPLES.put_nowait(row)
+    except queue.Full:
+        pass
 
 
 class Proxy(BaseHTTPRequestHandler):
@@ -89,13 +126,15 @@ class Proxy(BaseHTTPRequestHandler):
         data = self.rfile.read(length) if length else None
         try:
             if public:
-                return self.forward("web", 8080, data)
-            with selected() as target:
-                self.forward(target, 8000, data)
-        except (OSError, ValueError):
+                return self.forward("web", 8080, data, binding()[1])
+            with selected() as (target, epoch):
+                self.forward(target, 8000, data, epoch)
+        except (OSError, ValueError, HTTPException):
             self.send_error(503)
 
-    def forward(self, target, port, data):
+    def forward(self, target, port, data, epoch):
+        start = time.monotonic_ns()
+        status, timeout = 503, False
         request = HTTPConnection(target, port, timeout=4)
         try:
             # Retry only connection establishment. Never send a request body twice.
@@ -118,12 +157,14 @@ class Proxy(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-            if self.path in ("/", "/orders"):
-                print(
-                    json.dumps(dict(target=target, method=self.command, status=res.status)), flush=True
-                )
+            status = res.status
+        except TimeoutError:
+            timeout = True
+            raise
         finally:
             request.close()
+            if self.path in ("/", "/orders"):
+                sample(target, epoch, self.command, status, start, timeout)
 
     do_GET = do_POST = proxy
 
@@ -149,6 +190,7 @@ if __name__ == "__main__":
         with lock(args[0], write=True):
             print("drained")
     elif action == "run":
+        threading.Thread(target=flush_samples, daemon=True).start()
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain("/tmp/server.crt", "/tmp/server.key")
         public = ThreadingHTTPServer(("0.0.0.0", 8443), Proxy)

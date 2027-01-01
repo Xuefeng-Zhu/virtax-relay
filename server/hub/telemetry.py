@@ -292,6 +292,16 @@ def summary(db, access, eid=None, sid=None):
     )
 
 
+def collect_once(database, actor_id, project_id, reader):
+    """Fence both sides of provider I/O without holding project locks across it."""
+    with database.connect() as db, db.transaction():
+        access = grant(db, actor_id, project_id, "owner")
+    records = reader(project_id)
+    with database.connect() as db, db.transaction():
+        ingest(db, access, records)
+    return len(records)
+
+
 class Evidence:
     """A single throttled reader. No provider call holds a database transaction."""
 
@@ -310,11 +320,7 @@ class Evidence:
 
     def _collect(self):
         try:
-            with self.database.connect() as db, db.transaction():
-                access = grant(db, self.actor_id, self.project_id, "owner")
-            records = self.reader(self.project_id)
-            with self.database.connect() as db, db.transaction():
-                ingest(db, access, records)
+            collect_once(self.database, self.actor_id, self.project_id, self.reader)
         except Exception as error:
             if self.on_error is not None:
                 self.on_error(f"evidence:{type(error).__name__}")

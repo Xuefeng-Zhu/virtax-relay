@@ -124,11 +124,83 @@ def certificate(directory, domain):
     )
 
 
-class DockerHost:
+class GatewayReader:
+    """Read a bounded request sample without loading a runtime's private files."""
+
+    def __init__(self, scope, name):
+        require(re.fullmatch(r"relay-h-[0-9a-f]{16}", name), "Expected a private runtime name")
+        self.scope, self.name = scope, name
+        self.endpoint = local_endpoint()
+        self._pin_gateway()
+
+    def _pin_gateway(self):
+        self._gateway_source = GATEWAY.read_text()
+        self._gateway_version = digest(BOOT + self._gateway_source)
+
+    def docker(self, *args, **kwargs):
+        return command("docker", "--host", self.endpoint, *args, **kwargs)
+
+    def _route(self, gateway):
+        raw = self.docker("exec", gateway, "cat", "/tmp/active", timeout=3)
+        if re.fullmatch(r"api-[0-9a-f]{16}", raw):
+            return raw, None
+        row = json.loads(raw)
+        require(re.fullmatch("[0-9a-f]{32}", row["epoch"]), "Missing gateway epoch")
+        return row["target"], row["epoch"]
+
+    def gateway_binding(self, target, services):
+        """Bind the sampled route to the original container IDs, images and boot times."""
+        require(target == "api-" + services["api"]["version"][:16], "Unexpected API route")
+        names = [self.name + "-" + alias for alias in ("gateway", target, "web")]
+        rows = self.docker(
+            "inspect",
+            "--type",
+            "container",
+            "-f",
+            "{{.Id}} {{.State.Running}} {{.State.StartedAt}} {{.Image}} "
+            '{{index .Config.Labels "hub.version"}} {{index .Config.Labels "hub.scope"}}',
+            *names,
+            timeout=3,
+        ).splitlines()
+        ids = {}
+        for name, line in zip(("gateway", "api", "web"), rows, strict=True):
+            cid, running, started, _, version, scope = line.split()
+            require(
+                running == "true" and scope == digest(self.scope) and re.fullmatch("[0-9a-f]{64}", cid),
+                "Gateway environment changed",
+            )
+            if name == "gateway":
+                require(version == self._gateway_version, "Unverified gateway")
+            else:
+                service = services[name]
+                require(
+                    (cid, started, version)
+                    == (service["container_id"], service["started"], service["version"]),
+                    "Gateway target changed",
+                )
+            ids[name] = cid
+        current, epoch = self._route(ids["gateway"])
+        require(current == target and epoch, "Gateway route changed")
+        return dict(container_id=ids["gateway"], epoch=epoch, inventory=digest(rows))
+
+    def request_samples(self, actual):
+        def verify():
+            binding = self.gateway_binding(actual["target"], actual["services"])
+            require(binding == actual["gateway"], "Deployment changed during gateway sampling")
+            return binding["container_id"]
+
+        cid = verify()
+        lines = self.docker("logs", "--tail", "200", cid, timeout=3).splitlines()
+        verify()
+        return lines
+
+
+class DockerHost(GatewayReader):
     """The runtime directory is private and local to one generation. Serialize calls via the manager."""
 
     def __init__(self, scope, directory, images):
         self.endpoint = local_endpoint()
+        self._pin_gateway()
         self.scope = scope
         self.images, self.directory = dict(images), directory
         secrets_file = directory / "credentials.json"
@@ -150,9 +222,6 @@ class DockerHost:
         self.creds = {"secret://orders-pg/1": data["pg"], "secret://orders-redis/1": data["redis"]}
         if not (directory / "server.crt").exists():
             certificate(directory, self.domain)
-
-    def docker(self, *args, **kwargs):
-        return command("docker", "--host", self.endpoint, *args, **kwargs)
 
     def inventory(self):
         output = self.docker(
@@ -219,6 +288,8 @@ class DockerHost:
             self.label,
             "--label",
             "hub.version=" + version,
+            "--label",
+            "hub.scope=" + digest(self.scope),
             "--network",
             self.name,
             "--network-alias",
@@ -260,7 +331,15 @@ class DockerHost:
         self._start(alias, spec["image"], spec["command"], env, flags=flags, version=digest(spec))
 
     def _gateway(self, action, *args):
-        return self._exec("gateway", "python", "-B", "-c", GATEWAY.read_text(), action, *args)
+        cid = self.inventory()["gateway"]
+        tags = self.docker(
+            "inspect",
+            "-f",
+            '{{index .Config.Labels "hub.version"}} {{index .Config.Labels "hub.scope"}}',
+            cid,
+        )
+        require(tags == self._gateway_version + " " + digest(self.scope), "Unverified gateway")
+        return self.docker("exec", "-i", cid, "python", "-B", "-c", self._gateway_source, action, *args)
 
     def _sql(self, sql):
         return self._exec("pg", "psql", "-XAtq", "-U", "orders", "-v", "ON_ERROR_STOP=1", "-c", sql)
@@ -322,14 +401,14 @@ with urllib.request.urlopen("http://" + sys.argv[1] + ":8000/orders", timeout=3)
         wait(lambda: self._exec("pg", "pg_isready", "-h", "127.0.0.1", "-U", "orders"))
         wait(lambda: self._exec("redis", "redis-cli", "ping") == "PONG")
         self._start("observer", self.images["observer"], [], {}, version=self.images["observer"])
-        code = BOOT + GATEWAY.read_text()
+        code = BOOT + self._gateway_source
         self._start(
             "gateway",
             self.images["web"],
             ["python", "-B", "-u", "-c", code, "run"],
             {"LAB_DOMAIN": self.domain},
             flags=("--network-alias", "api", "--network-alias", self.domain),
-            version=digest(code),
+            version=self._gateway_version,
         )
         pair = [(self.directory / name).read_text() for name in ("server.crt", "server.key")]
         self._exec("gateway", "python", "-c", INSTALL, data=json.dumps(pair).encode())
@@ -384,6 +463,7 @@ with urllib.request.urlopen("http://" + sys.argv[1] + ":8000/orders", timeout=3)
         return {
             "ready": True,
             "target": target,
+            "gateway": self.gateway_binding(target, services),
             "services": services,
             "migrations": migrations,
             "domain": self.domain,
@@ -430,10 +510,16 @@ with urllib.request.urlopen("http://" + sys.argv[1] + ":8000/orders", timeout=3)
         version = self.docker("inspect", "-f", '{{index .Config.Labels "hub.version"}}', cid)
         records = [{"event": "started", "at": self.started(service), "version": version}]
         if service in ("web", "api"):
-            for line in self.docker("logs", "--tail", "200", self.inventory()["gateway"]).splitlines():
+            gateway = self.inventory()["gateway"]
+            route, epoch = self._route(gateway)
+            require(service == "web" or route == alias, "Gateway route changed")
+            for line in self.docker("logs", "--tail", "200", gateway).splitlines():
                 row = json.loads(line)
-                if row["target"] == alias:
-                    records.append({**row, "version": version})
+                if row["target"] == alias and row.get("epoch") == epoch:
+                    records.append(
+                        dict(target=alias, method=row["method"], status=row["status"], version=version)
+                    )
+            require(self._route(gateway) == (route, epoch), "Gateway route changed")
         return records
 
     def development_point(self, rev):
