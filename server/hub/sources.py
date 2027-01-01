@@ -6,7 +6,7 @@ from psycopg.types.json import Jsonb
 
 from ..hub_build import BuildError, authorize_source
 from .catalog import service
-from .identity import audit, grant, require
+from .identity import audit, digest, grant, require
 
 SOURCE_JOBS = frozenset({"fork", "agent", "deliver", "base", "base_init", "integrate", "build", "sync"})
 SOURCE_ACTIONS = frozenset({"plan", "approve_plan", "sync", "revise", "open_pr", "check_pr", "accept"})
@@ -291,28 +291,77 @@ def still_current(db, svc, expected):
     return row["generation"] == expected and _status(row, svc["source"])["state"] == "active"
 
 
+def base_catalog(db, pid):
+    """All service declarations and live read grants, locked for this transaction only."""
+    services = db.execute(
+        """SELECT id,name,kind,source,config,version FROM hub_service
+        WHERE project_id=%s ORDER BY id FOR SHARE""",
+        (pid,),
+    ).fetchall()
+    grants = {
+        r["service_id"]: r
+        for r in db.execute(
+            """SELECT *,expires_at>clock_timestamp() AS fresh FROM hub_source_access
+        WHERE project_id=%s ORDER BY service_id FOR SHARE""",
+            (pid,),
+        )
+    }
+    catalog = {}
+    for svc in services:
+        sid = svc["id"]
+        row = None
+        if svc["source"]["type"] == "github":
+            row = grants.get(sid)
+            require(
+                _status(row, svc["source"])["state"] == "active",
+                409,
+                "source",
+                "Approve every repository before building the Base",
+            )
+        # Grant renewal can change the observed tip without changing access.
+        binding = [row[k] for k in ("installation_id", "repo_id", "generation")] if row else None
+        catalog[sid] = (svc, digest([svc, binding]), row["tip"] if row else None)
+    return catalog
+
+
+def check_base_catalog(db, op):
+    catalog = base_catalog(db, op["project_id"])
+    inputs = op["intent"]["base_inputs"]
+    require(
+        catalog.keys() == inputs.keys()
+        and all(fingerprint == inputs[sid]["binding"] for sid, (_, fingerprint, _) in catalog.items()),
+        409,
+        "source",
+        "Base service or repository access changed",
+    )
+    return {sid: svc for sid, (svc, _, _) in catalog.items()}
+
+
 class Registry:
     """Worker adapter for BranchTip, AppSource, Editors and GitHubDelivery."""
 
     def __init__(self, database):
         self.database = database
 
+    def _read(self, db, pid, sid):
+        svc = service(db, pid, sid)
+        row = _row(db, pid, sid)
+        require(
+            _status(row, svc["source"])["state"] == "active",
+            409,
+            "source",
+            "Repository access unavailable",
+        )
+        return _binding(svc, row["installation_id"], row["repo_id"], row["generation"])
+
     def read(self, pid, sid):
         with self.database.connect() as db, db.transaction():
-            svc = service(db, pid, sid)
-            row = _row(db, pid, sid)
-            require(
-                _status(row, svc["source"])["state"] == "active",
-                409,
-                "source",
-                "Repository access unavailable",
-            )
-            return _binding(svc, row["installation_id"], row["repo_id"], row["generation"])
+            return self._read(db, pid, sid)
 
     def source(self, pid, sid):
         return self.read(pid, sid)["source"]
 
-    def __call__(self, op):
+    def __call__(self, op, *, service_id=None):
         from .jobs import check
 
         with self.database.connect() as db, db.transaction():
@@ -326,7 +375,16 @@ class Registry:
                 "Source operation no longer active",
             )
             check(db, current)
-        value = self.read(op["project_id"], op["service_id"])
+            if service_id is not None:
+                require(
+                    current["kind"] in ("base_init", "base")
+                    and current["intent"].get("base_inputs", {}).get(service_id, {}).get("sha"),
+                    409,
+                    "source",
+                    "Service is not part of this Base build",
+                )
+                return self._read(db, current["project_id"], service_id)
+            value = self._read(db, op["project_id"], op["service_id"])
         require(
             op["kind"] in SOURCE_JOBS and op.get("source_generation") == value["generation"],
             409,

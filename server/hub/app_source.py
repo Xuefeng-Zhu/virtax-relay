@@ -139,16 +139,22 @@ class AppSource:
         self.grant_reader, self.revision_reader, self.app_jwt = grant_reader, revision_reader, app_jwt
 
     def __call__(self, op, source):
-        return self._read(op, source, repair=True)
+        return self._read(op, source, lambda: self.grant_reader(op), repair=True)
 
-    def read_base(self, op):
-        """Read the primary service commit that was approved for this Base operation."""
+    def read_base(self, op, service_id=None):
+        """Only read a commit recorded in the dispatch intent for this exact service."""
         require(op.get("kind") in ("base_init", "base"), "Expected a Base operation")
-        grant = self.grant_reader(op)
-        require("write_repo_id" not in grant, "Base access must be read-only")
-        return self._read(op, grant["source"], repair=False)
 
-    def _read(self, op, source, *, repair):
+        def scope():
+            if service_id is None:
+                return self.grant_reader(op)
+            return self.grant_reader(op, service_id=service_id)
+
+        grant = scope()
+        require("write_repo_id" not in grant, "Base access must be read-only")
+        return self._read(op, grant["source"], scope, repair=False, service_id=service_id)
+
+    def _read(self, op, source, scope, *, repair, service_id=None):
         source = dict(source)
         require(
             source["kind"] == "github" and op["project_id"] == source["project_id"],
@@ -156,13 +162,19 @@ class AppSource:
         )
 
         def guard():
-            grant = self.grant_reader(op)
+            grant = scope()
+            require(repair or "write_repo_id" not in grant, "Base access must be read-only")
             require(
                 authorize_source(grant["source"], grant, repair=repair) == source, "Source grant changed"
             )
 
         guard()
-        revision = sha(self.revision_reader(op, dict(source)) if repair else op["intent"]["commit_sha"])
+        if repair:
+            revision = sha(self.revision_reader(op, dict(source)))
+        elif service_id is None:
+            revision = sha(op["intent"]["commit_sha"])
+        else:
+            revision = sha(op["intent"]["base_inputs"][service_id]["sha"])
         with closing(_Reader(source, self.app_jwt, guard)) as wire:
             wire.connect()
             files = wire.files(revision)

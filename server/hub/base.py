@@ -57,6 +57,9 @@ def _verify_machine(op, result):
     _check(result["production_access"] is False, "production access is forbidden")
     _check(isinstance(result["machine_id"], str) and result["machine_id"], "missing machine")
     _check(isinstance(result["services"], dict) and result["services"], "missing services")
+    if "base_inputs" in op["intent"]:
+        expected = {sid: pin["sha"] for sid, pin in op["intent"]["base_inputs"].items() if "sha" in pin}
+        _check(result.get("source_commits") == expected, "Base source commits changed")
 
 
 def _verify(op, result):
@@ -326,6 +329,42 @@ def stage(db, access, tip, *, expected_service=None):
     return _dispatch(db, access, sid, sha, "base")
 
 
+def _inputs(db, pid, sid, sha):
+    """Pin independent repositories to the last published Base or their first verified tip."""
+    catalog = sources.base_catalog(db, pid)
+    prior = db.execute(
+        """SELECT p.manifest->'sources' AS pins FROM hub_base b JOIN hub_point p
+        ON p.project_id=b.project_id AND p.id=b.point_id WHERE b.project_id=%s""",
+        (pid,),
+    ).fetchone()
+    pins = (prior and prior["pins"]) or {}
+
+    def branch(svc):
+        return (svc["source"]["repo"], svc["source"]["branch"])
+
+    primary = branch(catalog[sid][0])
+    commits = {primary: sha}
+    for key, (svc, _, tip) in catalog.items():
+        pin = pins.get(key)
+        if tip and branch(svc) != primary and pin and pin["source"] == svc["source"]:
+            require(
+                commits.setdefault(branch(svc), pin["sha"]) == pin["sha"],
+                409,
+                "source",
+                "Inconsistent prior Base commits",
+            )
+    approved = set(commits)
+    inputs = {}
+    for key, (svc, binding, tip) in catalog.items():
+        inputs[key] = {"binding": binding}
+        if tip:
+            pair = branch(svc)
+            chosen = commits.setdefault(pair, tip)
+            require(pair in approved or chosen == tip, 409, "source", "Refresh conflicting branch tips")
+            inputs[key]["sha"] = chosen
+    return inputs
+
+
 def _dispatch(db, access, sid, sha, kind):
     pid = access.project_id
     version, eid = _next_version(db, pid), uid("env")
@@ -334,13 +373,16 @@ def _dispatch(db, access, sid, sha, kind):
         "VALUES(%s,%s,%s,'development_base','queued')",
         (eid, pid, f"development-base-v{version}-{eid}"),
     )
+    intent = dict(commit_sha=sha, version=version)
+    if sources.generation(db, pid, sid) is not None:
+        intent["base_inputs"] = _inputs(db, pid, sid, sha)
     oid = enqueue(
         db,
         access,
         f"base:{pid}:{sid}:{sha}:{eid}",
         kind,
         eid,
-        dict(commit_sha=sha, version=version),
+        intent,
         sid=sid,
     )
     db.execute(
@@ -422,6 +464,8 @@ class Publisher:
         _check(all(receipt.get(k) == op[k] for k in ("generation", "digest")), "stale receipt")
         _check(receipt.get("external_id") == receipt["machine_id"], "machine mismatch")
         _lock_project(db, pid)
+        if "base_inputs" in op["intent"]:
+            sources.check_base_catalog(db, op)
         # The queued job is represented by its dispatched request and queued environment.
         job = db.execute(
             "SELECT 1 FROM hub_base_refresh WHERE project_id=%s AND service_id=%s "

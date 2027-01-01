@@ -194,6 +194,8 @@ def check(db, op):
             "capacity",
             "Investigation is not isolated from production",
         )
+    if op["kind"] in ("base", "base_init") and "base_inputs" in op["intent"]:
+        sources.check_base_catalog(db, op)
     if op["service_id"]:
         svc = service(db, pid, op["service_id"])
         require(svc["version"] == op["service_version"], 409, "fenced", "Service version changed")
