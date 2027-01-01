@@ -73,11 +73,14 @@ to loopback. A second member reads the first member's order, the live copy stays
 revoking membership blocks the already open tab. The test worker supplies synthetic VM, QA, routing
 and delivery receipts. These checks do not establish physical VM isolation, public DNS or production TLS.
 
-The Q04 journey uses one disposable Northwind project. It follows a Task through
+The Q04 journey starts a fresh private database and Northwind project at each
+width. It uses taps at 320 and 390 CSS pixels and clicks at 1440 pixels.
+It follows a Task through
 review and checks a fixed preview in a separate browser window. A synthetic P1
 then links recovery, business compensation, repair, release and closure. The
 browser checks the order of 13 project actions. The private PostgreSQL ledger
 must contain two candidate approvals, separate compensation and deployment
-decisions and the matching deployed revision. Inspect the 29 browser states,
-two preview screenshots, `browser.json` and `run.json` in the printed output
-directory. The worker simulates VM, Agent, GitHub and external provider results.
+decisions and the matching deployed revision. The printed directory contains
+`run.json` and one folder per width. Each folder holds 29 browser states,
+two preview screenshots and `browser.json`. The worker simulates VM, Agent,
+GitHub and external provider results.

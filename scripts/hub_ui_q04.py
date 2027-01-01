@@ -332,7 +332,6 @@ def verify(lab, report):
     ]
     assert all(r["status"] == "approved" for r in report["approvals"])
     assert report["guest_fixture_requests"].count(["fixed", "POST", "/orders"]) == 1
-    assert report["blocked_connections"] == 0
 
 
 def main():
@@ -366,7 +365,7 @@ def main():
         head=git("rev-parse", "HEAD"),
         changes=git("status", "--short").splitlines(),
         sha256={str(f.relative_to(ROOT)): hashlib.sha256(f.read_bytes()).hexdigest() for f in files},
-        steps=[],
+        runs={},
         blocked_connections=0,
         passed=False,
     )
@@ -380,19 +379,26 @@ def main():
 
     sys.addaudithook(local_only)
     try:
-        with (
-            tempfile.TemporaryDirectory(prefix="relay-q04-", dir="/tmp") as scratch,
-            postgres(Path(scratch)) as url,
-        ):
-            database = DB(url)
-            work = Path(scratch)
-            with preview_lab(work, database, report) as config:
-                with database.connect() as db, db.transaction():
-                    actor, workspace, owner = issue(db, "Reviewer", workspace_name="Q04 Lab")
-                lab = Journey(database, actor)
-                lab.setup(workspace)
-                browser(lab, work, out, dict(**config, owner=owner), report)
-            verify(lab, report)
+        for width in (320, 390, 1440):
+            destination = out / str(width)
+            destination.mkdir()
+            run = report["runs"][width] = dict(steps=[], passed=False)
+            with (
+                tempfile.TemporaryDirectory(prefix="relay-q04-", dir="/tmp") as scratch,
+                postgres(Path(scratch)) as url,
+            ):
+                database = DB(url)
+                work = Path(scratch)
+                with preview_lab(work, database, run) as config:
+                    with database.connect() as db, db.transaction():
+                        actor, workspace, owner = issue(db, "Reviewer", workspace_name="Q04 Lab")
+                    lab = Journey(database, actor)
+                    run["project"] = lab.setup(workspace)
+                    browser(lab, work, destination, dict(**config, owner=owner, width=width), run)
+                verify(lab, run)
+            assert report["blocked_connections"] == 0
+            run["passed"] = True
+            print(f"PASS {width}px", flush=True)
         report["passed"] = True
     finally:
         report["finished"] = datetime.now(UTC).isoformat()
