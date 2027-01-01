@@ -74,6 +74,13 @@ def lab(tmp_path, monkeypatch):
 
 
 def test_private_receiver_bridges_both_directions_and_drains(lab):
+    def shutdown(timeout):
+        assert timeout == 20 and not lab.closed.is_set()
+        lab.conn.shutdown.assert_not_called()
+        lab.proc.poll.return_value = 0
+        return 0
+
+    lab.proc.wait.side_effect = shutdown
     Path("wal").mkdir()
     Path("wal/existing").write_bytes(b"retained")
     Path("stop-receiver").touch()
@@ -106,8 +113,17 @@ def test_private_receiver_bridges_both_directions_and_drains(lab):
     assert Path("wal/existing").read_bytes() == b"retained" and Path("stop-receiver").exists()
     assert lab.closed.is_set() and all(not worker.is_alive() for worker in lab.workers)
     lab.conn.shutdown.assert_called_once_with(socket.SHUT_RDWR)
-    lab.proc.terminate.assert_called_once()
+    lab.proc.send_signal.assert_called_once_with(receiver.signal.SIGINT)
+    lab.proc.terminate.assert_not_called()
     lab.proc.wait.assert_called_once_with(timeout=20)
+
+
+def test_unclean_receiver_shutdown_is_not_success(lab):
+    lab.proc.wait.return_value = 1
+    with pytest.raises(ReviewRequired, match="shutdown failed"):
+        with receiver.protected_receiver(lab.trial, lab.root):
+            assert lab.sent.wait(2)
+    assert lab.closed.is_set()
 
 
 def test_caller_exception_drains_and_kills_stuck_child(lab):
@@ -128,7 +144,8 @@ def test_child_exit_fails_even_if_caller_skips_last_check(lab):
             check_alive()
             lab.proc.poll.return_value = 0
     lab.proc.terminate.assert_not_called()
-    lab.proc.wait.assert_called_once()
+    lab.proc.send_signal.assert_not_called()
+    assert lab.closed.is_set()
 
 
 def test_witness_eof_is_unhealthy_while_process_is_still_running(lab):

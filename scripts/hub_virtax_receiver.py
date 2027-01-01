@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import signal
 import socket
 import stat
 import subprocess
@@ -110,11 +111,11 @@ def _wal_process(directory, runtime_parent):
         finally:
             if proc.poll() is None:
                 proc.terminate()
-            try:
-                proc.wait(timeout=20)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait(timeout=20)
+                try:
+                    proc.wait(timeout=20)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=20)
 
 
 def _outbound(conn, channel):
@@ -162,6 +163,10 @@ def protected_receiver(t, root):
             check_alive()
             yield check_alive
             check_alive()
+            # pg_receivewal handles SIGINT as a normal streaming stop. Keep both
+            # directions open until it exits, so shutdown cannot mimic a WAL loss.
+            proc.send_signal(signal.SIGINT)
+            require(proc.wait(timeout=20) == 0, "WAL receiver shutdown failed")
         finally:
             with suppress(OSError):
                 conn.shutdown(socket.SHUT_RDWR)
