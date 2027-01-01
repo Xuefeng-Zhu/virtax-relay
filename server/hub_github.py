@@ -1,7 +1,8 @@
-"""A per-operation GitHub App REST session scoped to one accepted Hub candidate."""
+"""Scoped GitHub App sessions for branch reads and reviewed Hub deliveries."""
 
 import hashlib
 import re
+from contextlib import closing
 from datetime import UTC, datetime
 
 from fastapi import HTTPException
@@ -10,6 +11,7 @@ from .github_wire import AppWire
 from .hub import workspace
 from .hub.agent import plan_diff
 from .hub.identity import digest
+from .hub_build import authorize_source
 from .hub_delivery import DeliveryError, integration_target, merge_check, require
 
 
@@ -52,27 +54,17 @@ def merge_result(pr, live_dependencies, receipt):
     return result
 
 
-class HubWire(AppWire):
+class _InstallationWire(AppWire):
     """The App JWT is used only to narrow the installation token. Never persisted or sent to a repo."""
 
-    def __init__(self, approval, manifest, app_jwt, authorize, prepare_ref, *, writable):
-        source = approval["source"]
+    def __init__(self, source, app_jwt, authorize):
         super().__init__(source["repo_id"], source["repo"], source["installation_id"], app_jwt)
-        self.approval = approval
-        self.manifest = manifest
+        self.source = source
         self.authorize = authorize
-        self.prepare_ref = prepare_ref
-        self.writable = writable
+        self.permissions = {"contents": "read"}
         self.connected = False
         self.prefix = "/repos/" + self._repo_path
-        self.branch = branch_for(approval)
         self.base = source["branch"]
-        self.directory = source["directory"]
-        self.intent = digest(approval)
-        self.created_number = None
-        self.title = f"Relay task {approval['task']}"
-        self.body = f"Reviewed changes for {self.branch}."
-        require(self.branch != self.base and manifest["source"] == source, "Unbound source")
 
     def close(self):
         self._token = lambda: None
@@ -100,14 +92,13 @@ class HubWire(AppWire):
             "Wrong installation scope",
         )
         self._repository(data["repositories"][0])
-        return self.approval["source"]
+        return self.source
 
     def connect(self):
         self.authorize()
         if self.connected:
             return
-        mode = "write" if self.writable else "read"
-        permissions = {"contents": mode, "pull_requests": mode}
+        permissions = self.permissions
         response = self._req(
             "POST",
             f"/app/installations/{self.installation}/access_tokens",
@@ -132,6 +123,66 @@ class HubWire(AppWire):
         self.connected = True
         self.inspect()
 
+    def _head(self, branch):
+        require(self.connected, "No scoped token")
+        data = self._get(f"{self.prefix}/git/ref/heads/{branch}")
+        if data is None:
+            return None
+        require(
+            isinstance(data, dict)
+            and data.get("ref") == "refs/heads/" + branch
+            and isinstance(data.get("object"), dict)
+            and data["object"].get("type") == "commit",
+            "Ref mismatch",
+        )
+        return sha(data["object"].get("sha"))
+
+
+class BranchTip:
+    """Read a Publisher tip from operator-owned project and service bindings."""
+
+    def __init__(self, source_reader, grant_reader, app_jwt):
+        self.source_reader, self.grant_reader, self.app_jwt = source_reader, grant_reader, app_jwt
+
+    def __call__(self, pid, sid):
+        def binding():
+            source = authorize_source(self.source_reader(pid, sid), self.grant_reader(pid, sid))
+            require(source["kind"] == "github" and source["project_id"] == pid, "Wrong source")
+            return source
+
+        source = binding()
+
+        def authorize():
+            require(binding() == source, "Branch binding changed")
+
+        with closing(_InstallationWire(source, self.app_jwt, authorize)) as wire:
+            wire.connect()
+            authorize()
+            tip = wire._head(source["branch"])
+            require(tip, "Missing branch")
+            wire.inspect()
+            authorize()
+            return tip
+
+
+class HubWire(_InstallationWire):
+    def __init__(self, approval, manifest, app_jwt, authorize, prepare_ref, *, writable):
+        source = approval["source"]
+        super().__init__(source, app_jwt, authorize)
+        self.approval = approval
+        self.manifest = manifest
+        self.prepare_ref = prepare_ref
+        self.writable = writable
+        mode = "write" if writable else "read"
+        self.permissions = {"contents": mode, "pull_requests": mode}
+        self.branch = branch_for(approval)
+        self.directory = source["directory"]
+        self.intent = digest(approval)
+        self.created_number = None
+        self.title = f"Relay task {approval['task']}"
+        self.body = f"Reviewed changes for {self.branch}."
+        require(self.branch != self.base and manifest["source"] == source, "Unbound source")
+
     def _commit(self, revision):
         commit = self._get(f"{self.prefix}/git/commits/{sha(revision)}")
         require(commit and commit.get("sha") == revision, "Commit mismatch")
@@ -139,15 +190,8 @@ class HubWire(AppWire):
         return commit
 
     def head(self, base):
-        require(self.connected and base in (self.base, self.branch), "Unexpected ref")
-        data = self._get(f"{self.prefix}/git/ref/heads/{base}")
-        if data is None:
-            return None
-        require(
-            data.get("ref") == "refs/heads/" + base and data["object"]["type"] == "commit",
-            "Ref mismatch",
-        )
-        return sha(data["object"]["sha"])
+        require(base in (self.base, self.branch), "Unexpected ref")
+        return self._head(base)
 
     def _tree(self, tree):
         data = self._get(f"{self.prefix}/git/trees/{sha(tree)}", params={"recursive": "1"})
