@@ -19,14 +19,18 @@ import virtax
 from scripts.hub_virtax import locked
 from scripts.hub_virtax_boot import IMAGE, begin
 from scripts.hub_virtax_resume import identify, incident_points, stopped
-from scripts.hub_virtax_rolling import MAX_USED, MIN_FREE, pool
+from scripts.hub_virtax_rolling import MIN_FREE, pool
 from scripts.hub_virtax_trial import Trial
 from server.hub_virtax import require
 from server.native import _observe, _ready, _running
 
 STAGES = ("before", "waiting", "after")
 PROBES = ("connection", "retry", "cron")
-SOURCE, TARGET = "worker-1", "worker-0"
+SOURCE, TARGET = "worker-0", "worker-1"
+# The idle lab has two 512 MiB actors, one retained cut at a time and
+# one clone. Reserve another 3 GiB per worker above the untouched floor.
+# The independent EFI rolling writer has its own high-water mark.
+DRILL_HEADROOM = MIN_FREE + (3 << 30)
 ROOT = Path("incident-measurement/requests")
 PROGRAM = Path(__file__).with_name("hub_virtax_phase_guest.py")
 ACCESS = """
@@ -119,8 +123,7 @@ class Session:
             )
             hosts = pool(self.c)["hosts"]
             require(
-                hosts[SOURCE]["used"] <= MAX_USED
-                and all(hosts[h]["limit"] - hosts[h]["used"] >= MIN_FREE for h in (SOURCE, TARGET)),
+                all(hosts[h]["limit"] - hosts[h]["used"] >= DRILL_HEADROOM for h in (SOURCE, TARGET)),
                 "Insufficient disk headroom",
             )
 
@@ -170,10 +173,11 @@ class Session:
                 require(len(matches) == 1, "Review uncertain request resource")
                 item = self.owned(row, matches[0])
                 row["id"] = item.id
-                if row["kind"] == "machine" and not stopped(item):
+                if row["kind"] == "machine" and (not stopped(item) or item.wanted != "stopped"):
                     self.save("stop:" + row["part"])
                     self.c.machine.stop(item.id, force=True, wait=True)
-                    require(stopped(self.owned(row, api.get(item.id))), "Guest not stopped")
+                    settled = self.owned(row, api.get(item.id))
+                    require(stopped(settled) and settled.wanted == "stopped", "Guest not stopped")
                 row["removing"] = True
                 self.save("remove:" + row["part"])
                 self.owned(row, api.get(item.id))

@@ -60,7 +60,7 @@ def lab():
 
 def test_known_guest_limit_and_pressure(monkeypatch):
     s, ms, _ = lab()
-    hosts = {k: dict(used=1, limit=drills.MIN_FREE + 2) for k in (drills.TARGET, drills.SOURCE)}
+    hosts = {k: dict(used=1, limit=drills.DRILL_HEADROOM + 2) for k in (drills.TARGET, drills.SOURCE)}
     monkeypatch.setattr(drills, "pool", lambda _: dict(hosts=hosts))
     s.check(launch=True)
     hosts[drills.SOURCE]["used"] += 2
@@ -77,7 +77,8 @@ def test_known_guest_limit_and_pressure(monkeypatch):
         s.check(launch=True)
 
 
-def test_lost_create_receipt_does_not_adopt_original():
+@pytest.mark.parametrize("running", [True, False])
+def test_lost_create_receipt_does_not_adopt_original(running):
     s, ms, events = lab()
     row = dict(kind="machine", part="before", id=None, removed=False)
     s.state["resources"].append(row)
@@ -88,6 +89,8 @@ def test_lost_create_receipt_does_not_adopt_original():
     with pytest.raises(ReviewRequired, match="uncertain"):
         s.release()
     vm = Obj(id="clone", phase="running", on=drills.TARGET, wanted="running", labels=s.labels("before"))
+    if not running:
+        vm.phase, vm.on = "stopped", None
     ms.append(vm)
 
     def stop(ident, force, wait):
