@@ -41,7 +41,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | D06 | D02, D05 | partial | Two members shared B2 and completed separate orders. The app rejected a duplicate refund. The gateway blocked the revoked member. Separate TLS and detached restore checks. Physical allocation and wake pending. |
 | U06 | D04, U05 | local | Task workspace, steering, service links and controlled browser actions. |
 | U07 | U06, D06 | local | Fixed candidate links, comments and rejection of stale decisions. |
-| I01 | H04 | partial | Pressure pauses tested. Four of six captures succeeded on a degraded guest. Updated collector records every skipped slot and first attempt. Healthy-load trial pending. |
+| I01 | H04 | partial | Verified pressure and dispatch checks with an offline SDK inventory, including queued expiry, pre-send refusal, post-send completion and reclamation. Desktop and mobile show gaps. The degraded guest achieved 4/6. Healthy-load coverage is open. |
 | I02 | H04 | local | Runtime, HTTP and business probes, duplicate suppression and escalation. |
 | I03 | I01, I02 | partial | Separate urgent and recovery lanes, capacity reservations and a real loopback HTTPS delivery with lost-reply reconciliation. External on-call delivery unverified. |
 | I04 | I03 | partial | Offline SDK tests cover post-takeover investigation, stale placement refusal and reassignment. Physical memory and disk probes ran separately. |
@@ -65,7 +65,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | O03 | U09, U10 | local | 16 simulated compensations, stale scopes, lost response and idempotent continuation. |
 | U11 | O02, O03 | local | Independent decisions and closure checks driven through API and browser fixtures. |
 | Q01 | G05 | pending | Two incident snapshots are held separately. They cannot prove seven-day development and preview recovery or expiry. |
-| Q02 | L02, L03 | failed | Degraded sample failed. P99 rose from 27 to 520 ms, 4/6 slots covered. Full healthy-load comparison remains unverified. |
+| Q02 | L02, L03 | failed | Degraded sample failed. P99 rose from 27 to 520 ms, 4/6 slots covered. Four seconds also had different arrival counts. The separate paired observer has offline tests only. Full healthy-load comparison remains unverified. |
 | Q03 | U11 | pending | No single live end-to-end run spanning identity, failover, investigation, delivery and compensation. |
 | Q04 | U11 | partial | Browser observations, API actions and old UI checks available. Full production-connected scenario set unverified. |
 | Q05 | Q01, Q02, Q03, Q04 | partial | Per-project gate and stale-epoch tests passed. External release authorization remains closed. |

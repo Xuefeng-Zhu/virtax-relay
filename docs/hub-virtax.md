@@ -184,6 +184,14 @@ The raw measurements are `incident-baseline.json`, `incident-rolling.json` and
 `incident-rolling-ledger.json`. The short sample omits alert and peak runs,
 simultaneous protected forks and full independent destination audits.
 
+Replaying the raw first attempts also shows an arrival mismatch. The baseline had
+five sends in each second. Rolling seconds 0, 1, 20 and 21 had 2, 8, 4 and 6 sends.
+The first requests issued after each of the four capture API replies took 830, 520,
+685 and 550 ms. Their baseline IDs took 21, 16, 19 and 16 ms. The first Point stayed
+retained, so the longest delay occurred even without its deletion. These observations
+cannot distinguish the guest, storage or the observer path. See the
+[optional paired observer](hub-performance.md#separate-http-and-tunnel-timing).
+
 ## Incident preservation and UTC verification windows
 
 The retained state comprises two cuts of **one incident**. Development Task and shared

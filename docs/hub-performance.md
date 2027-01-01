@@ -1,5 +1,76 @@
 # Q02 · Performance and isolation evidence
 
+## Protect the running writer
+
+The [worker sampler](../scripts/hub_capture_health.py) combines Virtax resource observations
+with a trusted, independent feed of first attempts and storage-engine segment availability.
+Construct the worker with the same database, project owner, registered production placement
+and platform used by the capture driver.
+
+```python
+from scripts.hub_capture_health import SnapshotHealth
+from server.hub.orchestrator import Controller
+
+reader = SnapshotHealth(
+    database, actor_id, platform, read_window,
+    reserve_bytes=reserve, capture_bound_bytes=bound,
+)
+controller = Controller(
+    database, actor_id, project_id, drivers,
+    worker_id=worker_id, telemetry=telemetry, health_reader=reader,
+)
+```
+
+Call `tick()` regularly. The first tick starts an asynchronous read. A subsequent tick
+consumes the result. Only one read runs at a time and starts at most once per second.
+Use timeouts on the SDK and observer. The pressure worker holds no database transaction
+during those calls. A blocked reader cannot delay the next recovery tick. Call
+`controller.close()` to drain worker threads.
+
+The operator supplies `read_window(project_id)`. Return a single consistent observation
+with the following fields. See the [integration tests](../tests/test_hub_capture_health.py).
+
+| Field | Source |
+| --- | --- |
+| `scope` | Recorded `project_id`, `environment_id`, `generation`, `revision_id`, `worker`, `host` and `vm`. Capture this at observation time. |
+| `observed_at` | UTC Unix seconds when the measurements were taken. A cached window must keep its original timestamp. |
+| `segment_available` | Independent storage engine confirmation for the writer. Only literal true qualifies. Free bytes alone cannot establish writable log capacity. |
+| `duration_ms`, `timeout_ms`, `planned_first` | Shared positive integers for the reference and live request windows. |
+| `baseline`, `current` | Raw arrays in the request format below, each with its own zero-based relative clock. Preserve missing replies as null and retries under their original IDs. |
+
+The single-volume adapter checks the production VM, three disks, worker placement and
+ownership against the ledger. It uses the smaller of the pool and worker headroom.
+Set the byte reserve and conservative per-capture upper bound from the target system.
+Keep the allocation-time reservation in place. A change to the grant, feature epoch,
+writer or deployment during the read invalidates the measurement. Capture pauses
+if headroom is missing, the observer cannot confirm a writable segment, the sample
+is older than ten seconds or the per-route arrival mix changes. The latency and
+timeout checks take precedence over a mix mismatch.
+
+The worker checks admission on dispatch and again just before issuing the SDK capture.
+An expired scheduled slot remains a gap. An incident attempt refused before dispatch
+can be scheduled again after recovery. A lost provider reply requires reconciliation.
+The checks leave an already issued capture eligible for receipt verification.
+
+## Separate HTTP and tunnel timing
+
+For a dedicated, authorized EFI trial only, `--peer-http` on
+[`scripts.hub_virtax_rolling`](../scripts/hub_virtax_rolling.py) adds a direct HTTP
+observer inside the existing isolated peer. It uses the bound private source and
+`GET /orders`. Each channel sends the configured rate, doubling the total request
+rate. The trial uses a separate diagnostic directory and is excluded from Q02.
+
+Compare the tunnel `http.jsonl` and direct `peer-http.jsonl` by request ID and scheduled
+time. The direct path records connect, send, time to first byte and receive intervals
+in microseconds. `peer-summary.json` includes stage-specific counts and P99, timeout
+and error counts, clock round trips, estimated first-send skew and the change in clock
+offset. Degraded runs prefix these files with the mode. Review missing rows and
+clock uncertainty before comparing events. The extra load, observer scheduling and
+shared hardware can affect both paths. These timings alone cannot identify guest
+pause duration or establish a physical cause.
+
+## Evaluate a complete trial
+
 [The offline evaluator](../scripts/hub_performance.py) reads a trial and a separate placement and
 power-loss receipt. It uses the Python standard library and never contacts a provider, service
 or payment endpoint. Run it on evidence already collected from an authorized lab.
