@@ -103,6 +103,9 @@ class Session:
     def save(self, event):
         self.commit(self.t.intent("request-phases"), event, self.state)
 
+    def observers(self):
+        return set()
+
     def check(self, *, launch=False):
         self.t.verify()
         require(
@@ -114,6 +117,7 @@ class Session:
         allowed = {
             r["id"] for r in self.state["resources"] if r["kind"] == "machine" and not r["removed"]
         }
+        allowed.update(self.observers())
         active = {m.id for m in self.c.machine.list() if not stopped(m) or m.wanted != "stopped"}
         require(active <= allowed and len(active) <= 3, "Unexpected guests")
         if launch:

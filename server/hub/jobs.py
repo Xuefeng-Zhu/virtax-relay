@@ -19,6 +19,7 @@ ROLES = {
         "notify",
         "page",
         "investigate",
+        "reproduce",
         "deploy",
         "recover",
         "compensate",
@@ -220,6 +221,10 @@ def check(db, op):
     )
     if op["kind"] == "restore":
         _check_restore(db, op, env)
+    if op["kind"] == "reproduce":
+        from .reproduction import check as check_case
+
+        check_case(db, op, env)
     if op["kind"] == "preview" and op["status"] != "completed":
         from . import development, qa
 

@@ -32,6 +32,10 @@ def authorize(db, access, iid, proof):
     )
     feature_epoch = epoch(db, pid, "investigate")
     epoch(db, pid, "agent")
+    if "reproduction_id" in proof:
+        from .reproduction import verify
+
+        verify(db, access, iid, proof)
     tid = operations.repair(db, access, iid, proof)
     if tid:
         svc = service(db, pid, inc["service_id"])

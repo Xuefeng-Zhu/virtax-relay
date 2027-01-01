@@ -8,7 +8,9 @@ from ..hub_build import BuildError, authorize_source
 from .catalog import service
 from .identity import audit, digest, grant, require
 
-SOURCE_JOBS = frozenset({"fork", "agent", "deliver", "base", "base_init", "integrate", "build", "sync"})
+SOURCE_JOBS = frozenset(
+    {"fork", "agent", "deliver", "base", "base_init", "integrate", "build", "sync", "reproduce"}
+)
 SOURCE_ACTIONS = frozenset({"plan", "approve_plan", "sync", "revise", "open_pr", "check_pr", "accept"})
 
 

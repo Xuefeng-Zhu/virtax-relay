@@ -13,6 +13,7 @@ GATED = {
     "base": "tasks",
     "fork": "tasks",
     "qa": "tasks",
+    "reproduce": "tasks",
     "agent": "tasks",
     "resume": "tasks",
     "sync": "tasks",

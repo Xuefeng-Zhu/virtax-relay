@@ -79,6 +79,8 @@ class Instrumented(Development):
         )
         sha = hashlib.sha256(self.overlay).hexdigest()
         purpose = "diagnosis" if self.state.get("diagnosis_trial") else "refund"
+        if self.state.get("repair_trial"):
+            purpose = "repair"
         self.state[purpose + "_overlay"] = sha
         self.save("before-" + purpose + "-install")
         code = None

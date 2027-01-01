@@ -15,15 +15,17 @@ ENV_KINDS = {
     "preview": {"preview"},
     "preview_resume": {"preview"},
     "qa": {"qa"},
+    "reproduce": {"integration"},
     "investigate": {"investigation"},
 }
-WORKLOADS = {"fork", "preview", "qa", "investigate"}
+WORKLOADS = {"fork", "preview", "qa", "investigate", "reproduce"}
 DISKS = {"boot", "postgres", "redis"}
 # Workloads may run application code, so they cannot supply operator or platform fields.
 OUTPUTS = {
     "fork": {"plan", "writes", "exploration", "live_preview"},
     "preview": {"url", "digest_candidate", "members_only"},
     "qa": {"report"},
+    "reproduce": {"report"},
 }
 
 
@@ -189,6 +191,10 @@ class Points:
             return monitor.project(db, op, receipt)
         if op["kind"] == "restore":
             return retention.project(db, op, receipt)
+        if op["kind"] == "reproduce":
+            from .reproduction import project
+
+            return project(db, op, receipt)
         if op["kind"] == "preview_resume":
             from .preview_power import project
 

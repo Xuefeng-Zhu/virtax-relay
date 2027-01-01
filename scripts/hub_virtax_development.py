@@ -49,6 +49,7 @@ ARCHIVE_WRITES = {
 }
 ARCHIVE_BINDINGS = {
     "base-bound",
+    "reproduction-bound",
     "task-reconciled",
     "qa-bound",
     "preview-bound",
@@ -116,6 +117,8 @@ class Development(Session):
     commit_sha = FIXTURE
     source_cpus = 2
     source_memory = 2 << 30
+    seed_action = "seed"
+    read_action = "read"
 
     def __init__(self, t, state, commit):
         super().__init__(t, state, commit)
@@ -204,7 +207,7 @@ class Development(Session):
         wait_services(c, vm.id)
         self.check()
         self.save("before-seed")
-        require(console(c, vm.id, "seed", "") == {"ok": True}, "Seed receipt missing")
+        require(console(c, vm.id, self.seed_action, "") == {"ok": True}, "Seed receipt missing")
         self.save("seeded")
 
     def owned_vm(self, mid):
@@ -234,6 +237,7 @@ class Development(Session):
         for e in events:
             event, oid = e.get("event"), e["operation_id"]
             if event in (
+                "reproduction-dispatch",
                 "task-dispatch",
                 "qa-dispatch",
                 "preview-dispatch",
@@ -241,12 +245,16 @@ class Development(Session):
                 "wake-dispatch",
             ):
                 role = event.removesuffix("-dispatch")
-                parent = base if role == "task" else e.get("source_id")
+                from_base = role in ("task", "reproduction")
+                require(
+                    role != "reproduction" or self.state.get("repair_trial") is True, "Unexpected replay"
+                )
+                parent = base if from_base else e.get("source_id")
                 require(parent in owners and oid not in plans, "Unknown parent or reused operation")
                 parent_role, _, source = plans[owners[parent]]
                 target = WORKERS[1 - WORKERS.index(source)]
                 require(
-                    (parent_role == "base" if role == "task" else parent_role in ("task", "preview"))
+                    (parent_role == "base" if from_base else parent_role in ("task", "preview"))
                     and (role == "restore" or (role == "wake") == (parent_role == "preview"))
                     and (role != "wake" or self.state.get("wake_trial") is True)
                     and e.get("worker", target) == target,
@@ -263,9 +271,12 @@ class Development(Session):
                     and owners.setdefault(key, oid) == oid,
                     "Changed archive binding",
                 )
+        observers = self.observers()
         live = {}
         for item in self.c.machine.list():
             if stopped(item) and item.wanted == "stopped":
+                continue
+            if item.id in observers:
                 continue
             m = self.owned_vm(item.id)
             owner = m.labels["hub-op"]
@@ -282,7 +293,8 @@ class Development(Session):
             )
             live[m.id] = owner
         require(len(set(owners.values())) == len(owners), "Duplicate VM owner")
-        require(len(live) <= 4 and (action != "create-machine" or len(live) < 4), "Guest limit")
+        count = len(live) + len(observers)
+        require(count <= 4 and (action != "create-machine" or count < 4), "Guest limit")
         require(
             mid in owners
             and (
@@ -315,6 +327,7 @@ class Development(Session):
                 self.save("before-" + event["event"])
             else:
                 require(re.fullmatch("[a-f0-9]{64}", arg), "Unapproved guest action")
+                action = self.read_action
             return guest(self.c, mid, action, arg)
         m = self.owned_vm(mid)
         require(
@@ -494,7 +507,10 @@ def reserve(t, source, rolling, state, commit, root, mode, base_node):
             "No matching open trial",
         )
     else:
-        require(not state and time.time() + 780 < t.layout["deadline"], "Short or reused reservation")
+        required = 1050 if mode == "handoff" else 780
+        require(
+            not state and time.time() + required < t.layout["deadline"], "Short or reused reservation"
+        )
         inspect(t, source, rolling)
         template(t)
         room = pool(t.client)["hosts"][base_node]
@@ -507,7 +523,7 @@ def reserve(t, source, rolling, state, commit, root, mode, base_node):
             trial=t.trial,
             archive_trial=mode in ("archive", "wake", "refund"),
             refund_trial=mode == "refund",
-            diagnosis_trial=mode == "diagnose",
+            diagnosis_trial=mode in ("diagnose", "handoff"),
             wake_trial=mode == "wake",
             subjects=t.layout["subjects"],
             base_node=base_node,
@@ -532,6 +548,12 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
         from scripts.hub_virtax_diagnosis import run as diagnose
 
         session = Diagnosis
+    elif mode == "handoff" or (mode == "cleanup" and state.get("development")):
+        from scripts import hub_virtax_repair
+
+        session = hub_virtax_repair.Incident
+        if mode == "handoff":
+            line = hub_virtax_repair.proposal(sys.stdin.buffer)
     reserve(t, source, rolling, state, commit, root, mode, base_node)
     lab = session(t, state, commit)
     try:
@@ -540,11 +562,13 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
             from scripts.hub_virtax_preview import SETTINGS
             from scripts.hub_virtax_workspace import run
 
-            if mode in ("refund", "diagnose"):
+            if mode in ("refund", "diagnose", "handoff"):
                 lab.setup(root)
             with controller(root.resolve(), preview=SETTINGS if mode == "wake" else None) as h:
                 if mode == "diagnose":
                     return diagnose(h, lab)
+                if mode == "handoff":
+                    return hub_virtax_repair.run(h, lab, root, line)
                 run(
                     h,
                     lab,
@@ -568,8 +592,9 @@ def main():
     args = sys.argv[1:]
     require(
         len(args) == 2
-        and args[0] in ("plan", "resume", "crash", "archive", "wake", "refund", "diagnose", "cleanup"),
-        "Expected plan, resume, crash, archive, wake, refund or diagnose with WORKER, or cleanup BATCH",
+        and args[0]
+        in ("plan", "resume", "crash", "archive", "wake", "refund", "diagnose", "handoff", "cleanup"),
+        "Expected plan, resume, crash, archive, wake, refund, diagnose or handoff with WORKER, or cleanup BATCH",
     )
     mode, value = args
     cleanup = mode == "cleanup"
