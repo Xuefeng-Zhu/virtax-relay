@@ -6,12 +6,16 @@ import os
 import secrets
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, contextmanager
+from datetime import timedelta
 from pathlib import Path
+
+import virtax
 
 from scripts.hub_performance import captures, compare, fingerprint, latency
 from scripts.hub_performance import requests as first_attempts
 from scripts.hub_virtax import console, guest, locked
-from scripts.hub_virtax_boot import begin
+from scripts.hub_virtax_boot import begin, read
 from scripts.hub_virtax_receiver import web
 from scripts.hub_virtax_trial import Trial
 from scripts.resident_native import deadline
@@ -101,6 +105,181 @@ def observe(t, start, rows, path, count, rate, expected=HEALTHY):
             row = future.result()
             rows.append(row)
             records.write(json.dumps(row) + "\n")
+
+
+def _messages(cmd):
+    data = bytearray()
+    for event in cmd:
+        if isinstance(event, virtax.Output):
+            data.extend(event.bytes)
+            while b"\n" in data:
+                line, _, data = data.partition(b"\n")
+                require(len(line) <= 1024, "Unexpected peer record")
+                yield json.loads(line)
+            require(len(data) <= 1024, "Peer record too large")
+        elif isinstance(event, virtax.Exited):
+            require(event.code == 0 and not data, "Incomplete peer stream")
+            return
+    raise ValueError("Missing peer exit")
+
+
+def _clock(cmd, stream):
+    before = time.monotonic_ns()
+    cmd.send(virtax.Chunk(bytes=b"clock\n"))
+    stamp = next(stream)
+    after = time.monotonic_ns()
+    require(type(stamp) is int, "Invalid peer clock")
+    return dict(offset_ns=stamp - (before + after) // 2, rtt_ns=after - before)
+
+
+def _peer(t, stack, seconds, rate, load):
+    from scripts import hub_virtax_peer_http as script
+
+    require(t.docker, "Private EFI peer required")
+    peer, lan = read("peer"), Path("lan.json").read_bytes()
+    pair = json.loads(lan)
+    script.check_pair(pair["source"], pair["peer"])
+    # Trial checks both running machines, their private NIC addresses, labels,
+    # ownership, no published ports, no egress and exactly two network members.
+    placement = t(t.intent("peer-http"), "inspect")
+    require(
+        placement.source_id == t.source_id
+        and placement.valid_until > time.time()
+        and peer == read("peer")
+        and lan == Path("lan.json").read_bytes(),
+        "Observer binding changed",
+    )
+    argv = [
+        "/usr/local/bin/python",
+        "-I",
+        "-B",
+        "-u",
+        "-c",
+        Path(script.__file__).read_text(),
+        pair["source"],
+        pair["peer"],
+        str(seconds),
+        str(rate),
+        load,
+    ]
+    cmd = stack.enter_context(t.client.inside.exec(peer, argv, timeout=timedelta(seconds=seconds + 30)))
+    stream = _messages(cmd)
+    clock = min((_clock(cmd, stream) for _ in range(3)), key=lambda stamp: stamp["rtt_ns"])
+    return cmd, stream, clock
+
+
+def _record_peer(cmd, stream, meta, path, count, rate):
+    timings = {
+        name: [] for name in ("connect_us", "send_us", "first_byte_us", "receive_us", "elapsed_us")
+    }
+    meta["timeouts"] = 0
+    try:
+        with path.open("x") as records:
+            for i in range(count):
+                row = next(stream)
+                require(
+                    row["id"] == f"r{i}"
+                    and row["attempt"] == 1
+                    and row["route"] == ROUTE
+                    and row["scheduled_ms"] == 1000 * i // rate
+                    and type(row["timeout"]) is bool
+                    and type(row["dataset_ok"]) is bool
+                    and type(row["sent_us"]) is int
+                    and row["sent_us"] >= row["scheduled_ms"] * 1000,
+                    "Peer schedule mismatch",
+                )
+                if not i:
+                    meta["peer_first_us"] = row["sent_us"]
+                records.write(json.dumps(row) + "\n")
+                records.flush()
+                meta["observed"] += 1
+                meta["errors"] += int("error" in row)
+                meta["mismatches"] += int("error" not in row and not row["dataset_ok"])
+                meta["timeouts"] += int(row["timeout"])
+                for key, values in timings.items():
+                    if key in row:
+                        require(type(row[key]) is int and row[key] >= 0, "Invalid peer timing")
+                        values.append(row[key])
+            meta["clock_after"] = _clock(cmd, stream)
+            meta["estimated_offset_change_ns"] = (
+                meta["clock_after"]["offset_ns"] - meta["clock_before"]["offset_ns"]
+            )
+            cmd.end()
+            sentinel = object()
+            require(next(stream, sentinel) is sentinel, "Extra peer output")
+            meta["complete"] = True
+    except Exception as exc:
+        # Never replay missing observations or consume peer results as Q02 inputs.
+        meta["error"] = type(exc).__name__
+    finally:
+        meta["observed_stages"] = {
+            key: dict(
+                count=len(values), p99=sorted(values)[(99 * len(values) - 1) // 100] if values else None
+            )
+            for key, values in timings.items()
+        }
+
+
+@contextmanager
+def measurement(
+    t, root, run_id, mode, seconds, rate, before, *, peer_http, degraded=False, initial=None
+):
+    prefix = mode + "-" if degraded else ""
+    with ExitStack() as stack:
+        if peer_http:
+            cmd, stream, clock = _peer(t, stack, seconds, rate, "degraded" if degraded else "normal")
+        start = time.monotonic_ns() + 1_000_000_000
+        sample = plan(t, run_id, mode, seconds, rate, start, before, degraded)
+        if degraded:
+            sample.update(start=sample["start_utc_ns"] / 1e9, before=before)
+        else:
+            sample["replication_before"] = initial
+        if peer_http:
+            meta = dict(
+                file=prefix + "peer-http.jsonl",
+                planned=seconds * rate,
+                clock_before=clock,
+                aggregate_gets_per_second=rate * 2,
+                load_multiplier=2,
+                complete=False,
+                observed=0,
+                errors=0,
+                mismatches=0,
+                physical_attribution=False,
+            )
+            sample.update(mode="diagnostic-" + mode, Q02="excluded", diagnostic=meta)
+            sample["spec"]["mix"] += " per channel (2 channels, diagnostic only)"
+            sample["spec_digest"] = fingerprint(sample["spec"])
+        write(root / (prefix + "planned.json"), sample)
+        pool = stack.enter_context(ThreadPoolExecutor(max_workers=2 if peer_http else 1))
+        rows = sample["requests"]
+        observer = pool.submit(
+            observe,
+            t,
+            start,
+            rows,
+            root / (prefix + "http.jsonl"),
+            seconds * rate,
+            rate,
+            INCIDENT if degraded else HEALTHY,
+        )
+        if peer_http:
+            cmd.send(virtax.Chunk(bytes=f"{start + clock['offset_ns']}\n".encode()))
+            remote = pool.submit(
+                _record_peer, cmd, stream, meta, root / meta["file"], seconds * rate, rate
+            )
+        try:
+            yield start, sample
+            wait_until(start, sample["duration_ms"])
+        finally:
+            observer.result()
+            if peer_http:
+                remote.result()
+                if rows and "peer_first_us" in meta:
+                    meta["tunnel_first_ms"] = rows[0]["sent_ms"]
+                    meta["estimated_first_skew_us"] = meta["peer_first_us"] - rows[0]["sent_ms"] * 1000
+                    meta["clock_and_rounding_uncertainty_us"] = (clock["rtt_ns"] + 1999) // 2000 + 1000
+                write(root / (prefix + "peer-summary.json"), meta)
 
 
 def sample_point(t, a, start, receipt):
@@ -244,7 +423,7 @@ def validate_reads(sample):
     require(any(row["reply_ms"] is not None for row in first), "No source replies")
 
 
-def run(t, root, mode, seconds, rate, round_number):
+def run(t, root, mode, seconds, rate, round_number, *, peer_http=False):
     c = t.client
     run_id = f"{round_number}-{mode}"
     current = root / run_id
@@ -260,19 +439,12 @@ def run(t, root, mode, seconds, rate, round_number):
         initial = console(c, t.source_id, "replication", "")
         require(proof["sync"] and initial["sync"], "No active synchronous stream")
         first = pool(c)
-        start = time.monotonic_ns() + 1000 * 1000000
-        result = plan(t, run_id, mode, seconds, rate, start, first)
-        require(result["source"] == p.source_host, "Source placement changed")
-        result["replication_before"] = initial
-        rows = result["requests"]
-        write(current / "planned.json", result)
-        with ThreadPoolExecutor(max_workers=1) as requests:
-            observer = requests.submit(
-                observe, t, start, rows, current / "http.jsonl", seconds * rate, rate
-            )
+        require(t.layout["subjects"][1] == p.source_host, "Source placement changed")
+        with measurement(
+            t, current, run_id, mode, seconds, rate, first, peer_http=peer_http, initial=initial
+        ) as (start, result):
             retain = schedule(t, a, start, result, current / "slots.json")
-            wait_until(start, seconds * 1000)
-            observer.result()
+        rows = result["requests"]
         after = pool(c)
         final = console(c, t.source_id, "replication", "")
         result.update(
@@ -294,11 +466,12 @@ def run(t, root, mode, seconds, rate, round_number):
         ]
         result = {
             "id": run_id,
-            "mode": mode,
+            "mode": result["mode"],
+            **({"diagnostic": result["diagnostic"], "Q02": "excluded"} if peer_http else {}),
             "spec": result["spec"],
             "raw_run": f"{run_id}/run.json",
             "requests": latency(rows, TIMEOUT),
-            "points": captures(result, SPEC, rows)[0],
+            "points": captures(dict(result, mode=mode), SPEC, rows)[0],
             "max_response_gap_ms": max(b - a for a, b in zip(bounds, bounds[1:])),
             "storage_delta_bytes": after["used"] - first["used"],
             "retained_at_end": len(retain),
@@ -307,32 +480,24 @@ def run(t, root, mode, seconds, rate, round_number):
         return result
 
 
-def incident(t, root):
+def incident(t, root, *, peer_http=False):
     results = {}
     for mode in ("baseline", "rolling"):
         require(web(t)["orders"] == INCIDENT, "Unknown incident dataset")
         before = pool(t.client)
-        start = time.monotonic_ns() + 1_000_000_000
-        sample = plan(t, "incident-" + mode, mode, 60, 5, start, before, degraded=True)
-        sample.update(start=sample["start_utc_ns"] / 1e9, before=before)
-        write(root / f"{mode}-planned.json", sample)
-        rows = sample["requests"]
-        with ThreadPoolExecutor(max_workers=1) as executor:
-            observer = executor.submit(
-                observe, t, start, rows, root / f"{mode}-http.jsonl", 300, 5, INCIDENT
-            )
+        with measurement(
+            t, root, "incident-" + mode, mode, 60, 5, before, degraded=True, peer_http=peer_http
+        ) as (start, sample):
             if mode == "rolling":
                 with locked(root / "journal") as (state, commit):
                     a = HubVirtax(t.client, state=state, journal=commit, guard=t, guest=None)
                     schedule(t, a, start, sample, root / "rolling-slots.json")
-            wait_until(start, sample["duration_ms"])
-            observer.result()
-
+        rows = sample["requests"]
         after = pool(t.client)
         sample.update(
             after=after, pool_after=after, storage_end_bytes=after["used"], stats=latency(rows, TIMEOUT)
         )
-        sample["metrics"] = captures(sample, SPEC, rows)[0]
+        sample["metrics"] = captures(dict(sample, mode=mode), SPEC, rows)[0]
         if mode == "rolling":
             compare(sample["stats"], results["baseline"]["stats"])
         write(root / f"{mode}.json", sample)
@@ -348,6 +513,11 @@ def main():
     parser.add_argument("--rate", type=int, default=10)
     parser.add_argument("--rounds", type=int, default=2)
     parser.add_argument(
+        "--peer-http",
+        action="store_true",
+        help="Diagnostic only. Doubles scheduled GET load on the lab guest, excluded from Q02.",
+    )
+    parser.add_argument(
         "--incident-only", action="store_true", help="Observe an existing degraded guest only"
     )
     args = parser.parse_args()
@@ -359,37 +529,43 @@ def main():
         "Invalid lab limits",
     )
     os.umask(0o077)
+    if args.peer_http:
+        print(
+            "Diagnostic only. Double GET load, excluded from Q02. No physical attribution.", flush=True
+        )
     provider, layout = begin()
     try:
         if args.incident_only:
             require(time.time() + 360 < layout["deadline"], "Insufficient reservation")
             with deadline(360):
-                root = Path("incident-measurement")
+                root = Path("incident-peer-diagnostic" if args.peer_http else "incident-measurement")
                 root.mkdir()
-                runs = incident(Trial(provider.client, layout), root)
+                runs = incident(Trial(provider.client, layout), root, peer_http=args.peer_http)
                 print("Degraded incident sample only", runs["rolling"]["metrics"]["valid"], "of 6 ready")
             return
         duration = args.seconds * args.rounds * 2
         require(time.time() + duration + 300 < layout["deadline"], "Insufficient reservation")
         with deadline(duration + 300):
             t = Trial(provider.client, layout)
-            root = Path("rolling-" + str(int(time.time())))
+            root = Path(
+                ("rolling-peer-diagnostic-" if args.peer_http else "rolling-") + str(int(time.time()))
+            )
             root.mkdir()
             print(root, flush=True)
             report = dict(
                 scope="external HTTP via private OCI peer, no independent failover assertion",
-                Q02="unverified",
+                Q02="excluded" if args.peer_http else "unverified",
                 samples=vars(args),
                 timeout_ms=TIMEOUT,
                 spec=SPEC,
                 runs=[],
             )
             for i in range(args.rounds):
-                baseline = run(t, root, "baseline", args.seconds, args.rate, i)
+                baseline = run(t, root, "baseline", args.seconds, args.rate, i, peer_http=args.peer_http)
                 report["spec"] = baseline["spec"]
                 report["runs"].append(baseline)
                 write(root / "report.json", report)
-                current = run(t, root, "rolling", args.seconds, args.rate, i)
+                current = run(t, root, "rolling", args.seconds, args.rate, i, peer_http=args.peer_http)
                 compare(current["requests"], baseline["requests"])
                 report["runs"].append(current)
                 write(root / "report.json", report)
