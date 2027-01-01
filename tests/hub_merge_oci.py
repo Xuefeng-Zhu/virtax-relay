@@ -35,6 +35,7 @@ from scripts.hub_repair_lab import (
     settle,
     source_sha,
 )
+from scripts.hub_virtax_install import COMMITTED_CRON, W1_CRON, committed_producer
 from server.hub import lifecycle, merge_build, sources
 from server.hub.app_source import AppSource
 from server.hub.identity import digest
@@ -74,6 +75,14 @@ def history(root):
     def snapshot():
         return git("rev-parse", "HEAD"), {name: (repo / name).read_bytes() for name in FILES["api"]}
 
+    # Keep W1 reproducible. Use the Virtax trial's post-commit producer in all four
+    # local builds so a worker cannot consume a job before its queued state is visible.
+    cron = repo / "cron.py"
+    assert hashlib.sha256(cron.read_bytes()).hexdigest() == W1_CRON
+    cron.write_text(committed_producer(cron.read_text()))
+    assert hashlib.sha256(cron.read_bytes()).hexdigest() == COMMITTED_CRON
+    git("commit", "-qam", "Publish fixture jobs after committing queued orders")
+    assert git("rev-parse", "HEAD^") == PINS["api"]
     path = repo / "api.py"
     old = snapshot()
     git("switch", "-q", "-c", "repair")
@@ -91,6 +100,12 @@ def history(root):
     git("commit", "-qam", "Advance branch after merge")
     later = snapshot()
     return dict(fault=old, main=main, candidate=candidate, merged=merged, later=later)
+
+
+def check_producer(container):
+    observed = run("docker", "exec", container, "sha256sum", "/app/cron.py")
+    assert observed.split()[0] == COMMITTED_CRON
+    return COMMITTED_CRON
 
 
 def seed_git(api, sha, files, parents=()):
@@ -136,6 +151,7 @@ def launch(h, invoke, root, cleanup, compiler, images, baseline, fault_id):
     assert worker.tick()["status"] == "completed"
     # The one-off launch evidence is ineligible for a subsequent upgrade.
     assert invoke({key: value for key, value in proof.items() if key != "launch_digest"})["enabled"]
+    check_producer(host.inventory()["cron"])
     seed(host)
     assert host.tls(ORDERS[0])["created"]
     wait(lambda: [ORDERS[0]["id"], "incompatible"] in host.tls()["orders"])
@@ -183,6 +199,7 @@ def cutover(h, running, review, compiler, cleanup, incident=None):
     assert loaded["commit"] == merged["commit_sha"] and loaded["proof"] == merged["artifact"]
     assert actual["services"]["api"]["image"] == merged["artifact"]["image"]
     after = inventory(host)
+    check_producer(after["containers"]["cron"])
     assert source not in after["containers"]
     assert target in after["containers"] and after["containers"][target] != before["containers"][source]
     assert host.docker("inspect", "-f", "{{.Image}}", after["containers"][target]) == loaded["docker_id"]
@@ -251,6 +268,7 @@ def drill(h, api, root, cleanup, invoke=None):
         with ExitStack() as stop:
             stop.callback(stack.close)
             stack.boot(42)
+            producer = check_producer(stack.ids["cron"])
             check_internal(stack)
             assert source_sha(stack) == hashlib.sha256(files["api.py"]).hexdigest()
             failed = label in ("fault", "main")
@@ -268,6 +286,7 @@ def drill(h, api, root, cleanup, invoke=None):
             dead_letters(stack, ids if failed else [])
             result[label] = dict(
                 commit=sha,
+                producer=producer,
                 sha256=record["inputs"]["tree_sha256"],
                 image=record["image"]["digest"],
                 orders=len(orders),
@@ -377,6 +396,7 @@ def drill(h, api, root, cleanup, invoke=None):
         changes=run("git", "status", "--porcelain").splitlines(),
         scope="local Git and Docker, simulated PR and App",
         api_version=42,
+        original_source=PINS["api"],
         worker=lock,
         later_tip=commits["later"][0],
         checks=result,

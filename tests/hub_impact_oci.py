@@ -15,6 +15,7 @@ from scripts.hub_repair_lab import check_receipts
 from server.hub import impact, monitor, operations, repair
 from server.hub.identity import Problem, digest, grant
 from server.hub.worker import Worker
+from server.hub_host import Unhealthy
 
 PLAN = "Reproduce the express order mismatch and restore Worker v17 compatibility"
 
@@ -29,7 +30,15 @@ class Incident:
         for order in ORDERS[1:]:
             assert host.tls(order)["created"]
         self.ids = [str(o["id"]) for o in ORDERS]
-        wait(lambda: host._exec("redis", "redis-cli", "LLEN", "dead") == str(len(self.ids)))
+        try:
+            wait(lambda: host._exec("redis", "redis-cli", "LLEN", "dead") == str(len(self.ids)))
+        except Unhealthy as exc:
+            states = host._sql("SELECT state,count(*) FROM orders GROUP BY state ORDER BY state")
+            counts = {k: host._exec("redis", "redis-cli", "LLEN", k) for k in ("dispatch", "dead")}
+            services = host.docker(
+                "ps", "-a", "--filter", "label=" + host.label, "--format", "{{.Names}} {{.Status}}"
+            )
+            raise AssertionError(f"Orders failed to settle: {states}, {counts}, {services}") from exc
         self.dead = host._exec("redis", "redis-cli", "--json", "LRANGE", "dead", "0", "-1")
         self.failed = {str(i): state for i, state in host.tls()["orders"] if state == "incompatible"}
         assert sorted(self.failed) == self.ids
