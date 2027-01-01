@@ -91,30 +91,52 @@ def requests(rows, duration, deadline):
 
 def latency(rows, deadline):
     """Nearest rank. No reply is censored at deadline, not a zero-latency success."""
-    times = sorted(r["reply_ms"] - r["sent_ms"] for r in rows if r["reply_ms"] is not None)
+    times, kinds = [], set()
+    for row in rows:
+        precise = "elapsed_us" in row
+        elapsed = integer(row["elapsed_us"]) if precise else None
+        if row["reply_ms"] is None:
+            continue
+        delta = row["reply_ms"] - row["sent_ms"]
+        if precise and elapsed // 1000 != delta:
+            raise ValueError("elapsed_us disagrees with millisecond timestamps")
+        kinds.add("us" if precise else "ms")
+        times.append(elapsed if precise else delta * 1000)
+    if len(kinds) > 1:
+        raise ValueError("Mixed precision in first replies")
+    times.sort()
     missing = len(rows) - len(times)
     index = (99 * len(rows) - 1) // 100
-    lower = sorted(times + [deadline] * missing)[index]
+    limit = deadline * 1000
+    lower = sorted(times + [limit] * missing)[index]
     upper = times[index] if index < len(times) else None
-    timeouts = missing + sum(v >= deadline for v in times)
+    timeouts = missing + sum(v >= limit for v in times)
+
+    def milliseconds(us):
+        return us // 1000 if us % 1000 == 0 else us / 1000
+
     return {
         "first": len(rows),
         "no_reply": missing,
         "timeouts": timeouts,
         "timeout_pct": 100 * timeouts / len(rows),
-        "p99_ms": lower if lower == upper else None,
-        "p99_lower_ms": lower,
-        "p99_upper_ms": upper,
+        "precision": next(iter(kinds), None),
+        "p99_us": lower if lower == upper else None,
+        "p99_ms": milliseconds(lower) if lower == upper else None,
+        "p99_lower_ms": milliseconds(lower),
+        "p99_upper_ms": milliseconds(upper) if upper is not None else None,
     }
 
 
 def compare(current, baseline):
+    if len({current["precision"], baseline["precision"]} - {None}) > 1:
+        raise ValueError("Cannot compare first replies at different precisions")
     difference = Fraction(current["timeouts"], current["first"]) - Fraction(
         baseline["timeouts"], baseline["first"]
     )
     current["timeout_delta_pp"] = float(100 * difference)
-    if current["p99_ms"] is not None and baseline["p99_ms"]:
-        current["p99_delta_pct"] = float(100 * (Fraction(current["p99_ms"], baseline["p99_ms"]) - 1))
+    if current["p99_us"] is not None and baseline["p99_us"]:
+        current["p99_delta_pct"] = float(100 * (Fraction(current["p99_us"], baseline["p99_us"]) - 1))
     return difference
 
 
@@ -446,7 +468,7 @@ def analyze(data, receipts=None, sampling=Sampling(), expected_revision=None):
                 if load == "normal":
                     if difference > Fraction(1, 10000):
                         failed.add("timeouts")
-                    p99, ref = metrics["p99_ms"], baseline["requests"]["p99_ms"]
+                    p99, ref = metrics["p99_us"], baseline["requests"]["p99_us"]
                     if p99 is None or not ref:
                         unknown.append(result["id"] + ": unbounded or missing P99")
                     elif p99 * 100 > ref * 105:
