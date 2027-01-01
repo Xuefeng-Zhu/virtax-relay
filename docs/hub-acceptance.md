@@ -1,6 +1,6 @@
 # Software Hub acceptance matrix
 
-The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.com/space/page_5fe64c7321348191b809755d4cacfaea). Each result describes only the stated scope. **Local** covers controlled inputs, adapters, browser or containers. **Lab** indicates an observed Azure experiment on synthetic data. **Partial** identifies a missing part of the requested acceptance. **Pending** identifies an open release gate. These results grant no production authority.
+The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.com/space/page_5fe64c7321348191b809755d4cacfaea). Each result describes only the stated scope. **Local** covers controlled inputs, adapters, browser or containers. **Lab** indicates an observed Azure experiment on synthetic data. **Partial** identifies a missing part of the requested acceptance. **Failed** records a measured miss in the stated trial. **Pending** identifies an open release gate. These results grant no production authority.
 
 | ID | Depends on | Scope | Verified behavior and limits |
 |---|---|---|---|
@@ -41,7 +41,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | D06 | D02, D05 | partial | Two browser members shared a TLS preview. Revocation denied access. Physical preview VM allocation pending. |
 | U06 | D04, U05 | local | Task workspace, steering, service links and controlled browser actions. |
 | U07 | U06, D06 | local | Fixed candidate links, comments and rejection of stale decisions. |
-| I01 | H04 | partial | Persistent capture slots, overload gaps and pinning tested. Physical rolling acceptance remains open. |
+| I01 | H04 | partial | Capture slots, pinning and pressure pauses tested. Four of six scheduled captures succeeded on a degraded guest. Healthy load acceptance pending. |
 | I02 | H04 | local | Runtime, HTTP and business probes, duplicate suppression and escalation. |
 | I03 | I01, I02 | partial | Separate urgent and recovery lanes plus host-level reservations. No external notification destination. |
 | I04 | I03 | partial | Verified SDK request encoding against an offline inventory, live memory and disk probes in a separate run. |
@@ -53,19 +53,19 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | G01 | D04, D06, C09 | local | Candidate, source and owner bindings checked before a write. |
 | G02 | G01 | partial | GitHub App wire tests verify reconciliation and ready PR behavior. No real accepted candidate or live PR. |
 | G03 | G02 | partial | Local integration invalidates stale tips. Private branch protection unavailable on the current account. |
-| G04 | G03 | partial | Merge receipt queues a base refresh. Real webhook and automatic rebuild of a protected branch pending. |
+| G04 | G03 | partial | Merge receipt queues a clean base. Controlled build, moved tip, lost reply and unsafe candidate verified. Live GitHub webhook pending. |
 | G05 | G04 | partial | 167/168-hour controlled-clock tests, reference-safe reclamation and readback. See Q01. |
 | U09 | U07, G05 | local | Current-candidate approval, pending receipt and merged/closed presentation with controlled PR outcomes. |
 | L01 | I05, R02, R03, C09 | local | Project release approvals bound to environment, revision, service configuration and generation. |
 | L02 | L01 | partial | Local routing and refusal tests. No approved external deployment target. |
 | L03 | I05, R02, R03 | partial | Independent dispatch and approved-revision rollback verified with a local runtime and controlled backend. |
 | U10 | L02, L03, U08 | local | Release and recovery details with stale target rejection. |
-| O01 | U09, U10 | partial | Single repair task and scoped clean-base handoff. Live diagnosis-to-model pipeline pending. |
+| O01 | U09, U10 | partial | An operator-authorized repair runs through isolated QA to human review, with plan drift stopped. Live model and physical fork handoff pending. |
 | O02 | O01 | partial | Compatibility failure and repair verified in Docker. Merged revision and published image unverified. |
 | O03 | U09, U10 | local | 16 simulated compensations, stale scopes, lost response and idempotent continuation. |
 | U11 | O02, O03 | local | Independent decisions and closure checks driven through API and browser fixtures. |
-| Q01 | G05 | pending | Requires real elapsed time, a successful restore before expiry and confirmed denial and collection after expiry. |
-| Q02 | L02, L03 | pending | Insufficient evidence for all six production targets. The container trial hit storage pressure. |
+| Q01 | G05 | pending | Two incident snapshots are held separately. They cannot prove seven-day development and preview recovery or expiry. |
+| Q02 | L02, L03 | failed | Degraded sample failed. P99 rose from 27 to 520 ms, 4/6 slots covered. Full healthy-load comparison remains unverified. |
 | Q03 | U11 | pending | No single live end-to-end run spanning identity, failover, investigation, delivery and compensation. |
 | Q04 | U11 | partial | Browser observations, API actions and old UI checks available. Full production-connected scenario set unverified. |
 | Q05 | Q01, Q02, Q03, Q04 | partial | Per-project gate and stale-epoch tests passed. External release authorization remains closed. |

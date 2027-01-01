@@ -28,6 +28,12 @@ A dedicated database defaults to `.local/hub`. For a shared controller and worke
 
 ## Project rollout
 
+The live controller expects `telemetry.snapshot_health(project_id)` to return the current environment ID, generation, observation time, available segments and byte budgets. See [the sample contract](../server/hub/pressure.py). Missing or stale storage data pauses capture. Valid storage with unknown latency slows the periodic cadence. Excessive P99 or timeout growth pauses capture, preserving evidence and recording missed slots. Recovery and notification workers remain independent. The operator must also enforce free space at the point of allocation.
+
+For post-merge builds register a [base publisher](../server/hub/base.py) with a trusted local tip reader and an isolated builder. A moving tip prevents promotion. For automatic incident repair an operator can provide `repair_policy` to the controller. It supplies a previously approved budget, case digest, plan digest, evidence digest and exact source scope, with a current main-branch check. The repair must match an investigating P0 or P1 incident. Any plan drift requires human review. The automated path stops at the candidate review.
+
+The current [Virtax adapter](../server/hub/virtax.py) requires the original live source, a matching capture journal, a current placement and a trusted guest probe. A detached archive still needs its storage provider's restore path. The CLI does not install site-specific drivers.
+
 Use the offline operator with `--project PROJECT --actor OWNER`. The `status` command lists feature epochs. The `disable --feature FEATURE` command fences previously queued work while retaining evidence. Audit and reconcile already dispatched jobs before reenabling a feature.
 
 Activation requires `activate --feature FEATURE --receipt FILE --sha256 DIGEST`. Obtain a trusted digest from the independent reviewer. Receipt fields are `project_id`, `feature`, `environment_id`, `generation`, `revision_id`, `passed` and `checks`. Each required check must reference independently verifiable evidence. The operator verifies the file digest, scope and current environment. A digest alone cannot establish the truth of a measurement. See [operator requirements](../server/hub/operator.py). No gate opens automatically on installation.
