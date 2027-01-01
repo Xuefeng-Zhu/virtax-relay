@@ -1,6 +1,6 @@
 .jCapabilities,
 .jOrigin {
-  background: #f6f7f9;
+  background: var(--rui-soft);
   border-left: 2px solid #a3afbd;
   padding: 12px 14px;
   font-size: 13px;
@@ -9,7 +9,7 @@
 }
 .jOrigin {
   display: block;
-  color: #526072;
+  color: var(--rui-muted);
 }
 .jOrigin span,
 .jBrief span {
@@ -23,8 +23,8 @@
   gap: 16px;
 }
 .jQuestion {
-  background: #fff9f4;
-  border-left: 2px solid #ed6335;
+  background: var(--rui-peach);
+  border-left: 2px solid var(--rui-accent);
   padding: 16px;
   display: grid;
   gap: 8px;
@@ -42,7 +42,7 @@
   flex-wrap: wrap;
 }
 .jQuestion > div:first-child {
-  color: #953e19;
+  color: var(--rui-accent-ink);
   font-size: 12px;
   font-weight: 550;
 }
@@ -56,9 +56,9 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
-  background: #e6e9ed;
-  border: 1px solid #e6e9ed;
-  border-radius: 8px;
+  background: var(--rui-line);
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
   overflow: hidden;
 }
 .jCriteria > div {
@@ -71,12 +71,12 @@
 .jBrief span,
 .jValues span,
 .jMatrix small {
-  color: #606a79;
+  color: var(--rui-muted);
   font-size: 12px;
 }
 .jCriteria strong,
 .jValues b {
-  color: #202731;
+  color: var(--rui-ink);
   font-weight: 550;
 }
 .jValues b {
@@ -103,7 +103,7 @@
 .jScope,
 .jLive {
   padding: 18px 0;
-  border-block-start: 1px solid #e2e5ea;
+  border-block-start: 1px solid var(--rui-line);
 }
 .jPlan .jScope {
   border: 0;
@@ -127,8 +127,8 @@
   display: grid;
   align-items: stretch;
   gap: 1px 0;
-  background: #e6e9ed;
-  border-block: 1px solid #e6e9ed;
+  background: var(--rui-line);
+  border-block: 1px solid var(--rui-line);
   margin: 14px 0 8px;
   font-size: 13px;
 }
@@ -143,8 +143,8 @@
 }
 .jMatrix > span {
   font-size: 12px;
-  color: #546173;
-  background: #f7f8fa;
+  color: var(--rui-muted);
+  background: var(--rui-soft);
   font-weight: 550;
 }
 .jMatrix > span:not(:first-child),
@@ -165,14 +165,14 @@
   gap: 4px;
   align-items: center;
   justify-content: center;
-  background: #fff6f2;
-  color: #9d351f;
+  background: var(--rui-danger-bg);
+  color: var(--rui-danger);
   font-size: 12px;
   font-weight: 550;
 }
 .jMatrixRow button[data-pass='true'] {
-  background: #f1faf6;
-  color: #116443;
+  background: var(--rui-positive-bg);
+  color: var(--rui-positive);
 }
 .jMatrixRow button:hover,
 .jMatrixRow button:focus-visible,
@@ -185,16 +185,16 @@
 }
 .jInspect {
   gap: 10px;
-  border: 1px solid #e2e5ea;
+  border: 1px solid var(--rui-line);
   padding: 14px;
-  border-radius: 10px;
+  border-radius: var(--rui-radius-lg);
 }
 .jInspect img {
   width: 100%;
   display: block;
   max-height: 350px;
   object-fit: contain;
-  border-block: 1px solid #e6e9ed;
+  border-block: 1px solid var(--rui-line);
 }
 .jInspect a {
   font-size: 13px;
@@ -213,7 +213,7 @@
   margin-bottom: 8px;
 }
 .jTrail > div {
-  border-top: 1px solid #e6e9ed;
+  border-top: 1px solid var(--rui-line);
   display: grid;
   grid-template-columns: 86px 1fr;
   gap: 12px;
@@ -228,7 +228,7 @@
   color: #263448;
 }
 .jDiff summary svg {
-  color: #6c7382;
+  color: var(--rui-muted);
 }
 @media (max-width: 850px) {
   .jJourneyGrid {

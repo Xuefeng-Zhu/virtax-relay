@@ -33,7 +33,7 @@
 }
 .pfChoice > p {
   margin-top: 7px;
-  color: #646d7d;
+  color: var(--rui-muted);
   font-size: 13px;
 }
 .pfScope {
@@ -43,7 +43,7 @@
   font-size: 13px;
 }
 .pfScope span {
-  color: #586678;
+  color: var(--rui-muted);
 }
 .pfReview summary {
   font-size: 13px;
@@ -58,7 +58,7 @@
 }
 .pfTrials {
   gap: 0;
-  border-bottom: 1px solid #dfe4ea;
+  border-bottom: 1px solid var(--rui-line);
 }
 .pfTrials button {
   background: white;
@@ -69,18 +69,18 @@
   gap: 6px;
   padding: 10px 12px;
   cursor: pointer;
-  color: #576478;
+  color: var(--rui-muted);
   font: inherit;
   font-weight: 500;
 }
 .pfTrials button:hover,
 .pfSteps button:hover {
-  background: #f6f7fa;
-  color: #20252d;
+  background: var(--rui-soft);
+  color: var(--rui-ink);
 }
 .pfTrials button[aria-pressed='true'] {
-  color: #16191e;
-  border-bottom-color: #fa582e;
+  color: var(--rui-ink);
+  border-bottom-color: var(--rui-accent);
 }
 .pfReview button:focus-visible {
   outline: 2px solid #303f56;
@@ -89,10 +89,10 @@
 .pfRun {
   display: grid;
   grid-template-columns: minmax(155px, 0.9fr) minmax(0, 1.65fr);
-  border-block: 1px solid #e3e6ec;
+  border-block: 1px solid var(--rui-line);
 }
 .pfSteps {
-  border-right: 1px solid #e3e6ec;
+  border-right: 1px solid var(--rui-line);
   padding: 8px 0;
   max-height: 560px;
   overflow: auto;
@@ -115,19 +115,21 @@
   min-height: 39px;
 }
 .pfSteps button[aria-pressed='true'] {
-  background: #f2f5f9;
-  color: #16191d;
-  border-left-color: #f65327;
+  background: var(--rui-soft);
+  color: var(--rui-ink);
+  border-left-color: var(--rui-accent);
 }
 .pfSteps button span:first-child {
   font-variant-numeric: tabular-nums;
-  color: #656f80;
+  color: var(--rui-muted);
 }
 .pfSteps svg {
-  color: #117553;
+  width: var(--rui-icon-sm);
+  height: var(--rui-icon-sm);
+  color: var(--rui-positive);
 }
 .pfSteps svg[aria-label='Mismatch'] {
-  color: #b23616;
+  color: var(--rui-danger);
 }
 .pfPeek {
   padding: 16px 0 16px 16px;
@@ -137,14 +139,14 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #596478;
+  color: var(--rui-muted);
   font-size: 12px;
 }
 .pfPeek > button {
   position: relative;
-  background: #f7f9fc;
-  border: 1px solid #dce1e8;
-  border-radius: 7px;
+  background: var(--rui-soft);
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
   overflow: hidden;
   cursor: zoom-in;
   padding: 0;
@@ -159,7 +161,7 @@
   position: absolute;
   top: 6px;
   right: 6px;
-  color: #344257;
+  color: var(--rui-ink);
   background: white;
 }
 .pfZoom[role='dialog'] {
@@ -184,9 +186,9 @@
   max-height: 450px;
   overflow: auto;
   white-space: pre-wrap;
-  background: #f5f7fa;
+  background: var(--rui-soft);
   color: #283345;
-  border-radius: 7px;
+  border-radius: var(--rui-radius);
   padding: 12px;
   font:
     12px/1.6 ui-monospace,
@@ -198,7 +200,7 @@
   }
   .pfSteps {
     border: 0;
-    border-bottom: 1px solid #e3e6ec;
+    border-bottom: 1px solid var(--rui-line);
     max-height: 197px;
   }
   .pfPeek {

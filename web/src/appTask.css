@@ -14,7 +14,7 @@
   align-items: flex-start;
   gap: 10px;
   padding-top: 12px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--rui-line);
   font-weight: 550;
   cursor: pointer;
 }
@@ -23,13 +23,13 @@
   width: 16px;
   min-width: 16px;
   height: 16px;
-  accent-color: #21262d;
+  accent-color: var(--rui-ink);
   margin: 2px 0 0;
 }
 .apRules small,
 .apChecklist small {
   display: block;
-  color: #586475;
+  color: var(--rui-muted);
   font-size: 13px;
   line-height: 1.5;
   font-weight: 400;
@@ -39,7 +39,7 @@
   display: grid;
   grid-template-columns: 1fr auto;
   padding: 12px 0;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--rui-line);
 }
 .apChecklist small {
   grid-column: 1/-1;
@@ -71,8 +71,8 @@
 .apCapture img {
   width: 100%;
   height: auto;
-  border-radius: 7px;
-  border: 1px solid #dfe3e9;
+  border-radius: var(--rui-radius);
+  border: 1px solid var(--rui-line);
 }
 .apCapture [aria-pressed='true'] {
   font-weight: 600;

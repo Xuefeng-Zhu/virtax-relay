@@ -17,7 +17,7 @@
   margin: 6px 0;
 }
 .bt .srLayout > div p.gfError {
-  color: #a4321b;
+  color: var(--rui-danger);
 }
 .bt label,
 .bt legend {
@@ -64,16 +64,16 @@
 .bt input:is([type='radio'], [type='checkbox']) {
   flex: none;
   margin: 4px 0;
-  accent-color: #c84318;
+  accent-color: var(--rui-accent-ink);
 }
 .bt .btOption {
   padding: 14px 16px;
-  border: 1px solid #dde3ea;
-  border-radius: 10px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
   margin: 9px 0;
 }
 .bt .btOption[data-checked='true'] {
-  background: #fffbf8;
+  background: var(--rui-peach);
   border-color: #db7043;
 }
 .bt .btOption small,
@@ -131,7 +131,7 @@
   width: 100%;
   padding: 13px 8px;
   border: 0;
-  border-bottom: 1px solid #e7eaf0;
+  border-bottom: 1px solid var(--rui-line);
   color: inherit;
   text-align: left;
   justify-content: space-between;
@@ -141,7 +141,7 @@
   font-size: 14px;
 }
 .btCoverage button:hover {
-  background: #f7f8fb;
+  background: var(--rui-soft);
 }
 .btCoverage button span:first-child {
   min-width: 0;
@@ -153,8 +153,8 @@
   overflow-wrap: anywhere;
 }
 .btDraft {
-  background: #f7f9fc;
-  border-radius: 10px;
+  background: var(--rui-soft);
+  border-radius: var(--rui-radius);
   padding: 18px;
 }
 .btCoverage,
@@ -232,8 +232,8 @@
   margin: 10px 0;
 }
 .bt .btReplacement {
-  color: #4e5b6b;
-  border-left: 2px solid #e87136;
+  color: var(--rui-muted);
+  border-left: 2px solid var(--rui-accent);
   padding-left: 12px;
   line-height: 1.5;
   font-size: 14px;

@@ -1449,7 +1449,6 @@ export function Workstream({
     const downloadButton = (
       <Button
         variant="default"
-        size="lg"
         type="button"
         disabled={!downloadReady || busy || pending}
         onClick={() => void download()}
@@ -1599,7 +1598,6 @@ export function Workstream({
               <Button
                 variant="default"
                 key={candidate.branch}
-                size="lg"
                 type="button"
                 disabled={
                   stream.task?.state === 'unknown' ||

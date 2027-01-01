@@ -2,7 +2,7 @@
   background: #0e1a2b;
   color: #e8eef7;
   border: 1px solid #2b3c58;
-  border-radius: 10px;
+  border-radius: var(--rui-radius-lg);
   padding: 14px 16px;
   font: 12px/1.45 var(--rui-sans);
   width: 100%;
@@ -44,7 +44,7 @@
 .wsPath-node {
   flex: 1;
   border: 1px solid #33465f;
-  border-radius: 7px;
+  border-radius: var(--rui-radius);
   padding: 4px 8px;
   background: #132238;
   display: flex;

@@ -11,7 +11,7 @@
 .ordReview small,
 .ordPlan small,
 .ordFine {
-  color: #586474;
+  color: var(--rui-muted);
   line-height: 1.55;
 }
 .ordPlan small,
@@ -29,8 +29,8 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  border: 1px solid #dce1e7;
-  border-radius: 8px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
   padding: 15px;
   cursor: pointer;
 }
@@ -38,9 +38,9 @@
   font-weight: 600;
 }
 .ordChoices label:has(:checked) {
-  border-color: #d65730;
-  box-shadow: 0 0 0 1px #d65730;
-  background: #fffaf7;
+  border-color: var(--rui-accent-ink);
+  box-shadow: 0 0 0 1px var(--rui-accent-ink);
+  background: var(--rui-peach);
 }
 .fleet .wsFields .ordChoices input[type='radio'] {
   display: block;
@@ -48,7 +48,7 @@
   width: 16px;
   height: 16px;
   min-height: 0;
-  accent-color: #c8461d;
+  accent-color: var(--rui-accent-ink);
   margin: 3px 0 0;
   padding: 0;
 }
@@ -69,14 +69,14 @@
 .ordExpected {
   flex-wrap: wrap;
   padding: 14px 16px;
-  background: #f5f7f9;
-  border-radius: 7px;
+  background: var(--rui-soft);
+  border-radius: var(--rui-radius);
   margin: 18px 0 27px;
 }
 .ordExpected svg,
 .ordGood,
 .ordPlan li svg {
-  color: #087151;
+  color: var(--rui-positive);
 }
 .ordExpected code {
   margin-left: auto;
@@ -160,7 +160,7 @@
 }
 .ordGrid {
   border: 1px solid #dfe3e8;
-  border-radius: 9px;
+  border-radius: var(--rui-radius);
   overflow: hidden;
 }
 .ordGrid table {
@@ -226,7 +226,7 @@
   padding: 14px;
   border: 1px solid #dfe4e9;
   background: #f8fafb;
-  border-radius: 7px;
+  border-radius: var(--rui-radius);
   font: 12px/1.8 var(--ws-mono);
   overflow: auto;
   tab-size: 2;
@@ -253,7 +253,7 @@
   height: min(500px, 62dvh);
   min-height: 290px;
   border: 1px solid #dce4e6;
-  border-radius: 9px;
+  border-radius: var(--rui-radius);
   margin: 10px 0;
   background: white;
 }
@@ -398,7 +398,7 @@
 }
 .shipReport {
   border: 1px solid #dfe3e8;
-  border-radius: 9px;
+  border-radius: var(--rui-radius);
   overflow: hidden;
 }
 .shipPage {
@@ -453,7 +453,7 @@
 }
 .shipPage button svg {
   margin-left: auto;
-  color: #5d6773;
+  color: var(--rui-muted);
 }
 .fleet .shipPage button:focus-visible,
 .fleet .shipPage button:hover,
@@ -679,7 +679,7 @@
   background: #fff7ed;
   color: #813808;
   border: 1px solid #f1c79f;
-  border-radius: 8px;
+  border-radius: var(--rui-radius);
   font-size: 14px;
   scroll-margin: 84px;
 }

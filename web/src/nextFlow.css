@@ -8,7 +8,7 @@
 .nfBrief {
   grid-template-columns: minmax(230px, 36%) minmax(0, 1fr);
   padding: 22px 0;
-  border-top: 1px solid #e1e6ec;
+  border-top: 1px solid var(--rui-line);
 }
 .nfBrief label,
 .nfReview strong {
@@ -30,7 +30,7 @@
 .nfBrief p,
 .nfReview p,
 .nfReview small {
-  color: #526072;
+  color: var(--rui-muted);
   font-size: 13px;
   line-height: 1.55;
   margin: 6px 0;
@@ -46,21 +46,21 @@
 }
 .nfFind {
   gap: 0;
-  border: 1px solid #dce2e7;
-  border-radius: 12px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg);
   overflow: hidden;
 }
 .nfFind > div {
   padding: 16px 20px;
 }
 .nfReview [data-pass='true'] {
-  background: #effaf3;
-  color: #146547;
+  background: var(--rui-positive-bg);
+  color: var(--rui-positive);
 }
 .nfChecks {
-  border: 1px solid #dce2e7;
+  border: 1px solid var(--rui-line);
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--rui-radius-lg);
   margin-top: 12px;
 }
 .nfChecks > * {
@@ -73,17 +73,17 @@
   font: inherit;
   font-size: 14px;
   text-align: left;
-  color: #172232;
+  color: var(--rui-ink);
 }
 .nfChecks button {
-  border-top: 1px solid #e5e9ef;
+  border-top: 1px solid var(--rui-line);
   cursor: pointer;
   padding: 0;
 }
 .nfChecks button[aria-pressed='true'],
 .nfChecks button:hover {
-  background: #f6f8fb;
-  box-shadow: inset 3px 0 #fa632d;
+  background: var(--rui-soft);
+  box-shadow: inset 3px 0 var(--rui-accent);
 }
 .nfChecks button:focus-visible {
   outline: 2px solid #325fca;
@@ -106,11 +106,11 @@
   font-weight: 400;
 }
 .nfChecks [data-pass='false'] {
-  color: #993d1b;
+  color: var(--rui-accent-ink);
 }
 .nfLabels {
-  background: #f8f9fb;
-  color: #596476;
+  background: var(--rui-soft);
+  color: var(--rui-muted);
   font-size: 12px;
 }
 .nfStep {
@@ -128,8 +128,8 @@
 .nfFrames img {
   display: block;
   width: 100%;
-  border: 1px solid #dadee5;
-  border-radius: 8px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
   margin-bottom: 10px;
 }
 .nfFrames details {
@@ -138,9 +138,9 @@
 }
 .nfReview pre {
   padding: 14px;
-  background: #f7f8fa;
-  border: 1px solid #e5e9ef;
-  border-radius: 8px;
+  background: var(--rui-soft);
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 12px;
@@ -151,12 +151,12 @@
   padding: 0 8px;
 }
 .nfDiff [data-add='true'] {
-  background: #e3f6eb;
-  color: #125c40;
+  background: var(--rui-positive-bg);
+  color: var(--rui-positive);
 }
 .nfDiff [data-del='true'] {
-  background: #ffede8;
-  color: #88362a;
+  background: var(--rui-danger-bg);
+  color: var(--rui-danger);
 }
 @media (max-width: 760px) {
   .nfBrief,
@@ -186,7 +186,7 @@
   }
 }
 .nfTrace {
-  border-bottom: 1px solid #e1e6ec;
+  border-bottom: 1px solid var(--rui-line);
   padding: 4px 0 18px;
   font-size: 14px;
   line-height: 1.6;
@@ -226,7 +226,7 @@
 }
 .nfMoment span,
 .nfScope {
-  color: #546175;
+  color: var(--rui-muted);
   font-size: 13px;
 }
 .nfScope details[open] {
@@ -266,8 +266,8 @@
   display: none;
 }
 .nfChecks button [data-pass='true']:last-child {
-  background: #eff9f3;
-  color: #166345;
+  background: var(--rui-positive-bg);
+  color: var(--rui-positive);
 }
 .nfReview p.nfAction {
   overflow-wrap: anywhere;
@@ -303,7 +303,7 @@
     gap: 4px 8px;
     font-size: 13px;
     padding: 9px 5px;
-    border-top: 1px solid #e8ebef;
+    border-top: 1px solid var(--rui-line);
   }
   .nfChecks .nfSide {
     display: inline;

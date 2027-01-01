@@ -5,7 +5,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
-  color: #20242d;
+  color: var(--rui-ink);
   font-size: 14px;
   line-height: 1.52;
   overflow-wrap: anywhere;
@@ -32,7 +32,7 @@
 }
 .gfPage p {
   font-size: 13px;
-  color: #546072;
+  color: var(--rui-muted);
 }
 .gfPage code,
 .gfPage pre {
@@ -43,8 +43,8 @@
   overflow-wrap: anywhere;
 }
 .gfPage pre {
-  background: #f4f5f7;
-  border-radius: 6px;
+  background: var(--rui-soft);
+  border-radius: var(--rui-radius-sm);
   padding: 12px;
   margin: 8px 0;
 }
@@ -82,13 +82,13 @@
 }
 .gfSource {
   padding: 12px 0;
-  border-block: 1px solid #e3e6ea;
+  border-block: 1px solid var(--rui-line);
   gap: 9px;
-  color: #596473;
+  color: var(--rui-muted);
   font-size: 13px;
 }
 .gfSource a {
-  color: #20242d;
+  color: var(--rui-ink);
   font-weight: 550;
   text-decoration: none;
 }
@@ -123,12 +123,12 @@
 .gfPanel,
 .gfGrid aside {
   background: white;
-  border: 1px solid #dfe3e9;
-  border-radius: 10px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg);
   padding: 21px;
 }
 .gfGrid aside {
-  background: #f8f9fb;
+  background: var(--rui-soft);
   gap: 9px;
 }
 .gfPanel > label,
@@ -147,9 +147,9 @@
 .gfPage .gfError,
 .gfProgress {
   padding: 12px;
-  background: #fff5eb;
-  color: #893513;
-  border-left: 3px solid #e76829;
+  background: var(--rui-warning-bg);
+  color: var(--rui-warning);
+  border-left: 3px solid var(--rui-accent);
 }
 .gfRow {
   display: grid;
@@ -166,7 +166,7 @@
 }
 .gfBottom {
   justify-content: space-between;
-  border-top: 1px solid #e3e5e8;
+  border-top: 1px solid var(--rui-line);
   padding-top: 16px;
 }
 .gfCheck {
@@ -181,12 +181,12 @@
   height: 16px;
   padding: 0;
   margin: 0;
-  accent-color: #252933;
+  accent-color: var(--rui-ink);
 }
 .gfMatrix {
   overflow: auto;
-  border: 1px solid #e0e4ea;
-  border-radius: 7px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
 }
 .gfMatrix table {
   border-spacing: 0;
@@ -199,34 +199,34 @@
   text-align: left;
 }
 .gfMatrix thead {
-  background: #f6f7f9;
+  background: var(--rui-soft);
 }
 .gfMatrix tbody :is(th, td) {
-  border-top: 1px solid #e5e8ed;
+  border-top: 1px solid var(--rui-line);
 }
 .gfMatrix small {
   display: block;
   font-weight: 400;
 }
 .gfMatrix .gfPass {
-  color: #046347;
-  background: #ebfaf4;
+  color: var(--rui-positive);
+  background: var(--rui-positive-bg);
 }
 .gfMatrix .gfFail {
-  color: #a63523;
-  background: #fff4ee;
+  color: var(--rui-danger);
+  background: var(--rui-danger-bg);
 }
 .gfChange {
   margin-top: 10px;
 }
 .gfChange > div {
-  background: #f6f7f8;
+  background: var(--rui-soft);
   padding: 10px;
-  border-radius: 6px;
+  border-radius: var(--rui-radius-sm);
   font-size: 13px;
 }
 .gfChange > div[data-success='true'] {
-  background: #eff7f3;
+  background: var(--rui-positive-bg);
 }
 .gfLog {
   list-style: none;
@@ -238,11 +238,11 @@
   display: flex;
   gap: 16px;
   padding: 10px 0;
-  border-top: 1px solid #e7e9ed;
+  border-top: 1px solid var(--rui-line);
 }
 .gfLog time {
   font-variant-numeric: tabular-nums;
-  color: #586478;
+  color: var(--rui-muted);
   flex: 0 0 96px;
 }
 @media (max-width: 1000px) {
@@ -306,7 +306,7 @@
 }
 .gfPage .gfLimit {
   padding: 8px 0;
-  color: #86420d;
+  color: var(--rui-warning);
   border-block: 1px solid #e7ddd6;
 }
 .gfMatrix th code {
@@ -342,7 +342,7 @@
   .gfPage .gfCompared tbody th {
     grid-column: 1/-1;
     padding: 6px 10px;
-    background: #f6f7fa;
+    background: var(--rui-soft);
     font-weight: 550;
   }
   .gfPage .gfCompared th code {
@@ -360,9 +360,6 @@
     content: attr(data-title);
     font-size: 11px;
     font-weight: 450;
-  }
-  .gfCompared td svg {
-    width: 12px;
   }
   .gfPage textarea {
     min-height: 112px;
