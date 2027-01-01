@@ -360,7 +360,7 @@ def plan(t, run_id, mode, seconds, rate, start, before, degraded=False):
     )
 
 
-def schedule(t, a, start, run, path):
+def schedule(t, a, start, run, path, *, original=None):
     retained = []
     slots = run["snapshots"]
     for row in slots:
@@ -396,7 +396,22 @@ def schedule(t, a, start, run, path):
                 row["reason"] = "late_ready"
             retained.append(row["point_id"])
             stage = "retire"
-            if run["load"] == "degraded" and len(retained) > 1:
+            if original is not None:
+                # Only a journalled, ready allocation from this run can be retired.
+                # _safe_point already verified its source, labels and three frozen disks.
+                pid = row["point_id"]
+                allocation = a._point(pid)
+                require(
+                    pid not in original["point"]
+                    and allocation["resources"]["point"]["id"] == pid
+                    and set(allocation["frozen"].values()).isdisjoint(original["disk"]),
+                    "Temporary Point overlaps retained inventory",
+                )
+                a.retire(t.intent("temporary"), pid)
+                retained.pop()
+                row["retired_ms"] = (time.monotonic_ns() - start) // 1_000_000
+                require(t.inventory() == original, "Temporary Point inventory drift")
+            elif run["load"] == "degraded" and len(retained) > 1:
                 require(retained[-1] != retained[0], "Duplicate incident Point")
                 a.retire(t.intent("temporary"), retained[-1])
                 retained.pop()
@@ -480,7 +495,7 @@ def run(t, root, mode, seconds, rate, round_number, *, peer_http=False):
         return result
 
 
-def incident(t, root, *, peer_http=False):
+def incident(t, root, *, peer_http=False, original=None):
     results = {}
     for mode in ("baseline", "rolling"):
         require(web(t)["orders"] == INCIDENT, "Unknown incident dataset")
@@ -491,7 +506,7 @@ def incident(t, root, *, peer_http=False):
             if mode == "rolling":
                 with locked(root / "journal") as (state, commit):
                     a = HubVirtax(t.client, state=state, journal=commit, guard=t, guest=None)
-                    schedule(t, a, start, sample, root / "rolling-slots.json")
+                    schedule(t, a, start, sample, root / "rolling-slots.json", original=original)
         rows = sample["requests"]
         after = pool(t.client)
         sample.update(
@@ -502,9 +517,69 @@ def incident(t, root, *, peer_http=False):
             compare(sample["stats"], results["baseline"]["stats"])
         write(root / f"{mode}.json", sample)
         validate_reads(sample)
+        if original is not None and peer_http:
+            diagnostic = sample["diagnostic"]
+            require(diagnostic["complete"] and not diagnostic["mismatches"], "Invalid peer evidence")
         require(web(t)["orders"] == INCIDENT, "Incident dataset changed")
         results[mode] = sample
     return results
+
+
+def retained_incident(t, *, peer_http=False):
+    """Repeat the degraded pair without adopting either retained journal for writes."""
+    from scripts.hub_virtax_resume import WEEK, incident_points
+
+    paths = (Path("exercise"), Path("incident-measurement/journal"))
+    require(
+        t.docker and all((p / name).is_file() for p in paths for name in ("ledger.json", "lock")),
+        "Missing original Docker trial journals",
+    )
+    with locked(paths[0]) as (source, _), locked(paths[1]) as (rolling, _):
+        c = t.client
+        incident_points(c, t, source, rolling)
+        original = t.inventory()
+        cuts = [
+            row
+            for journal in (source, rolling)
+            for row in journal["points"].values()
+            if row["status"] == "ready"
+        ]
+        require(
+            {row["point_id"] for row in cuts} == set(original["point"])
+            and all(set(row["frozen"].values()) <= set(original["disk"]) for row in cuts)
+            and c.point.get(cuts[0]["point_id"]).made.timestamp() + WEEK > time.time() + 360,
+            "Incomplete inventory or insufficient retention window",
+        )
+
+        def verify_live():
+            a = HubVirtax(c, state={}, guard=t, journal=None, guest=None)
+            placement = a._admit(t.intent("retained"), "inspect")
+            require(a._source(placement)[1] == cuts[0]["disks"], "Incident source disks changed")
+
+        verify_live()
+        root = Path("retained-incident-" + secrets.token_hex(12))
+        root.mkdir(mode=0o700)
+        print(root, flush=True)
+        try:
+            runs = incident(t, root, peer_http=peer_http, original=original)
+        finally:
+            # An uncertain capture/removal must be reconciled separately. No blind cleanup.
+            incident_points(c, t, source, rolling)
+            require(t.inventory() == original, "Retained incident inventory drift")
+            verify_live()
+        write(
+            root / "verified.json",
+            dict(
+                load="degraded",
+                Q02=runs["rolling"]["Q02"],
+                original_points=2,
+                inventory_unchanged=True,
+                peer_http=peer_http,
+                valid_slots=runs["rolling"]["metrics"]["valid"],
+                planned_slots=runs["rolling"]["metrics"]["planned"],
+            ),
+        )
+        return runs
 
 
 def main():
@@ -517,8 +592,14 @@ def main():
         action="store_true",
         help="Diagnostic only. Doubles scheduled GET load on the lab guest, excluded from Q02.",
     )
-    parser.add_argument(
+    incident_modes = parser.add_mutually_exclusive_group()
+    incident_modes.add_argument(
         "--incident-only", action="store_true", help="Observe an existing degraded guest only"
+    )
+    incident_modes.add_argument(
+        "--retained-incident",
+        action="store_true",
+        help="Repeat the degraded 60s/5Hz pair with two original Points and temporary captures only",
     )
     args = parser.parse_args()
     require(
@@ -535,12 +616,16 @@ def main():
         )
     provider, layout = begin()
     try:
-        if args.incident_only:
+        if args.incident_only or args.retained_incident:
             require(time.time() + 360 < layout["deadline"], "Insufficient reservation")
             with deadline(360):
-                root = Path("incident-peer-diagnostic" if args.peer_http else "incident-measurement")
-                root.mkdir()
-                runs = incident(Trial(provider.client, layout), root, peer_http=args.peer_http)
+                t = Trial(provider.client, layout)
+                if args.retained_incident:
+                    runs = retained_incident(t, peer_http=args.peer_http)
+                else:
+                    root = Path("incident-peer-diagnostic" if args.peer_http else "incident-measurement")
+                    root.mkdir()
+                    runs = incident(t, root, peer_http=args.peer_http)
                 print("Degraded incident sample only", runs["rolling"]["metrics"]["valid"], "of 6 ready")
             return
         duration = args.seconds * args.rounds * 2
