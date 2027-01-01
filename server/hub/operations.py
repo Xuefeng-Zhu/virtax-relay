@@ -33,13 +33,15 @@ def observe(db, pid, signal, *, nodes=(), now=None):
     if previous:
         require(previous["digest"] == digest(signal), 409, "changed", "Observation changed")
         return previous["incident_id"]
-    if "generation" in signal:
-        require(
-            type(signal["generation"]) is int and signal["generation"] == generation,
-            409,
-            "fenced",
-            "Observation belongs to another writer",
-        )
+    # A legacy collector can identify the first writer only. Check duplicate event
+    # IDs above so a retry of an old receipt never opens a successor incident.
+    observed = signal.get("generation", 1)
+    require(
+        type(observed) is int and observed == generation,
+        409,
+        "fenced",
+        "Observation belongs to another writer",
+    )
     current = db.execute(
         "SELECT * FROM hub_incident WHERE project_id=%s AND episode=%s AND status<>'closed' FOR UPDATE",
         (pid, sample["key"]),

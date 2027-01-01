@@ -130,6 +130,8 @@ def test_no_development_pool_and_stalled_capture(hub, tmp_path, level, kind, exp
         assert operations.observe(db, h.pid, signals[0]) == inc["id"]
         with pytest.raises(Problem, match="another writer"):
             operations.observe(db, h.pid, dict(signals[0], id="late"))
+        with pytest.raises(Problem, match="another writer"):
+            operations.observe(db, h.pid, dict(signal(kind), id="legacy-late"))
         other = operations.observe(db, h.pid, dict(signal(kind), generation=2, id="repeat"))
         assert other != inc["id"]
         plan = monitor.captures(db, access)
@@ -180,7 +182,8 @@ def test_explicit_successor_point_is_only_additional_evidence_for_original_incid
     assert plan["capture"] == dict(kind="scheduled", slot=100)
 
 
-def test_superseded_recovery_cannot_target_the_new_writer(hub):
+@pytest.mark.parametrize("legacy", [False, True])
+def test_superseded_recovery_cannot_target_the_new_writer(hub, legacy):
     h = hub
     access, now, _, rid, _, _ = trial(h)
     signal = dict(
@@ -195,6 +198,11 @@ def test_superseded_recovery_cannot_target_the_new_writer(hub):
     )
     with h.database.connect() as db, db.transaction():
         first = operations.observe(db, h.pid, signal)
+        if legacy:
+            db.execute(
+                "UPDATE hub_incident SET internal=internal-'production_generation' WHERE id=%s",
+                (first,),
+            )
         db.execute("UPDATE hub_environment SET generation=2 WHERE id=%s", (h.eid,))
         assert "recover" not in monitor.respond(db, access, first, now=now)
         assert (
@@ -206,3 +214,39 @@ def test_superseded_recovery_cannot_target_the_new_writer(hub):
         second = operations.observe(db, h.pid, dict(signal, id="replacement", generation=2))
         assert second != first
         assert "recover" in monitor.respond(db, access, second, now=now)
+
+
+@pytest.mark.parametrize("original_available", [True, False])
+def test_investigation_prefers_original_writer_and_can_fall_back_to_additional(hub, original_available):
+    h = hub
+    access, now, node, rid, probe, worker = trial(h, scheduled=original_available)
+    if original_available:
+        with h.database.connect() as db, db.transaction():
+            op = monitor.captures(db, access, now=now)["operation_id"]
+        original = worker.tick(op)["receipt"]["point_id"]
+    with h.database.connect() as db, db.transaction():
+        iid = operations.observe(
+            db,
+            h.pid,
+            dict(
+                id="interruption",
+                at=now + 1,
+                kind="host_down",
+                generation=1,
+                project_id=h.pid,
+                environment_id=h.eid,
+                service_id=h.sid,
+                deployment_id=rid,
+            ),
+        )
+        db.execute(
+            """UPDATE hub_environment SET generation=2, observed='{"host":"replacement"}' WHERE id=%s""",
+            (h.eid,),
+        )
+        request = monitor.captures(db, access, now=now + 2)
+    probe.now = now + 3
+    additional = worker.tick(request["operation_id"])["receipt"]["point_id"]
+    with h.database.connect() as db, db.transaction():
+        operation = monitor.respond(db, access, iid, now=now + 4, nodes=[node])["investigate"]
+    selected = worker.tick(operation)["receipt"]["point_id"]
+    assert selected == (original if original_available else additional)

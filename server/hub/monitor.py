@@ -246,8 +246,15 @@ def _investigation(db, access, inc, effect, nodes, now):
         """SELECT p.id FROM hub_point p JOIN hub_point_pin r ON p.id=r.point_id
         WHERE p.project_id=%s AND p.environment_id=%s AND r.owner_id=%s AND r.kind IN ('before','additional')
         AND p.status='ready' AND p.revision_id=%s AND (p.expires_at IS NULL OR p.expires_at>clock_timestamp())
-        ORDER BY (r.kind='additional') DESC,p.captured_at DESC LIMIT 1 FOR SHARE OF p""",
-        (pid, inc["environment_id"], iid, inc["incident_version"]),
+        ORDER BY (p.generation=%s) DESC,(r.kind='additional') DESC,p.captured_at DESC,p.id
+        LIMIT 1 FOR SHARE OF p""",
+        (
+            pid,
+            inc["environment_id"],
+            iid,
+            inc["incident_version"],
+            inc["internal"].get("production_generation", 1),
+        ),
     ).fetchone()
     if not selected:
         return None
@@ -351,7 +358,7 @@ def respond(db, access, iid, *, nodes=(), now=None):
                 if (
                     inc["recovery"] != "pending"
                     or inc["incident_version"] != env["revision_id"]
-                    or internal.get("production_generation", env["generation"]) != env["generation"]
+                    or internal.get("production_generation", 1) != env["generation"]
                 ):
                     db.execute("UPDATE hub_outbox SET status='superseded' WHERE request_key=%s", (key,))
                     continue
