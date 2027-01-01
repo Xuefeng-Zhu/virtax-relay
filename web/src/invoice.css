@@ -135,10 +135,6 @@
   border-left: 3px solid #de7028;
   padding: 8px 10px;
 }
-.invDecision select {
-  min-width: 0;
-  font-size: 13px;
-}
 .invDecision label {
   grid-template-columns: minmax(0, 1fr);
 }

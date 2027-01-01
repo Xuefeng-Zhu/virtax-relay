@@ -119,64 +119,106 @@
   color: var(--rui-accent-ink);
 }
 
-[data-slot='input']:not(:where([type='checkbox'], [type='radio'], [type='file'], [type='hidden'])),
-[data-slot='textarea'] {
+/* Single-line fields, notes and selects share the same frame. Layout and
+   content-specific widths belong to the form that contains them. */
+label {
+  display: grid;
+  gap: var(--rs-label-gap);
+}
+label,
+legend {
+  min-width: 0;
+  font-size: var(--rs-field-label);
+  font-weight: 550;
+  line-height: 1.45;
+}
+:where(label, fieldset) > small {
+  color: var(--rui-muted);
+  font-size: var(--rs-field-help);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+:is([data-slot='input'], [data-slot='native-select'], textarea):not(
+  :where([type='checkbox'], [type='radio'], [type='file'], [type='hidden'])
+) {
   box-sizing: border-box;
-  min-height: var(--rs-control-height);
-  padding: 8px 12px;
-  border: 1px solid var(--rui-line);
+  width: 100%;
+  min-width: 0;
+  padding: var(--rui-space-2) var(--rui-space-3);
+  border: 1px solid var(--rs-field-border);
   border-radius: var(--rui-radius);
-  outline: none;
   background: var(--rui-white);
   color: var(--rui-ink);
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.4;
-  box-shadow: 0 1px 1px rgb(25 30 40 / 0.03);
-  transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease,
-    background-color 120ms ease;
+  font: 400 var(--rs-field-font)/1.45 var(--rui-sans);
+  transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+
+  &::placeholder {
+    color: var(--rui-muted);
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled, :focus, [readonly]) {
+      border-color: #98a4b5;
+    }
+  }
+
+  &:is(:disabled, [readonly]) {
+    background: var(--rui-soft);
+  }
+  &:disabled {
+    color: var(--rui-muted);
+    cursor: not-allowed;
+    opacity: 1;
+  }
+
+  &:focus {
+    border-color: var(--rui-accent-ink);
+    outline: 2px solid var(--rui-accent-ink);
+    outline-offset: -1px;
+    box-shadow: 0 0 0 4px var(--rui-peach);
+  }
+  &:is([aria-invalid='true'], :user-invalid):not(:disabled) {
+    border-color: var(--rui-danger);
+    outline-color: var(--rui-danger);
+
+    &:focus {
+      box-shadow: 0 0 0 4px var(--rui-danger-bg);
+    }
+  }
 }
-[data-slot='input']:not(:where([type='checkbox'], [type='radio'], [type='file'], [type='hidden'])) {
+
+[data-slot='input']:not(:where([type='checkbox'], [type='radio'], [type='file'], [type='hidden'])),
+[data-slot='native-select'] {
   height: var(--rs-control-height);
 }
-[data-slot='textarea'] {
+textarea {
+  min-height: var(--rs-textarea-height);
   resize: vertical;
 }
-[data-slot='input']::placeholder,
-[data-slot='textarea']::placeholder {
-  color: var(--rui-muted);
-  opacity: 1;
+[data-slot='native-select'] {
+  padding-inline-end: 36px;
+  appearance: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
 }
-[data-slot='input']:not(
-    :where([type='checkbox'], [type='radio'], [type='file'], [type='hidden'])
-  ):focus-visible,
-[data-slot='textarea']:focus-visible {
-  border-color: var(--rui-accent);
-  outline: 2px solid var(--rui-accent);
-  outline-offset: 1px;
-}
-[data-slot='input']:not(
-    :where([type='checkbox'], [type='radio'], [type='file'], [type='hidden'])
-  ):disabled,
-[data-slot='textarea']:disabled {
-  background: var(--rui-soft);
-  color: var(--rui-muted);
-  cursor: not-allowed;
-  opacity: 0.7;
-}
-[data-slot='input']:not(
-    :where([type='checkbox'], [type='radio'], [type='file'], [type='hidden'])
-  )[aria-invalid='true'],
-[data-slot='textarea'][aria-invalid='true'] {
-  border-color: var(--rui-danger);
-}
-[data-slot='input']:not(
-    :where([type='checkbox'], [type='radio'], [type='file'], [type='hidden'])
-  )[aria-invalid='true']:focus-visible,
-[data-slot='textarea'][aria-invalid='true']:focus-visible {
-  outline-color: var(--rui-danger);
+input:where([type='checkbox'], [type='radio']):not(:where(.imChoice input)) {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--rui-ink);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--rui-accent-ink);
+    outline-offset: 2px;
+  }
 }
 
 [data-slot='badge'] {
@@ -360,12 +402,6 @@
   [data-slot='button'][data-variant='link']:not(:disabled):not([aria-disabled='true']):hover {
     color: var(--rui-accent-ink);
   }
-  [data-slot='input']:not(
-      :where([type='checkbox'], [type='radio'], [type='file'], [type='hidden'])
-    ):not(:disabled):hover,
-  [data-slot='textarea']:not(:disabled):hover {
-    border-color: #b8c1ce;
-  }
   :where([data-slot='table'], .gfMatrix table) tbody tr:hover {
     background: var(--rui-soft);
   }
@@ -391,8 +427,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   [data-slot='button']:not([data-variant='plain']),
-  [data-slot='input'],
-  [data-slot='textarea'],
+  :is([data-slot='input'], [data-slot='native-select'], textarea),
   :where([data-slot='tabs-list'][data-variant='line']) > [data-slot='tabs-trigger'] {
     transition: none;
     scroll-behavior: auto;
@@ -400,19 +435,16 @@
 }
 @media (forced-colors: active) {
   [data-slot='button']:not([data-variant='plain']),
-  [data-slot='input'],
-  [data-slot='textarea'],
+  :is([data-slot='input'], [data-slot='native-select'], textarea),
   [data-slot='badge'] {
     border-color: ButtonText;
   }
   [data-slot='button']:disabled,
-  [data-slot='input']:disabled,
-  [data-slot='textarea']:disabled {
+  :is([data-slot='input'], [data-slot='native-select'], textarea):disabled {
     color: GrayText;
   }
   [data-slot='button']:focus-visible,
-  [data-slot='input']:focus-visible,
-  [data-slot='textarea']:focus-visible,
+  :is([data-slot='input'], [data-slot='native-select'], textarea):focus-visible,
   [data-slot='tabs-list'][data-variant='line'] > [data-slot='tabs-trigger']:focus-visible {
     outline-color: Highlight;
   }
@@ -429,9 +461,6 @@
   }
 }
 
-[data-slot='input']:where([type='checkbox'], [type='radio']) {
-  accent-color: var(--rui-ink);
-}
 [data-slot='input'].wi-search-input {
   padding-inline-start: 34px;
 }

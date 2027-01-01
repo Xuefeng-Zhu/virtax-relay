@@ -796,11 +796,11 @@ footer .lucide {
   font-size: 13px;
 }
 .relayDialog .body {
-  padding: 22px;
+  padding: var(--rs-panel-pad);
 }
 .relayDialog form {
   display: grid;
-  gap: 17px;
+  gap: var(--rs-field-gap);
   grid-template-columns: minmax(0, 1fr);
 }
 .relayDialog p {
@@ -848,31 +848,6 @@ summary {
 }
 .item:last-child {
   border: 0;
-}
-label {
-  display: grid;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 550;
-}
-input,
-select,
-textarea {
-  width: 100%;
-  border: 1px solid #cdd2d9;
-  border-radius: var(--rui-radius);
-  background: #fff;
-  padding: 10px 12px;
-  font-size: 14px;
-  font-weight: 420;
-}
-textarea {
-  resize: vertical;
-  min-height: 72px;
-  color: var(--ink);
-  font:
-    500 13px/1.6 Plex,
-    monospace;
 }
 .expressionHelp {
   line-height: 1.65;
@@ -1430,13 +1405,6 @@ textarea {
 .proofActions select,
 .proofReport {
   max-width: 100%;
-}
-.proofActions select {
-  font-size: 13px;
-  background: white;
-  border: 1px solid #cdd2dc;
-  border-radius: var(--rui-radius);
-  padding: 8px;
 }
 .proofStatus.good {
   color: var(--green);

@@ -29,8 +29,8 @@
   grid-template-columns: minmax(0, 1fr) clamp(240px, 21vw, 298px);
 }
 .flPair {
-  grid-template-columns: 0.85fr 1.15fr;
-  gap: 12px;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: var(--rs-field-gap);
 }
 .flColumn,
 .flWork,

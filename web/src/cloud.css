@@ -139,8 +139,7 @@ a.clPlacement:hover,
 .clSwitch small,
 .clAccess small,
 .clCandidate small,
-.clNode code,
-.clWizard label small {
+.clNode code {
   display: block;
   margin-top: 3px;
   line-height: 1.45;
@@ -148,8 +147,8 @@ a.clPlacement:hover,
   color: var(--rui-muted);
 }
 .clHint {
-  font-weight: 440;
-  font-size: 13px;
+  font-weight: 400;
+  font-size: var(--rs-field-help);
 }
 .clSwitch {
   padding: 5px;
@@ -365,21 +364,18 @@ a.clPlacement:hover,
   width: min(568px, 94vw);
 }
 .clWizard {
-  gap: 12px;
+  gap: var(--rs-field-gap);
   grid-template-columns: minmax(0, 1fr);
 }
 .clWizard p {
-  font-size: 13px;
-}
-.clWizard .dark {
-  min-height: 42px;
+  font-size: var(--rs-field-help);
 }
 .clCandidate,
 .clWizard fieldset label,
 .clWizard .clConsent {
   border: var(--rs-card-border);
   border-radius: var(--rui-radius);
-  padding: 14px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
   cursor: pointer;
   white-space: normal;
   text-align: left;
@@ -390,7 +386,6 @@ a.clPlacement:hover,
 }
 .clCandidate {
   min-height: var(--rs-list-height);
-  padding: var(--rs-row-pad) var(--rs-cell-pad);
 }
 .clCandidate > svg:first-child {
   width: var(--rui-icon-lg);
@@ -426,29 +421,29 @@ a.clPlacement:hover,
 }
 .clWizard fieldset {
   display: grid;
-  gap: 8px;
+  gap: var(--rs-label-gap);
   border: 0;
   padding: 0;
   margin: 0;
   min-width: 0;
 }
 .clWizard legend {
-  padding: 0 0 8px;
-  font-weight: 620;
+  padding: 0 0 var(--rs-label-gap);
+  color: var(--rui-ink);
 }
-.clWizard input {
-  margin: 0;
-  padding: 0;
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-  accent-color: var(--rui-ink);
+.clWizard label {
+  gap: var(--rs-label-gap);
+}
+.clWizard label small {
+  display: block;
+  margin-top: var(--rui-space-1);
+  color: var(--rui-muted);
+  font-size: var(--rs-field-help);
+  font-weight: 400;
+  line-height: 1.5;
 }
 .clWizard label code {
   margin-left: 6px;
-}
-.clWizard fieldset label {
-  padding: 10px 14px;
 }
 .clWizard label:has(:checked) {
   border-color: var(--rui-accent-ink);
@@ -456,10 +451,6 @@ a.clPlacement:hover,
 }
 .clWizard .clConsent {
   background: var(--rui-soft);
-  font-weight: 470;
-}
-.relayDialog select {
-  min-width: 0;
 }
 @media (max-width: 1080px) {
   .clApp .ovNav {
@@ -614,9 +605,6 @@ a.clPlacement:hover,
   }
   .clAccess {
     display: flex;
-  }
-  .relayDialog .body {
-    padding: 15px;
   }
   .clWizard label code {
     display: block;

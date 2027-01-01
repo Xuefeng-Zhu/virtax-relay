@@ -61,16 +61,12 @@
   border-top: 1px solid var(--rui-line);
 }
 
-.relayDialog :focus-visible,
-.relayConfirm :focus-visible,
-select[data-slot='native-select']:focus-visible {
+:is(.relayDialog, .relayConfirm) :focus-visible:where(:not(input, textarea, select)) {
   outline: 2px solid var(--rui-accent-ink);
   outline-offset: 2px;
 }
 
-.relayDialog :disabled,
-.relayConfirm :disabled,
-select[data-slot='native-select']:disabled {
+:is(.relayDialog, .relayConfirm) :disabled:where(:not(input, textarea, select)) {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -105,21 +101,6 @@ select[data-slot='native-select']:disabled {
   min-width: 0;
 }
 
-select[data-slot='native-select'] {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  appearance: none;
-  -webkit-appearance: none;
-  min-height: var(--rs-control-height);
-  padding: 6px 34px 6px 12px;
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius);
-  background: var(--rui-white);
-  color: var(--rui-ink);
-  font: inherit;
-}
-
 [data-slot='native-select-icon'] {
   position: absolute;
   top: 50%;
@@ -129,9 +110,14 @@ select[data-slot='native-select'] {
   pointer-events: none;
 }
 
-[data-slot='native-select-wrapper']:has(select[data-slot='native-select']:disabled)
-  [data-slot='native-select-icon'] {
+[data-slot='native-select']:disabled + [data-slot='native-select-icon'] {
   opacity: 0.55;
+}
+[data-slot='native-select']:focus + [data-slot='native-select-icon'] {
+  color: var(--rui-accent-ink);
+}
+[data-slot='native-select']:is([aria-invalid='true'], :user-invalid) + [data-slot='native-select-icon'] {
+  color: var(--rui-danger);
 }
 
 @media (max-width: 480px) {
@@ -145,47 +131,58 @@ select[data-slot='native-select'] {
   }
 }
 
+/* Keep the system picker on touch devices and in browsers without base-select. */
 @media (pointer: fine) {
   @supports (appearance: base-select) {
     select[data-slot='native-select'],
     select[data-slot='native-select']::picker(select) {
-      max-width: calc(100vw - 24px);
-      max-height: min(45dvh, 320px);
       appearance: base-select;
     }
     select[data-slot='native-select']::picker-icon {
       display: none;
     }
-    select[data-slot='native-select'] option:is(:hover, :focus-visible):not(:disabled) {
-      background: var(--rui-soft);
-    }
-
     select[data-slot='native-select']::picker(select) {
-      margin-top: 4px;
-      padding: 4px;
-      border: 1px solid var(--rui-line);
+      max-width: calc(100vw - 24px);
+      max-height: min(45dvh, 320px);
+      margin-block: 4px;
+      padding: var(--rs-menu-pad);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border: var(--rs-card-border);
       border-radius: var(--rui-radius-lg);
       background: var(--rui-white);
-      box-shadow: 0 12px 30px rgb(25 30 40 / 0.14);
+      box-shadow: var(--rs-menu-shadow);
       color: var(--rui-ink);
     }
-
     select[data-slot='native-select'] option {
-      padding: 8px 10px;
-      border-radius: var(--rui-radius-sm);
+      min-height: var(--rs-control-height);
+      padding: var(--rui-space-2) var(--rui-space-3);
+      gap: var(--rui-space-2);
+      border-radius: var(--rui-radius);
       background: var(--rui-white);
       color: var(--rui-ink);
+      font: 400 var(--rs-field-font)/1.45 var(--rui-sans);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      cursor: pointer;
     }
-
     select[data-slot='native-select'] option:checked {
       background: var(--rui-peach);
-      color: var(--rui-ink);
+      font-weight: 550;
     }
-
+    select[data-slot='native-select'] option::checkmark {
+      color: var(--rui-accent-ink);
+    }
+    select[data-slot='native-select'] option:hover:not(:disabled, :checked) {
+      background: var(--rui-soft);
+    }
+    select[data-slot='native-select'] option:focus-visible {
+      outline: 2px solid var(--rui-accent-ink);
+      outline-offset: -2px;
+    }
     select[data-slot='native-select'] option:disabled {
       cursor: not-allowed;
       color: var(--rui-muted);
-      opacity: 0.55;
     }
   }
 }
@@ -194,8 +191,7 @@ select[data-slot='native-select'] {
   [data-slot='dialog-overlay'],
   [data-slot='alert-dialog-overlay'],
   .relayDialog,
-  .relayConfirm,
-  select[data-slot='native-select'] {
+  .relayConfirm {
     animation: none;
     scroll-behavior: auto;
     transition: none;

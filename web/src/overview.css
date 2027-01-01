@@ -210,20 +210,15 @@
 .ovSearch > .lucide,
 .ovSelect > .lucide {
   position: absolute;
-  top: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
   left: 12px;
   color: var(--sub);
   pointer-events: none;
 }
-.ovSearch input,
 .ovSelect select {
-  height: 38px;
-  font-size: 13px;
-  padding: 0 32px 0 36px;
-  background: #f9fafc;
-  color: var(--ink);
-  border-color: var(--line);
-  min-width: 0;
+  padding-inline-start: 36px;
 }
 .ovSearch input {
   width: 228px;
@@ -531,11 +526,9 @@
   }
   .ovSelect {
     display: block;
+    flex-shrink: 0;
+    width: 212px;
     margin: 0;
-  }
-  .ovSelect select {
-    width: 100%;
-    padding-right: 8px;
   }
   .ovControls {
     justify-content: start;
@@ -543,9 +536,6 @@
   .ovSearch,
   .ovSearch input {
     width: 100%;
-  }
-  .ovSelect {
-    flex-shrink: 0;
   }
   .ovInbox button {
     grid-template-columns: 1fr 1.3fr;
@@ -680,25 +670,12 @@
     gap: 6px;
     min-height: 0;
   }
-  .ovSearch input {
-    font-size: 13px;
-    padding-left: 30px;
-    padding-right: 24px;
-  }
   .ovSearch button {
     padding-inline: 4px;
   }
   .ovSearch > .lucide,
   .ovSelect > .lucide {
     left: 9px;
-  }
-  .ovSelect {
-    width: 153px;
-    flex-shrink: 0;
-  }
-  .ovSelect select {
-    font-size: 12px;
-    padding-left: 29px;
   }
   .ovCols:not(.ovRow) {
     display: none;
@@ -810,6 +787,8 @@
   .ovFoot span:last-child {
     display: none;
   }
+}
+@media (max-width: 480px) {
   .ovControls {
     flex-direction: column;
     align-items: stretch;

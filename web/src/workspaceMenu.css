@@ -8,16 +8,13 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #cbd4e1 transparent;
-  padding: 6px;
+  padding: var(--rs-menu-pad);
   color: var(--rui-ink);
   background: var(--rui-white);
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
-  box-shadow:
-    0 12px 32px rgb(25 30 40 / 12%),
-    0 2px 8px rgb(25 30 40 / 6%);
-  font-family: Geist, sans-serif;
-  font-size: 13px;
+  box-shadow: var(--rs-menu-shadow);
+  font: 400 var(--rs-field-label)/1.45 var(--rui-sans);
 }
 
 .relayAccounts * {
@@ -74,8 +71,8 @@
   grid-template-columns: var(--rui-icon) minmax(0, 1fr) var(--rui-icon-sm);
   gap: 8px;
   align-items: center;
-  min-height: 40px;
-  padding: 4px 8px;
+  min-height: var(--rs-control-height);
+  padding: var(--rs-menu-pad) var(--rui-space-3);
   color: var(--rui-ink);
   border-radius: var(--rui-radius);
   outline: none;
@@ -83,14 +80,16 @@
   cursor: pointer;
 }
 
-.relayAccounts .relayAccounts__item[aria-current='page'],
 .relayAccounts .relayAccounts__item[data-highlighted] {
+  background: var(--rui-soft);
+}
+
+.relayAccounts .relayAccounts__item[aria-current='page'] {
   background: var(--rui-peach);
 }
 
-.relayAccounts .relayAccounts__item:focus-visible,
-.relayAccounts .relayAccounts__item[data-highlighted] {
-  outline: 2px solid var(--rui-accent);
+.relayAccounts .relayAccounts__item:focus-visible {
+  outline: 2px solid var(--rui-accent-ink);
   outline-offset: -2px;
 }
 
@@ -106,17 +105,17 @@
 .relayAccounts .relayAccounts__role {
   text-transform: capitalize;
   display: block;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 16px;
+  font-size: var(--rs-field-label);
+  font-weight: 550;
+  line-height: 20px;
 }
 
 .relayAccounts .relayAccounts__description {
   display: block;
   overflow-wrap: anywhere;
   color: var(--rui-muted);
-  font-size: 12px;
-  line-height: 15px;
+  font-size: var(--rs-field-help);
+  line-height: 18px;
 }
 
 .relayAccounts .relayAccounts__check {
@@ -147,7 +146,5 @@
 }
 .relayAccounts.landingPopover .relayAccounts__item {
   display: flex;
-  min-height: 44px;
-  font-size: 15px;
-  font-weight: 540;
+  font-weight: 550;
 }

@@ -6,26 +6,28 @@
 }
 .imChoice legend {
   padding: 0;
-  font-size: 13px;
-  font-weight: 550;
+  color: var(--rui-ink);
 }
 .imChoice > div {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   border-radius: var(--rui-radius);
-  margin-block: 7px;
+  margin-block: var(--rs-label-gap);
   padding: 3px;
   background: var(--rui-soft);
 }
 .imChoice label {
   position: relative;
   gap: 0;
+  cursor: pointer;
 }
 .imChoice input {
   position: absolute;
   opacity: 0;
   inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
   cursor: pointer;
 }
@@ -37,7 +39,7 @@
   gap: 5px;
 }
 .imChoice span {
-  min-height: 34px;
+  min-height: calc(var(--rs-control-height) - 6px);
   color: var(--rui-muted);
   border-radius: var(--rui-radius-sm);
 }
@@ -45,7 +47,8 @@
   color: var(--ink);
 }
 .imChoice input:focus-visible + span {
-  outline: 3px solid #eb6d36;
+  outline: 2px solid var(--rui-accent-ink);
+  outline-offset: 1px;
 }
 .imChoice input:checked + span {
   color: white;
