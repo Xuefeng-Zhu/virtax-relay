@@ -114,6 +114,17 @@ def check(db, op):
         "fenced",
         "Environment writer changed",
     )
+    if op["kind"] == "investigate":
+        require(
+            db.execute(
+                """SELECT 1 FROM hub_capacity WHERE environment_id=%s AND node_id=%s
+            AND state='pending' AND valid_until>extract(epoch FROM clock_timestamp()) FOR SHARE""",
+                (op["environment_id"], op["intent"]["node_id"]),
+            ).fetchone(),
+            409,
+            "capacity",
+            "Investigation reservation expired",
+        )
     if op["service_id"]:
         svc = service(db, pid, op["service_id"])
         require(svc["version"] == op["service_version"], 409, "fenced", "Service version changed")

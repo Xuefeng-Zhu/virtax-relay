@@ -1,5 +1,7 @@
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from threading import Barrier
 
 from psycopg.types.json import Jsonb
 from test_hub_controller import database as database
@@ -7,7 +9,7 @@ from test_hub_controller import hub as hub
 from test_hub_workflow import prepare
 
 from server.db import uid
-from server.hub import monitor, operations
+from server.hub import capacity, monitor, operations
 from server.hub.identity import grant
 from server.hub.lifecycle import enable, retain
 from server.hub.worker import Worker
@@ -190,3 +192,31 @@ def test_p0_has_no_capture_or_development_capacity_dependency(hub):
         assert monitor.respond(db, access, iid, now=now + 600, nodes=[node]) == {}
     assert worker.tick(jobs["page"])["status"] == "completed"
     assert worker.tick(jobs["recover"])["status"] == "completed"
+
+
+def test_one_free_physical_slot_for_two_host_aliases(hub):
+    h = hub
+    _, now, node, *_ = trial(h)
+    nodes = [dict(node, tasks=[]), dict(node, tasks=[], id="alias", host="DEV.")]
+    ids = [uid("env") for _ in nodes]
+    with h.database.connect() as db, db.transaction():
+        for eid in ids:
+            db.execute(
+                """INSERT INTO hub_environment(id,project_id,name,kind,status)
+                VALUES (%s,%s,'Investigation','investigation','queued')""",
+                (eid, h.pid),
+            )
+    start = Barrier(2)
+
+    def claim(i):
+        with h.database.connect() as db, db.transaction():
+            start.wait(timeout=5)
+            return capacity.reserve(db, nodes, ["prod"], now, nodes[i]["id"], ids[i])
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        wins = list(pool.map(claim, [0, 1]))
+    assert sorted(wins) == [False, True]
+    with h.database.connect() as db, db.transaction():
+        assert all(n["free"] == 0 for n in capacity.available(db, nodes, ["prod"], now))
+        assert capacity.release(db, ids[wins.index(True)])
+        assert all(n["free"] == 1 for n in capacity.available(db, nodes, ["prod"], now))

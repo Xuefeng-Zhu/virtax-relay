@@ -3,6 +3,7 @@
 from psycopg.types.json import Jsonb
 
 from ..hub_incidents import inspect_fork, rolling, schedule
+from . import capacity
 from .catalog import environment, record
 from .development import note
 from .identity import grant, require
@@ -96,7 +97,8 @@ def captures(db, access, *, overloaded=False, now=None):
 def _investigation(db, access, inc, effect, nodes, now):
     pid, iid = access.project_id, inc["id"]
     # A previously safe node may have been reassigned since observation.
-    fresh = schedule(dict(inc["internal"], issued=[]), nodes, now=now, recovery=inc["recovery"])
+    free = capacity.available(db, nodes, [inc["internal"]["production_host"]], now)
+    fresh = schedule(dict(inc["internal"], issued=[]), free, now=now, recovery=inc["recovery"])
     assignment = next((a for a in fresh["actions"] if a["action"] == "investigate"), None)
     if not assignment or not inc["internal"].get("production_host"):
         return None
@@ -111,7 +113,15 @@ def _investigation(db, access, inc, effect, nodes, now):
     if not selected:
         return None
     snap = selected["id"]
-    target = fork(db, pid, "investigation", "Investigation " + iid, snap)
+    with db.transaction() as allocation:
+        target = fork(db, pid, "investigation", "Investigation " + iid, snap)
+        # Recheck under the host lock against physical capacity, before any external effect.
+        if not capacity.reserve(db, nodes, [inc["internal"]["production_host"]], now, node, target):
+            from psycopg import Rollback
+
+            raise Rollback(allocation)
+    if not db.execute("SELECT 1 FROM hub_capacity WHERE environment_id=%s", (target,)).fetchone():
+        return None
     db.execute(
         "INSERT INTO hub_investigation(incident_id,environment_id,point_id,node_id) VALUES (%s,%s,%s,%s)",
         (iid, target, snap, node),
@@ -142,6 +152,10 @@ def respond(db, access, iid, *, nodes=(), now=None):
     require(env["kind"] == "production")
     now = _seconds(db) if now is None else now
     internal = inc["internal"]
+    protected = {internal.get("production_host"), env["observed"].get("host")}
+    nodes = [dict({"tasks": []}, **n) for n in nodes]
+    raw_nodes = capacity.eligible(nodes, protected, now)
+    nodes = capacity.available(db, raw_nodes, protected, now)
     effects = schedule(
         internal, nodes if internal.get("production_host") else (), now=now, recovery=inc["recovery"]
     )
@@ -189,7 +203,7 @@ def respond(db, access, iid, *, nodes=(), now=None):
                     (env["id"], env["generation"], oid),
                 )
         elif action == "investigate" and "investigation" in features:
-            oid = _investigation(db, access, inc, effect, nodes, now)
+            oid = _investigation(db, access, inc, effect, raw_nodes, now)
             if not oid:
                 continue
         else:
@@ -234,6 +248,12 @@ def project(db, op, receipt):
             and receipt["host"] != info["production_host"]
         )
         evidence = receipt["diagnostics"]
+        require(
+            capacity.activate(db, eid, receipt["node_id"], receipt["host"], _seconds(db)),
+            409,
+            "capacity",
+            "Placement reservation expired or changed",
+        )
         require(evidence["investigable"] is True)
         require(
             db.execute(
