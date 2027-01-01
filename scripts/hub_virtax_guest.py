@@ -249,6 +249,17 @@ def handle(memory, action, arg):
         hardware(data_only=True)
         return attest(memory, arg)
     hardware()
+    if not SYSTEMD and action in ("case-build", "case-exercise"):
+        from hub_virtax_case_guest import handle as exercise
+
+        return exercise(action, arg, docker, sql, redis)
+    if not SYSTEMD and action == "case-read":
+        check((APP.parent / "hub_virtax_case_guest.py").is_file())
+        check(sql("SELECT count(*) FROM orders") == "0")
+        check(redis("EXISTS", "dead", "dispatch", "status") == "0")
+        check((ROOTS["boot"] / "value").read_text() == "base")
+        check(sql("SELECT value FROM relay_probe WHERE id=1") == redis("GET", "relay-probe") == "base")
+        return dict(attest(memory, arg), orders=[], backlog=[], value="base")
     if not SYSTEMD and action in (
         "refund-seed",
         "refund-state",
@@ -289,7 +300,9 @@ def handle(memory, action, arg):
         return sample(memory, arg)
     if action == "diagnose" and not SYSTEMD:
         return diagnose(memory, arg)
-    if action == "seed":
+    if action == "seed" or (not SYSTEMD and action == "case-seed"):
+        if action == "case-seed":
+            check(not arg and (APP.parent / "hub_virtax_case_guest.py").is_file())
         check(sql("SELECT count(*) FROM orders") == "0" and redis("DBSIZE") in ("0", "1"))
         check(not any((root / "relay-marker").exists() for root in ROOTS.values()))
         for root in ROOTS.values():
@@ -299,7 +312,8 @@ def handle(memory, action, arg):
         )
         sql("ALTER TABLE orders ADD COLUMN relay_tag text NOT NULL DEFAULT 'base'")
         write_fixture("base")
-        seed(1105)
+        if action == "seed":
+            seed(1105)
     elif action == "advance":
         seed(1106)
     elif action == "detach":

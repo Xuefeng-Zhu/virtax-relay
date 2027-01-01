@@ -29,9 +29,10 @@ def console(client, machine, action, arg):
     """No shell or arbitrary commands. A failed write is never automatically retried."""
     nonce = secrets.token_hex(16)
     request = {"nonce": nonce, "action": action, "arg": arg}
-    # The opt-in EFI builder can both export the cached base and import the new image.
+    # The opt-in EFI builders can export the cached base and import the new image.
+    slow = action in ("refund-build", "refund-install", "case-build", "case-exercise")
     with (
-        deadline(90 if action in ("refund-build", "refund-install") else 30),
+        deadline(90 if slow else 30),
         client.machine.console(machine) as conn,
     ):
         conn.send(virtax.Chunk(bytes=b"\n" + PREFIX + json.dumps(request).encode() + b"\n"))
@@ -77,7 +78,7 @@ def guest(client, machine, action, arg):
         try:
             return console(client, machine, action, arg)
         except (TimeoutError, Pending):
-            if action != "read" or time.monotonic() >= until:
+            if action not in ("read", "case-read") or time.monotonic() >= until:
                 raise
             time.sleep(0.5)
 

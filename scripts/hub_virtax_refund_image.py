@@ -23,6 +23,7 @@ END = (16777182 + 1) * 512 // BLOCK * BLOCK  # exclude the partial final block
 MAX_BLOCKS = 256
 GUEST = "hub_virtax_guest.py"
 SOURCES = (GUEST, "hub_virtax_refund_guest.py", "hub_virtax_refund_build.py")
+CASE_SOURCES = (GUEST, "hub_virtax_case_guest.py", "hub_virtax_refund_build.py")
 INPUTS = "refund-inputs.json"
 APP = "/opt/northwind"
 PARTITION = "root.ext4"
@@ -33,20 +34,25 @@ def _require(ok, message):
         raise ValueError(message)
 
 
-def _files():
-    from scripts import hub_virtax_refund_guest
-
+def _sources(names):
     root = Path(__file__).resolve().parent
-    _require(
-        Path(hub_virtax_refund_guest.__file__).resolve() == root / SOURCES[1],
-        "Wrong refund input generator",
-    )
     result = {}
-    for name in SOURCES:
+    for name in names:
         path = root / name
         _require(path.is_file() and not path.is_symlink(), "Missing guest source")
         result[name] = path.read_bytes()
         compile(result[name], name, "exec")
+    return result
+
+
+def _files():
+    from scripts import hub_virtax_refund_guest
+
+    _require(
+        Path(hub_virtax_refund_guest.__file__).resolve() == Path(__file__).resolve().parent / SOURCES[1],
+        "Wrong refund input generator",
+    )
+    result = _sources(SOURCES)
     result[INPUTS] = hub_virtax_refund_guest.inputs()
     _require(isinstance(result[INPUTS], bytes) and json.loads(result[INPUTS]), "Invalid refund inputs")
     return result
@@ -123,7 +129,7 @@ def _regular(root, name):
 
 def _stage(root, files):
     _require(
-        set(files) in ({*SOURCES, INPUTS}, {GUEST})
+        set(files) in ({*SOURCES, INPUTS}, {GUEST}, set(CASE_SOURCES))
         and all(isinstance(value, bytes) and 0 < len(value) <= 256 << 10 for value in files.values()),
         "Unexpected refund payload",
     )
@@ -178,7 +184,7 @@ def _changes(raw, path):
     return json.dumps(changes, separators=(",", ":")).encode("ascii")
 
 
-def prepare(*, probe_only=False):
+def prepare(*, probe_only=False, repair=False):
     """Return [disk offset, previous SHA-256, replacement base64] per changed 4 KiB block."""
     source = Path("ubuntu.raw")
     with os.fdopen(os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as raw:
@@ -187,7 +193,8 @@ def prepare(*, probe_only=False):
             stat.S_ISREG(info.st_mode) and info.st_size == SIZE and info.st_nlink == 1,
             "Expected a single-link 8 GiB EFI template",
         )
-        files = _files()
+        _require(not (repair and probe_only), "Ambiguous guest payload")
+        files = _sources(CASE_SOURCES) if repair else _files()
         if probe_only:
             files = {GUEST: files[GUEST]}
         with tempfile.TemporaryDirectory(prefix=".refund-image-", dir=".") as work:

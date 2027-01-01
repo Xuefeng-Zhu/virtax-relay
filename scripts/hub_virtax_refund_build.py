@@ -1,4 +1,4 @@
-"""Build a pinned, offline refund image in the disposable Northwind EFI guest."""
+"""Build pinned, offline images in the disposable Northwind EFI guest."""
 
 import gzip
 import hashlib
@@ -23,6 +23,10 @@ TREES = {
     "620c1a18dcb7bb377c24f8ecbf23c4826f82d929984753092210735231c8d93d",
     "08bf313f9308dfaab7c270e9f0e38fcc8aed3a10fe9044e3bf4c521158faf2d9",
     "37b05b88122f674aa53156feea814d6646ed2b720328de855552cc3a188ed741",
+}
+CASE_TREES = {
+    "original": "aa0b0240f046e721c66ec3a0439eeefe818469da51378b3e875acabd0107b673",
+    "fixed": "3c73c23c7c79a9a076f884678af17ea77fdf98d18113df96dcd5b5dd19e26010",
 }
 MAX_LAYER = 192 << 20
 
@@ -58,14 +62,18 @@ def _layer(files):
         data = (ROOT / "app" / name).read_bytes()
         _check(_sha(data) == expected)
         files[name] = data
+    return _pack(files, "refund")
+
+
+def _pack(files, folder):
     output = io.BytesIO()
     with tarfile.open(fileobj=output, mode="w", format=tarfile.USTAR_FORMAT) as archive:
-        directory = tarfile.TarInfo("refund")
+        directory = tarfile.TarInfo(folder)
         directory.type = tarfile.DIRTYPE
         directory.mode = 0o755
         archive.addfile(directory)
         for name, data in sorted(files.items()):
-            _put(archive, "refund/" + name, data)
+            _put(archive, folder + "/" + name, data)
     return output.getvalue()
 
 
@@ -106,7 +114,7 @@ def _saved_base(base_id):
             yield source
 
 
-def _archive(base_id, layer, output):
+def _archive(base_id, layer, output, folder="refund"):
     """Emit a classic Docker load archive. Never extract paths from the input to disk."""
     with _saved_base(base_id) as source, tarfile.open(fileobj=output, mode="w") as result:
         (entry,) = [
@@ -125,14 +133,14 @@ def _archive(base_id, layer, output):
         for n, (path, diff_id) in enumerate(zip(entry["Layers"], ids, strict=True)):
             layers.append(f"layers/{n}.tar")
             _put(result, layers[-1], _base_layer(source, path, diff_id))
-        layers.append("layers/refund.tar")
+        layers.append(f"layers/{folder}.tar")
         _put(result, layers[-1], layer)
         ids.append("sha256:" + _sha(layer))
         if config.get("history"):
-            config["history"].append({"created_by": "COPY refund/ /refund/"})
+            config["history"].append({"created_by": f"COPY {folder}/ /{folder}/"})
         raw = _json(config)
         key = _sha(raw)
-        tag = "northwind-refund:" + key
+        tag = "northwind-" + folder + ":" + key
         _put(result, key + ".json", raw)
         manifest = [dict(Config=key + ".json", RepoTags=[tag], Layers=layers)]
         _put(result, "manifest.json", _json(manifest))
@@ -158,14 +166,23 @@ def _id(tag):
     return result
 
 
-def build(files: dict[str, bytes]) -> str:
+def build(files: dict[str, bytes], *, case=None) -> str:
     """Return the loaded config digest. Loading does not start the application."""
     host = os.uname()
     _check(host.sysname == "Linux" and host.nodename == "northwind-efi" and host.machine == "x86_64")
-    layer = _layer(files)
+    if case is None:
+        layer = _layer(files)
+        folder = "refund"
+    else:
+        _check(case in CASE_TREES and type(files) is dict and files.keys() == {"api.py", "cron.py"})
+        files = files.copy()
+        _check(all(type(data) is bytes and len(data) <= 4096 for data in files.values()))
+        _check(_sha(_json({k: _sha(v) for k, v in files.items()})) == CASE_TREES[case])
+        folder = "case"
+        layer = _pack(files, folder)
     base_id = _id(BASE)
     with tempfile.TemporaryFile() as output:
-        tag, image = _archive(base_id, layer, output)
+        tag, image = _archive(base_id, layer, output, folder)
         output.seek(0)
         _docker("load", stdin=output)
     _check(_id(tag) == image and _id(BASE) == base_id)
