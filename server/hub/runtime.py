@@ -2,6 +2,7 @@
 
 from psycopg.types.json import Jsonb
 
+from ..hub_build import revision
 from ..hub_host import HostIntent, HostManager
 from . import capacity
 from .catalog import environment, record, request_review
@@ -81,6 +82,33 @@ def _matches(actual, rev):
             for name, status in actual["services"].items()
         )
     )
+
+
+def _deployed(actual, rev):
+    """A version label alone is insufficient evidence of the running image."""
+    return _matches(actual, rev) and all(
+        status.get("image") == rev["services"][name]["image"]
+        for name, status in actual["services"].items()
+    )
+
+
+def _manifest(db, pid, rid):
+    row = require(
+        db.execute(
+            "SELECT manifest,digest FROM hub_revision WHERE project_id=%s AND id=%s FOR SHARE",
+            (pid, rid),
+        ).fetchone()
+    )
+    value = row["manifest"]
+    require(
+        digest(value) == row["digest"]
+        and value == revision(value["services"])
+        and rid == "rev_" + digest([pid, row["digest"]]),
+        409,
+        "revision",
+        "Release manifest changed",
+    )
+    return value
 
 
 class Journal:
@@ -264,20 +292,27 @@ class Hosting:
         permitted()
         pid, eid, gen = op["project_id"], op["environment_id"], op["generation"]
         rid = (op["intent"]["binding"] if op["kind"] == "deploy" else op["intent"])["revision_id"]
-        with self.database.connect() as db:
-            manifest = require(
-                db.execute(
-                    "SELECT manifest FROM hub_revision WHERE id=%s AND project_id=%s", (rid, pid)
-                ).fetchone()
-            )["manifest"]
         journal = Journal(self.database, op, f"hosting/{eid}/{gen}", permitted)
+        upgrade = op["kind"] == "deploy" and "launch" not in op["intent"]["binding"]
+        with self.database.connect() as db:
+            manifest = _manifest(db, pid, rid)
+            if upgrade:
+                source = _manifest(db, pid, op["intent"]["binding"]["from_version"])
+                require(
+                    journal.state.get("revision") == source, 409, "revision", "Rollback target changed"
+                )
         if allocation:
             require(journal.state.setdefault("allocation", allocation) == allocation)
-        host = HostManager(runtime, state=journal.state, journal=journal, guard=lambda *_: permitted())
+        host = HostManager(
+            runtime,
+            state=journal.state,
+            journal=journal,
+            guard=lambda *_: permitted(),
+            verify=_deployed if op["kind"] == "deploy" else _matches,
+        )
         # The opaque lease itself never enters persistent provider state.
         intent = HostIntent(op["id"], pid, eid, gen, op["actor_id"], "guarded")
         require(op["kind"] in ("provision", "deploy"))
-        upgrade = op["kind"] == "deploy" and "launch" not in op["intent"]["binding"]
         actual = host.deploy(intent, manifest) if upgrade else host.ensure(intent, manifest)
         require(host.runtime.read_route() == actual["target"], 409, "route", "Unconfirmed release route")
         return self.receipt(op, actual, allocation)
@@ -300,20 +335,36 @@ class Hosting:
         allocation = self._allocation(op, runtime)
         rid = (op["intent"]["binding"] if op["kind"] == "deploy" else op["intent"])["revision_id"]
         with self.database.connect() as db:
-            rev = require(
-                db.execute(
-                    "SELECT manifest FROM hub_revision WHERE id=%s AND project_id=%s", (rid, pid)
-                ).fetchone()
-            )["manifest"]
+            rev = _manifest(db, pid, rid)
+        rejected = None
+        if op["kind"] == "deploy" and op["intent"]["binding"]["from_version"]:
+            state = Journal(self.database, op, f"hosting/{eid}/{gen}", None).state
+            completed = state.get("operations", {}).get(op["id"], {}).get("result", {})
+            # Seeing the old route alone cannot distinguish rejection from a
+            # pending switch. Require a durable decision and a fresh inspection.
+            if completed.get("rejected"):
+                rejected = rev["id"]
+                with self.database.connect() as db:
+                    prior = _manifest(db, pid, op["intent"]["binding"]["from_version"])
+                require(
+                    completed["rejected"] == rejected
+                    and state["revision"] == prior
+                    and completed["revision_id"] == prior["id"]
+                    and completed["target"] == runtime.target(prior)
+                )
+                rev = prior
         if runtime.read_route() != runtime.target(rev):
             return None
         actual = runtime.inspect(rev)
+        verify = _deployed if op["kind"] == "deploy" else _matches
         if (
-            not _matches(actual, rev)
+            not verify(actual, rev)
             or actual["target"] != runtime.target(rev)
             or runtime.read_route() != actual["target"]
         ):
             return None
+        if rejected:
+            actual = dict(actual, rejected=rejected)
         return self.receipt(
             op,
             dict(actual, revision_id=rev["id"], generation=gen, environment_id=eid, project_id=pid),
@@ -335,6 +386,13 @@ class Hosting:
         if op["kind"] == "deploy":
             binding = assert_release(db, op)
             rejected = bool(actual.get("rejected"))
+            require(
+                not rejected
+                or (
+                    binding["from_version"]
+                    and actual["rejected"] == _manifest(db, pid, binding["revision_id"])["id"]
+                )
+            )
             rid = binding["from_version" if rejected else "revision_id"]
             db.execute(
                 """UPDATE hub_deployment SET status=%s,version=version+1,updated_at=now() WHERE id=%s""",
@@ -354,12 +412,9 @@ class Hosting:
         else:
             require(env["kind"] == "development_base")
             rid = op["intent"]["revision_id"]
-        rev = require(
-            db.execute(
-                "SELECT manifest FROM hub_revision WHERE id=%s AND project_id=%s", (rid, pid)
-            ).fetchone()
-        )["manifest"]
-        require(actual["revision_id"] == rev["id"] and _matches(actual, rev))
+        rev = _manifest(db, pid, rid)
+        verify = _deployed if op["kind"] == "deploy" else _matches
+        require(actual["revision_id"] == rev["id"] and verify(actual, rev))
         # A crash after switching may leave a "before:switch" record. Advance the
         # provider projection with the same transaction as the verified receipt.
         scope = f"hosting/{eid}/{env['generation']}"
@@ -407,6 +462,7 @@ class Hosting:
                 "status": "ready",
                 "health": "healthy",
                 "version": status["version"],
+                **({"image": status["image"]} if "image" in status else {}),
                 "dependencies": [
                     {"service_id": services[dep], "kind": "declared"}
                     for dep in rev["services"][name]["depends_on"]

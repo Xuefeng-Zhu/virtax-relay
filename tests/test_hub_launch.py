@@ -104,7 +104,11 @@ class Route(Runtime):
             synthetic_only=True,
             target=self.current,
             services={
-                name: dict(ready=True, version="wrong" if self.wrong_version else digest(spec))
+                name: dict(
+                    ready=True,
+                    version="wrong" if self.wrong_version else digest(spec),
+                    image=spec["image"],
+                )
                 for name, spec in desired["services"].items()
             },
         )
@@ -248,3 +252,108 @@ def test_reconciliation_rejects_wrong_service_version_tls_and_scope(hub, invoke)
     assert h.get(path(h, stage))["status"] == "queued"
     assert worker.reconcile(h.pid, job["id"])["actual"]["ready"]
     assert h.get(path(h, stage))["status"] == "deployed" and len(route.launched) == 1
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "wrong_version",
+        "tls",
+        "image",
+        "not_ready",
+        "rollback_lost",
+        "failed_source",
+        "uncertain",
+        "drift",
+        "switch_lost",
+        "not_switched",
+        "stale_fallback",
+    ],
+)
+def test_drain_only_after_confirming_the_running_release(hub, invoke, case):
+    h = hub
+    route = Route(h)
+    driver = Hosting(h.database, lambda _: route, local_lab=True)
+    worker = Worker(h.database, "deploy-test", {"deploy": driver})
+    stage = invoke(plan(h))
+    proof = evidence(h, stage)
+    invoke(proof)
+    approve(h, stage)
+    assert worker.tick()["status"] == "completed"
+    source = route.current
+    update = invoke(plan(h, from_version=stage["revision_id"], services={"api": service("b")}))
+    invoke({k: v for k, v in proof.items() if k != "launch_digest"})
+    approve(h, update)
+    switch, inspect = route.switch, route.inspect
+
+    def change(old, new):
+        if case == "not_switched":
+            raise TimeoutError
+        switch(old, new)
+        if case == "switch_lost" or (case == "rollback_lost" and new == source):
+            raise TimeoutError
+
+    def report(rev):
+        info = inspect(rev)
+        if route.current != source:
+            if case == "wrong_version":
+                info["services"]["api"]["version"] = "old"
+            if case in {"tls", "rollback_lost", "failed_source"}:
+                info["tls"] = False
+            if case == "image":
+                info["services"]["api"]["image"] = service()["image"]
+            if case == "not_ready":
+                info["services"]["api"]["ready"] = False
+            if case == "uncertain":
+                raise TimeoutError
+            if case == "drift":
+                route.current = "unknown"
+        elif case == "failed_source":
+            info["tls"] = False
+        return info
+
+    route.inspect, route.switch = report, change
+    if case == "stale_fallback":
+        with h.database.connect() as db, db.transaction():
+            db.execute(
+                """UPDATE hub_external_state SET state=state-'revision'
+                WHERE project_id=%s AND scope=%s""",
+                (h.pid, "hosting/" + h.eid + "/1"),
+            )
+    if case == "rollback_lost":
+        apply = driver.apply
+
+        def lose(*args):
+            assert apply(*args)["actual"]["rejected"]
+            raise TimeoutError
+
+        driver.apply = lose
+    job = worker.tick()
+    if case in {"uncertain", "failed_source", "drift", "not_switched", "stale_fallback"}:
+        assert job["status"] == "held" and not route.retired
+        assert h.get(path(h, update))["status"] == "queued"
+        assert worker.tick(job["id"]) is None
+        if case != "uncertain":
+            assert worker.reconcile(h.pid, job["id"]) is None
+        if case in {"not_switched", "stale_fallback"}:
+            assert not route.switched
+        return
+    if case == "rollback_lost":
+        assert job["status"] == "held"
+        assert worker.reconcile(h.pid, job["id"])["actual"]["rejected"]
+    else:
+        assert job["status"] == "completed"
+    if case == "switch_lost":
+        assert route.switched == [route.current] and route.retired == [source]
+        assert h.get(path(h, update))["status"] == "deployed"
+    else:
+        assert route.switched == [route.launched[-1], source]
+        assert route.current == source and route.retired == [route.launched[-1]]
+        assert h.get(path(h, update))["status"] == "rejected"
+    assert worker.reconcile(h.pid, job["id"])["actual"]["target"] == route.current
+    with h.database.connect() as db:
+        live = db.execute("SELECT revision_id FROM hub_environment WHERE id=%s", (h.eid,)).fetchone()
+        assert live["revision_id"] == (update if case == "switch_lost" else stage)["revision_id"]
+        assert not db.execute(
+            "SELECT 1 FROM hub_production_write WHERE environment_id=%s", (h.eid,)
+        ).fetchone()

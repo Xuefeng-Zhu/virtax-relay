@@ -42,6 +42,13 @@ def command(*args, data=None, env=None, cwd=None, timeout=45):
     )
 
 
+def local_endpoint():
+    require(not os.getenv("DOCKER_HOST"), "Local Docker required")
+    endpoint = command("docker", "context", "inspect", "-f", "{{.Endpoints.docker.Host}}")
+    require(endpoint.startswith("unix:///"), "Local Docker required")
+    return endpoint
+
+
 def wait(probe, timeout=20):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -121,13 +128,9 @@ class DockerHost:
     """The runtime directory is private and local to one generation. Serialize calls via the manager."""
 
     def __init__(self, scope, directory, images):
-        endpoint = command("docker", "context", "inspect", "-f", "{{.Endpoints.docker.Host}}")
-        require(
-            endpoint.startswith("unix:///") and not os.getenv("DOCKER_HOST"), "Local Docker required"
-        )
-        self.endpoint = endpoint
+        self.endpoint = local_endpoint()
         self.scope = scope
-        self.images, self.directory = images, directory
+        self.images, self.directory = dict(images), directory
         secrets_file = directory / "credentials.json"
         if not secrets_file.exists():
             data = {
@@ -191,7 +194,11 @@ class DockerHost:
     def _exec(self, alias, *args, data=None):
         return self.docker("exec", "-i", self.inventory()[alias], *args, data=data)
 
+    def _image_ref(self, image):
+        return image
+
     def _start(self, alias, image, args, env, *, flags=(), version):
+        image = self._image_ref(image)
         current = self.inventory().get(alias)
         if current:
             observed = self.docker(
@@ -338,6 +345,7 @@ with urllib.request.urlopen("http://" + sys.argv[1] + ":8000/orders", timeout=3)
         return json.loads(result)
 
     def inspect(self, rev):
+        self.validate(rev)
         target = self.read_route()
         require(target == self.target(rev), "Unexpected route")
         ids = self.inventory()
@@ -348,15 +356,19 @@ with urllib.request.urlopen("http://" + sys.argv[1] + ":8000/orders", timeout=3)
             actual = self.docker(
                 "inspect",
                 "-f",
-                '{{.State.Running}} {{index .Config.Labels "hub.version"}} {{.State.StartedAt}}',
+                '{{.State.Running}} {{index .Config.Labels "hub.version"}} {{.State.StartedAt}} {{.Image}}',
                 cid,
             )
-            running, version, started = actual.split()
-            if running != "true" or version != digest(rev["services"][service]):
+            running, version, started, identity = actual.split()
+            spec = rev["services"][service]
+            ref = self._image_ref(spec["image"])
+            expected = self.docker("image", "inspect", "-f", "{{.Id}}", ref)
+            if running != "true" or version != digest(spec) or identity != expected:
                 raise Unhealthy(f"{service} failed")
             services[service] = {
                 "ready": True,
                 "container_id": cid,
+                "image": spec["image"],
                 "version": version,
                 "started": started,
             }

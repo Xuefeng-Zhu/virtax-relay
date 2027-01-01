@@ -32,9 +32,10 @@ class HostIntent:
 class HostManager:
     """Caller serializes a durable state per environment. Guard must recheck the operation lease."""
 
-    def __init__(self, runtime, *, state, journal, guard):
+    def __init__(self, runtime, *, state, journal, guard, verify=None):
         self.runtime, self.state = runtime, state
         self.journal, self.guard = journal, guard
+        self.verify = verify
         state.setdefault("operations", {})
         state.setdefault("bases", {})
 
@@ -77,11 +78,16 @@ class HostManager:
         self._check(op, "inspect")
         actual = self.runtime.inspect(rev)
         require(
+            actual["target"] == self.runtime.target(rev) == self.runtime.read_route(),
+            "Route changed during inspection",
+        )
+        if self.verify is not None and not self.verify(actual, rev):
+            raise Unhealthy("Running services do not match the approved release")
+        require(
             actual["ready"] is True
             and set(actual["services"]) == set(rev["services"])
-            and all(item["ready"] is True for item in actual["services"].values())
-            and actual["target"] == self.runtime.target(rev),
-            "Incomplete readiness or route mismatch",
+            and all(item["ready"] is True for item in actual["services"].values()),
+            "Incomplete readiness",
         )
         return {
             **actual,
@@ -108,6 +114,22 @@ class HostManager:
         self._check(op, "inspect")
         return self._live(op, self.state["revision"])
 
+    def _switch(self, op, source, target):
+        try:
+            self.runtime.switch(source, target)
+        except (TimeoutError, ConnectionError):
+            # The write may have committed. Continue only on this lease and an
+            # exact route read-back, without issuing another route write.
+            self._check(op, "inspect")
+            if self.runtime.read_route() != target:
+                raise
+        require(self.runtime.read_route() == target, "Route not confirmed")
+
+    def _discard(self, op, action, active, inactive):
+        self._check(op, action)
+        require(self.runtime.read_route() == active, "Route changed before drain")
+        self.runtime.discard(inactive)
+
     def deploy(self, op, rev):
         require(revision(rev["services"]) == rev, "Invalid revision digest")
         self._check(op, "deploy")
@@ -130,14 +152,12 @@ class HostManager:
                 self._check(op, "prepare")
                 self.runtime.prepare(rev)
             except Unhealthy:
-                require(self.runtime.read_route() == source, "Route changed during rejection")
-                self._check(op, "discard")
-                self.runtime.discard(target)
                 result = self._live(op, old)
+                self._discard(op, "discard", source, target)
                 return self._finish(op, row, {**result, "rejected": rev["id"]})
             self.journal(op, "before:switch", self.state)
             self._check(op, "switch")
-            self.runtime.switch(source, target)
+            self._switch(op, source, target)
         # A lost reply after the switch reaches this same path without switching twice.
         require(self.runtime.read_route() == target, "Route not confirmed")
         self.journal(op, "after:switch", self.state)
@@ -145,13 +165,11 @@ class HostManager:
             result = self._live(op, rev)
         except Unhealthy:
             self._check(op, "rollback")
-            self.runtime.switch(target, source)
+            self._switch(op, target, source)
             result = {**self._live(op, old), "rejected": rev["id"]}
-            self._check(op, "discard")
-            self.runtime.discard(target)
+            self._discard(op, "discard", source, target)
             return self._finish(op, row, result)
-        self._check(op, "drain")
-        self.runtime.discard(source)
+        self._discard(op, "drain", target, source)
         self.state["revision"] = copy.deepcopy(rev)
         return self._finish(op, row, result)
 

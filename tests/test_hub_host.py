@@ -102,17 +102,17 @@ def test_replay_identity_revision_and_generation_fence(manager):
     assert manager.logs(op(), "web")[0]["environment_id"] == "dev"
 
 
-def test_lost_route_reply_rechecks_inventory(manager, monkeypatch):
+def test_interrupted_worker_rechecks_inventory(manager, monkeypatch):
     manager.ensure(op(), rev(41))
     delivery = op()
     switch = manager.runtime.switch
 
     def lost(old, new):
         switch(old, new)
-        raise TimeoutError
+        raise InterruptedError
 
     monkeypatch.setattr(manager.runtime, "switch", lost)
-    with pytest.raises(TimeoutError):
+    with pytest.raises(InterruptedError):
         manager.deploy(delivery, rev(42))
     with pytest.raises(HostingError, match="pending"):
         manager.restart(op(), "api")
