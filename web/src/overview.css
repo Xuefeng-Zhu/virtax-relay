@@ -53,10 +53,20 @@
   box-shadow: inset 0 -2px var(--accent);
   color: var(--rui-ink);
 }
-.ovLinks a:hover,
-.ovControls button:hover {
-  color: #0e1420;
-  background: #f9fafb;
+@media (hover: hover) and (pointer: fine) {
+  .ovLinks a:hover,
+  .ovControls button:not(:disabled, [aria-disabled='true']):hover {
+    color: var(--rui-ink);
+    background: var(--rui-hover);
+  }
+}
+.ovLinks a:active,
+.ovControls button:not(:disabled, [aria-disabled='true']):active {
+  color: var(--rui-ink);
+  background: var(--rui-pressed);
+}
+.ovControls button:focus-visible {
+  outline-offset: -2px;
 }
 .ovLinks span,
 .ovControls button span,
@@ -150,8 +160,18 @@
   white-space: nowrap;
   font-weight: 550;
 }
-.ovSummary a:hover {
-  background: #324056;
+.ovSummary:where(:not([data-task-focus='true'])) {
+  --rui-focus: var(--rui-accent-on-dark);
+
+  @media (hover: hover) and (pointer: fine) {
+    & a:hover {
+      border-color: var(--rui-focus);
+      background: var(--rui-dark-hover);
+    }
+  }
+  & a:active {
+    background: var(--rui-dark-pressed);
+  }
 }
 .ovCapacity {
   padding-left: var(--rs-panel-pad);
@@ -257,12 +277,16 @@
   min-height: var(--rs-list-height);
   position: relative;
 }
-.ovRow:hover,
-.ovInbox button:hover,
-.ovEmpty button:hover {
-  background: var(--rui-soft);
+@media (hover: hover) and (pointer: fine) {
+  .ovRow:has(.ovOpen:not(:disabled, [aria-disabled='true']):hover) {
+    background: var(--rui-hover);
+  }
+}
+.ovRow:has(.ovOpen:not(:disabled, [aria-disabled='true']):active) {
+  background: var(--rui-pressed);
 }
 .ovOpen {
+  background: transparent;
   justify-content: start;
   text-align: left;
   white-space: normal;
@@ -278,7 +302,7 @@
 .ovOpen:focus-visible::after,
 .ovInbox button:focus-visible,
 .ovEmpty button:focus-visible {
-  outline: 2px solid var(--rui-accent);
+  outline: 2px solid var(--rui-focus);
   outline-offset: -2px;
 }
 .ovName {
@@ -343,9 +367,6 @@
   min-height: 32px;
   width: fit-content;
 }
-.ovReceipt:hover {
-  text-decoration: underline;
-}
 .ovStep[data-kind='hold'],
 .ovEffect[data-held='true'] {
   color: var(--rui-danger);
@@ -377,10 +398,6 @@
   font-weight: 550;
   color: var(--rui-link);
   gap: 4px;
-}
-.ovLimits a:hover,
-.ovBack a:hover {
-  text-decoration: underline;
 }
 .ovBack {
   padding: 21px 0 16px;

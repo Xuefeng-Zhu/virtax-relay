@@ -88,9 +88,6 @@
   width: var(--rui-icon-sm);
   height: var(--rui-icon-sm);
 }
-.fpLayout nav button:hover {
-  background: var(--rui-soft);
-}
 .fpLayout nav button[aria-pressed='true'] {
   color: var(--rui-ink);
   background: var(--rui-peach);
@@ -307,12 +304,6 @@
 }
 .fpPublish [role='status'] b {
   display: block;
-}
-.fpPage :focus-visible:not(:where(input, select, textarea)),
-.fpBound :focus-visible:not(:where(input, select, textarea)),
-.fpPicker :focus-visible:not(:where(input, select, textarea)) {
-  outline: 2px solid var(--rui-accent-ink);
-  outline-offset: 3px;
 }
 @media (max-width: 1180px) {
   .fpSteps {

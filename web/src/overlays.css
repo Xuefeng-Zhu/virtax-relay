@@ -131,10 +131,6 @@
 .relayDialog .body > .dialogActions {
   margin-top: var(--rui-space-4);
 }
-:is(.relayDialog, .relayConfirm) :focus-visible:where(:not(input, textarea, select)) {
-  outline: 2px solid var(--rui-accent-ink);
-  outline-offset: 2px;
-}
 @media (max-height: 480px) {
   .relayDialog > [data-slot='dialog-header'],
   .relayConfirm [data-slot='alert-dialog-footer'] {
@@ -214,12 +210,12 @@
 }
 
 [data-slot='native-select']:disabled + [data-slot='native-select-icon'] {
-  opacity: 0.55;
+  opacity: var(--rui-disabled-opacity);
 }
 [data-slot='native-select']:focus + [data-slot='native-select-icon'] {
-  color: var(--rui-accent-ink);
+  color: var(--rui-focus);
 }
-[data-slot='native-select']:is([aria-invalid='true'], :user-invalid) + [data-slot='native-select-icon'] {
+[data-slot='native-select']:enabled:is([aria-invalid='true'], :user-invalid) + [data-slot='native-select-icon'] {
   color: var(--rui-danger);
 }
 
@@ -242,6 +238,11 @@
     select[data-slot='native-select'],
     select[data-slot='native-select']::picker(select) {
       appearance: base-select;
+    }
+    /* Keep a long filename inside the field, leaving the page's focus rings unclipped. */
+    select[data-slot='native-select'] {
+      overflow: hidden;
+      white-space: nowrap;
     }
     select[data-slot='native-select']::picker-icon {
       display: none;
@@ -278,11 +279,19 @@
     select[data-slot='native-select'] option::checkmark {
       color: var(--rui-accent-ink);
     }
-    select[data-slot='native-select'] option:hover:not(:disabled, :checked) {
-      background: var(--rui-soft);
+    @media (hover: hover) {
+      select[data-slot='native-select'] option:hover:where(:not(:disabled, :checked)) {
+        background: var(--rui-hover);
+      }
+    }
+    select[data-slot='native-select'] option:enabled:active {
+      background: var(--rui-pressed);
+    }
+    select[data-slot='native-select'] option:enabled:checked:active {
+      background: var(--rui-selected-pressed);
     }
     select[data-slot='native-select'] option:focus-visible {
-      outline: 2px solid var(--rui-accent-ink);
+      outline: 2px solid var(--rui-focus);
       outline-offset: -2px;
     }
     select[data-slot='native-select'] option:disabled {

@@ -210,13 +210,6 @@
 .fxActions button:not(.fxPrimary) {
   order: -1;
 }
-.fxActions button:focus-visible,
-.fxProjects button:focus-visible,
-.fxEditor button:focus-visible,
-.fxPlan a:focus-visible {
-  outline: 2px solid #f0a35e;
-  outline-offset: 2px;
-}
 .fxPlan > p:last-of-type {
   margin-bottom: 0;
 }
@@ -248,12 +241,13 @@
   overflow-wrap: break-word;
 }
 .fxRecent a {
-  color: #e6e9ef;
+  color: var(--rui-link);
   text-decoration: none;
 }
-.fxRecent a:hover {
-  color: #fff;
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .fxRecent a:hover {
+    text-decoration: underline;
+  }
 }
 
 /* Acceptance review panel */
@@ -307,7 +301,9 @@
   border-right: 1px solid var(--rui-line);
 }
 .fxScroll td:first-child { background: var(--rui-white); }
-.fxScroll tr:hover td:first-child { background: var(--rui-soft); }
+@media (hover: hover) and (pointer: fine) {
+  .fxScroll tr:hover td:first-child { background: var(--rui-hover); }
+}
 .fxPan { display: none; }
 @media (max-width: 760px) {
   .fxPan { display:block; color:var(--rui-muted); margin-bottom:8px; }
@@ -397,8 +393,10 @@
   text-decoration-color: #a6afbe;
   text-underline-offset: 4px;
 }
-.fxDemos nav a:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .fxDemos nav a:hover {
+    color: var(--ink);
+  }
 }
 .fxPins {
   background: white;
@@ -415,8 +413,10 @@
   padding: var(--rs-row-pad) 0;
   overflow-wrap: anywhere;
 }
-.fxPins a:hover strong {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .fxPins a:hover strong {
+    text-decoration: underline;
+  }
 }
 .fxPins a strong {
   flex: 1 1 230px;

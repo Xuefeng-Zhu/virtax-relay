@@ -13,9 +13,12 @@
   gap: 7px;
   width: fit-content;
 }
-.wkText:hover,
-.wkAll:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .wkText:hover,
+  .wkAll:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .wkAll {
   margin-left: auto;

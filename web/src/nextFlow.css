@@ -84,16 +84,12 @@
   cursor: pointer;
   padding: 0;
 }
-.nfChecks button:hover {
-  background: var(--rui-soft);
-}
 .nfChecks button[aria-pressed='true'] {
   background: var(--rui-peach);
   box-shadow: inset 3px 0 var(--rui-accent);
 }
 .nfChecks button:focus-visible {
-  outline: 2px solid #325fca;
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
 .nfChecks span {
   display: flex;
@@ -216,8 +212,7 @@
   width: min(100%, 390px);
   min-width: 0;
 }
-.nfReview .nfFrames a:focus-visible {
-  outline: 2px solid #325fca;
+.nfReview .nfFrames a {
   display: block;
 }
 
@@ -253,13 +248,6 @@
     500 14px/1.55 'IBM Plex Mono',
     monospace;
   white-space: pre-wrap;
-}
-.nfScope summary:focus-visible,
-.nfScope button:focus-visible,
-#nf-evidence:focus-visible {
-  outline: 2px solid #345eca;
-  outline-offset: 3px;
-  border-radius: 3px;
 }
 .nfReview .nfChecks button,
 .nfReview .nfChecks button span,
@@ -327,7 +315,6 @@
   .nfReview .nfChecks button:focus-visible {
     position: relative;
     z-index: 1;
-    outline-offset: -2px;
   }
   .nfMoment {
     margin-top: 10px;

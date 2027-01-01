@@ -4,14 +4,6 @@
 .lnSummary {
   grid-template-columns: minmax(0, 1fr) auto;
 }
-.lnSummary .outline {
-  background: #293346;
-  color: #fff;
-  border-color: #455066;
-}
-.lnSummary .outline:hover {
-  background: #38455a;
-}
 .lnSummary .ovCapacity {
   min-width: 285px;
 }
@@ -116,13 +108,6 @@
   font-weight: 550;
   color: var(--rui-link);
 }
-.lnRecord:is(:hover, :focus-visible),
-.lnReturn:hover,
-.lnSources a:hover,
-.lnHighlights a:hover,
-.lnDestination a:hover {
-  text-decoration: underline;
-}
 .lnFoot {
   margin: 18px 0;
   line-height: 1.55;
@@ -218,8 +203,20 @@
   color: var(--rui-ink);
   box-shadow: 0 1px 3px #2c395420;
 }
-.lnChoices a:hover {
-  color: var(--rui-ink);
+@media (hover: hover) and (pointer: fine) {
+  .lnChoices a:hover,
+  .lnPhases button:not(:disabled, [aria-disabled='true']):hover {
+    color: var(--rui-ink);
+  }
+  .lnPhases button:not(:disabled, [aria-disabled='true'], [aria-pressed='true']):hover,
+  .lnLinked a:hover {
+    background: var(--rui-hover);
+  }
+}
+.lnChoices a:active,
+.lnPhases button:not(:disabled, [aria-disabled='true']):active,
+.lnLinked a:active {
+  background: var(--rui-pressed);
 }
 .lnPhases {
   flex-wrap: wrap;
@@ -235,13 +232,9 @@
   margin-left: 5px;
 }
 .lnPhases button[aria-pressed='true'] {
-  outline: 1px solid var(--line);
-}
-.lnPhases button:hover {
-  background: #eef1f5;
-}
-.lnPhases button:focus-visible {
-  outline: 2px solid #3853cf;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 3px #2c395420;
 }
 .lnSources {
   margin: 24px 0;
@@ -265,9 +258,6 @@
 .lnLinked .flStatus {
   margin-inline: 8px;
 }
-.lnLinked a:hover {
-  border-color: #abbae1;
-}
 .lnHighlights {
   margin: -7px 0 22px;
   gap: 12px 24px;
@@ -289,12 +279,11 @@
   text-align: left;
   font-size: 13px;
 }
-.lnBarChart[aria-pressed='true'],
-.lnBarChart:hover {
-  background: #f4f6fc;
+.lnBarChart[aria-pressed='true'] {
+  background: var(--rui-peach);
 }
 .lnBarChart:focus-visible {
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
 .lnBarChart > span:nth-child(2) {
   background: #edf0f5;

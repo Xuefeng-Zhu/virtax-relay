@@ -229,8 +229,14 @@
   color: var(--rui-muted);
 }
 
-.recToolbar button:hover {
-  color: var(--rui-ink);
+@media (hover: hover) and (pointer: fine) {
+  .recToolbar button:not(:disabled, [aria-disabled='true']):hover {
+    color: var(--rui-ink);
+  }
+}
+
+.recToolbar button:not(:disabled, [aria-disabled='true']):active {
+  background: var(--rui-pressed);
 }
 
 .recToolbar button[aria-pressed='true'] {
@@ -262,15 +268,29 @@
   padding: var(--rs-row-pad) var(--rs-cell-pad);
 }
 
-.recRow:hover {
-  background: var(--rui-soft);
+@media (hover: hover) and (pointer: fine) {
+  .recRow:has(.recToggle:not(:disabled, [aria-disabled='true'], [aria-expanded='true']):hover) {
+    background: var(--rui-hover);
+  }
+  .recToggle:not(:disabled, [aria-disabled='true']):hover strong {
+    color: var(--rui-accent-ink);
+  }
 }
 
-.recRow:has([aria-expanded='true']) {
+.recRow:has(.recToggle[aria-expanded='true']) {
   background: var(--rui-peach);
 }
 
+.recRow:has(.recToggle:not(:disabled, [aria-disabled='true']):active) {
+  background: var(--rui-pressed);
+}
+
+.recRow:has(.recToggle:not(:disabled, [aria-disabled='true'])[aria-expanded='true']:active) {
+  background: var(--rui-selected-pressed);
+}
+
 .recToggle {
+  background: transparent;
   display: grid;
   grid-template-columns: var(--rec-prefix) var(--rec-source) minmax(0, 1fr);
   gap: var(--rec-column-gap);
@@ -286,11 +306,6 @@
 
 .recToggle[aria-expanded='true'] .lucide {
   transform: rotate(180deg);
-  color: var(--rui-accent-ink);
-}
-
-.recToggle:hover strong,
-.recTrial a:hover {
   color: var(--rui-accent-ink);
 }
 
@@ -341,9 +356,17 @@
   border-radius: var(--rui-radius);
 }
 
-.recLinks a:hover {
-  border-color: var(--rui-accent-ink);
-  background: var(--rui-peach);
+@media (hover: hover) and (pointer: fine) {
+  .recLinks a:hover {
+    color: var(--rui-accent-ink);
+    border-color: var(--rui-accent-ink);
+    background: var(--rui-hover);
+  }
+}
+
+.recLinks a:active {
+  color: var(--rui-pressed-ink);
+  background: var(--rui-pressed);
 }
 
 .recPanel {
@@ -386,10 +409,6 @@
   font:
     500 12px/1.45 Plex,
     monospace;
-}
-
-.recFiles a:hover {
-  text-decoration: underline;
 }
 
 .recFoot {

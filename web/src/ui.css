@@ -9,6 +9,16 @@
   --rui-white: #ffffff;
   --rui-peach: #fff3ee;
   --rui-soft: #f5f7fa;
+  --rui-focus: var(--rui-accent-ink);
+  --rui-hover: var(--rui-soft);
+  --rui-pressed: #e9edf2;
+  --rui-pressed-ink: #852e15;
+  --rui-selected-pressed: #ffe3d6;
+  --rui-primary-hover: #303948;
+  --rui-primary-pressed: #10141c;
+  --rui-dark-hover: #ffffff14;
+  --rui-dark-pressed: #ffffff24;
+  --rui-disabled-opacity: 0.48;
   --rui-positive: #087858;
   --rui-positive-bg: #eaf6f1;
   --rui-positive-line: #cde8de;

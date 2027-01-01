@@ -38,19 +38,8 @@
   font-size: var(--rs-list-title);
   font-weight: 550;
 }
-.ordChoices label:hover {
-  background: var(--rui-soft);
-}
-.ordChoices label:has(:checked) {
-  border-color: var(--rui-accent-ink);
-  background: var(--rui-peach);
-}
 .ordChoices input[type='radio'] {
   margin: 3px 0 0;
-}
-.ordChoices label:has(:focus-visible) {
-  outline: 2px solid var(--rui-accent-ink);
-  outline-offset: 2px;
 }
 .ordExpected,
 .ordPlan li,
@@ -403,10 +392,9 @@
   color: var(--rui-muted);
 }
 .fleet .shipPage button:focus-visible,
-.fleet .shipPage button:hover,
 .ordReview .ordGrid tr:focus,
 .ordSample:focus {
-  outline: 2px solid var(--rui-accent-ink);
+  outline: 2px solid var(--rui-focus);
   outline-offset: -2px;
 }
 .shipPage button[data-state='Passed'] b {
@@ -618,7 +606,7 @@
   scroll-margin: 84px;
 }
 .wsConflict:focus {
-  outline: 2px solid var(--rui-accent-ink);
+  outline: 2px solid var(--rui-focus);
   outline-offset: 2px;
 }
 .wsConflict p {

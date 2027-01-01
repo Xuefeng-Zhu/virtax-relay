@@ -15,10 +15,6 @@
   font-weight: 560;
   font-size: 13px;
 }
-.ovRunTitle a:hover,
-.ovMissing a:hover {
-  text-decoration: underline;
-}
 .ovMissing {
   display: flex;
   align-items: center;

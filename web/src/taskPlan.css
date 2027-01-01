@@ -140,9 +140,6 @@
   border: var(--rs-card-border);
   border-radius: var(--rui-radius);
 }
-.taskChoice:hover {
-  background: var(--rui-soft);
-}
 .taskChoice span,
 .taskChoice strong {
   font-size: var(--rs-list-title);
@@ -153,10 +150,6 @@
   font-size: var(--rs-field-help);
   font-weight: 400;
 }
-.taskChoice:has(:checked) {
-  background: var(--rui-peach);
-  border-color: var(--rui-accent-ink);
-}
 .taskChoice input {
   margin: 3px 0 0;
 }
@@ -166,10 +159,6 @@
 }
 .taskReason input {
   width: 100%;
-}
-.taskChoice:has(:focus-visible) {
-  outline: 2px solid var(--rui-accent-ink);
-  outline-offset: 2px;
 }
 @media (max-width: 620px) {
   .taskPhases {
@@ -261,8 +250,13 @@
   color: var(--rui-ink);
   border-color: var(--rui-line);
 }
-.ovSummary[data-task-focus='true'] a:hover {
-  background: var(--rui-peach);
+@media (hover: hover) and (pointer: fine) {
+  .ovSummary[data-task-focus='true'] a:hover {
+    background: var(--rui-hover);
+  }
+}
+.ovSummary[data-task-focus='true'] a:active {
+  background: var(--rui-pressed);
 }
 @media (max-width: 520px) {
   .wi-group .wi-row-main {

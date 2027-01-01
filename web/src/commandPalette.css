@@ -30,21 +30,17 @@
     color 120ms ease;
 }
 
-.relayQuick:hover {
-  border-color: #cbd4e1;
-  color: var(--rui-ink);
+@media (hover: hover) and (pointer: fine) {
+  .relayQuick:enabled:hover {
+    border-color: var(--rs-field-border);
+    background: var(--rui-hover);
+    color: var(--rui-ink);
+  }
 }
 
-.relayQuick:focus-visible {
-  outline: 2px solid var(--rui-accent);
-  outline-offset: 2px;
-  border-color: var(--rui-accent);
+.relayQuick:enabled:active {
+  background: var(--rui-pressed);
   color: var(--rui-ink);
-}
-
-.relayQuick:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .relayQuickIcon {
@@ -83,12 +79,6 @@
   max-height: min(560px, calc(100vh - var(--palette-top) - 12px));
   max-height: min(560px, calc(100dvh - var(--palette-top) - 12px));
   overflow: hidden;
-  outline: none;
-}
-
-.relayPalette:focus-visible {
-  outline: 2px solid var(--rui-accent);
-  outline-offset: 2px;
 }
 
 .relayPalette[data-state='open'] {
@@ -143,8 +133,8 @@
 }
 
 .relayPalette [data-slot='command-input-wrapper']:focus-within {
-  border-bottom-color: var(--rui-accent);
-  box-shadow: inset 0 -1px 0 var(--rui-accent);
+  border-bottom-color: var(--rui-focus);
+  box-shadow: inset 0 -1px 0 var(--rui-focus);
 }
 
 .relayPalette [data-slot='command-input-wrapper'] svg {
@@ -214,8 +204,12 @@
   box-shadow: inset 2px 0 0 var(--rui-accent);
 }
 
+.relayPalette [cmdk-item]:not([data-disabled='true']):active {
+  background: var(--rui-selected-pressed);
+}
+
 .relayPalette [cmdk-item][data-disabled='true'] {
-  opacity: 0.5;
+  opacity: var(--rui-disabled-opacity);
   cursor: not-allowed;
 }
 

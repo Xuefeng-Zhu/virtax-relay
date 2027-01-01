@@ -95,8 +95,10 @@
   font-weight: 550;
   text-decoration: none;
 }
-.gfSource a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .gfSource a:hover {
+    text-decoration: underline;
+  }
 }
 .gfSource span {
   gap: 6px;

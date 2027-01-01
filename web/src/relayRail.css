@@ -367,34 +367,36 @@
   display: none;
 }
 
-.fleet.rxWorkspace .rxRail .brand:focus-visible,
-.fleet.rxWorkspace .rxRail .rxBack a:focus-visible,
-.fleet.rxWorkspace .rxRail .rxMenu:focus-visible,
-.fleet.rxWorkspace .rxRail .clSwitch:focus-visible,
-.fleet.rxWorkspace .rxRail .rxNavLink:focus-visible,
-.fleet.rxWorkspace .rxRail .rxRailAction > :is(a, button):focus-visible,
-.fleet.rxWorkspace .rxRail .rxAccountFooter > :is(a, button):focus-visible {
-  outline: 2px solid var(--rui-accent);
-  outline-offset: 3px;
-}
-
-@media (hover: hover) {
-  .fleet.rxWorkspace .rxRail .rxNavLink:hover {
-    background: var(--rui-line);
+@media (hover: hover) and (pointer: fine) {
+  .fleet.rxWorkspace .rxRail .rxNavLink:not([aria-current='page'], :active):hover {
+    /* The desktop rail itself has a soft background. */
+    background: var(--rui-white);
   }
 
-  .fleet.rxWorkspace .rxRail .rxNavLink[aria-current='page']:hover {
-    background: var(--rui-peach);
+  @media (max-width: 1050px) {
+    .fleet.rxWorkspace .rxRail .rxNavLink:not([aria-current='page'], :active):hover {
+      background: var(--rui-hover);
+    }
   }
 
-  .fleet.rxWorkspace .rxRail .clSwitch:hover {
-    border-color: #cbd4e1;
+  .fleet.rxWorkspace .rxRail .clSwitch:enabled:hover {
+    border-color: var(--rs-field-border);
+    background: var(--rui-hover);
   }
 
   .fleet.rxWorkspace .rxRail .rxBack a:hover,
   .fleet.rxWorkspace .rxRail .rxAccountFooter a:hover {
     color: var(--rui-ink);
   }
+}
+
+.fleet.rxWorkspace .rxRail .rxNavLink:active,
+.fleet.rxWorkspace .rxRail .clSwitch:enabled:active {
+  background: var(--rui-pressed);
+}
+
+.fleet.rxWorkspace .rxRail .rxNavLink[aria-current='page']:active {
+  background: var(--rui-selected-pressed);
 }
 
 @media (min-width: 1051px) and (max-width: 1280px) {

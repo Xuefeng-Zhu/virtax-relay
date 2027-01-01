@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { after, test } from 'node:test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup as render } from 'react-dom/server'
@@ -37,6 +38,59 @@ test('secondary controls cannot submit a form implicitly and button-like links s
   assert.match(download, / download=""/)
   assert.doesNotMatch(download, /<button| type=/)
 })
+
+test(
+  'pressed feedback wins over hover, keyboard focus is visible and disabled controls stay still',
+  { skip: process.env.RELAY_TEST_FLEET_UI !== '1' && 'Set RELAY_TEST_FLEET_UI=1 to run Chrome' },
+  async (t) => {
+    const { chromium } = await import('playwright')
+    const browser = await chromium.launch({ channel: 'chrome' })
+    t.after(() => browser.close())
+    const page = await browser.newPage({ reducedMotion: 'reduce' })
+    const variants = ['default', 'outline', 'secondary', 'destructive', 'ghost', 'link', 'plain']
+    const buttons = variants.map((variant) => render(h(Button, { variant }, variant))).join('')
+    const field = render(h(Input, { 'aria-label': 'Filter' }))
+    await page.setContent(buttons + '<fieldset disabled>' + buttons + '</fieldset>' + field)
+    for (const file of ['ui', 'style', 'relaySystem', 'controls']) {
+      const content = await readFile(new URL('../src/' + file + '.css', import.meta.url), 'utf8')
+      await page.addStyleTag({ content })
+    }
+
+    const appearance = (locator) =>
+      locator.evaluate((el) => {
+        const { backgroundColor, color, borderColor, opacity, cursor } = getComputedStyle(el)
+        return { backgroundColor, color, borderColor, opacity, cursor }
+      })
+    const focused = () => page.evaluate(() => getComputedStyle(document.activeElement).outline)
+    await page.keyboard.press('Tab')
+    const ring = await focused()
+    assert.match(ring, /2px solid/)
+    for (const variant of variants) {
+      const button = page.locator('button[data-variant="' + variant + '"]')
+      const enabled = button.first()
+      const disabled = button.last()
+      const idle = await appearance(enabled)
+      await enabled.hover()
+      const hover = await appearance(enabled)
+      assert.notDeepEqual(hover, idle, variant)
+      await page.mouse.down()
+      assert.notDeepEqual(await appearance(enabled), hover, variant)
+      await page.mouse.up()
+      const unavailable = await appearance(disabled)
+      assert.equal(unavailable.cursor, 'not-allowed')
+      assert.ok(Number(unavailable.opacity) < 1)
+      await disabled.hover()
+      assert.deepEqual(await appearance(disabled), unavailable)
+      await page.mouse.down()
+      assert.deepEqual(await appearance(disabled), unavailable)
+      await page.mouse.up()
+    }
+    await page.locator('button:enabled').last().focus()
+    await page.keyboard.press('Tab')
+    assert.equal(await page.locator('input:focus-visible').count(), 1)
+    assert.equal(await focused(), ring)
+  },
+)
 
 test('typed fields retain constraints and accessible validation without extra form controls', () => {
   const markup = render(

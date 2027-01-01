@@ -16,8 +16,10 @@
   text-decoration: none;
   font-weight: 500;
 }
-.shopReview .gfHead a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .shopReview .gfHead a:hover {
+    text-decoration: underline;
+  }
 }
 .shopStory,
 .shopPair {
@@ -82,11 +84,6 @@
   flex-wrap: wrap;
   gap: 2px;
 }
-.shopReview .shopBar button[aria-pressed='true'],
-.shopReview .shopBar button[aria-pressed='true']:is(:hover, :focus-visible) {
-  background: #242933;
-  color: #fff;
-}
 .shopOutcome {
   display: block;
   font-size: 15px;
@@ -132,8 +129,7 @@
   border-block: 1px solid var(--rui-line);
 }
 .shopCrop:focus-visible {
-  outline: 2px solid #bc510a;
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
 .shopCrop img {
   position: absolute;

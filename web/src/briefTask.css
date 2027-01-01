@@ -52,7 +52,6 @@
 .bt .btOption {
   align-items: flex-start;
   gap: var(--rs-label-gap);
-  cursor: pointer;
   line-height: 1.5;
 }
 .bt .btConsent {
@@ -73,10 +72,6 @@
   border: var(--rs-card-border);
   border-radius: var(--rui-radius);
   margin: var(--rs-label-gap) 0;
-}
-.bt .btOption[data-checked='true'] {
-  background: var(--rui-peach);
-  border-color: var(--rui-accent-ink);
 }
 .bt .btOption small,
 .btCoverage small {
@@ -143,9 +138,6 @@
   cursor: pointer;
   font: inherit;
   font-size: 14px;
-}
-.btCoverage button:hover {
-  background: var(--rui-soft);
 }
 .btCoverage button span:first-child {
   min-width: 0;

@@ -93,12 +93,20 @@
   justify-content: space-between;
 }
 .clProfiles a:focus-visible {
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
-.clProfiles a:hover,
-a.clPlacement:hover,
-.clCandidate:hover {
-  background: var(--rui-soft);
+@media (hover: hover) and (pointer: fine) {
+  .clProfiles a:where(:not([aria-current])):hover,
+  a.clPlacement:hover {
+    background: var(--rui-hover);
+  }
+}
+.clProfiles a:active,
+a.clPlacement:active {
+  background: var(--rui-pressed);
+}
+.clProfiles a[aria-current]:active {
+  background: var(--rui-selected-pressed);
 }
 .clProfiles a[aria-current] {
   background: var(--rui-peach);
@@ -154,9 +162,6 @@ a.clPlacement:hover,
   border-radius: var(--rui-radius);
   text-align: left;
   gap: 9px;
-}
-.clSwitch:hover {
-  background: var(--rui-soft);
 }
 .clSwitch small {
   margin-top: 0;
@@ -256,10 +261,6 @@ a.clPlacement:hover,
 }
 .clPlacement a {
   font-weight: 600;
-}
-.clPlacement a:hover,
-.clNode a:hover {
-  text-decoration: underline;
 }
 .clHealth i {
   width: 6px;
@@ -447,10 +448,6 @@ a.clPlacement:hover,
 }
 .clWizard label code {
   margin-left: 6px;
-}
-.clWizard label:has(:checked) {
-  border-color: var(--rui-accent-ink);
-  background: var(--rui-peach);
 }
 .clWizard .clConsent {
   background: var(--rui-soft);
@@ -653,18 +650,25 @@ a.clPlacement:hover,
 .clGuide summary::-webkit-details-marker {
   display: none;
 }
-.clNodeDetail summary:hover,
-.clGuide > summary:hover {
-  background: var(--rui-soft);
+@media (hover: hover) and (pointer: fine) {
+  :is(.clNodeDetail, .clGuide):where(:not([open])) > summary:hover,
+  .clNodeBody a:hover {
+    background: var(--rui-hover);
+  }
 }
-.clNodeDetail[open] > summary,
-.clGuide[open] > summary {
+:is(.clNodeDetail, .clGuide)[open] > summary {
   background: var(--rui-peach);
   margin-bottom: var(--rs-row-pad);
 }
-.clNodeDetail summary:focus-visible,
-.clGuide > summary:focus-visible {
-  outline-offset: -3px;
+:is(.clNodeDetail, .clGuide) > summary:active,
+.clNodeBody a:active {
+  background: var(--rui-pressed);
+}
+:is(.clNodeDetail, .clGuide)[open] > summary:active {
+  background: var(--rui-selected-pressed);
+}
+:is(.clNodeDetail, .clGuide) > summary:focus-visible {
+  outline-offset: -2px;
 }
 .clNode .clExpand {
   min-width: 0;
@@ -721,9 +725,6 @@ a.clPlacement:hover,
   border-top: var(--rs-card-border);
   padding: var(--rs-row-pad) 0;
   flex-wrap: wrap;
-}
-.clNodeBody a:hover span {
-  text-decoration: underline;
 }
 .clNodeBody a small {
   margin-left: auto;

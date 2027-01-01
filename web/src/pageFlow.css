@@ -67,17 +67,11 @@
   font: inherit;
   font-weight: 500;
 }
-.pfTrials button:hover,
-.pfSteps button:hover {
-  background: var(--rui-soft);
-  color: var(--rui-ink);
-}
 .pfTrials button[aria-pressed='true'] {
   color: var(--rui-ink);
   border-bottom-color: var(--rui-accent);
 }
 .pfReview button:focus-visible {
-  outline: 2px solid #303f56;
   outline-offset: -2px;
 }
 .pfRun {
@@ -109,7 +103,7 @@
   min-height: 39px;
 }
 .pfSteps button[aria-pressed='true'] {
-  background: var(--rui-soft);
+  background: var(--rui-peach);
   color: var(--rui-ink);
   border-left-color: var(--rui-accent);
 }

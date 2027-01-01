@@ -9,7 +9,6 @@
   max-width: 1280px;
   margin: 0 auto;
   padding: 28px;
-  overflow: hidden;
   color: var(--catx-ink);
   background: var(--catx-soft);
   font-family:
@@ -63,13 +62,6 @@
 .catx a {
   -webkit-tap-highlight-color: transparent;
 }
-.catx button:focus-visible,
-.catx a:focus-visible,
-.catx pre:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--catx-accent) 38%, transparent);
-  outline-offset: 2px;
-}
-
 .catx-breadcrumb {
   display: flex;
   flex-wrap: wrap;
@@ -184,10 +176,6 @@
   line-height: 1.45;
 }
 
-.catx button:disabled {
-  cursor: not-allowed;
-  opacity: 0.52;
-}
 .catx .catx-link {
   width: auto;
   min-height: 32px;
@@ -324,9 +312,6 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.catx .catx-attempt:hover {
-  background: var(--rui-soft);
-}
 .catx .catx-attempt[aria-pressed='true'] {
   background: var(--rui-peach);
   box-shadow: inset 3px 0 var(--rui-accent);
@@ -399,9 +384,13 @@
   font-size: var(--rs-list-title);
   font-weight: 550;
 }
-.catx-run-list a:hover,
-.catx-run-list a:focus-visible {
-  background: var(--rui-soft);
+@media (hover: hover) and (pointer: fine) {
+  .catx-run-list a:hover {
+    background: var(--rui-hover);
+  }
+}
+.catx-run-list a:active {
+  background: var(--rui-pressed);
 }
 .catx-run-list strong,
 .catx-run-list time {

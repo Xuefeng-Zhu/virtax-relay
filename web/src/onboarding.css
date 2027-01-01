@@ -27,10 +27,15 @@
   font-weight: 540;
   font-size: 13px;
 }
-.vmSetup a:not(.button):hover,
-.vmSetupLink:hover,
-.vmPanel summary:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .vmPanel summary:hover,
+  .vmSnippet button:not(:disabled, [aria-disabled='true']):hover {
+    text-decoration: underline;
+  }
+}
+.vmPanel summary:active,
+.vmSnippet button:not(:disabled, [aria-disabled='true']):active {
+  color: var(--rui-pressed-ink);
 }
 .vmSetup a svg {
   vertical-align: -3px;
@@ -43,6 +48,7 @@
   gap: var(--rs-section-gap);
 }
 .vmSteps {
+  --rui-focus: var(--rui-accent-on-dark);
   color: var(--rui-white);
   background: var(--rui-ink);
   border-radius: var(--rui-radius-lg);
@@ -74,10 +80,15 @@
   border-left: 3px solid transparent;
 }
 .vmSteps button:focus-visible {
-  outline-offset: -4px;
+  outline-offset: -2px;
 }
-.vmSteps button:hover {
-  background: #232b3c;
+@media (hover: hover) and (pointer: fine) {
+  .vmSteps button:not(:disabled, [aria-disabled='true'], [aria-current]):hover {
+    background: var(--rui-dark-hover);
+  }
+}
+.vmSteps button:not(:disabled, [aria-disabled='true']):active {
+  background: var(--rui-dark-pressed);
 }
 .vmSteps button[aria-current] {
   background: #2b3446;
@@ -181,9 +192,6 @@
   font-size: 14px;
   white-space: normal;
 }
-.vmOptions button:hover {
-  background: var(--rui-soft);
-}
 .vmOptions i {
   flex: none;
   width: 15px;
@@ -260,9 +268,6 @@
   margin-left: auto;
   color: var(--rui-link);
   min-height: var(--rs-compact-height);
-}
-.vmSnippet button:hover {
-  text-decoration: underline;
 }
 .vmSnippet pre {
   padding: var(--rs-row-pad) var(--rs-cell-pad);

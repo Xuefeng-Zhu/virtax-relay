@@ -184,9 +184,8 @@
   display: block;
   margin-top: 4px;
 }
-.jdPoint:hover,
 .jdPoint:focus-visible {
-  background: var(--rui-soft);
+  outline-offset: -2px;
 }
 .jdEvents {
   list-style: none;
@@ -259,8 +258,7 @@
 }
 .flWork .graph .node:focus-visible {
   z-index: 2;
-  outline-offset: -3px;
-  outline-color: #ff916d;
+  outline-offset: -2px;
 }
 .flWork .graph .node small {
   top: 27px;

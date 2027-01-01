@@ -91,32 +91,96 @@
   padding: 4px;
   flex: 0 0 auto;
 }
-[data-slot='button']:not([data-variant='plain']):focus-visible {
-  outline: 2px solid var(--rui-accent);
-  outline-offset: 2px;
-}
-[data-slot='button']:not([data-variant='plain']):disabled,
-[data-slot='button']:not([data-variant='plain'])[aria-disabled='true'] {
-  opacity: 0.48;
+/* Keep disabled items in the hit area for explanatory tooltips. A disabled
+   fieldset also disables the controls inside it, even without an attribute. */
+:is(button, a[href], [role='button'], [role='tab']):is(:disabled, [aria-disabled='true']) {
+  opacity: var(--rui-disabled-opacity);
   cursor: not-allowed;
 }
-[data-slot='button'][data-variant='default']:not(:disabled):not([aria-disabled='true']):active {
-  background: #2c3442;
-  border-color: #2c3442;
+
+/* Plain controls and text links inherit the local surface. Component rules
+   can give whole rows and selected items their own feedback. */
+:is(button, summary, a[href], [data-slot='button']):active {
+  transition-duration: 0s;
 }
-[data-slot='button'][data-variant='outline']:not(:disabled):not([aria-disabled='true']):active,
-[data-slot='button'][data-variant='ghost']:not(:disabled):not([aria-disabled='true']):active {
-  background: #e9edf2;
+:where(button:not([data-variant], [role='tab']), [data-variant='plain'], summary):where(
+  :not(:disabled, [aria-disabled='true'], [aria-pressed='true'], [aria-current])
+) {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--rui-hover);
+    }
+  }
+  &:active {
+    background-color: var(--rui-pressed);
+  }
 }
-[data-slot='button'][data-variant='secondary']:not(:disabled):not([aria-disabled='true']):active {
-  background: #e9edf2;
-  border-color: #cfd6df;
+/* Text links keep an underline when their page supplies a custom color.
+   Navigation and full-row links provide their own surface feedback. */
+a[href]:where(:not(
+  [data-variant], [aria-disabled='true'], [aria-current], [role='menuitem'],
+  .brand, .lpBrand, .button, .rxNavLink, .rdReviewLink, .relayAccounts__item,
+  .wi-row, .taskTile, .rxProjectRow, .rxPinLink, .clPlacement, .tmRun, .fuArchive,
+  .lnChoices a, .lnLinked a, .clProfiles a, .clNodeBody a, .ovSummary a
+)),
+button.btLink:enabled {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--rui-focus);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  &:active {
+    color: var(--rui-pressed-ink);
+    text-decoration: underline 2px;
+    text-underline-offset: 3px;
+  }
 }
-[data-slot='button'][data-variant='destructive']:not(:disabled):not([aria-disabled='true']):active {
-  background: #f5d7d8;
-}
-[data-slot='button'][data-variant='link']:not(:disabled):not([aria-disabled='true']):active {
-  color: var(--rui-accent-ink);
+
+/* The pressed state follows hover, including on a held mouse click. */
+[data-slot='button']:not([data-variant='plain']):not(:disabled, [aria-disabled='true']) {
+  @media (hover: hover) and (pointer: fine) {
+    &[data-variant='default']:hover {
+      background: var(--rui-primary-hover);
+      border-color: var(--rui-primary-hover);
+    }
+    &:is([data-variant='outline'], [data-variant='ghost']):hover:where(:not([aria-pressed='true'])) {
+      background: var(--rui-hover);
+      border-color: var(--rs-field-border);
+    }
+    &[data-variant='secondary']:hover {
+      background: var(--rui-pressed);
+      border-color: var(--rs-field-border);
+    }
+    &[data-variant='destructive']:hover {
+      background: #f6dfe0;
+      border-color: #e4b8ba;
+    }
+    &[data-variant='link']:hover {
+      color: var(--rui-focus);
+    }
+  }
+
+  &[data-variant='default']:active {
+    background: var(--rui-primary-pressed);
+    border-color: var(--rui-primary-pressed);
+  }
+  &:is([data-variant='outline'], [data-variant='ghost']):active {
+    background: var(--rui-pressed);
+    border-color: var(--rs-field-border);
+  }
+  &[data-variant='secondary']:active {
+    background: var(--rui-line);
+    border-color: var(--rs-field-border);
+  }
+  &[data-variant='destructive']:active {
+    background: #f5d7d8;
+    border-color: var(--rui-danger);
+  }
+  &[data-variant='link']:active {
+    color: var(--rui-pressed-ink);
+  }
 }
 
 /* Single-line fields, notes and selects share the same frame. Layout and
@@ -158,24 +222,24 @@ legend {
     opacity: 1;
   }
 
-  @media (hover: hover) {
-    &:hover:not(:disabled, :focus, [readonly]) {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled, :focus, [readonly], [aria-disabled='true']) {
       border-color: #98a4b5;
     }
   }
 
-  &:is(:disabled, [readonly]) {
+  &:is(:disabled, [readonly], [aria-disabled='true']) {
     background: var(--rui-soft);
   }
-  &:disabled {
+  &:is(:disabled, [aria-disabled='true']) {
     color: var(--rui-muted);
     cursor: not-allowed;
     opacity: 1;
   }
 
   &:focus {
-    border-color: var(--rui-accent-ink);
-    outline: 2px solid var(--rui-accent-ink);
+    border-color: var(--rui-focus);
+    outline: 2px solid var(--rui-focus);
     outline-offset: -1px;
     box-shadow: 0 0 0 4px var(--rui-peach);
   }
@@ -212,13 +276,21 @@ input:where([type='checkbox'], [type='radio']):not(:where(.imChoice input)) {
   accent-color: var(--rui-ink);
   cursor: pointer;
 
+  @media (hover: hover) and (pointer: fine) {
+    &:enabled:hover {
+      box-shadow: 0 0 0 3px var(--rui-pressed);
+    }
+  }
+  &:enabled:active {
+    box-shadow: 0 0 0 3px var(--rui-selected-pressed);
+  }
   &:disabled {
     cursor: not-allowed;
   }
-  &:focus-visible {
-    outline: 2px solid var(--rui-accent-ink);
-    outline-offset: 2px;
-  }
+}
+
+label:has(:is(input, select, textarea):is(:disabled, [aria-disabled='true'])) {
+  cursor: not-allowed;
 }
 
 [data-slot='badge'] {
@@ -282,10 +354,6 @@ input:where([type='checkbox'], [type='radio']):not(:where(.imChoice input)) {
   border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
   background: var(--rui-white);
-}
-:where(.ruiTable, .gfMatrix, .prx-table-wrap, .fxScroll):focus-visible {
-  outline: 2px solid var(--rui-accent);
-  outline-offset: 2px;
 }
 :where([data-slot='table'], .gfMatrix table) {
   width: 100%;
@@ -367,53 +435,33 @@ input:where([type='checkbox'], [type='radio']):not(:where(.imChoice input)) {
   border-bottom-color: var(--rui-accent);
   color: var(--rui-ink);
 }
-[data-slot='tabs-list'][data-variant='line'] > [data-slot='tabs-trigger']:focus-visible {
-  z-index: 1;
-  outline: 2px solid #b44822;
+/* Inset outlines remain visible in scroll containers. */
+[data-slot='tabs-list'] > [data-slot='tabs-trigger']:focus-visible,
+[data-slot='tabs'] > [data-slot='tabs-content']:focus-visible,
+:is(.ruiTable, .gfMatrix, .prx-table-wrap, .fxScroll, .rdPatchScroll):focus-visible {
+  outline: 2px solid var(--rui-focus);
   outline-offset: -2px;
 }
-:where([data-slot='tabs-list'][data-variant='line']) > [data-slot='tabs-trigger']:disabled,
-:where([data-slot='tabs-list'][data-variant='line'])
-  > [data-slot='tabs-trigger'][aria-disabled='true'] {
-  opacity: 0.48;
-  cursor: not-allowed;
+[data-slot='tabs-trigger']:not(:disabled, [aria-disabled='true']) {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:where(:not([data-state='active'])) {
+      background: var(--rui-hover);
+      color: var(--rui-ink);
+    }
+  }
+  &:active {
+    background: var(--rui-pressed);
+    color: var(--rui-ink);
+    transition-duration: 0s;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [data-slot='button'][data-variant='default']:not(:disabled):not([aria-disabled='true']):hover {
-    background: #2c3442;
-    border-color: #2c3442;
-  }
-  [data-slot='button'][data-variant='outline']:not(:disabled):not([aria-disabled='true']):hover,
-  [data-slot='button'][data-variant='ghost']:not(:disabled):not([aria-disabled='true']):hover {
-    background: var(--rui-soft);
-    border-color: var(--rui-line);
-  }
-  [data-slot='button'][data-variant='secondary']:not(:disabled):not([aria-disabled='true']):hover {
-    background: #e9edf2;
-    border-color: #cfd6df;
-  }
-  [data-slot='button'][data-variant='destructive']:not(:disabled):not(
-      [aria-disabled='true']
-    ):hover {
-    background: #f6dfe0;
-    border-color: #e4b8ba;
-  }
-  [data-slot='button'][data-variant='link']:not(:disabled):not([aria-disabled='true']):hover {
-    color: var(--rui-accent-ink);
-  }
   :where([data-slot='table'], .gfMatrix table) tbody tr:hover {
-    background: var(--rui-soft);
+    background: var(--rui-hover);
   }
   [data-slot='table-row'][data-state='selected']:hover {
     background: var(--rui-peach);
-  }
-  :where([data-slot='tabs-list'][data-variant='line'])
-    > [data-slot='tabs-trigger']:not(:disabled):not([aria-disabled='true']):not(
-      [data-state='active']
-    ):hover {
-    background: var(--rui-soft);
-    color: var(--rui-ink);
   }
 }
 @media (pointer: coarse) {
@@ -439,14 +487,13 @@ input:where([type='checkbox'], [type='radio']):not(:where(.imChoice input)) {
   [data-slot='badge'] {
     border-color: ButtonText;
   }
-  [data-slot='button']:disabled,
-  :is([data-slot='input'], [data-slot='native-select'], textarea):disabled {
-    color: GrayText;
+  :root {
+    --rui-focus: Highlight;
+    --rui-accent-on-dark: Highlight;
+    --rui-disabled-opacity: 1;
   }
-  [data-slot='button']:focus-visible,
-  :is([data-slot='input'], [data-slot='native-select'], textarea):focus-visible,
-  [data-slot='tabs-list'][data-variant='line'] > [data-slot='tabs-trigger']:focus-visible {
-    outline-color: Highlight;
+  :is(button, [data-slot='button'], input, select, textarea):is(:disabled, [aria-disabled='true']) {
+    color: GrayText;
   }
   [data-slot='table-head'],
   [data-slot='table-cell'],
@@ -499,10 +546,6 @@ input:where([type='checkbox'], [type='radio']):not(:where(.imChoice input)) {
   margin-left: auto;
   padding-inline: 8px 16px;
 }
-[data-slot='tabs'] > [data-slot='tabs-content']:focus-visible {
-  outline: 2px solid #b44822;
-  outline-offset: -2px;
-}
 @media (max-width: 520px) {
   .relaySections [data-slot='tabs-list'] {
     gap: 14px;
@@ -512,5 +555,98 @@ input:where([type='checkbox'], [type='radio']):not(:where(.imChoice input)) {
   }
   .relaySectionTools .filter {
     padding-inline: 4px 10px;
+  }
+}
+
+/* Full-row controls paint their own resting backgrounds and selection marks. */
+:is(
+  .vmOptions button,
+  .ovInbox button,
+  .ovEmpty button,
+  .lnBarChart,
+  .jdPoint,
+  .catx .catx-attempt,
+  .ghp .ghp-repo,
+  .fpLayout nav button,
+  .prx-repair .prx-review-button,
+  .rxStudio .rxTab,
+  .pfTrials button,
+  .pfSteps button,
+  .nfChecks button,
+  .btCoverage button
+):not(:disabled, [aria-disabled='true']) {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:where(:not([aria-pressed='true'])) {
+      background: var(--rui-hover);
+    }
+  }
+  &:active {
+    background: var(--rui-pressed);
+  }
+  &[aria-pressed='true']:active {
+    background: var(--rui-selected-pressed);
+  }
+}
+
+/* Keep success and failure cells identifiable during pointer interaction. */
+:is(.jMatrixRow, .fleet .shipPage) button:not(:disabled, [aria-disabled='true']) {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: color-mix(in srgb, currentColor 6%, var(--rui-hover));
+    }
+  }
+  &:active {
+    background-color: color-mix(in srgb, currentColor 6%, var(--rui-pressed));
+  }
+}
+
+/* Highlight the zoom or download affordance without tinting the evidence. */
+:is(.apZoom, .pfPeek > button, .shopCrop, .nfFrames a):not(:disabled, [aria-disabled='true']) {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover img {
+      border-color: var(--rui-muted);
+    }
+    &:hover svg {
+      background: var(--rui-hover);
+      color: var(--rui-focus);
+    }
+  }
+  &:active img {
+    border-color: var(--rui-pressed-ink);
+  }
+  &:active svg {
+    background: var(--rui-pressed);
+    color: var(--rui-pressed-ink);
+  }
+}
+
+/* Framed choices share the state of the radio or checkbox inside the label. */
+:is(.taskChoice, .ordChoices label, .prx-checkbox, .catx-check, .bt .btOption, .clWizard label) {
+  &:has(input:checked) {
+    background: var(--rui-peach);
+    border-color: var(--rui-accent-ink);
+  }
+  &:has(input:focus-visible) {
+    border-color: var(--rui-focus);
+  }
+  &:has(input:disabled) {
+    background: var(--rui-soft);
+    color: var(--rui-muted);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:has(input:enabled):hover {
+      border-color: var(--rui-muted);
+      background: var(--rui-hover);
+    }
+    &:has(input:enabled:checked):hover {
+      border-color: var(--rui-pressed-ink);
+      background: var(--rui-peach);
+    }
+  }
+  &:has(input:enabled):active {
+    background: var(--rui-pressed);
+  }
+  &:has(input:enabled:checked):active {
+    background: var(--rui-selected-pressed);
   }
 }

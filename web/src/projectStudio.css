@@ -107,8 +107,13 @@
   font: var(--rs-list-meta) var(--rui-mono);
   white-space: nowrap;
 }
-.rxStudio :is(.rxProjectRow, .rxRow, a.rxPinLink):hover {
-  background: var(--rui-soft);
+@media (hover: hover) and (pointer: fine) {
+  .rxStudio :is(.rxProjectRow, .rxRow, a.rxPinLink):hover {
+    background: var(--rui-hover);
+  }
+}
+.rxStudio :is(.rxProjectRow, .rxRow, a.rxPinLink):active {
+  background: var(--rui-pressed);
 }
 .rxStudio .rxSamples {
   padding: 0;
@@ -207,9 +212,11 @@
   border-radius: var(--rui-radius);
 }
 
-.rxStudio .rxRowLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .rxStudio .rxRowLink:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 .rxStudio .rxRowText {
@@ -307,11 +314,6 @@
   font-size: 14px;
   font-weight: 550;
   cursor: pointer;
-}
-
-.rxStudio .rxTab:hover {
-  color: var(--rui-ink);
-  background: var(--rui-soft);
 }
 
 .rxStudio .rxTab[aria-pressed='true'] {
@@ -421,12 +423,6 @@
   color: var(--rui-muted);
 }
 
-.rxStudio a:focus-visible,
-.rxStudio button:focus-visible {
-  outline: 2px solid var(--rui-accent);
-  outline-offset: 2px;
-}
-
 @media (max-width: 940px) {
   .rxStudio .fxGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -462,8 +458,7 @@
   }
 }
 .rxStudio .fxPlan ol li,
-.rxStudio .fxPlan code,
-.rxStudio .fxActions button:not(.fxPrimary):disabled {
+.rxStudio .fxPlan code {
   color: #455367;
 }
 .rxStudio .fxPlan li::marker {

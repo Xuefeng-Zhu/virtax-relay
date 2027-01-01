@@ -49,8 +49,10 @@
   text-decoration: none;
   border-bottom: 1px solid transparent;
 }
-.wsPage a:hover {
-  border-bottom-color: var(--rui-accent);
+@media (hover: hover) and (pointer: fine) {
+  .wsPage a:hover {
+    border-bottom-color: var(--rui-accent);
+  }
 }
 
 .wsPage code {
@@ -58,11 +60,6 @@
   font-size: 12px;
   overflow-wrap: anywhere; /* hashes fold, never clip */
   word-break: break-all;
-}
-
-.wsPage :focus-visible:where(:not(input, textarea, select)) {
-  outline: 2px solid var(--rui-accent);
-  outline-offset: 2px;
 }
 
 .wsError {
@@ -133,9 +130,6 @@
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
-}
-.wsPage summary:hover {
-  color: var(--ws-indigo);
 }
 .wsPage details[open] > summary {
   margin-bottom: 8px;
@@ -467,7 +461,6 @@
 .wsRepair .wsCheck {
   gap: var(--rs-label-gap);
   margin: var(--rs-field-gap) 0 var(--rui-space-1);
-  cursor: pointer;
 }
 .wsRepair p {
   margin-left: 24px;
@@ -565,8 +558,13 @@
   font-size: var(--rs-list-meta);
   color: var(--ws-muted);
 }
-.wsSaved a:hover {
-  background: var(--rui-soft);
+@media (hover: hover) and (pointer: fine) {
+  .wsSaved a:hover {
+    background: var(--rui-hover);
+  }
+}
+.wsSaved a:active {
+  background: var(--rui-pressed);
 }
 .wsSaved [data-slot='badge'] {
   margin-left: auto;

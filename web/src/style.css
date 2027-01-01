@@ -97,19 +97,9 @@ button,
     background-color 0.14s,
     color 0.14s;
 }
-button:disabled,
-.button:disabled {
-  cursor: default;
-  opacity: 0.46;
-}
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-summary:focus-visible {
-  outline: 3px solid #eb6d36;
-  outline-offset: 3px;
+:focus-visible {
+  outline: 2px solid var(--rui-focus);
+  outline-offset: 2px;
 }
 svg {
   flex-shrink: 0;
@@ -128,11 +118,6 @@ small > .lucide-chevron-right,
 summary > .lucide-chevron-down {
   width: var(--rui-icon-sm);
   height: var(--rui-icon-sm);
-}
-.icon:hover,
-.event:hover,
-.item:hover {
-  background: #f5f7fa;
 }
 .wrap {
   width: min(1240px, 92%);
@@ -185,9 +170,6 @@ nav {
   font-weight: 500;
   color: #505866;
   gap: 9px;
-}
-.runSwitch:hover {
-  color: black;
 }
 .runSwitch code {
   color: #394252;
@@ -289,6 +271,7 @@ aside {
   overflow: hidden;
 }
 .graph {
+  --rui-focus: var(--rui-accent-on-dark);
   background: #171e2b;
   color: white;
   border-color: #161e2a;
@@ -323,9 +306,6 @@ footer {
   padding: 0 10px;
   border-radius: var(--rui-radius);
 }
-.graphHead button:hover {
-  background: #394354;
-}
 .graphHead button .lucide {
   width: var(--rui-icon-sm);
   height: var(--rui-icon-sm);
@@ -352,8 +332,18 @@ footer {
   background: #ffffff09;
   border-left-color: #fc744b;
 }
-.lane:hover {
-  background: #ffffff0d;
+.graph :is(.lane, .graphHead button, .node):enabled {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--rui-dark-hover);
+    }
+  }
+  &:active {
+    background-color: var(--rui-dark-pressed);
+  }
+}
+.graph .lane:focus-visible {
+  outline-offset: -2px;
 }
 .laneName,
 .score,
@@ -404,9 +394,6 @@ td span {
   background: #19212e;
   border-radius: 50%;
   transition: transform 0.2s;
-}
-.node:hover .lucide {
-  transform: scale(1.25);
 }
 .node.checkpoint .lucide {
   fill: #292846;
@@ -542,10 +529,6 @@ td span {
 .link {
   color: var(--rui-muted);
 }
-.receipts:hover,
-.link:hover {
-  color: var(--accent);
-}
 .wide {
   width: 100%;
 }
@@ -650,7 +633,6 @@ td span {
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
 }
-.tabs button:hover,
 .tabs button[aria-selected='true'] {
   color: var(--ink);
 }
@@ -686,8 +668,10 @@ th button {
   text-overflow: ellipsis;
   overflow: hidden;
 }
-th button:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  th button:enabled:hover {
+    text-decoration: underline;
+  }
 }
 td code {
   padding: 2px 5px;

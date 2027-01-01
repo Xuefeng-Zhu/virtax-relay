@@ -61,8 +61,13 @@
 .lpBar nav a {
   padding: 12px 0;
 }
-.lpBar nav a:hover, .lpFoot a:hover, .lpChoices a:hover {
-  color: #c73b13;
+@media (hover: hover) and (pointer: fine) {
+  :is(.lpBar nav, .lpFoot, .lpChoices) a:hover {
+    color: var(--rui-focus);
+  }
+}
+:is(.lpBar nav, .lpFoot, .lpChoices) a:active {
+  color: var(--rui-pressed-ink);
 }
 .lpWorkspaces {
   justify-self: end;
@@ -143,14 +148,6 @@
   border-color: #191b20;
   gap: 21px;
 }
-.lpWorkspaces:hover, .lpActions a:hover {
-  background: #f2f2f1;
-  border-color: #b9bcbf;
-}
-.lpActions .lpPrimary:hover {
-  background: #33363d;
-  border-color: #33363d;
-}
 .lpActions .lucide {
   width: 17px;
   height: 17px;
@@ -161,8 +158,12 @@
   height: 20px;
   transition: transform .2s;
 }
-.lpPrimary:hover .lucide, .lpChoices a:hover .lucide:last-child, .lpTextLink:hover .lucide {
-  transform: translateX(3px);
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lpPrimary:hover .lucide,
+  .lpChoices a:hover .lucide:last-child,
+  .lpTextLink:hover .lucide {
+    transform: translateX(3px);
+  }
 }
 .lpHint {
   margin-top: 15px;
@@ -236,6 +237,8 @@
   text-wrap: pretty;
 }
 .lpProof {
+  --rui-focus: var(--rui-accent-on-dark);
+  --rui-pressed-ink: var(--rui-selected-pressed);
   color: white;
   background: #191d25;
   border-radius: 21px;
@@ -351,8 +354,11 @@
 .lpMore .lucide:last-child {
   margin-left: auto;
 }
-.lpMore a:hover b, .lpMore a:hover .lucide:last-child {
-  color: #ff8d63;
+@media (hover: hover) and (pointer: fine) {
+  .lpTextLink:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .lpMore p {
   margin-top: 5px;

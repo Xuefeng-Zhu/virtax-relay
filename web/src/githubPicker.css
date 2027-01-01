@@ -50,11 +50,6 @@
   flex: 1 1 200px;
 }
 
-.ghp-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
 .ghp-note {
   margin: 0;
   font-size: var(--rs-field-help);
@@ -75,8 +70,10 @@
   text-decoration: none;
 }
 
-.ghp-link:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .ghp-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .ghp-icon {
@@ -99,11 +96,6 @@
   margin: 0;
   font-size: var(--rs-field-help);
   color: var(--ghp-muted);
-}
-
-.ghp :where(a, button):focus-visible {
-  outline: 2px solid var(--ghp-accent);
-  outline-offset: 1px;
 }
 
 .catx {
@@ -226,12 +218,8 @@
 .ghp .ghp-repo + .ghp-repo {
   border-top: var(--rs-card-border);
 }
-.ghp .ghp-repo:hover,
 .ghp .ghp-repo:focus-visible {
-  background: var(--rui-soft);
-}
-.ghp .ghp-repo:focus-visible {
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
 .ghp-revision {
   display: flex;

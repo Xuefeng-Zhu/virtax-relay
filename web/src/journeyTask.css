@@ -190,14 +190,11 @@
   background: var(--rui-positive-bg);
   color: var(--rui-positive);
 }
-.jMatrixRow button:hover,
-.jMatrixRow button:focus-visible,
 .jMatrixRow button[aria-pressed='true'] {
-  outline: 2px solid #374355;
-  outline-offset: -2px;
+  box-shadow: inset 3px 0 var(--rui-accent);
 }
 .jMatrixRow button:focus-visible {
-  outline-color: #c34316;
+  outline-offset: -2px;
 }
 .jInspect {
   gap: var(--rs-card-gap);

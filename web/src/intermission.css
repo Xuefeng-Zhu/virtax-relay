@@ -43,16 +43,34 @@
   color: var(--rui-muted);
   border-radius: var(--rui-radius-sm);
 }
-.imChoice label:hover span {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .imChoice input:enabled:where(:not(:checked)):hover + span {
+    color: var(--rui-ink);
+    background: var(--rui-white);
+  }
+  .imChoice input:enabled:checked:hover + span {
+    background: var(--rui-primary-hover);
+  }
 }
 .imChoice input:focus-visible + span {
-  outline: 2px solid var(--rui-accent-ink);
-  outline-offset: 1px;
+  outline: 2px solid var(--rui-focus);
+  outline-offset: 2px;
 }
 .imChoice input:checked + span {
-  color: white;
-  background: var(--ink);
+  color: var(--rui-white);
+  background: var(--rui-ink);
+}
+.imChoice input:enabled:active + span {
+  background: var(--rui-pressed);
+}
+.imChoice input:enabled:checked:active + span {
+  background: var(--rui-primary-pressed);
+}
+.imChoice input:disabled {
+  cursor: not-allowed;
+}
+.imChoice input:disabled + span {
+  opacity: var(--rui-disabled-opacity);
 }
 .imTag {
   background: #e9eeff;
@@ -105,9 +123,6 @@
   font-size: 13px;
   padding-block: 6px;
   margin-bottom: -5px;
-}
-.imProgress a:hover {
-  text-decoration: underline;
 }
 .imMeter {
   flex: 0 1 340px;

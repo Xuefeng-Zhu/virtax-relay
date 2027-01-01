@@ -32,11 +32,6 @@
 .fuNav > a:last-child {
   margin-left: auto;
 }
-.fuNav a:last-child:hover,
-.fuNextUp a:hover,
-.fuPair:hover {
-  text-decoration: underline;
-}
 .fuOptions {
   display: grid;
   grid-template-columns: 1.08fr 1fr;
@@ -52,6 +47,7 @@
   padding: var(--rs-panel-pad);
 }
 .fuOwn {
+  --rui-focus: var(--rui-accent-on-dark);
   background: var(--rui-ink);
   color: var(--rui-white);
 }
@@ -75,9 +71,6 @@
   color: var(--rui-ink);
   background: var(--rui-white);
   margin-bottom: 24px;
-}
-.fuOwn .button:hover {
-  background: var(--rui-soft);
 }
 .fuPair,
 .fuArchive {
@@ -113,8 +106,16 @@
   margin-top: 3px;
   font-size: var(--rs-list-meta);
 }
-.fuArchive:hover b {
-  text-decoration: underline;
+.fuOwn .fuPair:active {
+  color: var(--rui-accent-on-dark);
+}
+@media (hover: hover) and (pointer: fine) {
+  .fuArchive:hover {
+    background: var(--rui-hover);
+  }
+}
+.fuArchive:active {
+  background: var(--rui-pressed);
 }
 .fuNote {
   margin: 14px 0 28px;

@@ -34,8 +34,10 @@
   font-weight: 600;
 }
 
-.prx-back:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .prx-back:hover {
+    text-decoration: underline;
+  }
 }
 
 .prx-title {
@@ -186,12 +188,6 @@
   overflow-wrap: anywhere;
 }
 
-.prx-checkbox--disabled {
-  color: var(--rui-muted);
-  cursor: not-allowed;
-  background: var(--rui-soft);
-}
-
 .prx-disabled-note {
   border: 1px dashed var(--rui-line);
   border-radius: var(--rui-radius);
@@ -252,13 +248,16 @@
   border-top: none;
 }
 
-.prx-run-row:hover,
-.prx-run-row:focus-visible {
-  background: var(--rui-soft);
+@media (hover: hover) and (pointer: fine) {
+  .prx-run-row:hover {
+    background: var(--rui-hover);
+  }
+  .prx-run-row:hover .prx-run-id {
+    color: var(--rui-accent-ink);
+  }
 }
-
-.prx-run-row:hover .prx-run-id {
-  color: var(--rui-accent-ink);
+.prx-run-row:active {
+  background: var(--rui-pressed);
 }
 
 .prx-run-id {
@@ -736,13 +735,8 @@
   border-color: var(--rui-danger-line);
 }
 .prx-repair .prx-review-button[aria-pressed='true'] {
-  outline: 2px solid #e8730c;
-  outline-offset: 1px;
-  border-color: #e8730c;
-}
-.prx-repair .prx-review-button:focus-visible {
-  outline: 2px solid #e8730c;
-  outline-offset: 2px;
+  background: var(--rui-peach);
+  border-color: var(--rui-accent-ink);
 }
 .prx-repair .prx-repair-selected {
   margin: 8px 0 6px;

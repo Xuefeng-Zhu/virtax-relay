@@ -16,18 +16,21 @@
 .jdRunNav button:first-child {
   margin-left: -10px;
 }
-.jdRunNav button:hover,
 .jdRunNav button:focus-visible {
   color: var(--rui-ink);
-  background: white;
-  box-shadow: inset 0 -2px var(--accent);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .jdRunNav button:enabled:hover {
+    color: var(--rui-ink);
+    background: var(--rui-hover);
+  }
+}
+.jdRunNav button:enabled:active {
+  background: var(--rui-pressed);
 }
 .flWork section[tabindex='-1'] {
   scroll-margin-block-start: 18px;
-}
-.flWork section[tabindex='-1']:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 .flWork .jdOrigin {
   gap: 4px;

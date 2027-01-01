@@ -54,7 +54,7 @@
 }
 .fleet .lane:focus-visible,
 .fleet .scroll:focus-visible {
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
 .flStatus {
   width: fit-content;

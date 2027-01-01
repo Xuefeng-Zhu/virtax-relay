@@ -22,7 +22,10 @@
   background: var(--rui-peach);
   border-color: #f2bda4;
   color: var(--rui-accent-ink);
-  opacity: 1;
+}
+.aoPlan .aoOptions button[aria-pressed='true']:enabled:active {
+  background: var(--rui-selected-pressed);
+  border-color: var(--rui-accent-ink);
 }
 .aoSequence,
 .aoTrail ol {
@@ -182,10 +185,6 @@
   .aoOptions {
     gap: 5px;
   }
-}
-.aoPlan .aoOptions button[aria-pressed='true']:disabled {
-  color: #77503e;
-  opacity: 1;
 }
 .aoPlan .aoSequence button svg {
   color: #3b485b;

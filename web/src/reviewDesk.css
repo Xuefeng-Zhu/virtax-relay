@@ -20,14 +20,6 @@
   font: inherit;
 }
 
-.rdWrapper button:focus-visible,
-.rdWrapper a:focus-visible,
-.rdWrapper summary:focus-visible,
-.rdWrapper [tabindex]:focus-visible {
-  outline: 2px solid var(--rui-accent-ink);
-  outline-offset: 2px;
-}
-
 .rdWrapper .rdSrOnly {
   position: absolute;
   width: 1px;
@@ -144,14 +136,25 @@
   text-decoration: none;
 }
 
-.rdReviewLink:hover {
-  background: var(--rui-soft);
+@media (hover: hover) and (pointer: fine) {
+  .rdReviewLink:hover {
+    background: var(--rui-hover);
+  }
+}
+.rdReviewLink:active {
+  background: var(--rui-pressed);
+}
+.rdReviewLink:focus-visible {
+  outline-offset: -2px;
 }
 
-.rdReviewLink.rdActive,
-.rdReviewLink.rdActive:hover {
+.rdReviewLink.rdActive {
   background: var(--rui-peach);
   box-shadow: inset 3px 0 0 var(--rui-accent);
+}
+
+.rdReviewLink.rdActive:active {
+  background: var(--rui-selected-pressed);
 }
 
 .rdReviewTitle,
@@ -287,10 +290,6 @@
   font-weight: 500;
   line-height: 24px;
   cursor: pointer;
-}
-
-.rdWrapper .rdTab:hover {
-  color: var(--rui-ink);
 }
 
 .rdWrapper .rdTab.rdTabActive {
@@ -786,8 +785,10 @@
   gap: 12px;
   color: var(--rui-muted);
 }
-.rxReviewLinks a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .rxReviewLinks a:hover {
+    text-decoration: underline;
+  }
 }
 .rdWrapper .rdModeBadge {
   font-size: 13px;
