@@ -5,6 +5,7 @@ from datetime import datetime
 
 from ..db import uid
 from ..hub_build import revision
+from . import sources
 from .catalog import record, service
 from .identity import grant, require
 from .jobs import check, enqueue
@@ -163,11 +164,12 @@ def initialize(db, access, sid, sha):
     require(isinstance(sha, str) and re.fullmatch("[a-f0-9]{40}", sha), 422, "sha", "Pin a commit")
     require(service(db, pid, sid)["source"]["type"] == "github", 422, "source", "Select a repository")
     prior = db.execute(
-        """SELECT o.id FROM hub_base_refresh r JOIN hub_operation o ON r.operation_id=o.id
+        """SELECT o.id, o.status='denied' AND r.status='superseded' AS retryable
+        FROM hub_base_refresh r JOIN hub_operation o ON r.operation_id=o.id
         WHERE r.project_id=%s AND r.service_id=%s AND r.commit_sha=%s AND o.kind='base_init'""",
         (pid, sid, sha),
     ).fetchone()
-    if prior:
+    if prior and not prior["retryable"]:
         return prior["id"]
     require(
         not db.execute(
@@ -178,10 +180,11 @@ def initialize(db, access, sid, sha):
         "busy",
         "Development Base already requested",
     )
-    db.execute(
-        "INSERT INTO hub_base_refresh(project_id,service_id,commit_sha) VALUES (%s,%s,%s)",
-        (pid, sid, sha),
-    )
+    if not prior:
+        db.execute(
+            "INSERT INTO hub_base_refresh(project_id,service_id,commit_sha) VALUES (%s,%s,%s)",
+            (pid, sid, sha),
+        )
     return _dispatch(db, access, sid, sha, "base_init")
 
 
@@ -194,11 +197,12 @@ def queue_tip(db, pid, sid, sha):
     related = [
         r["id"]
         for r in db.execute(
-            """SELECT id FROM hub_service WHERE project_id=%s AND source->>'type'='github'
+            """SELECT id FROM hub_trackable_source WHERE project_id=%s
         AND source->>'repo'=%s AND source->>'branch'=%s ORDER BY id""",
             (pid, source["repo"], source["branch"]),
         )
     ]
+    require(sid in related, 409, "source", "Repository access required")
     pending = db.execute(
         """SELECT 1 FROM hub_base_refresh WHERE project_id=%s AND service_id=ANY(%s)
         AND commit_sha=%s AND status IN ('queued','dispatched')""",
@@ -232,11 +236,11 @@ def tracked_sources(db, access):
     require(grant(db, access.actor_id, pid, "owner") == access)
     return db.execute(
         """SELECT DISTINCT ON (s.source->>'repo',s.source->>'branch')
-        s.id,s.version,s.source,f.epoch FROM hub_service s
+        s.id,s.version,s.source,s.source_generation,f.epoch FROM hub_trackable_source s
         JOIN hub_base b ON b.project_id=s.project_id
         JOIN hub_feature f ON f.project_id=s.project_id AND f.feature='tasks' AND f.enabled
-        WHERE s.project_id=%s AND s.source->>'type'='github'
-        ORDER BY s.source->>'repo',s.source->>'branch',s.id""",
+        WHERE s.project_id=%s
+        ORDER BY s.source->>'repo',s.source->>'branch',s.source_generation IS NULL,s.id""",
         (pid,),
     ).fetchall()
 
@@ -250,10 +254,18 @@ def track(db, access, source, sha):
         AND epoch=%s AND enabled FOR SHARE""",
         (pid, source["epoch"]),
     ).fetchone()
-    svc = service(db, pid, sid)
-    if not match or svc["version"] != source["version"] or svc["source"] != source["source"]:
+    if not match or not _still_tracked(db, pid, sid, source):
         return False
     return queue_tip(db, pid, sid, sha)
+
+
+def _still_tracked(db, pid, sid, prior):
+    svc = service(db, pid, sid)
+    return (
+        svc["version"] == prior["version"]
+        and svc["source"] == prior["source"]
+        and sources.still_current(db, svc, prior["source_generation"])
+    )
 
 
 def stage_pending(database, pid, actor_id, tip):
@@ -261,8 +273,8 @@ def stage_pending(database, pid, actor_id, tip):
     with database.connect() as db, db.transaction():
         owner = grant(db, actor_id, pid, "owner")
         pending = db.execute(
-            """SELECT r.service_id,s.version,f.epoch FROM hub_base_refresh r
-            JOIN hub_service s ON s.project_id=r.project_id AND s.id=r.service_id
+            """SELECT r.service_id,s.version,s.source,s.source_generation,f.epoch FROM hub_base_refresh r
+            JOIN hub_trackable_source s ON s.project_id=r.project_id AND s.id=r.service_id
             JOIN hub_feature f ON f.project_id=r.project_id AND f.feature='tasks' AND f.enabled
             WHERE r.project_id=%s AND r.status='queued' AND NOT EXISTS (
               SELECT 1 FROM hub_base_refresh WHERE project_id=r.project_id AND status='dispatched')
@@ -275,14 +287,11 @@ def stage_pending(database, pid, actor_id, tip):
     current = _tip(tip, pid, sid)
     with database.connect() as db, db.transaction():
         _lock_project(db, pid)
-        if (
-            not db.execute(
-                """SELECT 1 FROM hub_feature WHERE project_id=%s AND feature='tasks'
+        if not db.execute(
+            """SELECT 1 FROM hub_feature WHERE project_id=%s AND feature='tasks'
             AND enabled AND epoch=%s FOR SHARE""",
-                (pid, pending["epoch"]),
-            ).fetchone()
-            or service(db, pid, sid)["version"] != pending["version"]
-        ):
+            (pid, pending["epoch"]),
+        ).fetchone() or not _still_tracked(db, pid, sid, pending):
             return None
         return stage(db, owner, lambda *_: current, expected_service=sid)
 
@@ -297,8 +306,10 @@ def stage(db, access, tip, *, expected_service=None):
     ).fetchone():
         return None
     request = db.execute(
-        "SELECT service_id,commit_sha FROM hub_base_refresh WHERE project_id=%s "
-        "AND status='queued' ORDER BY created_at,service_id,commit_sha LIMIT 1 FOR UPDATE",
+        """SELECT r.service_id,r.commit_sha FROM hub_base_refresh r
+        JOIN hub_trackable_source s ON s.project_id=r.project_id AND s.id=r.service_id
+        WHERE r.project_id=%s AND r.status='queued'
+        ORDER BY r.created_at,r.service_id,r.commit_sha LIMIT 1 FOR UPDATE OF r""",
         (pid,),
     ).fetchone()
     if not request:

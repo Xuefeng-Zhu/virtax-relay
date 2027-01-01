@@ -10,9 +10,10 @@ from test_hub_app_source import PIN, RAW, TIP
 from test_hub_app_source import api as api
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
+from test_hub_tracking import add
 from test_hub_workflow import action, advance, new, prepare
 
-from server.hub import sources
+from server.hub import base, sources
 from server.hub.app_source import AppSource
 from server.hub.identity import Problem, grant
 from server.hub.jobs import Runner
@@ -186,6 +187,74 @@ def test_expiry_requires_new_confirmation(hub, api):
         sources.Registry(h.database).read(h.pid, h.sid)
     assert verify(h, api)["state"] == "pending"
     assert decide(h, 3)["state"] == "active"
+
+
+def test_denied_first_base_can_be_requested_again_only_after_reapproval(hub, api):
+    h = hub
+    decide(h, verify(h, api)["version"])
+
+    def initialize():
+        with h.database.connect() as db, db.transaction():
+            return base.initialize(db, grant(db, h.owner, h.pid), h.sid, TIP)
+
+    old = initialize()
+    assert old == initialize()
+    decide(h, 2, "revoke")
+    runner = Runner(h.database)
+    assert runner.claim("stale", ["base_init"], old) is None
+    with pytest.raises(Problem):
+        initialize()
+    decide(h, verify(h, api)["version"])
+    fresh = initialize()
+    assert old != fresh == initialize()
+    assert runner.claim("fresh", ["base_init"], fresh)
+    with h.database.connect() as db:
+        assert (
+            db.execute("SELECT status FROM hub_operation WHERE id=%s", (old,)).fetchone()["status"]
+            == "denied"
+        )
+
+
+def test_disconnected_service_does_not_starve_another_repository(hub, api):
+    h = hub
+    prepare(h)
+    decide(h, verify(h, api)["version"])
+    web = add(h, "web", "web")
+    with h.database.connect() as db:
+        access = grant(db, h.owner, h.pid)
+        original = next(s for s in base.tracked_sources(db, access) if s["id"] == h.sid)
+        assert base.queue_tip(db, h.pid, h.sid, TIP)
+        assert base.queue_tip(db, h.pid, web, PIN)
+    decide(h, 2, "revoke")
+    calls = []
+
+    def provider(pid, sid):
+        calls.append((pid, sid))
+        return PIN
+
+    with h.database.connect() as db:
+        assert [s["id"] for s in base.tracked_sources(db, access)] == [web]
+    assert base.stage_pending(h.database, h.pid, h.owner, provider)
+    assert calls == [(h.pid, web)]
+    decide(h, verify(h, api)["version"])
+    with h.database.connect() as db:
+        assert not base.track(db, access, original, PIN)
+
+
+def test_reconnection_during_tip_read_requires_a_fresh_observation(hub, api):
+    h = hub
+    prepare(h)
+    decide(h, verify(h, api)["version"])
+    with h.database.connect() as db:
+        assert base.queue_tip(db, h.pid, h.sid, TIP)
+
+    def provider(pid, sid):
+        decide(h, 2, "revoke")
+        decide(h, verify(h, api)["version"])
+        return TIP
+
+    assert not base.stage_pending(h.database, h.pid, h.owner, provider)
+    assert base.stage_pending(h.database, h.pid, h.owner, lambda *_: TIP)
 
 
 def expiring(h):

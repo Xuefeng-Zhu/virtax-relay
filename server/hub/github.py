@@ -39,10 +39,9 @@ def schedule_checks(db, access, *, interval_seconds=300, limit=8):
         JOIN hub_candidate c ON c.id=t.candidate_id AND c.task_id=t.id AND c.project_id=t.project_id
         JOIN hub_service s ON s.id=t.service_id AND s.project_id=t.project_id
         JOIN hub_external_state x ON x.project_id=t.project_id AND x.scope='github/'||t.id
-        LEFT JOIN hub_source_access a ON a.project_id=t.project_id AND a.service_id=t.service_id
+        JOIN hub_trackable_source a ON a.project_id=t.project_id AND a.id=t.service_id
         WHERE t.project_id=%s AND t.status='pr_open' AND t.pr_status='open'
-          AND (a.service_id IS NULL OR (a.state='active' AND a.generation=o.source_generation
-               AND a.source=s.source AND a.expires_at>clock_timestamp()))
+          AND a.source_generation IS NOT DISTINCT FROM o.source_generation
           AND t.updated_at <= statement_timestamp() - %s * interval '1 second'
           AND o.kind='deliver' AND o.status='completed' AND o.environment_id=t.environment_id
           AND o.actor_id=%s AND o.actor_version=%s AND o.member_version=%s

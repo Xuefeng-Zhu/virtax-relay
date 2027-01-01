@@ -269,6 +269,14 @@ def generation(db, pid, sid):
     return row["generation"]
 
 
+def still_current(db, svc, expected):
+    """Fence a provider read against both service configuration and repository grant changes."""
+    row = _row(db, svc["project_id"], svc["id"])
+    if row is None:
+        return expected is None
+    return row["generation"] == expected and _status(row, svc["source"])["state"] == "active"
+
+
 class Registry:
     """Worker adapter for BranchTip, AppSource, Editors and GitHubDelivery."""
 
