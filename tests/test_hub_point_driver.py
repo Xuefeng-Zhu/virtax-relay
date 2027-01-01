@@ -19,7 +19,17 @@ from server.hub.worker import Worker
 
 
 @pytest.mark.parametrize(
-    "mode", ["live", "takeover", "collocated", "placement_changed", "unpinned", "rules_changed"]
+    "mode",
+    [
+        "live",
+        "takeover",
+        "collocated",
+        "placement_changed",
+        "unpinned",
+        "rules_changed",
+        "missing_challenge",
+        "damaged_markers",
+    ],
 )
 def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub, mode):
     h = hub
@@ -129,6 +139,19 @@ def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub, mode):
             db.execute("UPDATE hub_resource SET released_at=now() WHERE environment_id=%s", (h.eid,))
             if mode == "unpinned":
                 db.execute("DELETE FROM hub_point_pin WHERE owner_id=%s", (iid,))
+            if mode in ("missing_challenge", "damaged_markers"):
+                path = ["points", capture_op["id"]]
+                path += (
+                    ["challenge"] if mode == "missing_challenge" else ["evidence", "markers", "postgres"]
+                )
+                assert (
+                    db.execute(
+                        """UPDATE hub_external_state SET state = state #- %s::text[]
+                       WHERE project_id=%s AND scope=%s""",
+                        (path, h.pid, "virtax/" + capture_op["id"]),
+                    ).rowcount
+                    == 1
+                )
         # There is no running source or readable original disk left.
         del lab.guests[src]
         lab.client.machine.remove(src)
@@ -153,14 +176,15 @@ def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub, mode):
                 retry = monitor.respond(db, owner, iid, nodes=[node])["investigate"]
                 assert retry != oid
                 oid = retry
-        if mode in ("placement_changed", "rules_changed"):
+        if mode in ("placement_changed", "rules_changed", "missing_challenge", "damaged_markers"):
             if mode == "placement_changed":
                 lab.placement = replace(lab.placement, target_host="host-four")
-            else:
+            elif mode == "rules_changed":
                 devices = lab.client.point.get(result["point_id"]).shape.devices
                 devices[-1] = replace(devices[-1], egress=rules[::-1])
             assert worker.tick(oid)["status"] == "held"
             assert not lab.requests and len(lab.client.disk.items) == 3
+            assert not lab.client.network.items
             return
     result = run(oid, "investigate")
     assert result["diagnostics"]["orders"]["87"] == dict(postgres="shipped", redis="pending")

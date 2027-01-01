@@ -18,17 +18,24 @@ class Runtime(HubVirtax):
     """A guest attests only volatile identity and disk markers. Application data may keep changing."""
 
     def _observe_guest(self, machine_id, challenge):
-        data = self.guest(machine_id, "read", challenge)
+        return self._identity(self.guest(machine_id, "read", challenge))
+
+    @staticmethod
+    def _identity(data):
+        require(isinstance(data, dict), 409, "identity", "Missing guest evidence")
         markers = data.get("markers")
         require(
             isinstance(markers, dict)
             and markers.keys() == DISKS
-            and len(set(markers.values())) == 3
             and type(data.get("sync")) is bool
             and all(
                 isinstance(v, str) and re.fullmatch("[a-f0-9]{64}", v)
                 for v in [data.get("memory"), *markers.values()]
             )
+            and len(set(markers.values())) == 3,
+            409,
+            "identity",
+            "Invalid guest evidence",
         )
         return {k: data[k] for k in ("memory", "markers", "sync")}
 
@@ -76,6 +83,16 @@ class Detached(Runtime):
     allow_sync = False
 
     def _safe_point(self, p, row):
+        # Without a live source only the original challenge can verify the
+        # resumed process. Reject an incomplete seal before copying any disk.
+        challenge = row.get("challenge")
+        require(
+            isinstance(challenge, str) and re.fullmatch("[a-f0-9]{64}", challenge),
+            409,
+            "challenge",
+            "Missing or invalid capture challenge",
+        )
+        identity = self._identity(row.get("evidence"))
         slot = row["resources"]["point"]
         snap = _ready(self.client.point.get(row["point_id"]))
         disks, nets = devices(snap.shape)
@@ -86,7 +103,7 @@ class Detached(Runtime):
             and snap.made.isoformat() == row["made"]
             and self._hardware(snap, nets) == row["hardware"]
             and disks == row["disks"]
-            and (self.allow_sync or row["evidence"]["sync"] is False)
+            and (self.allow_sync or identity["sync"] is False)
             and len(snap.disks) == len(DISKS)
             and {d.name: d.disk for d in snap.disks} == row["frozen"]
             and row["frozen"].keys() == DISKS
