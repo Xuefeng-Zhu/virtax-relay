@@ -43,18 +43,24 @@ def channels():
     import psycopg
     import redis
 
+    protected = os.environ.get("PROTECTION") == "live"
+    promoted = (ROOT / "promoted").exists()
+    pg_host = ("standby" if promoted else "source") if protected else "pg"
+    queue_host = ("replica" if promoted else "master") if protected else "redis"
+    user = "postgres" if protected else "relay"
+
     def connect():
         return psycopg.connect(
-            host="pg",
-            dbname="relay",
-            user="relay",
+            host=pg_host,
+            dbname=user,
+            user=user,
             password=os.environ["PG_PASS"],
             connect_timeout=3,
             options="-c statement_timeout=4000 -c lock_timeout=3000",
         )
 
     queue = redis.Redis(
-        host="redis", password=os.environ["REDIS_PASS"], socket_connect_timeout=3, socket_timeout=3
+        host=queue_host, password=os.environ["REDIS_PASS"], socket_connect_timeout=3, socket_timeout=3
     )
 
     def command(*args):
@@ -149,6 +155,43 @@ def probe(role, number):
     return dict(control=reachable("control"), accepted=result)
 
 
+def verify_current(dest, evidence):
+    """Bind the proof to this writable successor before opening any channel."""
+    after = evidence["after"]
+    with dest["storage"].client() as db:
+        active = db.execute(
+            """SELECT (pg_control_system()).system_identifier::text,
+            (pg_control_checkpoint()).timeline_id, pg_is_in_recovery(),
+            current_setting('synchronous_standby_names'), current_setting('synchronous_commit'),
+            EXISTS (SELECT 1 FROM pg_stat_replication WHERE application_name=%s
+              AND state='streaming' AND sync_state='sync' AND flush_lsn >= %s::pg_lsn)""",
+            (after["receiver"], after["through"]),
+        ).fetchone()
+        rows = db.execute(
+            """SELECT id,xid,format,state FROM relay_trial_order WHERE scope=%s ORDER BY seq""",
+            (dest["storage"].key,),
+        ).fetchall()
+    require(
+        active == (evidence["system_id"], after["timeline"], False, after["standby_names"], "on", True)
+        and rows == [(o["id"], o["xid"], o["format"], o["state"]) for o in evidence["replica"]]
+        and [r["timeline"] for r in evidence["receipts"]] == [1, 1, 2]
+        and evidence["uncertain"]["timeline"] == 1
+        and evidence["before_resync"]["timeline"] == 2
+        and evidence["uncertain"]["id"] == 104
+        and evidence["before_resync"]["id"] == 105
+        and evidence["before_resync"]["xid"] == evidence["receipts"][-1]["xid"],
+        "Storage evidence changed before takeover",
+    )
+    queue = dest["queue"]
+    expected = evidence["redis"]["observation"]["after"]
+    require(
+        queue.writer() is None
+        and queue.witness() == expected["keys"]["fence"]
+        and queue.orders() == [(int(order), 1, "a") for order in expected["queue"]],
+        "Recovered queue changed before takeover",
+    )
+
+
 def control(action, body):
     dest = channels()
     scope = dest["storage"].scope
@@ -173,10 +216,10 @@ def control(action, body):
             require(channel.writer() == (2, "b"), "Wrong active writer")
             if name != "route":
                 rows[name] = channel.orders()
-                require(
-                    rows[name] == [(101, 1, "a"), (103, 1, "a"), (106, 2, "b"), (109, 2, "b")],
-                    "Unexpected destination effects",
-                )
+                expected = [(101, 1, "a"), (103, 1, "a"), (106, 2, "b"), (109, 2, "b")]
+                if name == "storage" and os.environ.get("PROTECTION") == "live":
+                    expected.insert(2, (105, 2, "b"))
+                require(rows[name] == expected, "Unexpected destination effects")
         return dict(ok=True, orders=rows)
     require(action in ("outage", "fence", "promote"), "Unsupported command")
     alerts = []
@@ -234,6 +277,8 @@ def control(action, body):
         result = engine.fence(op, "b")
         require(result["status"] == "fenced" and backend.writer() is None, "Missing fence")
     else:
+        if os.environ.get("PROTECTION") == "live":
+            verify_current(dest, body)
         result = engine.takeover(op, "b", "v42", body)
         require(result["status"] == "active" and backend.writer() == (2, "b"), "No takeover")
     require(not alerts, "Unexpected hold")

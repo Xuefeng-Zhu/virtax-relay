@@ -120,7 +120,9 @@ class PostgresFence(_Fence):
                     scope text PRIMARY KEY, state text NOT NULL, previous text NOT NULL)""")
                 cur.execute("""CREATE TABLE IF NOT EXISTS relay_trial_order (
                     scope text REFERENCES relay_trial_fence, id integer, generation bigint NOT NULL,
-                    host text NOT NULL, seq bigint GENERATED ALWAYS AS IDENTITY, PRIMARY KEY(scope,id))""")
+                    host text NOT NULL, seq bigint GENERATED ALWAYS AS IDENTITY,
+                    format integer NOT NULL DEFAULT 1, state text NOT NULL DEFAULT 'ready',
+                    xid text NOT NULL DEFAULT pg_current_xact_id()::text, PRIMARY KEY(scope,id))""")
                 cur.execute(
                     "INSERT INTO relay_trial_fence VALUES (%s,%s,'') ON CONFLICT DO NOTHING",
                     (self.key, updated),

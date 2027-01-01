@@ -56,18 +56,21 @@ def sources():
 
 
 class Trial:
-    def __init__(self, output, stack):
+    def __init__(self, output, stack, *, live=False):
         self.output, self.stack = output, stack
         self.name = "relay-fence-" + secrets.token_hex(8)
         self.label = "relay.hub.fence=" + self.name
         self.ids, self.networks = {}, {}
+        self.live = live
         self.private = {
             key: secrets.token_hex(32)
             for key in ("PG_PASS", "REDIS_PASS", "CAP_A", "CAP_B", "CAP_NOTIFY")
         }
         self.report = {
             "scope": "One local Docker engine, three internal networks, synthetic writes",
-            "protection": "Reused P01–P03 receipts, no live standby promotion",
+            "protection": "Current trial streaming and promotion"
+            if live
+            else "Reused P01–P03 receipts, no live standby promotion",
             "trial": self.name,
             "revision": run("git", "rev-parse", "HEAD"),
             "changes": run("git", "status", "--short", "--untracked-files=all").splitlines(),
@@ -140,24 +143,14 @@ class Trial:
                 run("docker", "network", "inspect", "-f", "{{.Internal}}", net) == "true", "Public net"
             )
 
+        if self.live:
+            from .hub_fence_live import Protection
+
+            self.protected = Protection(self)
+            self.protected.boot()
+        else:
+            self.single_databases()
         secret = self.private
-        self.start(
-            "pg",
-            PG,
-            "backend",
-            dict(POSTGRES_USER="relay", POSTGRES_DB="relay", POSTGRES_PASSWORD=secret["PG_PASS"]),
-            flags=("--tmpfs", "/var/lib/postgresql/data"),
-        )
-        self.start(
-            "redis",
-            REDIS,
-            "backend",
-            dict(REDISCLI_AUTH=secret["REDIS_PASS"]),
-            "sh",
-            "-ec",
-            'printf "requirepass %s\\n" "$REDISCLI_AUTH" | redis-server - --appendonly yes --appendfsync always',
-            flags=("--tmpfs", "/data"),
-        )
         for role, network, keys in (
             ("gates", "backend", tuple(secret)),
             ("control", "backend", ("PG_PASS", "REDIS_PASS", "CAP_NOTIFY")),
@@ -165,6 +158,8 @@ class Trial:
             ("b", "data", ("CAP_B",)),
         ):
             env = dict(ROLE=role, SCOPE=self.name, **{k: secret[k] for k in keys})
+            if self.live:
+                env["PROTECTION"] = "live"
             self.start(
                 role,
                 image,
@@ -188,8 +183,28 @@ class Trial:
                 self.connect(role)
             run("docker", "exec", "-i", self.ids[role], "python", "-B", "-c", INSTALL, stdin=payload)
             self.serve(role)
-        self.log("boot", image=image, containers=self.ids, networks=self.networks)
+        self.log("boot", image=image, containers=dict(self.ids), networks=self.networks)
         self.ready()
+
+    def single_databases(self):
+        secret = self.private
+        self.start(
+            "pg",
+            PG,
+            "backend",
+            dict(POSTGRES_USER="relay", POSTGRES_DB="relay", POSTGRES_PASSWORD=secret["PG_PASS"]),
+            flags=("--tmpfs", "/var/lib/postgresql/data"),
+        )
+        self.start(
+            "redis",
+            REDIS,
+            "backend",
+            dict(REDISCLI_AUTH=secret["REDIS_PASS"]),
+            "sh",
+            "-ec",
+            'printf "requirepass %s\\n" "$REDISCLI_AUTH" | redis-server - --appendonly yes --appendfsync always',
+            flags=("--tmpfs", "/data"),
+        )
 
     def call(self, role, command, payload=None):
         reply = run(
@@ -262,12 +277,17 @@ class Trial:
         self.boot()
         self.command("seed")
         self.probe("a", 101, True)
+        if self.live:
+            self.protected.pg.receipt(101)
         self.probe("b", 102, False)
         run("docker", "network", "disconnect", self.networks["control"], self.ids["a"])
         self.log("partition", role="a", detached="control")
         self.probe("a", 103, True, control=False)
-        run("docker", "network", "disconnect", self.networks["backend"], self.ids["redis"])
-        self.log("partition", role="redis", detached="backend")
+        if self.live:
+            self.protected.pg.receipt(103)
+        queue = "master" if self.live else "redis"
+        run("docker", "network", "disconnect", self.networks["backend"], self.ids[queue])
+        self.log("partition", role=queue, detached="backend")
         failure = self.command("outage")
         self.probe("a", 110, False, control=False)
         self.probe("b", 111, False)
@@ -276,21 +296,29 @@ class Trial:
             "network",
             "connect",
             "--alias",
-            "redis",
+            queue,
             self.networks["backend"],
-            self.ids["redis"],
+            self.ids[queue],
         )
         self.ready()
         self.probe("a", 112, False, control=False)
         self.command("fence")
-        self.probe("a", 104, False, control=False)
-        self.probe("b", 105, False)
+        self.probe("a", 114, False, control=False)
+        self.probe("b", 115, False)
+        if self.live:
+            receipts = self.protected.promote()
+            for role in ("gates", "control"):
+                run("docker", "exec", self.ids[role], "touch", "/tmp/lab/promoted")
+            self.restart("gates")
         self.restart("control")
         alerts = self.call("gates", "alerts")
         require(
             alerts == [dict(generation=1, reason=failure["alert"])], "Unconfirmed private notification"
         )
         self.log("received", alerts=alerts)
+        if self.live:
+            self.probe("a", 116, False, control=False)
+            self.probe("b", 117, False)
         self.command("promote", receipts)
         self.probe("b", 106, True)
         self.probe("a", 107, False, control=False)
@@ -299,19 +327,23 @@ class Trial:
         self.probe("a", 108, False)
         self.probe("b", 109, True)
         self.command("audit")
+        if self.live:
+            self.protected.check_after()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--protection", required=True, type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--protection", type=Path)
+    mode.add_argument("--live-protection", action="store_true")
     args = parser.parse_args()
-    receipts = protection(args.protection)
+    receipts = protection(args.protection) if args.protection else None
     parent = ROOT / "output"
     parent.mkdir(exist_ok=True)
     output = Path(tempfile.mkdtemp(dir=parent, prefix="hub-fence-"))
     print(output, flush=True)
     stack = ExitStack()
-    trial = Trial(output, stack)
+    trial = Trial(output, stack, live=args.live_protection)
     try:
         with stack:
             trial.exercise(receipts)
