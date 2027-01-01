@@ -187,9 +187,14 @@ class Controller:
             return
         with self._guard("dispatch"):
             rows = self._rows(
-                "SELECT id, status, kind, created_at FROM hub_operation "
-                "WHERE project_id = %s AND status IN ('queued', 'held') "
-                "AND kind = ANY(%s) ORDER BY created_at, id",
+                """SELECT id, CASE WHEN status='running' THEN 'held' ELSE status END AS status,
+                kind, created_at FROM hub_operation o
+                WHERE project_id=%s AND kind=ANY(%s)
+                AND (status IN ('queued','held') OR (status='running' AND EXISTS (
+                    SELECT 1 FROM dw_steps s WHERE s.run_id=o.id AND s.path='apply'
+                    AND ((s.status='running' AND s.due_at<=statement_timestamp())
+                        OR (s.status='held' AND s.reconcilable))
+                ))) ORDER BY created_at, id""",
                 (self.project_id, self._kinds),
             )
             live = {row["id"] for row in rows}

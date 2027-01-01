@@ -213,6 +213,29 @@ class Runner:
                 pass
             raise UnknownOutcome("Verify externally before continuing") from exc
 
+    def recover_expired(self, pid, oid):
+        """Fence a vanished worker without ever claiming its effect for replay."""
+        with self.database.connect() as db, db.transaction():
+            if not db.execute(
+                """SELECT 1 FROM hub_operation o JOIN dw_runs r ON r.id=o.id
+                WHERE o.project_id=%s AND o.id=%s AND o.status='running'
+                AND r.tenant=o.project_id AND r.queue=%s FOR UPDATE OF r""",
+                (pid, oid, QUEUE),
+            ).fetchone():
+                return
+            # The engine rechecks expiry under the run lock. No activity names
+            # are offered, so even a concurrent heartbeat cannot trigger a write.
+            self.engine.claim("hub-recovery", [], run_id=oid, db=db)
+            held = db.execute(
+                """UPDATE hub_operation o SET status='held' FROM dw_steps s
+                WHERE o.project_id=%s AND o.id=%s AND o.status='running'
+                AND s.run_id=o.id AND s.path='apply' AND s.status='held'
+                AND s.reconcilable RETURNING o.actor_id""",
+                (pid, oid),
+            ).fetchone()
+            if held:
+                audit(db, held["actor_id"], pid, "lease_expired", oid)
+
     def reconcile(self, pid, oid, driver):
         with self.database.connect() as db, db.transaction():
             op = operation(db, pid, oid)

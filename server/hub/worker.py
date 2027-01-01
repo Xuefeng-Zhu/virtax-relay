@@ -27,10 +27,12 @@ class Worker:
     def reconcile(self, pid, oid):
         with self.runner.database.connect() as db:
             result = db.execute(
-                "SELECT kind FROM hub_operation WHERE id=%s AND project_id=%s", (oid, pid)
+                "SELECT kind,status FROM hub_operation WHERE id=%s AND project_id=%s", (oid, pid)
             ).fetchone()
         if not result or result["kind"] not in self.drivers:
             return None
+        if result["status"] == "running":
+            self.runner.recover_expired(pid, oid)
         driver = self.drivers[result["kind"]]
         if not hasattr(driver, "lookup"):
             return None
