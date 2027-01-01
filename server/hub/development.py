@@ -471,6 +471,11 @@ def project(db, op, receipt):
         )
         status = "suspended"
         db.execute(
+            """UPDATE hub_outbox SET status='confirmed',receipt=%s
+            WHERE operation_id=%s AND project_id=%s AND action='hibernate'""",
+            (Jsonb({"point_id": snap["id"]}), op["id"], pid),
+        )
+        db.execute(
             "UPDATE hub_resource SET released_at=now() WHERE environment_id=%s AND released_at IS NULL",
             (task["environment_id"],),
         )

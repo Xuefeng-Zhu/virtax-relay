@@ -152,6 +152,34 @@ def _investigation(db, access, inc, effect, nodes, now):
     )
 
 
+def _hibernate(db, access, inc, effect, nodes, now):
+    from .development import command
+    from .models import Action
+
+    # A signal alone is not permission to evict a running editor. The project
+    # must own the paused task, and the live inventory must still match.
+    intent = effect["intent"]
+    victim = intent["task_id"]
+    plan = schedule(dict(inc["internal"], issued=[]), nodes, now=now, recovery=inc["recovery"])
+    if intent not in plan["actions"]:
+        return None
+    entry = next(
+        (t for n in nodes if n["id"] == intent["node_id"] for t in n["tasks"] if t["id"] == victim), None
+    )
+    if not entry or entry.get("project_id") != access.project_id:
+        return None
+    task = db.execute(
+        """SELECT t.* FROM hub_task t JOIN hub_environment e ON e.id=t.environment_id
+        WHERE t.project_id=%s AND t.id=%s AND t.status='plan_review' AND e.kind='task'
+        AND e.id=%s AND e.generation=%s AND e.status='ready' FOR UPDATE OF t,e SKIP LOCKED""",
+        (access.project_id, victim, entry.get("environment_id"), entry.get("generation")),
+    ).fetchone()
+    if not task:
+        return None
+    command(db, access, task, Action(action="suspend", version=task["version"]), effect["request_key"])
+    return record(db, access.project_id, "tasks", victim)["run_id"]
+
+
 def respond(db, access, iid, *, nodes=(), now=None):
     """One incident per transaction. No dependency on the capture worker or on available dev capacity."""
     features = _capabilities(db, access)
@@ -213,6 +241,10 @@ def respond(db, access, iid, *, nodes=(), now=None):
                     "INSERT INTO hub_production_write(environment_id,generation,operation_id) VALUES (%s,%s,%s)",
                     (env["id"], env["generation"], oid),
                 )
+        elif action == "hibernate" and {"investigation", "tasks"} <= features:
+            oid = _hibernate(db, access, inc, effect, nodes, now)
+            if not oid:
+                continue
         elif action == "investigate" and "investigation" in features:
             oid = _investigation(db, access, inc, effect, raw_nodes, now)
             if not oid:

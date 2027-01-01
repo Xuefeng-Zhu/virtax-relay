@@ -261,3 +261,56 @@ def test_production_pressure_preserves_gaps_and_recovery(hub):
         )
         assert resumed["capture"] == dict(kind="incident", incident_id=iid)
         assert resumed["gaps"] == stale["gaps"]
+
+
+def test_same_project_safe_preemption_waits_for_slot_and_can_resume(hub):
+    from test_hub_workflow import action, advance, new
+
+    h = hub
+    owner, now, node, rid, _, worker = trial(h)
+    path = new(h)
+    action(h, path, "plan")
+    task = advance(h, path, "fork")
+    victim = dict(
+        id=task["id"],
+        environment_id=task["environment_id"],
+        project_id=h.pid,
+        generation=1,
+        safe_step=True,
+        interruptible=True,
+    )
+    busy = dict(node, free=0, tasks=[victim])
+    with h.database.connect() as db, db.transaction():
+        iid = operations.observe(
+            db,
+            h.pid,
+            dict(
+                project_id=h.pid,
+                environment_id=h.eid,
+                service_id=h.sid,
+                deployment_id=rid,
+                at=now,
+                id="down",
+                kind="host_down",
+            ),
+        )
+        capture = monitor.captures(db, owner, now=now)["operation_id"]
+        stale = dict(busy, tasks=[dict(victim, generation=2)])
+        assert set(monitor.respond(db, owner, iid, nodes=[stale], now=now)) == {"page", "recover"}
+        assert set(monitor.respond(db, owner, iid, nodes=[busy], now=now)) == {"hibernate"}
+    assert worker.tick(capture)["status"] == "completed"
+    assert h.get(path)["status"] == "suspending"
+    assert advance(h, path, "suspend")["status"] == "suspended"
+    with h.database.connect() as db, db.transaction():
+        assert not monitor.respond(db, owner, iid, nodes=[busy], now=now)
+        jobs = monitor.respond(db, owner, iid, nodes=[node], now=now + 1)
+        assert set(jobs) == {"investigate"}
+        assert (
+            db.execute(
+                "SELECT status FROM hub_outbox WHERE action='hibernate' AND incident_id=%s", (iid,)
+            ).fetchone()["status"]
+            == "confirmed"
+        )
+    assert worker.tick(jobs["investigate"])["status"] == "completed"
+    action(h, path, "resume")
+    assert advance(h, path, "resume")["environment_id"] == task["environment_id"]
