@@ -1,6 +1,6 @@
 """Short paired latency exercise on a new private, WAL-protected Northwind fixture.
 
-Run as 'sample', 'paired' (two HTTP paths), 'guarded' or 'cleanup BATCH' from the EFI
+Run as 'sample', 'paired' (two HTTP paths), 'split' (remote peer), 'guarded' or 'cleanup BATCH' from the EFI
 builder directory. Never resume the retained incident source or retire its cuts.
 """
 
@@ -113,10 +113,13 @@ def protect(lab, alive):
 class Protected(Development):
     docker = True
 
-    def __init__(self, t, state, commit):
+    def __init__(self, t, state, commit, *, split=False):
         super().__init__(t, state, commit)
         self.trial = "measure-" + state["batch"]
         self.layout = t.layout
+        self.peer_node = "worker-0" if split else NODE
+        self.peer_host = self.layout["subjects"][1 if split else 2]
+        require(not split or self.peer_host != self.layout["subjects"][2], "Shared worker host")
 
     def new_lan(self):
         data = Path("lan.json").read_bytes()
@@ -200,7 +203,7 @@ class Protected(Development):
             require(not disk.frozen, "Frozen observer boot disk")
             return self.c.machine.create(
                 virtax.FromOci(disk=disk.id),
-                on=NODE,
+                on=self.peer_node,
                 memory=512 << 20,
                 command=["/usr/local/bin/python"],
                 args=["-c", "import time; time.sleep(1800)"],
@@ -231,6 +234,7 @@ class Protected(Development):
         require(
             ids["source"] == self.source_id
             and ids["peer"] == self.observer.peer_id
+            and self.peer_host == self.layout["subjects"][2 if self.peer_node == NODE else 1]
             and ids["private"] == self.net.id
             and self.net.labels == self.labels("private")
             and self.state["lan"] == dict(source=self.observer.source, peer=self.observer.peer),
@@ -242,7 +246,7 @@ class Protected(Development):
             (nic,) = [d for d in m.shape.devices if isinstance(d, virtax.NetDevice)]
             require(
                 m.id == ids[role]
-                and m.on == NODE
+                and m.on == (NODE if role == "source" else self.peer_node)
                 and m.labels == self.labels(role)
                 and nic.name == "lan"
                 and nic.network == self.net.id
@@ -281,6 +285,7 @@ class Protected(Development):
         self.commit(intent, event, self.state)
 
     def measure(self, root, trial):
+        require((trial == "split") == (self.peer_node != NODE), "Unexpected observer placement")
         owner = self.t.intent("protected-source").operation_id
         self.state["events"].append(dict(event="base-dispatch", operation_id=owner))
         self.bind(owner)
@@ -337,6 +342,9 @@ class Protected(Development):
                 root / "summary.json",
                 dict(
                     Q02="unverified",
+                    trial=trial,
+                    peer_worker=self.peer_node,
+                    peer_host=self.peer_host,
                     runs=summaries,
                     replication=stream,
                     final=final,
@@ -349,8 +357,8 @@ def main():
     args = sys.argv[1:]
     cleanup = len(args) == 2 and args[0] == "cleanup" and re.fullmatch("[0-9a-f]{24}", args[1])
     require(
-        cleanup or args in (["sample"], ["paired"], ["guarded"]),
-        "Expected sample, paired, guarded or cleanup BATCH",
+        cleanup or args in (["sample"], ["paired"], ["guarded"], ["split"]),
+        "Expected sample, paired, guarded, split or cleanup BATCH",
     )
     batch = args[1] if cleanup else secrets.token_hex(12)
     root = ROOT / batch
@@ -365,7 +373,7 @@ def main():
         ):
             print("Protected batch", batch, flush=True)
             reserve(t, source, rolling, state, commit, root, args[0], NODE)
-            lab = Protected(t, state, commit)
+            lab = Protected(t, state, commit, split=args[0] == "split")
             try:
                 if not cleanup:
                     with deadline(720):

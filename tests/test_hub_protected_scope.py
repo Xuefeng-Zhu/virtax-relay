@@ -59,6 +59,27 @@ def lab():
     return lab
 
 
+def test_split_moves_only_the_observer_and_rechecks_placement(lab):
+    split = Protected(lab.t, lab.state, Mock(), split=True)
+    split.source_id, split.observer, split.net = lab.source_id, lab.observer, lab.net
+    assert split.peer_node == "worker-0" and split.peer_host == "host-a"
+    intent = split.intent("sample")
+    peer = split.c.machine.get("new-peer")
+    with pytest.raises(ReviewRequired, match="Host or NIC drift"):
+        split(intent, "inspect")
+    peer.on = "worker-0"
+    assert split(intent, "capture").source_host == "host-b"
+    peer.on = "worker-1"
+    with pytest.raises(ReviewRequired, match="Host or NIC drift"):
+        split(intent, "create-point")
+
+
+def test_split_requires_different_physical_hosts(lab):
+    lab.layout["subjects"][1] = "host-b"
+    with pytest.raises(ReviewRequired, match="Shared worker host"):
+        Protected(lab.t, lab.state, Mock(), split=True)
+
+
 def test_only_fresh_source_can_be_measured(lab):
     intent = lab.intent("sample")
     assert intent.source_id == "new-source" and lab.t.source_id == "retained-source"
