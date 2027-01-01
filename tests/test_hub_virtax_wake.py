@@ -194,6 +194,45 @@ def invoke(lab):
     return json.loads((wake.JOURNAL / "ledger.json").read_text())
 
 
+def next_window(lab, monkeypatch):
+    prior = lab.trial.layout["deadline"]
+    monkeypatch.setattr(wake.time, "time", lambda: prior + 1)
+    lab.trial.layout["deadline"] = prior + 1800
+    Path("relay-layout.json").write_text(json.dumps(lab.trial.layout))
+    for vm in (lab.peer, lab.source):
+        vm.phase = vm.wanted = "stopped"
+        vm.on = None
+
+
+def test_completed_legacy_restart_preserved_across_nonoverlapping_windows(lab, monkeypatch):
+    invoke(lab)
+    receipts = {wake.JOURNAL / "ledger.json": (wake.JOURNAL / "ledger.json").read_bytes()}
+    for _ in range(2):
+        for change in (0, -10, 10):
+            lab.trial.layout["deadline"] += change
+            with pytest.raises(RuntimeError):
+                wake.wake_journal(lab.trial, lab.journals[0])
+            lab.trial.layout["deadline"] -= change
+        next_window(lab, monkeypatch)
+        directory = wake.wake_journal(lab.trial, lab.journals[0])
+        assert directory == wake.JOURNAL / str(lab.trial.layout["deadline"])
+        with wake.locked(directory) as (state, commit):
+            wake.wake(lab.trial, *lab.journals, state, commit)
+        assert all(path.read_bytes() == data for path, data in receipts.items())
+        receipts[directory / "ledger.json"] = (directory / "ledger.json").read_bytes()
+    assert lab.calls == ["excluded", "peer", "source", "included"] * 3
+
+
+def test_new_deadline_does_not_hide_interrupted_wake(lab, monkeypatch):
+    lab.ops.fault = "after-peer"
+    with pytest.raises(TimeoutError):
+        invoke(lab)
+    next_window(lab, monkeypatch)
+    with pytest.raises(RuntimeError):
+        wake.wake_journal(lab.trial, lab.journals[0])
+    assert lab.calls == ["excluded", "peer", "included"]
+
+
 @pytest.mark.parametrize("fault", [None, "included"])
 def test_start_pair_once_then_reinstate_placement(lab, fault):
     lab.ops.fault = fault

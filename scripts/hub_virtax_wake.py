@@ -1,4 +1,4 @@
-"""One cold restart of the retained private Docker witness and source.
+"""One cold restart of the retained private Docker witness and source per reservation.
 
 From the original trial directory run `check`, then `start --temporary-exclude-worker-1`.
 SDK 0.1.25 cannot pin start() to a worker. For this dedicated pair only, exclude
@@ -16,6 +16,7 @@ from types import SimpleNamespace
 
 import virtax
 
+from scripts.check_hub_resources import read_json
 from scripts.hub_virtax import locked
 from scripts.hub_virtax_boot import begin, read
 from scripts.hub_virtax_lab import check
@@ -27,6 +28,52 @@ from server.native import _ready, _running
 PEER, SOURCE = "peer", "northwind-source"
 SECOND = "worker-1"
 JOURNAL = Path("incident-measurement/wake")
+
+
+def window_journal(root, end, review, *, cleanup=False):
+    """Select under both incident locks. Preserve the original, unnumbered receipt."""
+    now = time.time()
+    require(type(end) is int and now < end <= now + 3600 and not root.is_symlink())
+    seen, unfinished = set(), None
+    if root.exists():
+        entries = [root, *(p for p in root.iterdir() if p.is_dir())]
+        for directory in entries:
+            require(not directory.is_symlink() and not (directory / "ledger.tmp").exists())
+            path = directory / "ledger.json"
+            require(not path.is_symlink())
+            if not path.exists():
+                # Preflight can fail before the first journaled operation.
+                require(directory == root or directory.name == str(end))
+                continue
+            receipt = read_json(path)
+            prior, complete = review(receipt["state"], receipt["events"][-1]["event"])
+            require(type(prior) is int and 0 < prior <= end and prior not in seen)
+            require(directory == root or directory.name == str(prior))
+            seen.add(prior)
+            if not complete:
+                require(unfinished is None)
+                unfinished = prior, directory
+    latest = max(seen, default=0)
+    if cleanup:
+        require(unfinished is not None and unfinished[0] == latest)
+        return unfinished[1]
+    require(unfinished is None and latest <= now)
+    return root / str(end)
+
+
+def wake_journal(t, source):
+    def review(state, event):
+        require(state["binding"] == source["binding"])
+        require(state["machines"] == {PEER: read(PEER), SOURCE: t.source_id})
+        return state["deadline"], (
+            event == "verified"
+            and state["placement"] == "included"
+            and state["worker"] == SECOND
+            and state["pending"] is None
+            and state["running"] == [PEER, SOURCE]
+        )
+
+    return window_journal(JOURNAL, t.layout["deadline"], review)
 
 
 def _placement(t, *, restoring=False):
@@ -194,14 +241,14 @@ def main():
         with (
             locked(Path("exercise")) as (source, _),
             locked(Path("incident-measurement/journal")) as (rolling, _),
-            locked(JOURNAL) as (state, commit),
         ):
-            require(not state)
+            directory = wake_journal(t, source)
             if args == ["check"]:
                 inspect(t, source, rolling)
                 print("verified stopped pair and retained incident inventory")
             else:
-                wake(t, source, rolling, state, commit)
+                with locked(directory) as (state, commit):
+                    wake(t, source, rolling, state, commit)
                 print("two original machines on worker-0, guest health unverified")
     finally:
         provider.close()

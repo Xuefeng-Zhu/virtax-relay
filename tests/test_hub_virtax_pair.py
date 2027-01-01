@@ -2,12 +2,14 @@
 
 import copy
 import secrets
+import time
 from types import SimpleNamespace as Obj
 
 import pytest
 from test_hub_virtax import Lab, intent
 
-from scripts.hub_virtax_pair import OriginalCut, authorized, compare_copies
+from scripts.hub_virtax import locked
+from scripts.hub_virtax_pair import PAIR, OriginalCut, authorized, compare_copies, pair_journal
 from server.provider import ReviewRequired
 
 
@@ -85,3 +87,76 @@ def test_four_live_guests_block_a_fifth_even_with_matching_labels(monkeypatch):
     del state["environments"]["b"]
     with pytest.raises(ReviewRequired, match="Unrelated"):
         authorized(g, state, intent(), "fork")
+
+
+@pytest.fixture
+def history(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    lab, api, rows = pair()
+    verified = compare_copies(api, rows, api.state["pair_challenge"])
+    for role in ("b", "a"):
+        api.release(intent(role))
+    t = Obj(
+        generation=1,
+        layout=dict(deadline=lab.expires + 900, subjects=["ctl", "host-one", "host-two"]),
+        inventory=lambda: {"machine": ["src"]},
+    )
+    state = api.state
+    state.update(
+        origin="point", verified=verified, inventory=t.inventory(), target=["worker-1", "host-two"]
+    )
+    with locked(PAIR) as (_, commit):
+        commit(intent(), "released", state)
+    monkeypatch.setattr(time, "time", lambda: lab.expires + 1)
+    return t, lab.api.state, state
+
+
+def test_find_only_interrupted_pair_and_preserve_original_receipt(history, monkeypatch):
+    t, source, prior = history
+    original = (PAIR / "ledger.json").read_bytes()
+    directory = pair_journal(t, source, False)
+    assert directory == PAIR / str(t.layout["deadline"])
+    state = copy.deepcopy(prior)
+    state["deadline"] = t.layout["deadline"]
+    for row in state["environments"].values():
+        row.update(expires_at=state["deadline"], status="active")
+    with locked(directory) as (_, commit):
+        commit(intent(), "fork-verified", state)
+    t.inventory = lambda: {"machine": ["src", "a", "b"]}
+    assert pair_journal(t, source, True) == directory
+    with pytest.raises((RuntimeError, ReviewRequired)):
+        pair_journal(t, source, False)
+    monkeypatch.setattr(time, "time", lambda: state["deadline"] + 1)
+    t.layout["deadline"] += 900
+    assert pair_journal(t, source, True) == directory
+    t.inventory = lambda: prior["inventory"]
+    with pytest.raises(RuntimeError):
+        pair_journal(t, source, False)
+    with locked(directory) as (state, commit):
+        for row in state["environments"].values():
+            row["status"] = "released"
+        commit(intent(), "inventory-restored", state)
+    with pytest.raises(RuntimeError):
+        pair_journal(t, source, True)
+    assert pair_journal(t, source, False) == PAIR / str(t.layout["deadline"])
+    assert original == (PAIR / "ledger.json").read_bytes()
+
+
+@pytest.mark.parametrize("change", ["origin", "binding", "host", "deadline", "duplicate"])
+def test_cleanup_refuses_unbound_or_ambiguous_pair(history, change):
+    t, source, prior = history
+    if change == "origin":
+        prior["origin"] = "other"
+    if change == "binding":
+        prior["binding"] = ["other"]
+    if change == "host":
+        prior["target"][1] = "other"
+    if change == "deadline":
+        prior["environments"]["b"]["expires_at"] += 1
+    if change == "duplicate":
+        with locked(PAIR / str(prior["environments"]["b"]["expires_at"])) as (_, commit):
+            commit(intent(), "releasing", prior)
+    with locked(PAIR) as (_, commit):
+        commit(intent(), "releasing", prior)
+    with pytest.raises((RuntimeError, ReviewRequired)):
+        pair_journal(t, source, True)

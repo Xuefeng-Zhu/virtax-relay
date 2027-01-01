@@ -16,10 +16,50 @@ from scripts.hub_virtax_receiver import canaries, web
 from scripts.hub_virtax_resume import WEEK, incident_points, stopped
 from scripts.hub_virtax_rolling import INCIDENT, MIN_FREE, pool
 from scripts.hub_virtax_trial import Trial
+from scripts.hub_virtax_wake import window_journal
 from server.hub_virtax import HubVirtax, require
 
 ROLES = ("a", "b")
 PAIR = Path("incident-measurement/isolated-pair")
+
+
+def pair_journal(t, source, cleanup):
+    (cut,) = [r for r in source["points"].values() if r["status"] == "ready"]
+
+    def review(state, event):
+        require(
+            state["binding"] == source["binding"] and state["origin"] == cut["point_id"],
+            "Wrong retained source",
+        )
+        rows = state.get("environments", {})
+        require(rows.keys() <= set(ROLES), "Unexpected clone")
+        ends = {row["expires_at"] for row in rows.values()}
+        if "deadline" in state:
+            ends.add(state["deadline"])
+        require(len(ends) == 1, "Missing or conflicting pair deadlines")
+        if rows:
+            require(state["target"] == ["worker-1", t.layout["subjects"][2]], "Wrong clone host")
+        for role, row in rows.items():
+            require(
+                row["environment_id"] == role
+                and row["generation"] == t.generation
+                and row["point_id"] == state["origin"],
+                "Wrong clone identity",
+            )
+        # The first trial ended with the last release, before the separate
+        # inventory receipt existed. Require evidence for both restores there.
+        legacy = (
+            "deadline" not in state
+            and event == "released"
+            and state.get("verified")
+            and set(rows) == set(ROLES)
+        )
+        if legacy and not cleanup:
+            require(t.inventory() == state["inventory"], "Legacy inventory drift")
+        complete = event == "inventory-restored" or legacy
+        return ends.pop(), complete and all(r["status"] == "released" for r in rows.values())
+
+    return window_journal(PAIR, t.layout["deadline"], review, cleanup=cleanup)
 
 
 def fingerprint(data):
@@ -139,6 +179,7 @@ def exercise(t, source, rolling, state, commit, cleanup):
         state.update(
             origin=pid,
             binding=source["binding"],
+            deadline=t.layout["deadline"],
             points={original["operation_id"]: copy.deepcopy(original)},
             inventory=t.inventory(),
             pair_challenge=secrets.token_hex(32),
@@ -192,6 +233,7 @@ def exercise(t, source, rolling, state, commit, cleanup):
                 api.release(t.intent(role))
         require(t.inventory() == state["inventory"], "Inventory drift")
         incident_points(c, t, source, rolling)
+        commit(t.intent("source"), "inventory-restored", state)
         print("prior inventory restored", flush=True)
     if not cleanup:
         print(json.dumps(state["verified"], sort_keys=True))
@@ -203,12 +245,13 @@ def main():
     provider, layout = begin()
     try:
         t = Trial(provider.client, layout)
+        cleanup = sys.argv[1] == "cleanup"
         with (
             locked(Path("exercise")) as (source, _),
             locked(Path("incident-measurement/journal")) as (rolling, _),
-            locked(PAIR) as (state, commit),
+            locked(pair_journal(t, source, cleanup)) as (state, commit),
         ):
-            exercise(t, source, rolling, state, commit, sys.argv[1] == "cleanup")
+            exercise(t, source, rolling, state, commit, cleanup)
     finally:
         provider.close()
 
