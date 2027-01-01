@@ -221,6 +221,27 @@ class Builder:
     def docker(self, *args):
         return subprocess.check_output(["docker", *args], env=self.env, text=True, timeout=60).strip()
 
+    def inspect(self, key):
+        """Verify a published result without starting Docker, downloading inputs or rebuilding."""
+        check(isinstance(key, str) and re.fullmatch("[a-f0-9]{64}", key), "Invalid build key")
+        record = json.loads((self.root / f"{key}.json").read_text())
+        inputs = record["inputs"]
+        check(
+            record["exit_code"] == 0
+            and record["base"] == BASE
+            and record["key"] == key == build_key(**inputs),
+            "Cache input mismatch",
+        )
+        name = inputs["source"]["service"]
+        index = json.loads((self.layout / "index.json").read_text())
+        annotation = {"org.opencontainers.image.ref.name": name + "-" + key}
+        refs = [entry for entry in index["manifests"] if entry.get("annotations") == annotation]
+        check(
+            refs == [record["image"] | {"annotations": annotation}], "Missing or ambiguous cached image"
+        )
+        verify_image(self.layout, record["image"])
+        return record
+
     def build(self, source, commit, files, grant_reader):
         bound = authorize_source(source, grant_reader())
         name = bound["service"]
@@ -238,14 +259,8 @@ class Builder:
         key = build_key(**inputs)
         stored = self.root / f"{key}.json"
         if stored.exists():
-            record = json.loads(stored.read_text())
-            check(record["inputs"] == inputs and record["key"] == key, "Cache input mismatch")
-            index = json.loads((self.layout / "index.json").read_text())
-            ref = record["image"] | {
-                "annotations": {"org.opencontainers.image.ref.name": name + "-" + key}
-            }
-            check(index["manifests"].count(ref) == 1, "Missing or ambiguous cached image")
-            verify_image(self.layout, record["image"])
+            record = self.inspect(key)
+            check(record["inputs"] == inputs, "Cache input mismatch")
             authorize_source(bound, grant_reader())
             return record
         if deps and self.packages is None:
@@ -311,7 +326,13 @@ class Builder:
         file = self.layout / "index.json"
         index = json.loads(file.read_text()) if file.exists() else {"schemaVersion": 2, "manifests": []}
         ref = record["image"] | {"annotations": {"org.opencontainers.image.ref.name": name + "-" + key}}
-        index["manifests"].append(ref)
+        # A worker may have stopped after indexing but before writing its final receipt.
+        existing = [
+            entry for entry in index["manifests"] if entry.get("annotations") == ref["annotations"]
+        ]
+        check(not existing or existing == [ref], "Conflicting cached image")
+        if not existing:
+            index["manifests"].append(ref)
         atomic(file, index)
         atomic(stored, record)
         return record
