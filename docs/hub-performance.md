@@ -141,6 +141,59 @@ peak behavior, or the independent isolation and recovery gates. A local replay o
 `pause` with reason `latency_regression` and scheduled zero captures. The replay used
 controlled platform inventory and segment availability.
 
+### Worker timing comparison
+
+Two additional January 1 runs used the same three Azure machines in one allocation.
+The writer stayed on worker-1. Only the placement of the private observer changed.
+It relays both HTTP and synchronous WAL. In `split` the observer ran on worker-0.
+In `sample` it shared worker-1 with the source. Both used a fresh EFI fixture, five
+requests per second, six scheduled three-disk Points and no retries. In each trial
+the baseline preceded the rolling period. The order was fixed and the comparison
+was not randomized.
+
+| Observer | Baseline P99 | Rolling P99 | Matched P99 after first ready, baseline → rolling |
+| --- | ---: | ---: | ---: |
+| Separate worker | 35.841 ms | 1,066.415 ms | 34.086 → 477.149 ms (210 each) |
+| Same worker | 26.204 ms | 1,073.697 ms | 27.630 → 493.423 ms (210 each) |
+
+All 1,200 first attempts returned the expected orders within three seconds.
+Both trials produced six verified Points and failed the 5% P99 limit. Moving
+the observer did not remove the spikes. The paired channels in the earlier
+diagnostic had twice the total request rate and are excluded from this table.
+
+The [passive sampler](../scripts/hub_worker_sample.py) ran without privileges
+on worker-1 at 20 Hz. Send five `clock` lines individually, waiting for each
+response. Send `go`, read the stream, then send `stop` and repeat the five clock
+exchanges after the stop acknowledgment. For each calibration select the exchange
+with the shortest round trip. Use the mean of the two resulting offsets to map
+the worker’s monotonic timestamps to the controller’s clock. Use the nearest
+samples at each boundary. Small differences within one interval are unresolved.
+
+- On the separate-worker run, the first capture call ran from 32 to 65 ms.
+  From 82 to 1,080 ms, 20 consecutive intervals accounted for 3,990 core-ms
+  of system CPU across four cores, zero idle ticks and zero guest tick growth.
+  The same interval saw no new host page faults. The 250 ms background producer
+  advanced twice in the first two seconds compared with eight times at baseline.
+- Across the next five captures on that run, the first 600 ms had a median
+  of 880 guest core-ms compared with 90 in matched baseline windows. System
+  time rose from 20 to 290 core-ms and 950 core-ms remained idle. Host page
+  fault counts rose from a median of 9 to 3,893. Only one major fault occurred
+  across those five rolling windows. The later pattern differs from the first.
+- The same-worker run also had 21 consecutive samples from 86 to 1,134 ms
+  with at least 90% of CPU time in the kernel and no guest tick growth.
+  Neither baseline had even one such interval. In the later rolling windows
+  the median idle time was 930 core-ms and the median fault count was 3,747.
+
+[Linux CPU counters](https://man7.org/linux/man-pages/man5/proc_stat.5.html)
+aggregate all tasks and guests on the worker.
+[Pressure totals](https://docs.kernel.org/accounting/psi.html) report time
+with stalled tasks. Neither gives the pause duration of a specific VM.
+These samples do not identify the expensive kernel path, attribute page faults
+to a particular component or separate application queueing from guest-side I/O.
+The next discriminating measurements are per-vCPU scheduling and guest-side
+timings for Web, API, PostgreSQL and Redis. Preserve all first attempts and
+the synchronous writer. The performance gate remains unchanged.
+
 ### Latency protection trial
 
 The separate `guarded` mode applies the Hub [latency decision](../server/hub/pressure.py)
@@ -162,8 +215,9 @@ This run is excluded from the fixed-cadence Q02 comparison.
 ### Reproducing the short comparison
 
 Use [the protected drill](../scripts/hub_virtax_protected.py) only in the reserved,
-stopped Docker EFI lab. Run `python -m scripts.hub_virtax_protected sample` or use
-`paired` for the additional direct observer. Both require the original incident
+stopped Docker EFI lab. Run `python -m scripts.hub_virtax_protected sample` for the
+same-worker observer, `split` for a separate worker, or `paired` for an additional
+direct HTTP channel. All modes require the original incident
 journals and the pinned template. A temporary NIC-less helper configures only the new
 detached boot copy for an unused subnet, then retires before the two test guests start.
 The configuration is specific to the checked image and its 50-byte LAN file. A fresh
