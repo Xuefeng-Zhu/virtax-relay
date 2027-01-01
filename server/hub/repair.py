@@ -32,8 +32,9 @@ def authorize(db, access, iid, proof):
         and proof.get("incident_id") == iid
         and proof.get("service_id") == inc["service_id"]
         and type(proof.get("budget")) is int
-        and proof.get("already_fixed") is False
-        and proof.get("reproduced") is True
+        and type(proof.get("already_fixed")) is bool
+        and type(proof.get("reproduced")) is bool
+        and isinstance(proof.get("plan_digest"), str)
         and re.fullmatch(r"[a-f0-9]{64}", proof["plan_digest"]),
         409,
         "repair",
@@ -72,12 +73,11 @@ def authorize(db, access, iid, proof):
     return tid
 
 
-def advance(db, access, tid):
-    """Recheck each boundary. A scope change leaves the regular human review in place."""
-    pid = access.project_id
-    task = record(db, pid, "tasks", tid, lock=True)
-    if task["status"] not in ("plan_review", "passed") or access.role != "owner":
-        return
+def current(db, access, task):
+    """Check the authorization that permitted unattended edits on this exact incident."""
+    pid, tid = access.project_id, task["id"]
+    if access.role != "owner":
+        return None
     scope = db.execute(
         """SELECT r.* FROM hub_repair r JOIN hub_incident i ON r.incident_id=i.id
         JOIN hub_feature f ON i.project_id=f.project_id AND f.feature='investigation'
@@ -93,6 +93,53 @@ def advance(db, access, tid):
         and scope["service_version"] == service(db, pid, task["service_id"])["version"]
     ):
         return
+    return scope["incident_id"]
+
+
+def cancel_queued(db, op):
+    """A denied claim never reached a worker. Restore only that pending decision."""
+    pid, tid = op["project_id"], op["intent"]["task_id"]
+    task = record(db, pid, "tasks", tid, lock=True)
+    if task["run_id"] != op["id"]:
+        return
+    if op["kind"] == "preview":
+        eid = op["environment_id"]
+        if not db.execute(
+            """UPDATE hub_environment SET status='retired',source_point=NULL
+            WHERE project_id=%s AND id=%s AND kind='preview' AND status='queued' AND generation=%s
+            AND NOT EXISTS (SELECT 1 FROM hub_resource WHERE environment_id=%s)
+            AND NOT EXISTS (SELECT 1 FROM hub_operation WHERE environment_id=%s AND id<>%s)
+            RETURNING id""",
+            (pid, eid, op["generation"], eid, eid, op["id"]),
+        ).fetchone():
+            return
+        db.execute(
+            "UPDATE hub_candidate SET preview_id=NULL WHERE task_id=%s AND id=%s AND preview_id=%s",
+            (tid, task["candidate_id"], eid),
+        )
+        state = "passed"
+    else:
+        state = "plan_review"
+        db.execute(
+            "UPDATE hub_steer SET status='not_applied' WHERE run_id=%s AND status='queued'", (op["id"],)
+        )
+    reason = "Automatic repair authorization changed. Review before continuing."
+    db.execute(
+        "UPDATE hub_task SET status=%s,reason=%s,version=version+1,updated_at=now() WHERE id=%s",
+        (state, reason, tid),
+    )
+    development.note(db, pid, tid, reason)
+
+
+def advance(db, access, tid):
+    """Recheck each boundary. A scope change leaves the regular human review in place."""
+    pid = access.project_id
+    task = record(db, pid, "tasks", tid, lock=True)
+    if task["status"] not in ("plan_review", "passed") or access.role != "owner":
+        return
+    incident = current(db, access, task)
+    if not incident:
+        return
     features = {
         r["feature"]
         for r in db.execute(
@@ -103,5 +150,7 @@ def advance(db, access, tid):
     if action not in development.allow(db, access, task, features):
         return
     request = Action(action=action, version=task["version"], candidate_id=task["candidate_id"])
-    development.command(db, access, task, request, f"repair/{tid}/{action}/{task['version']}")
-    audit(db, access.actor_id, pid, "repair." + action, tid, incident=scope["incident_id"])
+    development.command(
+        db, access, task, request, f"repair/{tid}/{action}/{task['version']}", repair_id=incident
+    )
+    audit(db, access.actor_id, pid, "repair." + action, tid, incident=incident)

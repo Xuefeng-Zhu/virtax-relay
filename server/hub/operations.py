@@ -154,13 +154,15 @@ def repair(db, access, iid, proof):
                     "Source unavailable",
                 ),
                 (
-                    proof.get("version") == incident["incident_version"] and proof.get("reproduced"),
+                    proof.get("version") == incident["incident_version"]
+                    and proof.get("reproduced") is True,
                     "Missing reproduction",
                 ),
                 (not proof.get("already_fixed"), "Already fixed on main"),
-                (proof.get("budget", 0) > 0, "Budget exhausted"),
+                (type(proof.get("budget")) is int and proof["budget"] > 0, "Budget exhausted"),
                 (
-                    re.fullmatch("[0-9a-f]{64}", proof.get("sanitized_case", "")),
+                    isinstance(proof.get("sanitized_case"), str)
+                    and re.fullmatch("[0-9a-f]{64}", proof["sanitized_case"]),
                     "Missing sanitized regression case",
                 ),
             ]
@@ -169,7 +171,9 @@ def repair(db, access, iid, proof):
         None,
     )
     if reason:
-        db.execute("UPDATE hub_incident SET reason=%s WHERE id=%s", (reason, iid))
+        if incident["reason"] != reason:
+            db.execute("UPDATE hub_incident SET reason=%s,updated_at=now() WHERE id=%s", (reason, iid))
+            note(db, pid, iid, reason)
         return None
     task = create_task(
         db,

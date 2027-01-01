@@ -203,6 +203,20 @@ def check(db, op):
     )
     if op["kind"] == "restore":
         _check_restore(db, op, env)
+    if (
+        op["kind"] in ("agent", "preview")
+        and op["intent"].get("repair_id")
+        and op["status"] != "completed"
+    ):
+        from .repair import current
+
+        task = record(db, pid, "tasks", op["intent"]["task_id"])
+        require(
+            task["run_id"] == op["id"] and current(db, access, task) == op["intent"]["repair_id"],
+            409,
+            "repair",
+            "Automatic repair authorization changed",
+        )
 
 
 def operation(db, pid, oid):
@@ -281,6 +295,14 @@ class Runner:
                 db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (op["id"],))
                 if op["kind"] == "investigate" and ex.code == "capacity" and op["status"] == "queued":
                     _unreserve(db, op)
+                if (
+                    op["status"] == "queued"
+                    and op["kind"] in ("agent", "preview")
+                    and op["intent"].get("repair_id")
+                ):
+                    from .repair import cancel_queued
+
+                    cancel_queued(db, op)
                 if op["kind"] == "deploy" and op["status"] == "queued":
                     from .runtime import cancel_dispatch
 

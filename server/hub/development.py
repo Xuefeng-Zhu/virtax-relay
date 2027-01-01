@@ -92,7 +92,7 @@ def candidate(db, task):
     return row
 
 
-def command(db, access, task, body, key):
+def command(db, access, task, body, key, *, repair_id=None):
     pid, tid = access.project_id, task["id"]
     action = body.action
     if action == "plan":
@@ -134,6 +134,8 @@ def command(db, access, task, body, key):
         return
     eid = task["environment_id"]
     intent = {"task_id": tid, "branch_id": task["branch_id"]}
+    if repair_id:
+        intent["repair_id"] = repair_id
     if action == "approve_plan":
         require(
             task["budget"] > 0 and task["plan"] and task["before_point"],
@@ -212,7 +214,7 @@ def command(db, access, task, body, key):
             intent.update(action=action, acceptance=accepted)
     run = enqueue(db, access, key, kind, eid, intent, sid=task["service_id"])
     db.execute(
-        "UPDATE hub_task SET status=%s,run_id=%s,version=version+1,updated_at=now() WHERE id=%s",
+        "UPDATE hub_task SET status=%s,run_id=%s,version=version+1,updated_at=now(),reason=NULL WHERE id=%s",
         (status, run, tid),
     )
     note(db, pid, tid, f"{action.replace('_', ' ').capitalize()} queued")
@@ -267,7 +269,7 @@ def step(db, op, step_id, *, can_apply):
     return result
 
 
-def propose(db, access, task, manifest):
+def propose(db, access, task, manifest, *, repair_id=None):
     svc = service(db, access.project_id, task["service_id"])
     source = svc["source"]
     require(
@@ -319,6 +321,7 @@ def propose(db, access, task, manifest):
             "point_id": task["before_point"],
             "candidate_id": cid,
             "digest": digest(manifest),
+            **({"repair_id": repair_id} if repair_id else {}),
         },
         sid=task["service_id"],
     )
@@ -353,6 +356,7 @@ def project(db, op, receipt):
     task = record(db, pid, "tasks", tid, lock=True)
     require(task["run_id"] == op["id"], 409, "stale", "Task run changed")
     kind = op["kind"]
+    repair_id = op["intent"].get("repair_id")
     access = grant(db, op["actor_id"], pid, "developer")
     if kind in ("fork", "qa", "preview", "resume"):
         require(
@@ -395,7 +399,7 @@ def project(db, op, receipt):
         db.execute(
             "UPDATE hub_steer SET status='not_applied' WHERE run_id=%s AND status='queued'", (op["id"],)
         )
-        propose(db, access, task, receipt["manifest"])
+        propose(db, access, task, receipt["manifest"], repair_id=repair_id)
         return
     elif kind == "qa":
         c = candidate(db, task)
@@ -419,7 +423,19 @@ def project(db, op, receipt):
                 c["id"],
             ),
         )
-        if not passed and task["budget"] > 0:
+        from .repair import current
+
+        if not passed and (
+            task["budget"] <= 0 or (repair_id and current(db, access, task) != repair_id)
+        ):
+            reason = (
+                "QA failed. Budget exhausted."
+                if task["budget"] <= 0
+                else "Automatic repair authorization changed."
+            )
+            db.execute("UPDATE hub_task SET reason=%s WHERE id=%s", (reason, tid))
+            note(db, pid, tid, reason)
+        elif not passed:
             retry = enqueue(
                 db,
                 access,
@@ -433,6 +449,7 @@ def project(db, op, receipt):
                     "plan_digest": digest(task["plan"]),
                     "budget": task["budget"],
                     "failed": c["id"],
+                    **({"repair_id": repair_id} if repair_id else {}),
                 },
                 sid=task["service_id"],
             )
@@ -492,7 +509,7 @@ def project(db, op, receipt):
         (status, tid),
     ).fetchone()["version"]
     note(db, pid, tid, status.replace("_", " ").capitalize())
-    if kind in ("fork", "qa") and status in ("plan_review", "passed"):
+    if kind == "fork" or (kind == "qa" and repair_id and status == "passed"):
         from .repair import advance
 
         advance(db, access, tid)
