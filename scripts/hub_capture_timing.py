@@ -157,6 +157,25 @@ def _slots(run, first):
     return coverage, phases, details
 
 
+def after_first_ready(first, snapshots, paired):
+    """Secondary matched sample only, after the first validated ready timestamp."""
+    skipped = 0
+    for snapshot in snapshots:
+        if snapshot["status"] == "skipped":
+            skipped += 1
+            continue
+        # Integer milliseconds: a tie cannot be ordered, so exclude it.
+        rows = [row for row in first if row["sent_ms"] > snapshot["ready_ms"]]
+        return {
+            "slot": snapshot["slot"],
+            "ready_ms": snapshot["ready_ms"],
+            "skipped_before": skipped,
+            "excluded": len(first) - len(rows),
+            **paired(rows),
+        }
+    return None
+
+
 def analyze(root):
     baseline, reference = _read(root, "baseline")
     rolling, current = _read(root, "rolling")
@@ -188,6 +207,7 @@ def analyze(root):
         else "No capture observed. This pair cannot show capture overhead.",
         "timeout_ms": deadline,
         **paired(first),
+        "after_first_ready": after_first_ready(first, rolling["snapshots"], paired),
         "phases": {key: paired(rows) for key, rows in phases.items()},
         "points": coverage,
         "slots": details,

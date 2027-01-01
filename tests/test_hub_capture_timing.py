@@ -90,6 +90,57 @@ def save(root, data):
     (root / "rolling" / "run.json").write_text(json.dumps(data))
 
 
+def test_diagnostic_is_independent_of_overall_result(tmp_path, pair):
+    result = timing.analyze(tmp_path)
+    diagnostic = result["after_first_ready"]
+
+    assert diagnostic["slot"] == 0
+    assert diagnostic["skipped_before"] == 0
+    assert diagnostic["excluded"] == 6
+    assert diagnostic["rolling"]["first"] == 294
+    assert diagnostic["baseline"]["first"] == 294
+    assert result["rolling"]["first"] == 300
+    assert result["baseline"]["first"] == 300
+    assert result["Q02"] == "unverified"
+
+
+def test_diagnostic_excludes_request_at_ready_ms(tmp_path, pair):
+    pair["snapshots"][0]["ready_ms"] = 1200
+    save(tmp_path, pair)
+
+    diagnostic = timing.analyze(tmp_path)["after_first_ready"]
+
+    assert diagnostic["excluded"] == 7
+    assert diagnostic["rolling"]["first"] == 293
+    assert diagnostic["baseline"]["first"] == 293
+
+
+def test_helper_counts_only_skips_before_first_ready():
+    rows = [{"id": str(t), "sent_ms": t} for t in (20999, 21000, 21001)]
+    skipped = [
+        {"slot": 0, "status": "skipped"},
+        {"slot": 1, "status": "skipped"},
+    ]
+    snapshots = skipped + [
+        {"slot": 2, "status": "ready", "ready_ms": 21000},
+        {"slot": 3, "status": "skipped"},
+        {"slot": 4, "status": "ready", "ready_ms": 41000},
+    ]
+
+    def paired(selected):
+        return {"ids": [row["id"] for row in selected]}
+
+    assert timing.after_first_ready(rows, snapshots, paired) == {
+        "slot": 2,
+        "ready_ms": 21000,
+        "skipped_before": 2,
+        "excluded": 2,
+        "ids": ["21001"],
+    }
+    assert timing.after_first_ready(rows, skipped, paired) is None
+    assert timing.after_first_ready(rows, [], paired) is None
+
+
 def test_pairs_first_attempts_and_partitions_actual_sends(tmp_path, pair):
     rows = pair["requests"]
     rows[0] = request(0, 700)  # Outside, still outstanding on both boundaries
@@ -182,6 +233,7 @@ def test_no_capture_is_explicit(tmp_path, pair):
     save(tmp_path, pair)
     result = timing.analyze(tmp_path)
     assert result["observed_captures"] == 0
+    assert result["after_first_ready"] is None
     assert result["phases"]["outside"]["rolling"]["first"] == 300
     assert result["points"]["missing_slots"] == list(range(6))
     assert "No capture observed" in result["diagnostic"]
