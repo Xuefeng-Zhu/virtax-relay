@@ -33,9 +33,12 @@ Each Point records `id`, `at`, `kind` (scheduled, incident or manual), `ready`, 
 scheduled `slot`, `incident_id`, `pending`, `references` and `retired`. Only set verified after checking
 the authoritative capture receipt. Keep the timing record after retiring the underlying resource.
 
-- Use the returned `capture` to reserve at most one attempt while holding the environment lock. A
-  pending capture defers later ones. The sample overload policy attempts once a minute instead of
-  every ten seconds. An incident request takes precedence.
+- Use the returned `capture` to reserve at most one attempt per writer while holding the environment
+  lock. Pass the active `writer_generation` and each Point's `generation`. A pending capture defers
+  later ones on that writer. An unknown generation also blocks. A held request from a fenced
+  predecessor remains visible for operator review and cannot be replayed. A different incident
+  on the successor can still capture. The sample overload policy attempts once a minute.
+  An incident request takes precedence.
 - `planned`, `covered` and `gaps` count completed 10-second slots within the last 24 hours. An
   additional or late capture cannot repair a missed scheduled slot. Overload does not shrink the
   denominator.
@@ -54,7 +57,13 @@ A business probe needs a configured expected event, object ID, deadline and obse
 An SDK is optional. Direct events include `resource`, `process_exit`, `host_down`, `5xx`, `missing_order`
 and `sdk`.
 
-Repeated event IDs are ignored. Multiple alerts for one object count it once. Only verified
+Send the observed integer `generation` with each signal. An omitted generation identifies
+only the first writer. An exact retry returns the original incident even after a takeover.
+A fresh signal must match the active writer. A new failure under the same rule on another
+generation opens a separate incident. An outstanding recovery request for the previous
+generation cannot operate on its replacement.
+
+Multiple alerts for one object count it once. Only verified
 `duration` and `affected` observations extend continuous impact and measured scope. Send the elapsed
 outage duration from a fresh probe. Alert age alone cannot establish continuous failure. The example
 thresholds for P1 are 3 affected objects or 120 seconds and for P0 are 25 objects or 600 seconds.
@@ -74,6 +83,11 @@ Only fresh, healthy, isolated development nodes outside production are eligible.
 host, a reservation expiry and a free slot. If needed request hibernation of an interruptible task
 at a safe step. Wait for actual capacity afterward. A ready placement intent still requires a
 protected Point, isolation evidence and a fresh lease at dispatch.
+
+When both generations have Points for an incident on the same revision, prefer the original
+writer's evidence. Within a generation, prefer an additional capture, then the latest matching
+pre-incident Point. A supplemental capture on the successor can serve as a fallback. It cannot
+establish the pre-failure state even when both timestamps fall in the same second.
 
 ## Notification delivery
 

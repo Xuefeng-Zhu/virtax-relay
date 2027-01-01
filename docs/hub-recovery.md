@@ -148,6 +148,27 @@ writer, physical placement and disks before the ledger advances. The next captur
 the same allocation. The [ledger tests](../tests/test_hub_production_inventory.py) exercise
 these transitions against a local SDK inventory and simulated destinations.
 
+## Recovery during a delayed capture
+
+The [controller tests](../tests/test_hub_response_lanes.py) use real PostgreSQL jobs
+and worker leases, simulated external effects and an empty development pool.
+
+```sh
+.venv-sqlite/bin/python -B -m pytest -q tests/test_hub_response_lanes.py tests/test_hub_recovery.py tests/test_hub_recovery_integration.py
+```
+
+Keep the upload pending while inspecting the operation records. At P0, paging and
+takeover finish during the delay. At P1, the controller dispatches notification and
+recovery first. Restart finishes before the upload is released. At P2 and P3 the
+only operation is an incident capture. An unapproved recovery requires intervention.
+Recovery success leaves the incident open for investigation.
+
+After a P0 takeover, the predecessor's late callback stays held. A second incident
+on the replacement writer can collect its own evidence. The tests also cover stale
+signals and [Point selection](hub-incidents.md#detection-escalation-and-placement).
+Actual container restarts, rollback and database promotion run in separate local
+trials. None of these tests measures multi-host service restoration time.
+
 ## Controller contract
 
 Use [RecoveryCoordinator](../server/hub_recovery.py) with an exclusive serialized state per
