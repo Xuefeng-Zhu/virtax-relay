@@ -6,7 +6,7 @@ const { execFileSync } = require('node:child_process')
 const { randomBytes } = require('node:crypto')
 const { chromium } = require('../web/node_modules/playwright')
 const root = path.resolve(__dirname, '..')
-const dist = path.join(root, 'web/dist')
+const dist = path.resolve(root, process.argv[2] || 'web/dist')
 const out = fs.mkdtempSync(path.join(root, 'output/hub-ui-fixture-'))
 const origin = 'http://127.0.0.1:39837'
 const owner = randomBytes(32).toString('hex')
@@ -38,7 +38,7 @@ const tasks = [{
   service_id: 'api', environment_id: 'qa', description: 'Check retries before dispatch.',
 }]
 const candidate = (n) => ({
-  id: 'build' + n, version: n, digest: 'sha256:' + String(n).repeat(64), status: 'passed',
+  id: 'build' + n, version: n, digest: String(n).repeat(64), status: 'passed',
   preview: '/review/build' + n, diff: 'build ' + n + ' — guard duplicate shipments', tests: ['Replay passed for v' + n],
 })
 const incident = {
@@ -153,6 +153,96 @@ async function fixture(route) {
   }
   report.errors.push('Unexpected ' + p)
   return route.abort()
+}
+
+async function checkPreviewWake(page, shot) {
+  const context = page.context()
+  const endpoint = origin + '/api/hub/projects/northwind/preview/fixed/build2/ticket'
+  const guest = 'https://' + 'b'.repeat(48) + '.localhost'
+  const ticket = randomBytes(32).toString('base64url')
+  const review = page.getByRole('button', { name: 'Review v2', exact: true })
+  const select = page.getByRole('combobox', { name: 'Candidate', exact: true })
+  const keys = new Set()
+  const trials = report.preview = []
+  let current, key, tabs = 0, redemptions = 0
+  context.on('page', () => { tabs++ })
+  await context.route(endpoint, async route => {
+    const req = route.request()
+    const nonce = req.headers()['idempotency-key']
+    const { statuses, outcome } = current
+    if (req.method() !== 'POST' || req.headers().authorization !== 'Bearer ' + owner ||
+        !nonce || (statuses.length ? key !== nonce : keys.has(nonce)) ||
+        req.postData() !== JSON.stringify({ digest: candidate(2).digest }) || statuses.length >= 2) {
+      report.errors.push('Unexpected preview request or changed build, key or actor')
+      return route.abort()
+    }
+    keys.add(nonce)
+    key = nonce
+    if (!statuses.length) {
+      statuses.push(202)
+      return route.fulfill({ status: 202, json: { status: 'waking', retry_after_ms: 1000 } })
+    }
+    if (outcome === 'switch' || outcome === 'close') {
+      report.errors.push('Cancelled preview sent another request')
+      return route.abort()
+    }
+    const status = { ready: 200, failed: 409, revoked: 403 }[outcome]
+    statuses.push(status)
+    const json = status === 200 ? { ticket, origin: guest } : { error: { message: 'Preview start failed.' } }
+    return route.fulfill({ status, json })
+  })
+  await context.route(guest + '/__relay/redeem', route => {
+    const req = route.request()
+    if (current.outcome !== 'ready' || ++redemptions !== 1 || req.method() !== 'POST' ||
+        req.headers().authorization || req.headers().origin !== origin || req.postData() !== 'ticket=' + ticket) {
+      report.errors.push('Unexpected preview ticket redemption')
+      return route.abort()
+    }
+    return route.fulfill({ contentType: 'text/html', body: '<h1>Build two</h1>' })
+  })
+  async function open(outcome) {
+    current = { outcome, statuses: [] }
+    trials.push(current)
+    const opened = context.waitForEvent('page', { timeout: 4800 })
+    await review.click()
+    const popup = await opened
+    popup.setDefaultTimeout(4800)
+    await page.getByRole('status').filter({ hasText: 'Starting the shared preview' }).waitFor()
+    await popup.getByText(/Starting the shared preview/).waitFor()
+    assert(await review.isDisabled())
+    assert.equal(await review.getAttribute('aria-busy'), 'true')
+    assert.equal(tabs, trials.length)
+    return popup
+  }
+
+  await page.goto(origin + '/#/p/northwind/tasks/t142?candidate=build2')
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  const cancelled = await open('switch')
+  await shot('preview-waking')
+  await Promise.all([cancelled.waitForEvent('close', { timeout: 4800 }), select.selectOption('build1')])
+  await page.getByRole('button', { name: 'Review v1' }).waitFor()
+  await select.selectOption('build2')
+  const dismissed = await open('close')
+  await dismissed.close()
+  await page.getByRole('status').filter({ hasText: 'Starting the shared preview' }).waitFor({ state: 'hidden' })
+  assert(await review.isEnabled())
+  const ready = await open('ready')
+  await ready.getByRole('heading', { name: 'Build two' }).waitFor()
+  assert.equal(await ready.evaluate(() => window.opener), null)
+  await ready.close()
+  const failed = await open('failed')
+  await failed.waitForEvent('close', { timeout: 4800 })
+  await page.getByRole('alert').filter({ hasText: 'Preview start failed.' }).waitFor()
+  assert(await review.isEnabled())
+  await shot('preview-failed')
+  const revoked = await open('revoked')
+  await revoked.waitForEvent('close', { timeout: 4800 })
+  await page.getByLabel('Access token').waitFor()
+  await page.getByText('Your access changed. Sign in again.', { exact: true }).waitFor()
+  assert.equal(context.pages().length, 1)
+  assert.equal(tabs, 5)
+  assert.equal(redemptions, 1)
+  assert.deepEqual(trials.map(t => t.statuses), [[202], [202], [202, 200], [202, 409], [202, 403]])
 }
 
 async function main() {
@@ -369,6 +459,7 @@ async function main() {
     assert.equal(await first('legacy-v2').count(), 0)
     assert.equal(await btn('Accept candidate').count(), 0)
     await shot('legacy-v1')
+    await checkPreviewWake(page, shot)
     assert.equal(report.writes.length, 3)
     assert.deepEqual(report.errors, [])
     report.passed = true
