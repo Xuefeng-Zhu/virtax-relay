@@ -1,0 +1,619 @@
+{
+  "base_node": "worker-1",
+  "closed": true,
+  "copy_observation": {
+    "clock_ms": 1798839237204,
+    "disks": {
+      "boot": "94811eaafea15c7dc5f10d9e37128a7dffe872ae453345e4dc9b2cf7225b14f0",
+      "postgres": "e638ee35717bf779f6fd773dbd24261d80347f9df22ac2f3f44704ba3aaccca5",
+      "redis": "e8e42ea4e4d0c2b6eecf3fc8437f93cb550cb6b366b263cad59a5fcf7665ffe2"
+    },
+    "memory": "16e95e0a4fa59611d90c5242b83e879c9166fe0a3cc319d67f4afa903cb44486",
+    "pending": [
+      1105
+    ],
+    "postgres": {
+      "1105": "incompatible"
+    },
+    "redis": {
+      "1105": "pending"
+    },
+    "revision": {
+      "api": "1740a81bb7b22e7eb0b6520b685d450f5953bb5787391e6a8740f9c7409d8c81",
+      "cron": "034767c1614dd08f5834640fbaff67e4ba66fed09e5c001022bfb5ac88dfc619",
+      "sink": "2520640d4e512f544827f8556231a937210ab8cea7d6c26d967dbfedef06b06d",
+      "web": "e7d90182dd2696934329181c963b9f43d78db59db5580ffc417396c853186efa",
+      "worker": "bdc1d3432e7f2c1fc888ec61f8ad8397becfb5693cd986ba11dae04c0a526c14"
+    },
+    "ttl_ms": {
+      "dead": -1,
+      "status": -1
+    }
+  },
+  "development": {
+    "base_node": "worker-1",
+    "closed": true,
+    "commands": [
+      {
+        "action": "build",
+        "operation": "op_8d621b92da6b4852aa4922bcd0f039d4",
+        "receipt": "7cbaa9a60855b020d60436eb1b558ab02aeae5ff09e374a48fcb7e8293f893ba",
+        "role": "reproduction",
+        "variant": "original",
+        "vm": "mch_a600f3c4d1704356ab0c"
+      },
+      {
+        "action": "exercise",
+        "operation": "op_8d621b92da6b4852aa4922bcd0f039d4",
+        "receipt": "f218e0c8f2ca30b1bf608e79a716b19a91981f77c158a42fe56322fa220ca2f6",
+        "role": "reproduction",
+        "variant": "original",
+        "vm": "mch_a600f3c4d1704356ab0c"
+      },
+      {
+        "action": "build",
+        "operation": "op_c65773cddbee4f7491028b805dd5647e",
+        "receipt": "a9dc78e71357d2f4040fdf4a83daadac5ed009a3b849f083b1e8007bb8f63797",
+        "role": "task",
+        "variant": "fixed",
+        "vm": "mch_4813950c049c588b5acf"
+      },
+      {
+        "action": "build",
+        "operation": "op_8d72cdf78d9b456d94ca703467ddea6d",
+        "receipt": "a9dc78e71357d2f4040fdf4a83daadac5ed009a3b849f083b1e8007bb8f63797",
+        "role": "qa",
+        "variant": "fixed",
+        "vm": "mch_6287ebcf625b8297e039"
+      },
+      {
+        "action": "exercise",
+        "operation": "op_8d72cdf78d9b456d94ca703467ddea6d",
+        "receipt": "3e0aa2b1ce081a2bd9e65d04014f22b5c27eea2b55615e6e72829d5fb8583b41",
+        "role": "qa",
+        "variant": "fixed",
+        "vm": "mch_6287ebcf625b8297e039"
+      },
+      {
+        "action": "build",
+        "operation": "op_e39789cdcc404b1e88fcc1b917e2af71",
+        "receipt": "a9dc78e71357d2f4040fdf4a83daadac5ed009a3b849f083b1e8007bb8f63797",
+        "role": "preview",
+        "variant": "fixed",
+        "vm": "mch_056a541656a549075b7d"
+      },
+      {
+        "action": "exercise",
+        "operation": "op_e39789cdcc404b1e88fcc1b917e2af71",
+        "receipt": "3e0aa2b1ce081a2bd9e65d04014f22b5c27eea2b55615e6e72829d5fb8583b41",
+        "role": "preview",
+        "variant": "fixed",
+        "vm": "mch_056a541656a549075b7d"
+      }
+    ],
+    "commit_sha": "d7d0c1726134a1c89e20f035700644ef067a1216",
+    "events": [
+      {
+        "event": "base-dispatch",
+        "inventory": {
+          "disk": 23,
+          "machine": 5,
+          "network": 3,
+          "point": 3,
+          "port": 0
+        },
+        "operation_id": "op_3feeb7d8a8044ddaa0e4598731700aa4",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a"
+      },
+      {
+        "event": "base-bound",
+        "inventory": {
+          "disk": 26,
+          "machine": 6,
+          "network": 4,
+          "point": 3,
+          "port": 0
+        },
+        "machine_id": "mch_2a52b7725f7f449919fd",
+        "operation_id": "op_3feeb7d8a8044ddaa0e4598731700aa4",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+        "worker": "worker-1"
+      },
+      {
+        "event": "base-complete",
+        "inventory": {
+          "disk": 29,
+          "machine": 6,
+          "network": 4,
+          "point": 4,
+          "port": 0
+        },
+        "machine_id": "mch_2a52b7725f7f449919fd",
+        "operation_id": "op_3feeb7d8a8044ddaa0e4598731700aa4",
+        "point_id": "pnt_6ccf2581d81401f67d6a",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a"
+      },
+      {
+        "event": "reproduction-dispatch",
+        "inventory": {
+          "disk": 29,
+          "machine": 6,
+          "network": 4,
+          "point": 4,
+          "port": 0
+        },
+        "operation_id": "op_8d621b92da6b4852aa4922bcd0f039d4",
+        "point_id": "pnt_6ccf2581d81401f67d6a",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a"
+      },
+      {
+        "event": "reproduction-bound",
+        "inventory": {
+          "disk": 32,
+          "machine": 7,
+          "network": 5,
+          "point": 4,
+          "port": 0
+        },
+        "machine_id": "mch_a600f3c4d1704356ab0c",
+        "operation_id": "op_8d621b92da6b4852aa4922bcd0f039d4",
+        "point_id": "pnt_6ccf2581d81401f67d6a",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+        "worker": "worker-0"
+      },
+      {
+        "event": "reproduction-stopped",
+        "inventory": {
+          "disk": 32,
+          "machine": 7,
+          "network": 5,
+          "point": 4,
+          "port": 0
+        },
+        "machine_id": "mch_a600f3c4d1704356ab0c",
+        "operation_id": "op_8d621b92da6b4852aa4922bcd0f039d4",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a"
+      },
+      {
+        "event": "task-dispatch",
+        "inventory": {
+          "disk": 32,
+          "machine": 7,
+          "network": 5,
+          "point": 4,
+          "port": 0
+        },
+        "operation_id": "op_c65773cddbee4f7491028b805dd5647e",
+        "point_id": "pnt_6ccf2581d81401f67d6a",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+        "task_id": "task_0859d8d343fb4102b08144d6de51b9d8"
+      },
+      {
+        "event": "task-reconciled",
+        "inventory": {
+          "disk": 38,
+          "machine": 8,
+          "network": 6,
+          "point": 5,
+          "port": 0
+        },
+        "machine_id": "mch_4813950c049c588b5acf",
+        "operation_id": "op_c65773cddbee4f7491028b805dd5647e",
+        "point_id": "pnt_61dc2baf575f06fd4d23",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+        "worker": "worker-0"
+      },
+      {
+        "event": "qa-dispatch",
+        "inventory": {
+          "disk": 38,
+          "machine": 8,
+          "network": 6,
+          "point": 5,
+          "port": 0
+        },
+        "operation_id": "op_8d72cdf78d9b456d94ca703467ddea6d",
+        "point_id": "pnt_61dc2baf575f06fd4d23",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+        "source_id": "mch_4813950c049c588b5acf"
+      },
+      {
+        "event": "qa-bound",
+        "inventory": {
+          "disk": 41,
+          "machine": 9,
+          "network": 7,
+          "point": 5,
+          "port": 0
+        },
+        "machine_id": "mch_6287ebcf625b8297e039",
+        "operation_id": "op_8d72cdf78d9b456d94ca703467ddea6d",
+        "point_id": "pnt_61dc2baf575f06fd4d23",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+        "worker": "worker-1"
+      },
+      {
+        "event": "qa-stopped",
+        "inventory": {
+          "disk": 41,
+          "machine": 9,
+          "network": 7,
+          "point": 5,
+          "port": 0
+        },
+        "machine_id": "mch_6287ebcf625b8297e039",
+        "operation_id": "op_8d72cdf78d9b456d94ca703467ddea6d",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a"
+      },
+      {
+        "event": "preview-dispatch",
+        "inventory": {
+          "disk": 41,
+          "machine": 9,
+          "network": 7,
+          "point": 5,
+          "port": 0
+        },
+        "operation_id": "op_e39789cdcc404b1e88fcc1b917e2af71",
+        "point_id": "pnt_61dc2baf575f06fd4d23",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+        "source_id": "mch_4813950c049c588b5acf"
+      },
+      {
+        "event": "preview-bound",
+        "inventory": {
+          "disk": 44,
+          "machine": 10,
+          "network": 8,
+          "point": 5,
+          "port": 0
+        },
+        "machine_id": "mch_056a541656a549075b7d",
+        "operation_id": "op_e39789cdcc404b1e88fcc1b917e2af71",
+        "point_id": "pnt_61dc2baf575f06fd4d23",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+        "worker": "worker-1"
+      },
+      {
+        "event": "review-verified",
+        "inventory": {
+          "disk": 44,
+          "machine": 10,
+          "network": 8,
+          "point": 5,
+          "port": 0
+        },
+        "machine_id": "mch_056a541656a549075b7d",
+        "operation_id": "op_e39789cdcc404b1e88fcc1b917e2af71",
+        "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+        "task_id": "task_0859d8d343fb4102b08144d6de51b9d8"
+      }
+    ],
+    "outcomes": {
+      "preview": {
+        "carrier": {
+          "7101": [
+            503,
+            200
+          ],
+          "7102": [
+            503,
+            200
+          ]
+        },
+        "created": [
+          true,
+          true,
+          false
+        ],
+        "dead": [],
+        "image": "sha256:656257a6dc69d7c9333c3cff368e22f3c8d7987d3ccae969959976d655029cf4",
+        "page": true,
+        "postgres": [
+          [
+            7101,
+            1,
+            "shipped"
+          ],
+          [
+            7102,
+            1,
+            "shipped"
+          ]
+        ],
+        "queue": 0,
+        "redis": {
+          "7101": "shipped",
+          "7102": "shipped"
+        },
+        "tree": "3c73c23c7c79a9a076f884678af17ea77fdf98d18113df96dcd5b5dd19e26010"
+      },
+      "qa": {
+        "carrier": {
+          "7101": [
+            503,
+            200
+          ],
+          "7102": [
+            503,
+            200
+          ]
+        },
+        "created": [
+          true,
+          true,
+          false
+        ],
+        "dead": [],
+        "image": "sha256:656257a6dc69d7c9333c3cff368e22f3c8d7987d3ccae969959976d655029cf4",
+        "page": true,
+        "postgres": [
+          [
+            7101,
+            1,
+            "shipped"
+          ],
+          [
+            7102,
+            1,
+            "shipped"
+          ]
+        ],
+        "queue": 0,
+        "redis": {
+          "7101": "shipped",
+          "7102": "shipped"
+        },
+        "tree": "3c73c23c7c79a9a076f884678af17ea77fdf98d18113df96dcd5b5dd19e26010"
+      },
+      "reproduction": {
+        "carrier": {
+          "7102": [
+            503,
+            200
+          ]
+        },
+        "created": [
+          true,
+          true,
+          false
+        ],
+        "dead": [
+          {
+            "format": 2,
+            "shipment_id": 7101
+          }
+        ],
+        "image": "sha256:f0adbbbd2982f092a04b41a0551fe56cf120688d7e96f92cb32cfea6e57bd7d0",
+        "page": true,
+        "postgres": [
+          [
+            7101,
+            2,
+            "incompatible"
+          ],
+          [
+            7102,
+            1,
+            "shipped"
+          ]
+        ],
+        "queue": 0,
+        "redis": {
+          "7101": "pending",
+          "7102": "shipped"
+        },
+        "tree": "aa0b0240f046e721c66ec3a0439eeefe818469da51378b3e875acabd0107b673"
+      }
+    },
+    "repair_result": {
+      "base_point": "pnt_6ccf2581d81401f67d6a",
+      "before_point": "pnt_61dc2baf575f06fd4d23",
+      "candidate_id": "candidate_f8d43d413b424ce5b06a5613beb261ed",
+      "case": "c0a7a5cee21bfe5f232e8a231fc31ae312e4a84d60fb736b0c473f2db02523f3",
+      "commit": "d7d0c1726134a1c89e20f035700644ef067a1216",
+      "image": "sha256:656257a6dc69d7c9333c3cff368e22f3c8d7987d3ccae969959976d655029cf4",
+      "incident_id": "inc_5aa50e6f70dced12f62282b17d010b61",
+      "incident_point": "pnt_e8f3cd61ff609cea6ef9",
+      "patch": "85c36d3bb040145b82b4e06b0c27522b5bceef2ce2c574fd8d84e5f76e4e0a73",
+      "status": "review",
+      "task_id": "task_0859d8d343fb4102b08144d6de51b9d8"
+    }
+  },
+  "diagnosis_receipt": {
+    "diagnostics": {
+      "capture_gaps": [],
+      "clock_delta_ms": 7075,
+      "connection_count": 0,
+      "differences": [],
+      "evidence_digest": "b2220841a38aa0efc21e5c90508fca9310bd8da7eaf1722f682498cb2467e0cb",
+      "investigable": true,
+      "orders": {
+        "1105": {
+          "postgres": "incompatible",
+          "redis": "pending"
+        }
+      },
+      "pending_count": 1,
+      "reasons": [],
+      "revision_digest": "011f9b939d31afec88339ddfc492f50efc16b8a01b105bbe6c1dbea5991b10a8",
+      "ttl": "unchanged"
+    },
+    "digest": "7029dd149be33929bdbf42e7cfd3d66b6294ac56323e423bdd9fbbec4882fbc3",
+    "external_id": "mch_08da98e19e0541359826",
+    "generation": 1,
+    "isolated": true,
+    "node_id": "worker-0",
+    "operation_id": "op_43574c58d38844cfb3c7ba658b5d5a90",
+    "point_id": "pnt_e8f3cd61ff609cea6ef9",
+    "production_access": false,
+    "ready": true
+  },
+  "events": [
+    {
+      "event": "source-dispatch",
+      "inventory": {
+        "disk": 14,
+        "machine": 3,
+        "network": 1,
+        "point": 2,
+        "port": 0
+      },
+      "operation_id": "op_8510c0509862413eaa79b6d6854847ab",
+      "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a"
+    },
+    {
+      "event": "source-bound",
+      "inventory": {
+        "disk": 17,
+        "machine": 4,
+        "network": 2,
+        "point": 2,
+        "port": 0
+      },
+      "machine_id": "mch_4bb680a2eb6ebc455e5b",
+      "operation_id": "op_8510c0509862413eaa79b6d6854847ab",
+      "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+      "worker": "worker-1"
+    },
+    {
+      "event": "capture-dispatch",
+      "incident_id": "inc_5aa50e6f70dced12f62282b17d010b61",
+      "inventory": {
+        "disk": 17,
+        "machine": 4,
+        "network": 2,
+        "point": 2,
+        "port": 0
+      },
+      "machine_id": "mch_4bb680a2eb6ebc455e5b",
+      "operation_id": "op_695d007c9e70452e83720bf39d790b30",
+      "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a"
+    },
+    {
+      "event": "capture-complete",
+      "inventory": {
+        "disk": 20,
+        "machine": 4,
+        "network": 2,
+        "point": 3,
+        "port": 0
+      },
+      "machine_id": "mch_4bb680a2eb6ebc455e5b",
+      "operation_id": "op_695d007c9e70452e83720bf39d790b30",
+      "point_id": "pnt_e8f3cd61ff609cea6ef9",
+      "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a"
+    },
+    {
+      "event": "investigation-dispatch",
+      "inventory": {
+        "disk": 20,
+        "machine": 4,
+        "network": 2,
+        "point": 3,
+        "port": 0
+      },
+      "operation_id": "op_43574c58d38844cfb3c7ba658b5d5a90",
+      "point_id": "pnt_e8f3cd61ff609cea6ef9",
+      "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+      "source_id": "mch_4bb680a2eb6ebc455e5b",
+      "worker": "worker-0"
+    },
+    {
+      "event": "investigation-bound",
+      "inventory": {
+        "disk": 23,
+        "machine": 5,
+        "network": 3,
+        "point": 3,
+        "port": 0
+      },
+      "machine_id": "mch_08da98e19e0541359826",
+      "operation_id": "op_43574c58d38844cfb3c7ba658b5d5a90",
+      "point_id": "pnt_e8f3cd61ff609cea6ef9",
+      "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a",
+      "worker": "worker-0"
+    },
+    {
+      "event": "diagnosis-verified",
+      "inventory": {
+        "disk": 23,
+        "machine": 5,
+        "network": 3,
+        "point": 3,
+        "port": 0
+      },
+      "machine_id": "mch_08da98e19e0541359826",
+      "operation_id": "op_43574c58d38844cfb3c7ba658b5d5a90",
+      "point_id": "pnt_e8f3cd61ff609cea6ef9",
+      "project_id": "project_7b49de33b99a43fb90b263bfa0d4af3a"
+    }
+  ],
+  "source_observation": {
+    "clock_ms": 1798839230129,
+    "disks": {
+      "boot": "94811eaafea15c7dc5f10d9e37128a7dffe872ae453345e4dc9b2cf7225b14f0",
+      "postgres": "e638ee35717bf779f6fd773dbd24261d80347f9df22ac2f3f44704ba3aaccca5",
+      "redis": "e8e42ea4e4d0c2b6eecf3fc8437f93cb550cb6b366b263cad59a5fcf7665ffe2"
+    },
+    "memory": "16e95e0a4fa59611d90c5242b83e879c9166fe0a3cc319d67f4afa903cb44486",
+    "pending": [
+      1105
+    ],
+    "postgres": {
+      "1105": "incompatible"
+    },
+    "redis": {
+      "1105": "pending"
+    },
+    "revision": {
+      "api": "1740a81bb7b22e7eb0b6520b685d450f5953bb5787391e6a8740f9c7409d8c81",
+      "cron": "034767c1614dd08f5834640fbaff67e4ba66fed09e5c001022bfb5ac88dfc619",
+      "sink": "2520640d4e512f544827f8556231a937210ab8cea7d6c26d967dbfedef06b06d",
+      "web": "e7d90182dd2696934329181c963b9f43d78db59db5580ffc417396c853186efa",
+      "worker": "bdc1d3432e7f2c1fc888ec61f8ad8397becfb5693cd986ba11dae04c0a526c14"
+    },
+    "ttl_ms": {
+      "dead": -1,
+      "status": -1
+    }
+  },
+  "timeline": [
+    [
+      "begin",
+      1798839095670183106
+    ],
+    [
+      "source-dispatch",
+      1798839183417234266
+    ],
+    [
+      "capture-dispatch",
+      1798839230830614969
+    ],
+    [
+      "capture-complete",
+      1798839253436583158
+    ],
+    [
+      "investigation-dispatch",
+      1798839253473964607
+    ],
+    [
+      "investigation-bound",
+      1798839265603991060
+    ],
+    [
+      "diagnosis-verified",
+      1798839268286215811
+    ],
+    [
+      "development/review-verified",
+      1798839518356887747
+    ],
+    [
+      "inventory-restored",
+      1798839522831688153
+    ]
+  ]
+}
