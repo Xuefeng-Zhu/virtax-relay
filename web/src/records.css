@@ -1,9 +1,6 @@
 .records {
-  --rec-ink: #191d26;
-  --rec-text: #576276;
-  --rec-accent: #ff5929;
-  color: var(--rec-ink);
-  padding-block: 30px 44px;
+  color: var(--rui-ink);
+  padding-bottom: 44px;
   overflow-wrap: anywhere;
 }
 
@@ -13,13 +10,13 @@
 
 .recIntro,
 .recFoot {
-  color: var(--rec-text);
+  color: var(--rui-muted);
   font-size: 13px;
   line-height: 1.55;
 }
 
 .recIntro {
-  margin: 6px 0 22px;
+  margin: 4px 0 0;
 }
 
 .recFeature {
@@ -29,8 +26,8 @@
   align-items: center;
   padding: 26px clamp(24px, 3vw, 42px);
   color: #f8fafc;
-  background: #181e2a;
-  border-radius: 14px;
+  background: var(--rui-ink);
+  border-radius: var(--rui-radius-lg);
 }
 
 .recStory .recOrigin,
@@ -49,7 +46,7 @@
 }
 
 .recOrigin svg {
-  color: #ff905f;
+  color: var(--rui-accent-on-dark);
 }
 
 .recStory h2 {
@@ -71,7 +68,7 @@
 }
 
 .recStory strong {
-  color: #fff;
+  color: var(--rui-white);
 }
 
 .recFeature figure {
@@ -138,9 +135,11 @@
   color: #ffc09b;
 }
 
-.recFeature code .lucide {
-  width: 14px;
-  stroke-width: 2.4;
+.recFeature code .lucide,
+.recToggle .lucide,
+.recFiles .lucide {
+  width: var(--rui-icon-sm);
+  height: var(--rui-icon-sm);
 }
 
 .recAxis {
@@ -203,7 +202,7 @@
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  margin: 28px 0 13px;
+  margin: var(--rs-section-gap) 0 12px;
 }
 
 .recToolbar h2 {
@@ -211,44 +210,44 @@
 }
 
 .recToolbar h2 span {
-  color: var(--rec-text);
+  color: var(--rui-muted);
   font:
     500 13px Plex,
     monospace;
 }
 
 .recToolbar [role='group'] {
-  background: #e9ecf1;
-  border-radius: 9px;
-  padding: 3px;
+  background: var(--rui-soft);
+  border-radius: var(--rui-radius);
+  padding: 4px;
 }
 
 .recToolbar button {
-  border-radius: 7px;
-  min-height: 32px;
-  padding-inline: 16px;
-  color: #515b6f;
+  border-radius: var(--rui-radius-sm);
+  min-height: var(--rs-compact-height);
+  padding-inline: 12px;
+  color: var(--rui-muted);
 }
 
 .recToolbar button:hover {
-  color: var(--rec-ink);
+  color: var(--rui-ink);
 }
 
 .recToolbar button[aria-pressed='true'] {
-  background: white;
-  color: var(--rec-ink);
+  background: var(--rui-white);
+  color: var(--rui-ink);
   box-shadow: 0 1px 4px #15233820;
 }
 
 .recList {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  background: var(--rui-white);
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg);
   box-shadow: 0 2px 4px #15233806;
 }
 
 .recTrial + .recTrial {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rui-line);
 }
 
 .recRow {
@@ -263,7 +262,7 @@
   display: grid;
   grid-template-columns: 18px 65px 1fr;
   gap: 14px;
-  color: var(--rec-text);
+  color: var(--rui-muted);
   text-align: left;
   white-space: normal;
   font-weight: 420;
@@ -275,12 +274,12 @@
 
 .recToggle[aria-expanded='true'] .lucide {
   transform: rotate(180deg);
-  color: #bb3f18;
+  color: var(--rui-accent-ink);
 }
 
 .recToggle:hover strong,
 .recTrial a:hover {
-  color: #a33410;
+  color: var(--rui-accent-ink);
 }
 
 .recClaim {
@@ -289,7 +288,7 @@
 
 .recClaim strong {
   display: block;
-  color: var(--rec-ink);
+  color: var(--rui-ink);
   font-size: 15px;
   margin-bottom: 2px;
   letter-spacing: -0.02em;
@@ -297,17 +296,17 @@
 
 .recSource {
   justify-self: start;
-  border-radius: 5px;
+  border-radius: var(--rui-radius-sm);
   padding: 4px 8px;
-  background: #eff2f6;
-  color: #49566f;
+  background: var(--rui-soft);
+  color: var(--rui-muted);
   font-size: 12px;
   font-weight: 560;
 }
 
 .recSource[data-origin='Native'] {
-  color: #0a6959;
-  background: #e3f7f0;
+  color: var(--rui-positive);
+  background: var(--rui-positive-bg);
 }
 
 .recLinks {
@@ -318,19 +317,19 @@
   gap: 7px;
   font-size: 13px;
   line-height: 1.4;
-  min-height: 35px;
+  min-height: var(--rs-compact-height);
   font-weight: 520;
 }
 
 .recLinks a {
   padding: 6px 12px;
-  border: 1px solid #d9dfe7;
-  border-radius: 7px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
 }
 
 .recLinks a:hover {
-  border-color: #e9b199;
-  background: #fffbf9;
+  border-color: var(--rui-accent-ink);
+  background: var(--rui-peach);
 }
 
 .recPanel {
@@ -348,14 +347,14 @@
   gap: 4px 16px;
   flex-wrap: wrap;
   padding: 11px 15px;
-  border-left: 2px solid var(--rec-accent);
-  background: #f5f7fa;
-  color: var(--rec-text);
+  border-left: 2px solid var(--rui-accent);
+  background: var(--rui-soft);
+  color: var(--rui-muted);
   font-size: 12px;
 }
 
 .recCommand code {
-  color: var(--rec-ink);
+  color: var(--rui-ink);
   user-select: all;
 }
 
@@ -366,7 +365,7 @@
 }
 
 .recFiles a {
-  color: #45516b;
+  color: var(--rui-link);
   font:
     500 12px/1.45 Plex,
     monospace;
@@ -401,7 +400,7 @@
 
 @media (max-width: 680px) {
   .records {
-    padding-block: 22px 30px;
+    padding-bottom: 30px;
   }
   .records > h1 {
     font-size: 27px;
@@ -449,16 +448,12 @@
   .recFeature li code {
     gap: 4px;
   }
-  .recToolbar {
-    margin: 22px 0 12px;
-  }
   .recToolbar [role='group'] {
     flex: 1;
     max-width: 300px;
   }
   .recToolbar button {
     flex: 1;
-    min-height: 35px;
     padding-inline: 11px;
   }
   .recToggle {

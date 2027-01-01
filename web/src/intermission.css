@@ -13,10 +13,10 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
-  border-radius: 9px;
+  border-radius: var(--rui-radius);
   margin-block: 7px;
   padding: 3px;
-  background: #eef1f6;
+  background: var(--rui-soft);
 }
 .imChoice label {
   position: relative;
@@ -38,8 +38,8 @@
 }
 .imChoice span {
   min-height: 34px;
-  color: #485265;
-  border-radius: 6px;
+  color: var(--rui-muted);
+  border-radius: var(--rui-radius-sm);
 }
 .imChoice label:hover span {
   color: var(--ink);
@@ -53,8 +53,8 @@
 }
 .imTag {
   background: #e9eeff;
-  color: #324fa6;
-  border-radius: 5px;
+  color: var(--rui-link);
+  border-radius: var(--rui-radius-sm);
   padding: 2px 6px;
   font-size: 12px;
   font-weight: 580;
@@ -63,13 +63,12 @@
   gap: 3px;
 }
 .imTag.urgent {
-  background: #ffeade;
-  color: #9b3417;
+  background: var(--rui-warning-bg);
+  color: var(--rui-warning);
 }
 .imTag .lucide {
-  width: 13px;
-  height: 13px;
-  stroke-width: 2;
+  width: var(--rui-icon-sm);
+  height: var(--rui-icon-sm);
 }
 .imProgress {
   display: flex;
@@ -86,11 +85,11 @@
   gap: 4px 8px;
 }
 .imProgress h2 .lucide {
-  color: #405cb4;
+  color: var(--rui-muted);
 }
 .imProgress p {
   margin-top: 5px;
-  color: #526075;
+  color: var(--rui-muted);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -130,7 +129,7 @@
   background: #e3e8f1;
 }
 .imMeter [data-done='true'] {
-  background: #405cb4;
+  background: var(--rui-link);
 }
 .imHistory .jdEvents {
   margin: 0;
@@ -170,9 +169,9 @@
   flex-wrap: wrap;
 }
 .imWitness {
-  background: #f3f6fb;
+  background: var(--rui-soft);
   padding: 13px;
-  border-radius: 9px;
+  border-radius: var(--rui-radius);
 }
 .imWitness > b {
   display: block;
@@ -184,7 +183,8 @@
   min-height: 28px;
 }
 .imWitness .lucide {
-  width: 13px;
+  width: var(--rui-icon-sm);
+  height: var(--rui-icon-sm);
 }
 @media (max-width: 760px) {
   .imProgress {

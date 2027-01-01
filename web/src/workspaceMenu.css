@@ -7,12 +7,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #d8dce2 transparent;
+  scrollbar-color: #cbd4e1 transparent;
   padding: 6px;
-  color: #191e28;
-  background: #ffffff;
-  border: 1px solid #e3e6ea;
-  border-radius: 12px;
+  color: var(--rui-ink);
+  background: var(--rui-white);
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg);
   box-shadow:
     0 12px 32px rgb(25 30 40 / 12%),
     0 2px 8px rgb(25 30 40 / 6%);
@@ -31,7 +31,7 @@
 .relayAccounts .relayAccounts__heading {
   display: block;
   margin: 0;
-  color: #191e28;
+  color: var(--rui-ink);
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
@@ -41,10 +41,10 @@
   width: fit-content;
   margin: 6px 0 0;
   padding: 3px 6px;
-  color: #8f351c;
-  background: #fff2eb;
-  border: 1px solid #ffd8c8;
-  border-radius: 5px;
+  color: var(--rui-accent-ink);
+  background: var(--rui-peach);
+  border: 1px solid #f2d9cd;
+  border-radius: var(--rui-radius-sm);
   font-family: Plex, monospace;
   font-size: 10px;
   font-weight: 500;
@@ -54,13 +54,13 @@
 .relayAccounts .relayAccounts__separator {
   height: 1px;
   margin: 5px 4px;
-  background: #eceef1;
+  background: var(--rui-line);
 }
 
 .relayAccounts .relayAccounts__label {
   display: block;
   padding: 8px 8px 4px;
-  color: #596576;
+  color: var(--rui-muted);
   font-family: Plex, monospace;
   font-size: 10px;
   font-weight: 500;
@@ -71,13 +71,13 @@
 
 .relayAccounts .relayAccounts__item {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) 14px;
+  grid-template-columns: var(--rui-icon) minmax(0, 1fr) var(--rui-icon-sm);
   gap: 8px;
   align-items: center;
   min-height: 40px;
   padding: 4px 8px;
-  color: #191e28;
-  border-radius: 7px;
+  color: var(--rui-ink);
+  border-radius: var(--rui-radius);
   outline: none;
   text-decoration: none;
   cursor: pointer;
@@ -85,18 +85,17 @@
 
 .relayAccounts .relayAccounts__item[aria-current='page'],
 .relayAccounts .relayAccounts__item[data-highlighted] {
-  background: #fff2eb;
+  background: var(--rui-peach);
 }
 
 .relayAccounts .relayAccounts__item:focus-visible,
 .relayAccounts .relayAccounts__item[data-highlighted] {
-  outline: 2px solid #ff5729;
+  outline: 2px solid var(--rui-accent);
   outline-offset: -2px;
 }
 
 .relayAccounts .relayAccounts__icon {
-  color: #596576;
-  stroke-width: 1.7;
+  color: var(--rui-muted);
 }
 
 .relayAccounts .relayAccounts__copy {
@@ -115,7 +114,7 @@
 .relayAccounts .relayAccounts__description {
   display: block;
   overflow-wrap: anywhere;
-  color: #596576;
+  color: var(--rui-muted);
   font-size: 12px;
   line-height: 15px;
 }
@@ -124,10 +123,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
-  color: #ff5729;
-  opacity: 0.85;
+  color: var(--rui-accent-ink);
+}
+
+.relayAccounts .relayAccounts__check svg {
+  width: var(--rui-icon-sm);
+  height: var(--rui-icon-sm);
+}
+
+.relayAccounts .relayAccounts__item[aria-current='page'] .relayAccounts__icon,
+.relayAccounts .relayAccounts__item[data-highlighted] .relayAccounts__icon {
+  color: var(--rui-accent-ink);
 }
 
 .relayAccounts .relayAccounts__back {

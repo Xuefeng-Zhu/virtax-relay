@@ -45,14 +45,14 @@
 .ovLinks a,
 .ovControls button {
   font-weight: 550;
-  color: #525e71;
+  color: var(--rui-muted);
   height: 100%;
   padding: 0 10px;
 }
 .ovLinks a[aria-current],
 .ovControls button[aria-pressed='true'] {
   box-shadow: inset 0 -2px var(--accent);
-  color: #141923;
+  color: var(--rui-ink);
 }
 .ovLinks a:hover,
 .ovControls button:hover {
@@ -66,19 +66,19 @@
     500 12px/1.55 Plex,
     monospace;
   padding: 0 6px;
-  border-radius: 5px;
+  border-radius: var(--rui-radius-sm);
   background: #eef1f6;
   color: #526072;
 }
 .ovLinks span {
-  color: #a33712;
-  background: #ffede5;
+  color: var(--rui-accent-ink);
+  background: var(--rui-peach);
 }
 .ovTitle {
   padding: 32px 0 22px;
 }
 .ovTitle p {
-  color: #545f70;
+  color: var(--rui-muted);
   font-size: 14px;
   margin-top: 7px;
   line-height: 1.5;
@@ -95,7 +95,7 @@
     radial-gradient(#a1b7e01a 0.85px, transparent 0.9px) 4px 3px/15px 15px,
     #171e2b;
   color: white;
-  border-radius: 14px;
+  border-radius: var(--rui-radius-lg);
   margin-bottom: 24px;
   align-items: center;
 }
@@ -136,10 +136,9 @@
   margin-bottom: 4px;
 }
 .ovAttention > .lucide {
-  width: 30px;
-  height: 30px;
-  color: #ff976c;
-  stroke-width: 1.6;
+  width: var(--rui-icon-feature);
+  height: var(--rui-icon-feature);
+  color: var(--rui-accent-on-dark);
 }
 .ovSummary a {
   margin-left: auto;
@@ -147,7 +146,7 @@
   font-size: 13px;
   border: 1px solid #465061;
   background: #242d3d;
-  border-radius: 8px;
+  border-radius: var(--rui-radius);
   padding: 10px 13px;
   white-space: nowrap;
   font-weight: 550;
@@ -251,7 +250,7 @@
   color: #566175;
   font-size: 12px;
   font-weight: 550;
-  border-top: 1px solid #e7eaf0;
+  border-top: 1px solid var(--rui-line);
 }
 .ovRow {
   background: white;
@@ -309,21 +308,21 @@
 .ovIcon {
   display: grid;
   place-items: center;
-  background: #f4f6f9;
-  border: 1px solid #e7eaf0;
-  color: #455069;
+  background: var(--rui-soft);
+  border: 1px solid var(--rui-line);
+  color: var(--rui-muted);
   width: 36px;
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--rui-radius);
   flex-shrink: 0;
 }
 .ovIcon .lucide {
-  width: 18px;
-  height: 18px;
+  width: var(--rui-icon-lg);
+  height: var(--rui-icon-lg);
 }
 .ovSource,
 .ovTime {
-  color: #535f71;
+  color: var(--rui-muted);
 }
 .ovTime .lucide {
   display: none;
@@ -375,7 +374,7 @@
   vertical-align: middle;
   margin-left: 10px;
   font-weight: 550;
-  color: #313c50;
+  color: var(--rui-link);
   gap: 4px;
 }
 .ovLimits a:hover,

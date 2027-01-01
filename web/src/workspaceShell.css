@@ -9,7 +9,7 @@
 .wkAll {
   font-size: 13px;
   font-weight: 560;
-  color: #394f96;
+  color: var(--rui-link);
   gap: 7px;
   width: fit-content;
 }
@@ -21,18 +21,18 @@
   margin-left: auto;
 }
 .wkIdentity {
-  padding: 24px;
+  padding: var(--rs-panel-pad);
 }
 .wkIdentity p {
   line-height: 1.6;
-  color: #4e5c70;
+  color: var(--rui-muted);
   max-width: 68ch;
   margin: 16px 0;
 }
 .wkIdentity .wkWho {
   font-size: 18px;
   font-weight: 610;
-  color: var(--ink);
+  color: var(--rui-ink);
 }
 .wkWho small {
   text-transform: capitalize;
@@ -47,32 +47,27 @@
 .wkChoice {
   display: grid;
   gap: 8px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rui-line);
   padding-bottom: 14px;
 }
 .wkChoice p {
   margin: 0;
-  color: #535e71;
+  color: var(--rui-muted);
   line-height: 1.5;
 }
 .clNodeBody a.wkActive {
-  border-left: 2px solid #198267;
+  border-left: 2px solid var(--rui-positive);
   padding-left: 10px;
 }
-@media (max-width: 560px) {
-  .wkIdentity {
-    padding: 16px;
-  }
-}
 .wkMachines .jdAudit {
-  padding: 22px;
+  padding: var(--rs-panel-pad);
 }
 .wkPlacement {
   display: flex;
   gap: 6px 20px;
   align-items: center;
   flex-wrap: wrap;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rui-line);
 }
 .wkPlacement a:first-child {
   flex: 1 1 290px;
@@ -81,7 +76,7 @@
   border: 0;
 }
 .clNodeBody .wkPlacement .wkText {
-  color: #344a91;
+  color: var(--rui-link);
 }
 .wkMachines .jdAudit p {
   margin: 14px 0 0;

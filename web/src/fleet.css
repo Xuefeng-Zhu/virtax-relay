@@ -1,6 +1,6 @@
 /* Keep the execution graph and code comparison on one shared work surface. */
 .fleet {
-  --gutter: 18px;
+  --gutter: var(--rs-section-gap);
   padding-bottom: 72px;
   overflow-wrap: anywhere;
 }
@@ -61,7 +61,7 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 570;
-  color: #536074;
+  color: var(--rui-muted);
   text-transform: capitalize;
 }
 .flStatus i {
@@ -86,12 +86,12 @@
   flex-wrap: wrap;
 }
 .flLead .flStatus {
-  border-radius: 40px;
+  border-radius: var(--rui-radius-sm);
   padding: 4px 10px;
   background: color-mix(in srgb, currentColor 9%, white);
 }
 .flLead code {
-  color: #4b5567;
+  color: var(--rui-muted);
 }
 .flWaiting {
   min-height: 206px;
@@ -101,14 +101,14 @@
   text-align: center;
   place-items: center;
   align-content: center;
-  border-radius: 14px;
+  border-radius: var(--rui-radius-lg);
   color: white;
   background:
     radial-gradient(#a1b7e01a 0.85px, transparent 0.9px) 4px 3px / 15px 15px,
     #151d2b;
 }
 .flWaiting svg {
-  color: #ff825c;
+  color: var(--rui-accent-on-dark);
   width: 30px;
   height: 30px;
 }
@@ -121,7 +121,7 @@
 }
 .flNotice {
   padding: 12px 16px;
-  border-radius: 9px;
+  border-radius: var(--rui-radius);
   font-size: 13px;
   line-height: 1.45;
   color: #704015;
@@ -235,7 +235,7 @@
 .flCode,
 .flHistory,
 .flManifest {
-  padding: 18px;
+  padding: var(--rs-panel-pad);
 }
 .flPanel {
   gap: 10px;
@@ -304,15 +304,8 @@
   flex-wrap: wrap;
 }
 @media (max-width: 1120px) {
-  .fleet {
-    --gutter: 14px;
-  }
   .flSplit {
     grid-template-columns: minmax(0, 1fr) 225px;
-  }
-  .flPanel,
-  .flManifest {
-    padding: 14px;
   }
   .flEvidence th,
   .flEvidence td {
@@ -380,5 +373,6 @@
   margin-top: 4px;
 }
 .flDeadline .lucide {
-  width: 13px;
+  width: var(--rui-icon-sm);
+  height: var(--rui-icon-sm);
 }

@@ -31,13 +31,13 @@
   margin: auto;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid #e2e6ed;
-  border-radius: 14px;
-  background: #fff;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg);
+  background: var(--rui-white);
   box-shadow:
     0 16px 40px rgb(25 30 40 / 0.14),
     0 2px 8px rgb(25 30 40 / 0.06);
-  color: #191e28;
+  color: var(--rui-ink);
   font-family: Geist, 'IBM Plex Sans', sans-serif;
 }
 
@@ -46,25 +46,25 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  border-bottom: 1px solid #e2e6ed;
-  border-radius: 14px 14px 0 0;
-  background: #fff;
+  border-bottom: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg) var(--rui-radius-lg) 0 0;
+  background: var(--rui-white);
 }
 
 .relayDialog [data-slot='dialog-description'],
 .relayConfirm [data-slot='alert-dialog-description'] {
-  color: #596576;
+  color: var(--rui-muted);
 }
 
 .relayDialog [data-slot='dialog-footer'],
 .relayConfirm [data-slot='alert-dialog-footer'] {
-  border-top: 1px solid #e2e6ed;
+  border-top: 1px solid var(--rui-line);
 }
 
 .relayDialog :focus-visible,
 .relayConfirm :focus-visible,
 select[data-slot='native-select']:focus-visible {
-  outline: 2px solid #d97706;
+  outline: 2px solid var(--rui-accent-ink);
   outline-offset: 2px;
 }
 
@@ -76,7 +76,7 @@ select[data-slot='native-select']:disabled {
 }
 
 .relayConfirm [data-slot='alert-dialog-header'] {
-  padding: 20px 22px 16px;
+  padding: var(--rs-panel-pad) var(--rs-panel-pad) 16px;
 }
 .relayConfirm [data-slot='alert-dialog-title'] {
   font-size: 19px;
@@ -87,18 +87,13 @@ select[data-slot='native-select']:disabled {
   line-height: 1.5;
 }
 .relayConfirm .body {
-  padding: 0 22px;
+  padding: 0 var(--rs-panel-pad);
 }
 .relayConfirm [data-slot='alert-dialog-footer'] {
   display: flex;
-  gap: 10px;
+  gap: var(--rs-action-gap);
   justify-content: flex-end;
-  padding: 14px 22px;
-}
-.relayConfirm [data-slot='alert-dialog-footer'] button {
-  padding: 0 14px;
-  border-radius: 8px;
-  min-height: 40px;
+  padding: 16px var(--rs-panel-pad);
 }
 
 [data-slot='native-select-wrapper'] {
@@ -116,11 +111,12 @@ select[data-slot='native-select'] {
   min-width: 0;
   appearance: none;
   -webkit-appearance: none;
-  padding: 10px 34px 10px 10px;
-  border: 1px solid #e2e6ed;
-  border-radius: 8px;
-  background: #fff;
-  color: #191e28;
+  min-height: var(--rs-control-height);
+  padding: 6px 34px 6px 12px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
+  background: var(--rui-white);
+  color: var(--rui-ink);
   font: inherit;
 }
 
@@ -128,10 +124,8 @@ select[data-slot='native-select'] {
   position: absolute;
   top: 50%;
   inset-inline-end: 10px;
-  width: 15px;
-  height: 15px;
   transform: translateY(-50%);
-  color: #596576;
+  color: var(--rui-muted);
   pointer-events: none;
 }
 
@@ -163,34 +157,34 @@ select[data-slot='native-select'] {
       display: none;
     }
     select[data-slot='native-select'] option:is(:hover, :focus-visible):not(:disabled) {
-      background: #f2f4f7;
+      background: var(--rui-soft);
     }
 
     select[data-slot='native-select']::picker(select) {
       margin-top: 4px;
       padding: 4px;
-      border: 1px solid #e2e6ed;
-      border-radius: 10px;
-      background: #fff;
+      border: 1px solid var(--rui-line);
+      border-radius: var(--rui-radius-lg);
+      background: var(--rui-white);
       box-shadow: 0 12px 30px rgb(25 30 40 / 0.14);
-      color: #191e28;
+      color: var(--rui-ink);
     }
 
     select[data-slot='native-select'] option {
       padding: 8px 10px;
-      border-radius: 6px;
-      background: #fff;
-      color: #191e28;
+      border-radius: var(--rui-radius-sm);
+      background: var(--rui-white);
+      color: var(--rui-ink);
     }
 
     select[data-slot='native-select'] option:checked {
-      background: #fff0e6;
-      color: #191e28;
+      background: var(--rui-peach);
+      color: var(--rui-ink);
     }
 
     select[data-slot='native-select'] option:disabled {
       cursor: not-allowed;
-      color: #596576;
+      color: var(--rui-muted);
       opacity: 0.55;
     }
   }

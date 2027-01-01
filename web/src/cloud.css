@@ -14,8 +14,10 @@
   min-width: 0;
   gap: 18px;
 }
-.clDirectory {
-  gap: 24px;
+.clDirectory,
+.clGrid,
+.clStack {
+  gap: var(--rs-section-gap);
 }
 .clLanding .brand {
   margin-bottom: 14px;
@@ -28,13 +30,13 @@
 .clHint,
 .clNote,
 .clWizard p {
-  color: #536175;
+  color: var(--rui-muted);
   line-height: 1.55;
 }
 .clIntro .fail,
 .clWizard .fail {
   margin-top: 8px;
-  color: #a22c20;
+  color: var(--rui-danger);
 }
 .clProfiles {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -43,8 +45,8 @@
 .clMeter {
   background:
     radial-gradient(#a1b7e01a 0.8px, transparent 0.9px) 4px 3px / 15px 15px,
-    #171e2b;
-  color: white;
+    var(--rui-ink);
+  color: var(--rui-white);
 }
 .clProfiles h2 {
   font-size: 20px;
@@ -54,17 +56,17 @@
 .clMonogram {
   display: inline-grid;
   place-items: center;
-  border-radius: 8px;
-  background: #ffe6d9;
-  color: #aa3c19;
+  border-radius: var(--rui-radius);
+  background: var(--rui-peach);
+  color: var(--rui-accent-ink);
   height: 32px;
   width: 32px;
   font-size: 16px;
   font-weight: 650;
 }
 .clMonogram[data-tenant='cedar'] {
-  background: #cef2e7;
-  color: #12634c;
+  background: var(--rui-positive-bg);
+  color: var(--rui-positive);
 }
 .clProfiles a,
 .clAccess > div,
@@ -97,13 +99,13 @@
 .clProfiles a[aria-current],
 a.clPlacement:hover,
 .clCandidate:hover {
-  background: #f5f7fb;
+  background: var(--rui-soft);
 }
 .clProfiles a + a,
 .clAccess > div,
 .clNode,
 .clActions {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rui-line);
 }
 .clProfiles b,
 .clAccess b,
@@ -120,7 +122,7 @@ a.clPlacement:hover,
   margin-top: 3px;
   line-height: 1.45;
   font-weight: 420;
-  color: #556175;
+  color: var(--rui-muted);
 }
 .clHint {
   font-weight: 440;
@@ -128,12 +130,12 @@ a.clPlacement:hover,
 }
 .clSwitch {
   padding: 5px;
-  border-radius: 8px;
+  border-radius: var(--rui-radius);
   text-align: left;
   gap: 9px;
 }
 .clSwitch:hover {
-  background: #f2f4f8;
+  background: var(--rui-soft);
 }
 .clSwitch small {
   margin-top: 0;
@@ -180,10 +182,10 @@ a.clPlacement:hover,
   margin: 22px 0 0;
   list-style: none;
   counter-reset: steps;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rui-line);
   font-size: 13px;
   line-height: 1.55;
-  color: #525e70;
+  color: var(--rui-muted);
 }
 .clStart li {
   counter-increment: steps;
@@ -200,20 +202,20 @@ a.clPlacement:hover,
     monospace;
   text-align: center;
   width: 24px;
-  background: #f1f3f7;
+  background: var(--rui-soft);
   border-radius: 50%;
 }
 .clStart li b {
   display: block;
-  color: var(--ink);
+  color: var(--rui-ink);
   font-size: 14px;
 }
 .clPlacement {
-  border: 1px solid #dce1e9;
-  border-radius: 10px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg);
   padding: 13px 18px;
   gap: 10px 20px;
-  background: #fff;
+  background: var(--rui-white);
   margin-bottom: 18px;
   font-size: 13px;
 }
@@ -236,19 +238,18 @@ a.clPlacement:hover,
 .clGrid {
   grid-template-columns: minmax(0, 1fr) minmax(282px, 26%);
   align-items: start;
-  gap: 22px;
 }
 .clMeter {
-  border-radius: 13px;
-  padding: 23px;
+  border-radius: var(--rui-radius-lg);
+  padding: var(--rs-panel-pad);
   gap: 20px;
   color: #d5dcec;
   font-size: 13px;
 }
 .clMeter > .lucide {
-  color: #ff976c;
-  width: 28px;
-  height: 28px;
+  color: var(--rui-accent-on-dark);
+  width: var(--rui-icon-feature);
+  height: var(--rui-icon-feature);
 }
 .clMeter div {
   flex: 1;
@@ -262,15 +263,15 @@ a.clPlacement:hover,
   margin-bottom: 3px;
   font-size: 24px;
   font-weight: 550;
-  color: white;
+  color: var(--rui-white);
 }
 .clAccess {
-  padding: 20px;
+  padding: var(--rs-panel-pad);
   gap: 16px;
 }
 .clLiveGuide p {
   grid-column: 1/-1;
-  color: var(--sub);
+  color: var(--rui-muted);
   line-height: 1.55;
 }
 .clAccess > div {
@@ -279,24 +280,24 @@ a.clPlacement:hover,
 }
 .clAccess > div > svg,
 .clNode > svg {
-  color: #59657a;
+  color: var(--rui-muted);
   margin-top: 3px;
 }
 .clPoolHead {
-  padding: 20px 22px 0;
+  padding: var(--rs-panel-pad) var(--rs-panel-pad) 0;
 }
 .clPoolHead h2 {
   font-size: 18px;
 }
 .clPoolStats {
-  padding: 20px 22px;
-  color: var(--sub);
+  padding: var(--rs-panel-pad);
+  color: var(--rui-muted);
   font-size: 12px;
 }
 .clPoolStats b,
 .clPoolStats time {
   display: block;
-  color: var(--ink);
+  color: var(--rui-ink);
   margin-top: 5px;
 }
 .clPoolStats b {
@@ -305,7 +306,7 @@ a.clPlacement:hover,
 }
 .clNode,
 .clActions {
-  padding: 15px 22px;
+  padding: 16px var(--rs-panel-pad);
 }
 .clNode span {
   min-width: 28%;
@@ -317,11 +318,11 @@ a.clPlacement:hover,
 .clActions {
   justify-content: flex-end;
   gap: 8px;
-  background: #fafbfc;
+  background: var(--rui-soft);
 }
 .clNote {
   padding: 12px 16px;
-  background: #f3f6fb;
+  background: var(--rui-soft);
   font-size: 13px;
 }
 .clPool .clNote {
@@ -343,8 +344,8 @@ a.clPlacement:hover,
 .clCandidate,
 .clWizard fieldset label,
 .clWizard .clConsent {
-  border: 1px solid #dfe3ea;
-  border-radius: 10px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
   padding: 14px;
   cursor: pointer;
   white-space: normal;
@@ -358,9 +359,9 @@ a.clPlacement:hover,
   font-size: 14px;
 }
 .clCandidate > svg:first-child {
-  width: 21px;
-  height: 21px;
-  color: #43516a;
+  width: var(--rui-icon-lg);
+  height: var(--rui-icon-lg);
+  color: var(--rui-muted);
 }
 .clChecks {
   list-style: none;
@@ -370,19 +371,19 @@ a.clPlacement:hover,
 }
 .clChecks li {
   padding: 9px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rui-line);
 }
 .clChecks span {
-  color: #576477;
+  color: var(--rui-muted);
   margin-left: auto;
   text-align: right;
 }
 .clChecks li[data-ok='false'] span,
 .clChecks li[data-ok='false'] svg {
-  color: #af3b1c;
+  color: var(--rui-danger);
 }
 .clChecks svg {
-  color: var(--green);
+  color: var(--rui-positive);
 }
 .clChecks b {
   flex-shrink: 0;
@@ -405,7 +406,7 @@ a.clPlacement:hover,
   width: 17px;
   height: 17px;
   flex-shrink: 0;
-  accent-color: var(--ink);
+  accent-color: var(--rui-ink);
 }
 .clWizard label code {
   margin-left: 6px;
@@ -414,11 +415,11 @@ a.clPlacement:hover,
   padding: 10px 14px;
 }
 .clWizard label:has(:checked) {
-  border-color: #608b7e;
-  background: #f1faf6;
+  border-color: var(--rui-accent-ink);
+  background: var(--rui-peach);
 }
 .clWizard .clConsent {
-  background: #f5f7fa;
+  background: var(--rui-soft);
   font-weight: 470;
 }
 .relayDialog select {
@@ -457,7 +458,6 @@ a.clPlacement:hover,
   }
   .clGrid {
     grid-template-columns: 1fr;
-    gap: 16px;
   }
   .clAccess {
     display: grid;
@@ -489,10 +489,6 @@ a.clPlacement:hover,
   }
   .clProfiles h2 {
     font-size: 17px;
-  }
-  .clDirectory,
-  .clStack {
-    gap: 14px;
   }
   .clApp .ovLinks {
     gap: 0;
@@ -555,12 +551,6 @@ a.clPlacement:hover,
   .clMeter b {
     font-size: 21px;
   }
-  .clNode,
-  .clPoolStats,
-  .clPoolHead,
-  .clActions {
-    padding: 14px;
-  }
   .clPoolHead {
     gap: 8px;
     padding-bottom: 0;
@@ -596,9 +586,7 @@ a.clPlacement:hover,
     padding: 12px 14px;
   }
   .clActions button {
-    flex: 1;
-    padding-inline: 10px;
-    font-size: 12px;
+    flex: 1 1 auto;
   }
   .clAccess {
     display: flex;
@@ -652,7 +640,7 @@ a.clPlacement:hover,
   display: none;
 }
 .clNodeDetail summary:hover {
-  background: #f8f9fc;
+  background: var(--rui-soft);
 }
 .clNode .clExpand {
   min-width: 0;
@@ -660,7 +648,7 @@ a.clPlacement:hover,
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: var(--sub);
+  color: var(--rui-muted);
 }
 .clNodeDetail[open] .clExpand svg {
   transform: rotate(90deg);
@@ -682,7 +670,7 @@ a.clPlacement:hover,
 .clGuide code {
   font-size: 13px;
   line-height: 1.55;
-  color: var(--sub);
+  color: var(--rui-muted);
   overflow-wrap: anywhere;
 }
 .clNodeBody {
@@ -695,8 +683,8 @@ a.clPlacement:hover,
 }
 .clGuide code {
   padding: 9px;
-  background: #f4f6fa;
-  color: var(--ink);
+  background: var(--rui-soft);
+  color: var(--rui-ink);
   white-space: pre-wrap;
 }
 .clNodeBody p {
@@ -706,8 +694,8 @@ a.clPlacement:hover,
   display: flex;
   align-items: center;
   column-gap: 8px;
-  color: var(--ink);
-  border-top: 1px solid var(--line);
+  color: var(--rui-ink);
+  border-top: 1px solid var(--rui-line);
   padding: 8px 0;
   flex-wrap: wrap;
 }
@@ -717,8 +705,11 @@ a.clPlacement:hover,
 .clNodeBody a small {
   margin-left: auto;
 }
-.clNodeBody a svg {
-  width: 14px;
+.clNodeBody a svg,
+.clNode .clExpand svg,
+.clCandidate > svg:last-child {
+  width: var(--rui-icon-sm);
+  height: var(--rui-icon-sm);
 }
 @media (max-width: 600px) {
   .clNodeBody {
