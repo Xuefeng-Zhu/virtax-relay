@@ -4,17 +4,25 @@ The opt-in Hub groups services, tasks, deployments and incidents by project. The
 
 ## Start a local control plane
 
-Use the existing Python environment from the Relay setup and build the web client. On machines with the SQLite fallback, use `.venv-sqlite/bin/python` in place of `.venv/bin/python`. Run identity management while the bundled controller is stopped. The embedded database has a single controller lock.
+From a fresh checkout on macOS or Linux, use a non-root account with
+[uv](https://docs.astral.sh/uv/), Git, Node 24 and npm. The first command after
+`unset` installs the pinned Python and web dependencies and tests the offline
+trial verifier. It needs internet access for installation. The final command
+builds the web client. Run identity management while the bundled controller
+is stopped. The embedded database has a single controller lock.
 
 ```sh
-unset RELAY_DATABASE_URL
-npm --prefix web run build
+unset RELAY_DATABASE_URL RELAY_OPERATORS_FILE VIRTAX_API VIRTAX_API_KEY
+./demo --test tests/test_verify_hub_trial.py
 mkdir -p .local
 .venv/bin/python -m server.hub.manage issue --name Owner --out .local/hub-owner.token
 ./demo --hub
 ```
 
 Open [localhost](http://127.0.0.1:8741), supply the contents of the owner-only file in **Access token**, and create a project. Keep the file out of logs, Git, screenshots and agent workspaces. The CLI reports workspace and actor IDs. To create another identity, repeat `issue` with `--workspace-id`, a new output file and `--role developer` or `--role viewer`. Grant project membership separately. Use `rotate ACTOR --out NEW_FILE` or `disable ACTOR` to invalidate credentials.
+
+For subsequent starts, run only `./demo --hub`. On existing installations with
+the SQLite fallback, use `.venv-sqlite/bin/python` in place of `.venv/bin/python`.
 
 A dedicated database defaults to `.local/hub`. For a shared controller and worker deployment, set `RELAY_DATABASE_URL` to a dedicated PostgreSQL database in the respective processes. Existing Cloud ledgers require explicit `--attach-cloud-ledger` on both the server and management commands. Rehearse migrations against a disposable copy first. The schema verifies each migration digest. Never point a default demo at an attached data store to run Hub jobs.
 

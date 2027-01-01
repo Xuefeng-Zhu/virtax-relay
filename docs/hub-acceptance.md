@@ -1,6 +1,6 @@
 # Software Hub acceptance matrix
 
-The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.com/space/page_5fe64c7321348191b809755d4cacfaea). Each result describes only the stated scope. **Local** covers controlled inputs, adapters, browser or containers. **Lab** indicates an observed Azure experiment on synthetic data. **Partial** identifies a missing part of the requested acceptance. **Failed** records a measured miss in the stated trial. **Pending** identifies an open release gate. These results grant no production authority.
+The table tracks 65 planned tasks and their dependencies. Each result describes only the stated scope. **Local** covers controlled inputs, adapters, browser or containers. **Lab** indicates an observed Azure experiment on synthetic data. **Partial** identifies a missing part of the requested acceptance. **Failed** records a measured miss in the stated trial. **Pending** identifies an open release gate. These results grant no production authority.
 
 | ID | Depends on | Scope | Verified behavior and limits |
 |---|---|---|---|

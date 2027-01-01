@@ -7,7 +7,7 @@ A maintainer wants to add fortnight units to [vercel/ms at 1c6264b](https://gith
 Use Python 3.12+, Git and Node 24 from the repository root. This does not import Virtax, provision machines or contact the agent.
 
 ```sh
-python3 -BS -m scripts.verify_live /path/to/relay-pr.zip
+python3 -BS -m scripts.verify_live examples/live-factory/draft.zip
 ```
 
 The verifier checks the original source and license, restricts the two edits before evaluating any JavaScript, reapplies both diffs, reruns the checks, compares the chosen file and runs 20 more probes. It also checks event order, VM and disk identity, the Point, fresh challenges, branch readbacks and cleanup. These are unsigned consistency checks. They cannot prove that a model call took place or that a cloud bill is final.

@@ -154,6 +154,19 @@ an open-ended coding agent or expose a public preview URL.
 
 ### Cross-host repair result
 
+To check the [archived trial](../results/hub-handoff/trial.json) from a clean checkout,
+run this with Python 3.12+ from the project root.
+
+```sh
+python3 -I -B -S scripts/verify_hub_trial.py
+```
+
+The archive contains a selection of the January 1 ledger observations and timestamps.
+It omits host fingerprints, batch IDs, the proposal signature and setup details.
+The [offline verifier](../scripts/verify_hub_trial.py) checks the file digest and
+recomputes the relationships between recorded events, Point IDs, guest state and
+build results. The evidence is unsigned. It cannot prove who operated the machines.
+
 On January 1, 2027 the isolated run at `57c93f6` used two Xeon 8573C workers.
 The 8-vCPU host ran the synthetic writer and later the clean Base, QA and
 Preview. The 4-vCPU host ran the investigation, reproduction and Task.

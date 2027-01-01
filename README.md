@@ -1,6 +1,48 @@
 # Virtax Relay
 
-[Software Hub preview](docs/hub.md) adds a separate project workspace for environments, development tasks, incidents and approvals. The default demo and historical links keep their existing behavior.
+Relay uses **Virtax Points** to give developers an isolated copy of a running environment.
+Two patches can start with the same live process. An investigator can see the application,
+PostgreSQL and Redis as they were at capture, even when they disagree.
+
+## Start here for the Virtax Holiday Hackathon
+
+**An order is stuck.** In our two-worker Azure trial, PostgreSQL marked order 1105
+incompatible while Redis still had it pending. Relay captured the running guest and
+restored it on the other host. The memory marker, three disk markers and mismatch
+survived. We reproduced the bug on clean data, applied a constrained fix and rebuilt
+it in separate QA and Preview guests. Both shipped the test orders once. The candidate
+stopped for human review.
+
+**Check that run in seconds.** From the repository root on macOS or Linux with
+Python 3.12+, run the following command. It needs no packages or cloud account.
+
+```sh
+python3 -I -B -S scripts/verify_hub_trial.py
+```
+
+The [archived observations](results/hub-handoff/trial.json) link seven guest identities
+across the trial, including the original writer and its investigation fork.
+The [verifier](scripts/verify_hub_trial.py) checks Point lineage, replica observations,
+the failing order and independent build receipts. These records are unsigned. This
+offline check cannot authenticate the cloud provider or rerun the VMs.
+
+| What you want to see | Where to start |
+| --- | --- |
+| Run the project UI | [Start the Software Hub](docs/hub.md#start-a-local-control-plane) to create a project. The Hub starts empty. The populated review flow in the video uses simulated providers. |
+| Recheck the first part of the video | With Git and Node 24, run `python3 -BS -m scripts.verify_live examples/live-factory/draft.zip`. The [AWS trial](docs/live-factory.md) used one host and a disk-only control. Patch A passed 48/56 checks and B passed 56/56. |
+| See the native implementation | [Point capture and restore](server/hub_virtax.py), [worker integration](server/hub/virtax.py) and the [incident-to-review drill](scripts/hub_virtax_handoff.py). |
+| Run on your own Virtax hardware | Follow the [isolated lab setup](docs/hub-virtax.md) and [two-worker repair instructions](docs/hub-repair.md#from-a-private-investigation-to-a-repair-candidate). The experiment uses synthetic orders and dedicated resources. |
+| Check what was measured | [Trial details](docs/hub-repair.md#cross-host-repair-result) and [acceptance matrix](docs/hub-acceptance.md) distinguish local simulations, cloud trials and open production checks. |
+
+The default [snapshot policy](docs/hub-incidents.md#capture-and-preserve) captures on
+incidents. Scheduled whole-VM snapshots are opt-in because they caused a substantial
+[tail-latency regression](docs/hub-performance.md#protected-northwind-measurements)
+on the test workload. Production rollout remains closed.
+
+## More ways to run Relay
+
+The [Software Hub](docs/hub.md) groups services, development tasks, incidents and
+approvals by project. The standalone workflows below use their own demo entry points.
 
 **Follow one task from a requirement to a reviewable patch.** Approve the plan, run competing changes against the same revision and compare their results. Relay keeps the failed attempts alongside the selected file. Download a PR draft without giving Relay GitHub write access.
 
@@ -191,4 +233,10 @@ A run outlives its branch machines. Restore advances the branch generation after
 
 ## Built during the hackathon
 
-Work began December 28, 2026 during the [Virtax Holiday Hackathon](https://virtax.dev/hackathon/). The controller, ledger, provider adapter, emulator, workspace and compute preview, workloads, receiver, UI, CLI, experiments and tests were built for the event. Earlier research and a separate sandbox smoke script are outside this project.
+Work began December 28, 2026 during the [Virtax Holiday Hackathon](https://virtax.dev/hackathon/).
+We built the controller, durable PostgreSQL ledger, Virtax adapter, emulator, Software
+Factory, Hub workspace, incident and recovery workflows, review gates, CLI and trial
+verifiers during the event. We also built the synthetic workloads and ran the AWS
+and Azure experiments. The project uses the existing Virtax platform, third-party
+dependencies and credited upstream examples. Earlier research and a separate sandbox
+smoke script are outside this project.
