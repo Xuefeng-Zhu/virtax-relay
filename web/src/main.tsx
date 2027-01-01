@@ -7,7 +7,7 @@ import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowDownToLine,
@@ -566,10 +566,13 @@ function App() {
     </>
   )
 }
+const Hub = lazy(() => import('./Hub'))
 createRoot(document.getElementById('root')!).render(
   <TooltipProvider>
     <Toaster />
-    {document.documentElement.dataset.liveLine === 'true' ? (
+    {document.documentElement.dataset.hub === 'true' ? (
+      <Suspense fallback={<Loading>Opening Relay</Loading>}><Hub /></Suspense>
+    ) : document.documentElement.dataset.liveLine === 'true' ? (
       <LiveFactory />
     ) : document.documentElement.dataset.fleet === 'true' ? (
       <Fleet

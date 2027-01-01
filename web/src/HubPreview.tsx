@@ -1,0 +1,113 @@
+import { useEffect, useRef, useState } from 'react'
+import { ExternalLink } from 'lucide-react'
+import { Button } from './components/ui/button'
+import { Textarea } from './components/ui/textarea'
+import { Submit } from './HubShared'
+import {
+  accessLost, errorMessage, request, useCreate, useHub, version, type Candidate, type Detail, type Project,
+} from './hubApi'
+
+function Launch({ project, id, digest, title }: {
+  project: Project; id: string; digest?: string; title: string
+}) {
+  const { online, token, signOut } = useHub()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const running = useRef<AbortController | null>(null)
+  useEffect(() => () => running.current?.abort(), [])
+
+  async function launch() {
+    if (running.current || !online) return
+    const popup = window.open('', '_blank')
+    if (!popup) return setError('Allow new tabs to open a preview.')
+    popup.opener = null
+    const doc = popup.document
+    doc.title = 'Opening preview · Relay'
+    doc.body.textContent = 'Checking project access…'
+    const controller = new AbortController()
+    running.current = controller
+    setPending(true)
+    setError('')
+    const path = '/projects/' + project.id + '/preview/' + (digest ? 'fixed/' : 'live/') + id + '/ticket'
+    try {
+      const { origin, ticket } = await request<{ origin: string; ticket: string }>(token, path, controller.signal,
+        { key: crypto.randomUUID(), data: { digest } })
+      if (popup.closed) return
+      const host = new URL(origin)
+      if (controller.signal.aborted || host.protocol !== 'https:' || host.origin !== origin ||
+        location.origin === origin || !/^[a-f0-9]{48}\./.test(host.hostname)) throw new Error()
+      // Ticket exchange is a one-time POST. The member's bearer token never leaves this origin.
+      const policy = doc.createElement('meta')
+      policy.name = 'referrer'
+      policy.content = 'origin'
+      doc.head.append(policy)
+      const form = doc.createElement('form')
+      form.method = 'POST'
+      form.action = origin + '/__relay/redeem'
+      const field = doc.createElement('input')
+      field.type = 'hidden'
+      field.name = 'ticket'
+      field.value = ticket
+      form.append(field)
+      doc.body.replaceChildren(form)
+      form.submit()
+    } catch (e) {
+      popup.close()
+      if (controller.signal.aborted) return
+      if (accessLost(e)) return signOut('Your access changed. Sign in again.')
+      setError(errorMessage(e))
+    } finally {
+      running.current = null
+      if (!controller.signal.aborted) setPending(false)
+    }
+  }
+  return <>
+    <Button disabled={pending || !online} onClick={() => void launch()}>{title}<ExternalLink size={14} /></Button>
+    {error && <p role="alert">{error}</p>}
+  </>
+}
+
+function Comments({ project, candidate }: { project: Project; candidate: Candidate }) {
+  const submit = useCreate('/projects/' + project.id + '/preview/fixed/' + candidate.id + '/comments')
+  const { refresh } = useHub()
+  const [text, setText] = useState('')
+  return <>
+    <h3>Feedback · {version(candidate.version)}</h3>
+    {candidate.comments?.map((message, i) => <div key={i} className="hubComment">
+      <p><strong>{message.name}</strong> · <time>{message.timestamp}</time></p>
+      <p>{message.message}</p>
+    </div>)}
+    <form className="hubForm" onSubmit={(e) => {
+      e.preventDefault()
+      if (text.trim()) void submit.submit({
+        version: candidate.version, digest: candidate.digest, message: text.trim(),
+      }, refresh)
+    }}>
+      <label>Build feedback<Textarea required value={text} maxLength={2000} disabled={submit.disabled}
+        onChange={(e) => setText(e.target.value)} /></label>
+      <Submit {...submit} text="Post feedback" />
+    </form>
+  </>
+}
+
+export function HubPreview({ project, record, candidate }: {
+  project: Project; record: Detail; candidate?: Candidate
+}) {
+  const archived = !!record.expires_at
+  const paused = ['suspended', 'suspending', 'syncing', 'resuming', 'abandoned', 'merged'].includes(record.status)
+  return <>
+    {archived ? <p className="hubNote">Archived build. Available copies appear in the Agent pane.</p> :
+    <div className="hubTools">
+      {record.live_preview && !paused &&
+        <Launch project={project} id={record.id} title="Live development" />}
+      {candidate?.preview &&
+        <Launch key={candidate.id} project={project} id={candidate.id} digest={candidate.digest}
+          title={'Review ' + version(candidate.version)} />}
+    </div>}
+    {!archived && candidate?.preview && <p className="hubNote">
+      Project reviewers share this build and can see each other’s data changes.
+    </p>}
+    {!archived && candidate?.shared && !candidate.preview && <p role="status">Preview gateway unavailable.</p>}
+    {candidate?.shared && <Comments key={candidate.id} project={project} candidate={candidate} />}
+  </>
+}
