@@ -3,7 +3,7 @@
 from psycopg.types.json import Jsonb
 
 from ..hub_incidents import inspect_fork, rolling, schedule
-from . import capacity
+from . import capacity, pressure
 from .catalog import environment, record
 from .development import note
 from .identity import grant, require
@@ -27,7 +27,7 @@ def _seconds(db):
     return db.execute("SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS t").fetchone()["t"]
 
 
-def captures(db, access, *, overloaded=False, now=None):
+def captures(db, access, *, overloaded=False, now=None, health=None):
     """Run independently from response. Use actual capture times for coverage, not dispatch times."""
     pid = access.project_id
     if "investigation" not in _capabilities(db, access):
@@ -58,11 +58,22 @@ def captures(db, access, *, overloaded=False, now=None):
         )
     ]
     since = last["since_at"] if last else now
-    result = rolling(snapshots, now, since=since, incidents=incidents, overloaded=overloaded)
+    mode, reason = (
+        ("normal", None)
+        if health is None
+        else pressure.decide(health, env_id=eid, generation=env["generation"], now=now)
+    )
+    if overloaded and mode == "normal":
+        mode, reason = "slow", "load"
+    result = rolling(snapshots, now, since=since, incidents=incidents, overloaded=mode != "normal")
+    result.update(capture_mode=mode, pause_reason=reason)
+    if mode == "pause":
+        result["capture"] = None
     db.execute(
-        """INSERT INTO hub_monitor VALUES (%s,%s,%s,%s,%s) ON CONFLICT(environment_id) DO UPDATE SET
-           observed_at=excluded.observed_at,interval_seconds=excluded.interval_seconds,gaps=excluded.gaps""",
-        (eid, since, now, result["interval"], Jsonb(result["gaps"])),
+        """INSERT INTO hub_monitor VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(environment_id) DO UPDATE SET
+           observed_at=excluded.observed_at,interval_seconds=excluded.interval_seconds,gaps=excluded.gaps,
+           capture_mode=excluded.capture_mode,pause_reason=excluded.pause_reason""",
+        (eid, since, now, result["interval"], Jsonb(result["gaps"]), mode, reason),
     )
     for iid, pins in result["pins"].items():
         if pins["before"]:

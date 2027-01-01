@@ -35,6 +35,7 @@ class Controller:
         self.errors = deque(maxlen=100)  # "stage:ExceptionType" labels, never payloads
         drivers = dict(drivers)
         self._publisher = drivers.get("base")
+        self._capture_allowed = False
         self._kinds = sorted(drivers)
         self._workers = {lane: Worker(database, worker_id, drivers) for lane in LANES}
         self._pools = {
@@ -134,9 +135,15 @@ class Controller:
         overloaded = True  # Unknown load is treated as overload.
         with self._guard("overload"):
             overloaded = self.telemetry.overloaded(self.project_id)
+        self._capture_allowed = False
+        health = {}
+        if hasattr(self.telemetry, "snapshot_health"):
+            with self._guard("snapshot-health"):
+                health = self.telemetry.snapshot_health(self.project_id) or {}
         with self._guard("capture"):
             with self._transaction() as (db, access):
-                monitor.captures(db, access, overloaded=overloaded)
+                plan = monitor.captures(db, access, overloaded=overloaded, health=health)
+            self._capture_allowed = bool(plan and plan.get("capture_mode") in ("normal", "slow"))
 
     def _repairs(self):
         from .repair import authorize
@@ -191,6 +198,8 @@ class Controller:
                 self._submit(lane, rows)
 
     def _submit(self, lane, rows):
+        if lane == "capture" and not self._capture_allowed:
+            rows = [r for r in rows if r["status"] == "held"]
         running = self._running[lane]
         if running and not running.done():
             return

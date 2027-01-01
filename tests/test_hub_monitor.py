@@ -220,3 +220,44 @@ def test_one_free_physical_slot_for_two_host_aliases(hub):
         assert all(n["free"] == 0 for n in capacity.available(db, nodes, ["prod"], now))
         assert capacity.release(db, ids[wins.index(True)])
         assert all(n["free"] == 1 for n in capacity.available(db, nodes, ["prod"], now))
+
+
+def test_production_pressure_preserves_gaps_and_recovery(hub):
+    access, now, _, rid, _, _ = trial(hub)
+    h = hub
+    health = dict(
+        environment_id=h.eid,
+        generation=1,
+        segment_available=True,
+        reserve_bytes=100,
+        capture_bound_bytes=100,
+        available_bytes=300,
+        observed_at=now,
+        baseline_p99_ms=27,
+        current_p99_ms=520,
+        timeout_delta_pp=0.0,
+    )
+    with h.database.connect() as db, db.transaction():
+        iid = operations.observe(
+            db,
+            h.pid,
+            dict(
+                project_id=h.pid,
+                environment_id=h.eid,
+                service_id=h.sid,
+                deployment_id=rid,
+                at=now,
+                id="pressure",
+                kind="host_down",
+            ),
+        )
+        result = monitor.captures(db, access, now=now, health=health)
+        assert result["pause_reason"] == "latency_regression" and not result["capture"]
+        assert set(monitor.respond(db, access, iid, now=now)) == {"page", "recover"}
+        stale = monitor.captures(db, access, now=now + 20, health=health)
+        assert stale["capture_mode"] == "pause" and len(stale["gaps"]) == 2
+        resumed = monitor.captures(
+            db, access, now=now + 21, health=dict(health, observed_at=now + 21, current_p99_ms=27)
+        )
+        assert resumed["capture"] == dict(kind="incident", incident_id=iid)
+        assert resumed["gaps"] == stale["gaps"]

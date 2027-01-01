@@ -60,7 +60,9 @@ class ControllerTest(unittest.TestCase):
 
         self.monitor = SimpleNamespace(
             respond=lambda db, access, iid, nodes: self.events.append("respond"),
-            captures=lambda db, access, overloaded: self.events.append("capture"),
+            captures=lambda db, access, overloaded, health: (
+                self.events.append("capture") or {"capture_mode": "normal"}
+            ),
         )
         self.operations = SimpleNamespace(observe=lambda *a, **k: None)
         self.retention = SimpleNamespace(stage=lambda *a: None)
