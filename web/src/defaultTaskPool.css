@@ -1,27 +1,27 @@
 .defaultTaskPool,
 .wsQuickSetup {
   display: flex;
-  gap: 16px;
+  gap: var(--rs-card-gap);
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   padding: var(--rs-panel-pad);
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
   margin: var(--rs-section-gap) 0;
-  background: var(--rui-soft);
+  background: var(--rui-white);
 }
 .defaultTaskPool label,
 .wsQuickSetup strong {
   color: var(--rui-ink);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--rs-list-title);
+  font-weight: 550;
 }
 .fleet .defaultTaskPool p,
 .wsWorkspace .wsQuickSetup p {
   margin: 4px 0 0;
   color: var(--rui-muted);
-  font-size: 13px;
+  font-size: var(--rs-list-meta);
   line-height: 1.5;
 }
 .defaultTaskPool [data-slot='native-select-wrapper'] {

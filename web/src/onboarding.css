@@ -49,14 +49,14 @@
   overflow: hidden;
 }
 .vmSteps h2 {
-  padding: 21px 23px;
+  padding: var(--rs-panel-pad);
   border-bottom: 1px solid #333d50;
 }
 .vmSteps h2 > .lucide {
   color: inherit;
 }
 .vmSteps ol {
-  padding: 10px 0;
+  padding: var(--rs-row-pad) 0;
   list-style: none;
   margin: 0;
 }
@@ -64,11 +64,13 @@
   color: #f8f9ff;
   white-space: normal;
   width: 100%;
-  padding: 15px 21px;
-  gap: 14px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
+  min-height: var(--rs-list-height);
+  gap: var(--rui-space-3);
   justify-content: flex-start;
   text-align: left;
-  font-size: 14px;
+  font-size: var(--rs-list-title);
+  font-weight: 550;
   border-left: 3px solid transparent;
 }
 .vmSteps button:focus-visible {
@@ -102,13 +104,14 @@
 .vmSteps small {
   display: block;
   color: #afbbcf;
+  font-size: var(--rs-list-meta);
   margin-top: 4px;
   font-weight: 440;
 }
 .vmSteps dl {
   border-top: 1px solid #364053;
-  padding: 14px 24px;
-  font-size: 13px;
+  padding: var(--rs-row-pad) var(--rs-panel-pad);
+  font-size: var(--rs-list-meta);
 }
 .vmSteps dl > div {
   padding: 5px 0;
@@ -135,7 +138,7 @@
 .vmPanel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--rs-card-gap);
   padding: var(--rs-panel-pad);
   min-width: 0;
 }
@@ -169,7 +172,7 @@
   gap: 12px;
 }
 .vmOptions button {
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
   min-height: var(--rs-control-height);
   padding: 8px 14px;
@@ -177,6 +180,9 @@
   justify-content: flex-start;
   font-size: 14px;
   white-space: normal;
+}
+.vmOptions button:hover {
+  background: var(--rui-soft);
 }
 .vmOptions i {
   flex: none;
@@ -195,19 +201,19 @@
   border: 4.5px solid currentColor;
 }
 .vmChecks {
-  font-size: 13px;
+  font-size: var(--rs-list-meta);
 }
 .vmChecks > div {
   display: grid;
   grid-template-columns: 18px minmax(110px, 24%) 1fr;
   gap: 9px;
-  padding: 9px 0;
+  padding: var(--rs-row-pad) 0;
   align-items: baseline;
-  border-bottom: 1px solid var(--rui-line);
+  border-bottom: var(--rs-card-border);
   color: var(--rui-muted);
 }
 .vmChecks b {
-  font-weight: 560;
+  font-weight: 550;
   color: var(--rui-ink);
 }
 .vmChecks i {
@@ -238,15 +244,15 @@
 .vmSnippet {
   background: var(--rui-soft);
   border-radius: var(--rui-radius);
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   overflow: hidden;
 }
 .vmSnippet > div {
   justify-content: flex-start;
   gap: 7px;
-  padding: 3px 14px;
-  border-bottom: 1px solid var(--rui-line);
-  font-size: 12px;
+  padding: 3px var(--rs-cell-pad);
+  border-bottom: var(--rs-card-border);
+  font-size: var(--rs-list-meta);
   color: var(--rui-muted);
   font-weight: 550;
 }
@@ -259,7 +265,7 @@
   text-decoration: underline;
 }
 .vmSnippet pre {
-  padding: 13px 15px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: all;
@@ -285,8 +291,8 @@
   margin-top: 12px;
 }
 .vmPanel footer {
-  border-top: 1px solid var(--rui-line);
-  padding-top: 16px;
+  border-top: var(--rs-card-border);
+  padding-top: var(--rs-card-gap);
   gap: var(--rs-action-gap);
 }
 .vmLoad,
@@ -301,9 +307,9 @@
 }
 .vmProbe {
   background: var(--rui-soft);
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
-  padding: 18px;
+  padding: var(--rs-cell-pad);
 }
 .vmProbe h3 {
   display: flex;
@@ -338,10 +344,7 @@
   .vmNote {
     display: none;
   }
-  .vmSteps h2 > .lucide {
-  color: inherit;
-}
-.vmSteps ol {
+  .vmSteps ol {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     padding: 0;
@@ -361,9 +364,6 @@
     height: 23px;
     width: 23px;
     font-size: 11px;
-  }
-  .vmPanel {
-    gap: 13px;
   }
   .vmTitle {
     gap: 8px;
@@ -409,10 +409,6 @@
     font-size: 12px;
   }
   .vmSnippet > div {
-    padding: 2px 9px;
     flex-wrap: wrap;
-  }
-  .vmProbe {
-    padding: 14px;
   }
 }

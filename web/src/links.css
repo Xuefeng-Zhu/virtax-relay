@@ -45,7 +45,7 @@
   justify-content: space-between;
 }
 .lnHead {
-  padding: 20px 24px;
+  padding: var(--rs-panel-pad);
 }
 .lnHead > span,
 .lnStep,
@@ -68,7 +68,7 @@
   color: var(--sub);
 }
 .lnPool {
-  padding: 24px;
+  padding: var(--rs-panel-pad);
   display: grid;
   align-items: center;
   gap: 18px;
@@ -86,9 +86,8 @@
 }
 .lnPool h3 {
   margin: 0;
-  font-size: 16px;
-  letter-spacing: -0.3px;
-  font-weight: 590;
+  font-size: var(--rs-list-title);
+  font-weight: 550;
 }
 .lnPool p,
 .lnConsent p,
@@ -376,12 +375,10 @@
   .lnHead {
     flex-wrap: wrap;
     gap: 6px 12px;
-    padding: 16px;
   }
   .lnPool {
     grid-template-columns: 1fr 1fr;
     gap: 12px 8px;
-    padding: 17px;
   }
   .lnPool > svg {
     display: none;

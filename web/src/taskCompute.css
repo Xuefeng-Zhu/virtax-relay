@@ -2,7 +2,7 @@
 .tcRecord {
   margin: var(--rs-section-gap) 0;
   padding: var(--rs-panel-pad);
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
   background: var(--rui-white);
   color: var(--rui-ink);
@@ -36,8 +36,8 @@
   color: var(--rui-muted);
 }
 .tcBody {
-  margin: 16px 0;
-  gap: 16px;
+  margin: var(--rs-card-gap) 0;
+  gap: var(--rs-card-gap);
 }
 .tcBody > div:first-child {
   flex: 1 1 420px;
@@ -61,22 +61,24 @@
   color: var(--rui-ink);
 }
 .tcGuide {
-  margin: 16px 0;
+  margin: var(--rs-card-gap) 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--rs-section-gap);
+  gap: var(--rs-card-gap);
   list-style: none;
 }
 .tcGuide li,
 .tcFoot,
 .tcRecord span {
   color: var(--rui-muted);
-  font-size: 13px;
+  font-size: var(--rs-list-meta);
 }
 .tcGuide b {
   display: block;
   color: var(--rui-ink);
+  font-size: var(--rs-list-title);
+  font-weight: 550;
   margin-bottom: 4px;
 }
 .tcGuide a,
@@ -87,11 +89,11 @@
 }
 .tcFoot,
 .tcRecord details {
-  border-top: 1px solid var(--rui-line);
-  padding-top: 12px;
+  border-top: var(--rs-card-border);
+  padding-top: var(--rs-row-pad);
 }
 .tcRecord details {
-  margin-top: 12px;
+  margin-top: var(--rs-row-pad);
 }
 .tcRecord summary {
   cursor: pointer;
@@ -105,7 +107,6 @@
 @media (max-width: 740px) {
   .tcGuide {
     grid-template-columns: 1fr;
-    gap: 16px;
   }
   .tcButtons:empty {
     display: none;
