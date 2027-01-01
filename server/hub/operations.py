@@ -331,9 +331,9 @@ def deployment(db, pid, sid, eid, rid, *, merge=None):
         binding["merge"] = merge
     launch = "launch" in binding
     oid = "deploy_" + digest([pid, binding])
-    db.execute(
+    created = db.execute(
         """INSERT INTO hub_deployment(id,project_id,name,service_id,environment_id,status,from_version,revision_id,binding)
-        VALUES (%s,%s,%s,%s,%s,'review',%s,%s,%s) ON CONFLICT DO NOTHING""",
+        VALUES (%s,%s,%s,%s,%s,'review',%s,%s,%s) ON CONFLICT DO NOTHING RETURNING id""",
         (
             oid,
             pid,
@@ -344,7 +344,9 @@ def deployment(db, pid, sid, eid, rid, *, merge=None):
             rid,
             Jsonb(binding),
         ),
-    )
+    ).fetchone()
+    if created:
+        note(db, pid, oid, "Release submitted for production approval.")
     row = record(db, pid, "deployments", oid, lock=True)
     require(row["status"] == "review", 409, "stale", "This release has already been decided")
     request_review(
@@ -426,6 +428,7 @@ def approve(db, access, row, body, key):
             "UPDATE hub_deployment SET approval=%s,status='queued',version=version+1 WHERE id=%s",
             (Jsonb(approval), oid),
         )
+        note(db, pid, oid, "Owner approved the release. Deployment queued.")
     else:
         require(body.action == "approve_compensation" and row["compensation_status"] == "review")
         decide(db, access, "compensation", row, body.review_id)

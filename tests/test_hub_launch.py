@@ -137,6 +137,7 @@ def test_launch_and_normal_update_have_separate_gates(hub, invoke):
     assert invoke(plan(h)) == staged
     assert len(h.get("")["reviews"]) == 1
     details = h.get(path(h, staged))
+    assert [e["message"] for e in details["events"]] == ["Release submitted for production approval."]
     assert not details["actions"] and not details["from_version"]
     assert "First launch" in details["evidence"][0] and service()["image"] in details["evidence"][1]
     approve(h, staged, status=409)
@@ -165,6 +166,11 @@ def test_launch_and_normal_update_have_separate_gates(hub, invoke):
     assert worker.tick(job["id"]) is None and not h.get("")["reviews"]
     assert h.get(path(h, other))["status"] == "superseded"
     assert h.get(path(h, staged))["status"] == "deployed"
+    assert [e["message"] for e in h.get(path(h, staged))["events"]] == [
+        "Release submitted for production approval.",
+        "Owner approved the release. Deployment queued.",
+        "Deployment verified against the approved revision.",
+    ]
     invoke(proof, fail=True)
     invoke(plan(h), fail=True)
     update = invoke(plan(h, from_version=staged["revision_id"], services={"api": service("b")}))
@@ -221,6 +227,7 @@ def test_queued_launch_revoked_before_worker_can_be_reviewed_again(hub, invoke):
     )
     assert worker.tick() is None and not route.launched
     assert h.get(path(h, stage))["status"] == "review"
+    assert h.get(path(h, stage))["events"][-1]["message"].startswith("Dispatch cancelled.")
     assert invoke(plan(h)) == stage
     invoke(evidence(h, stage))
     approve(h, stage, status=409)
@@ -240,6 +247,9 @@ def test_reconciliation_rejects_wrong_service_version_tls_and_scope(hub, invoke)
     )
     job = worker.tick()
     assert job["status"] == "held"
+    detail = h.get(path(h, stage))
+    assert detail["evidence"][-1].startswith("Outcome unknown.")
+    assert detail["events"][-1]["message"].endswith("Awaiting reconciliation.")
     assert worker.reconcile(h.pid, job["id"]) is None
     route.wrong_version = False
     route.tls = False
@@ -251,6 +261,9 @@ def test_reconciliation_rejects_wrong_service_version_tls_and_scope(hub, invoke)
     route.scope = (h.pid, h.eid, 1)
     assert h.get(path(h, stage))["status"] == "queued"
     assert worker.reconcile(h.pid, job["id"])["actual"]["ready"]
+    detail = h.get(path(h, stage))
+    assert not any(s.startswith("Outcome unknown.") for s in detail["evidence"])
+    assert len(detail["events"]) == 4
     assert h.get(path(h, stage))["status"] == "deployed" and len(route.launched) == 1
 
 
@@ -353,6 +366,7 @@ def test_drain_only_after_confirming_the_running_release(hub, invoke, case):
         assert route.switched == [route.launched[-1], source]
         assert route.current == source and route.retired == [route.launched[-1]]
         assert h.get(path(h, update))["status"] == "rejected"
+        assert h.get(path(h, update))["events"][-1]["message"].startswith("Release rejected.")
     assert worker.reconcile(h.pid, job["id"])["actual"]["target"] == route.current
     with h.database.connect() as db:
         live = db.execute("SELECT revision_id FROM hub_environment WHERE id=%s", (h.eid,)).fetchone()

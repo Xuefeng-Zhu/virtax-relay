@@ -55,12 +55,23 @@ def _deployment_evidence(db, row):
         )
         evidence.extend(f"{name} · {pin}" for name, pin in sorted(launch["images"].items()))
     elif isinstance(binding.get("dependencies"), list) and isinstance(binding.get("migrations"), list):
+        deps, steps = len(binding["dependencies"]), len(binding["migrations"])
         evidence.append(
-            f"{len(binding['dependencies'])} declared dependencies · "
-            f"{len(binding['migrations'])} migration steps"
+            f"{deps} declared {'dependency' if deps == 1 else 'dependencies'} · "
+            f"{steps} migration {'step' if steps == 1 else 'steps'}"
         )
     if row["status"] == "queued":
-        evidence.append("Approved for this environment. Waiting for a deployment result.")
+        held = db.execute(
+            """SELECT 1 FROM hub_production_write w JOIN hub_operation o ON o.id=w.operation_id
+            WHERE w.environment_id=%s AND o.project_id=%s AND o.kind='deploy' AND o.status='held'
+            AND o.intent->>'target'=%s""",
+            (row["environment_id"], row["project_id"], row["id"]),
+        ).fetchone()
+        evidence.append(
+            "Outcome unknown. Verify the active route and running images before continuing."
+            if held
+            else "Approved for this environment. Waiting for a deployment result."
+        )
     if row["status"] in ("deployed", "rejected"):
         current = db.execute(
             """SELECT revision_id,generation,observed->%s::text->>'image' AS image

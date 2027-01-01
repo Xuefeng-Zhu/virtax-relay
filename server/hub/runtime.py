@@ -6,6 +6,7 @@ from ..hub_build import revision
 from ..hub_host import HostIntent, HostManager
 from . import capacity
 from .catalog import environment, record, request_review
+from .development import note
 from .identity import digest, require
 from .jobs import enqueue
 from .operations import release_authorized, review_binding
@@ -70,6 +71,7 @@ def cancel_dispatch(db, op):
         request_review(
             db, op["project_id"], "deployment", row["id"], row["version"], "Recheck production approval"
         )
+        note(db, op["project_id"], row["id"], "Dispatch cancelled. A new approval is required.")
 
 
 def _matches(actual, rev):
@@ -406,6 +408,14 @@ class Hosting:
                 ("rejected" if rejected else "deployed", op["intent"]["target"]),
             )
             db.execute("DELETE FROM hub_production_write WHERE operation_id=%s", (op["id"],))
+            note(
+                db,
+                pid,
+                op["intent"]["target"],
+                "Release rejected. Previous revision verified."
+                if rejected
+                else "Deployment verified against the approved revision.",
+            )
             if not rejected:
                 db.execute(
                     """WITH stale AS (

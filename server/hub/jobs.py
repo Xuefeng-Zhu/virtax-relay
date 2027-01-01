@@ -318,6 +318,15 @@ def finish(db, op, receipt, project):
     audit(db, op["actor_id"], op["project_id"], "completed", op["id"], receipt_digest=digest(receipt))
 
 
+def _record_held_release(db, oid):
+    db.execute(
+        """INSERT INTO hub_activity(project_id,target_id,message)
+        SELECT project_id,intent->>'target','Deployment outcome unknown. Awaiting reconciliation.'
+        FROM hub_operation WHERE id=%s AND kind='deploy' AND status='held'""",
+        (oid,),
+    )
+
+
 class Runner:
     def __init__(self, database, *, seconds=60):
         self.database = database
@@ -417,6 +426,7 @@ class Runner:
                             return {"unbuilt": True}
                     self.engine.fail(lease, UnknownOutcome(), db=db)
                     db.execute("UPDATE hub_operation SET status='held' WHERE id=%s", (lease.run_id,))
+                    _record_held_release(db, lease.run_id)
             except Conflict:
                 pass
             raise UnknownOutcome("Verify externally before continuing") from exc
@@ -442,6 +452,7 @@ class Runner:
                 (pid, oid),
             ).fetchone()
             if held:
+                _record_held_release(db, oid)
                 audit(db, held["actor_id"], pid, "lease_expired", oid)
 
     def reconcile(self, pid, oid, driver):
