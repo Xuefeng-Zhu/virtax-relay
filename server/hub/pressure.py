@@ -4,6 +4,70 @@
 from fractions import Fraction
 from math import isfinite
 
+from .identity import audit, require
+
+
+class Skipped(Exception):
+    """Admission was refused before the platform received a capture request."""
+
+
+def before_cut(database, op):
+    """Check again after queueing and after any slow VM and disk inspections."""
+    intent = op["intent"]
+    if not intent.get("watch_pressure"):
+        return
+    with database.connect() as db:
+        row = db.execute(
+            """SELECT m.*, floor(extract(epoch FROM clock_timestamp()))::bigint AS now,
+                e.status,e.revision_id,e.generation AS writer_generation
+            FROM hub_monitor m JOIN hub_environment e ON e.id=m.environment_id
+            WHERE m.environment_id=%s AND e.project_id=%s AND e.kind='production'""",
+            (op["environment_id"], op["project_id"]),
+        ).fetchone()
+    if (
+        not row
+        or row["status"] != "ready"
+        or row["revision_id"] != intent["revision_id"]
+        or row["writer_generation"] != op["generation"]
+        or row["generation"] != op["generation"]
+    ):
+        raise Skipped("writer_changed")
+    now = row["now"]
+    if intent["kind"] == "scheduled":
+        slot = intent["slot"]
+        if not 0 <= now - slot < 10:
+            raise Skipped("expired_slot")
+        if row["capture_mode"] == "slow" and slot % 60:
+            raise Skipped("reduced_cadence")
+    if row["capture_mode"] not in ("normal", "slow"):
+        raise Skipped("paused")
+    if row["sampled_at"] is None or not 0 <= now - row["sampled_at"] <= 10:
+        raise Skipped("stale_sample")
+
+
+def record_skip(db, op, reason):
+    """Only a confirmed pre-dispatch refusal allows a new incident attempt."""
+    oid, pid = op["id"], op["project_id"]
+    require(op["kind"] == "capture" and op["status"] == "running" and op["intent"]["watch_pressure"])
+    iid = op["intent"].get("incident_id")
+    require(
+        db.execute(
+            """UPDATE hub_capture SET incident_id=NULL WHERE operation_id=%s AND environment_id=%s
+        AND incident_id IS NOT DISTINCT FROM %s AND point_id IS NULL RETURNING slot""",
+            (oid, op["environment_id"], iid),
+        ).fetchone()
+    )
+    if iid:
+        require(
+            db.execute(
+                """UPDATE hub_outbox SET status='queued' WHERE project_id=%s AND incident_id=%s
+            AND action='capture' AND operation_id=%s AND status='dispatched' RETURNING request_key""",
+                (pid, iid, oid),
+            ).fetchone()
+        )
+    db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (oid,))
+    audit(db, op["actor_id"], pid, "capture.skipped", oid, reason=reason)
+
 
 def _number(value):
     """Return the exact decimal value of a finite int or float, else None."""

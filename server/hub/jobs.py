@@ -5,7 +5,7 @@ from psycopg.types.json import Jsonb
 from durable.engine import Conflict, Engine, UnknownOutcome
 
 from ..db import uid
-from . import capacity, sources
+from . import capacity, pressure, sources
 from .catalog import environment, record, service
 from .identity import Problem, audit, digest, grant, require
 from .lifecycle import epoch
@@ -356,7 +356,10 @@ class Runner:
         # Journal and project updates participate in the same transaction as the receipt.
         try:
             with self.engine.maintain(lease):
-                receipt = driver.apply(self.guard(lease), lambda: self.guard(lease))
+                op = self.guard(lease)
+                if op["kind"] == "capture":
+                    pressure.before_cut(self.database, op)
+                receipt = driver.apply(op, lambda: self.guard(lease))
             with self.database.connect() as db, db.transaction():
                 op = self.guard(lease, db)
                 finish(db, op, receipt, driver.project)
@@ -365,6 +368,11 @@ class Runner:
         except Exception as exc:
             try:
                 with self.database.connect() as db, db.transaction():
+                    if isinstance(exc, pressure.Skipped):
+                        current = self.guard(lease, db)
+                        pressure.record_skip(db, current, str(exc))
+                        self.engine.fail(lease, exc, db=db)
+                        return {"skipped": str(exc)}
                     self.engine.fail(lease, UnknownOutcome(), db=db)
                     db.execute("UPDATE hub_operation SET status='held' WHERE id=%s", (lease.run_id,))
             except Conflict:

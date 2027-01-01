@@ -111,7 +111,17 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
     iid = request.get("incident_id")
     slot = request.get("slot", now)
     key = iid + ":capture" if iid else f"slot/{eid}/{slot}"
-    oid = enqueue(db, access, key, "capture", eid, dict(request, revision_id=env["revision_id"]))
+    attempt = key
+    if iid:
+        previous = db.execute(
+            """SELECT operation_id FROM hub_outbox WHERE request_key=%s AND project_id=%s
+            AND status='queued'""",
+            (key, pid),
+        ).fetchone()
+        if previous and previous["operation_id"]:
+            attempt += "/after/" + previous["operation_id"]
+    intent = dict(request, revision_id=env["revision_id"], watch_pressure=health is not None)
+    oid = enqueue(db, access, attempt, "capture", eid, intent)
     db.execute(
         "INSERT INTO hub_capture(operation_id,environment_id,kind,slot,incident_id) VALUES (%s,%s,%s,%s,%s)",
         (oid, eid, request["kind"], slot, iid),

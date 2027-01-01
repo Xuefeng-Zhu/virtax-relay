@@ -255,7 +255,7 @@ class HubVirtax:
     def _verify_seed(self, before):
         require(before["orders"] == [1105] and before["value"] == "base", "Expected Northwind seed")
 
-    def capture(self, intent):
+    def capture(self, intent, *, before_cut=None):
         p = self._admit(intent, "capture")
         m, disks, _ = self._source(p)
         row = self._new(intent)
@@ -267,15 +267,14 @@ class HubVirtax:
         )
         self.state["points"][intent.operation_id] = row
         started = time.monotonic_ns()
-        point = self._allocate(
-            intent,
-            row,
-            "point",
-            "point",
-            lambda current, labels: self.client.machine.capture(
-                self._source(current)[0].id, labels=labels
-            ),
-        )
+
+        def cut(current, labels):
+            source = self._source(current)[0]
+            if before_cut is not None:
+                before_cut()
+            return self.client.machine.capture(source.id, labels=labels)
+
+        point = self._allocate(intent, row, "point", "point", cut)
         row.update(point_id=point.id, capture_ms=(time.monotonic_ns() - started) / 1e6)
         _observe(point, self.client.point.get, _ready, timeout=120)
         point, _ = self._safe_point(p, row)

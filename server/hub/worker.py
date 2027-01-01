@@ -20,6 +20,8 @@ class Worker:
         op = self.runner.guard(lease)
         try:
             receipt = self.runner.execute(lease, self.drivers[op["kind"]])
+            if op["kind"] == "capture" and "skipped" in receipt:
+                return {"id": op["id"], "status": "skipped", "reason": receipt["skipped"]}
             return {"id": op["id"], "status": "completed", "receipt": receipt}
         except UnknownOutcome:
             return {"id": op["id"], "status": "held"}

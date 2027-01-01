@@ -1,12 +1,17 @@
 """Exercise capture scheduling and the member-visible record against a temporary ledger."""
 
+import pytest
 from psycopg.types.json import Jsonb
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
 from test_hub_monitor import trial
 from test_hub_pressure import GOOD
+from test_hub_workspace_points import Inventory
 
-from server.hub import monitor
+from server.hub import monitor, operations
+from server.hub.points import Points
+from server.hub.virtax import Virtax
+from server.hub.worker import Worker
 
 
 def status(h):
@@ -63,3 +68,104 @@ def test_status_bounds_history_and_fences_old_writer(hub, monkeypatch):
     with h.database.connect() as db:
         db.execute("UPDATE hub_environment SET generation=generation+1 WHERE id=%s", (h.eid,))
     assert status(h)["stale"] is True
+
+
+def sample(h, now, **parts):
+    return dict(GOOD, environment_id=h.eid, observed_at=now, **parts)
+
+
+def test_delayed_capture_never_runs_as_a_catchup(hub):
+    h = hub
+    owner, _, _, _, _, worker = trial(h)
+    with h.database.connect() as db, db.transaction():
+        old = monitor._seconds(db) // 10 * 10 - 30
+        op = monitor.captures(db, owner, now=old, health=sample(h, old))["operation_id"]
+        now = monitor._seconds(db)
+        assert not monitor.captures(db, owner, now=now, health=sample(h, now))["capture"]
+    assert worker.tick(op) == dict(id=op, status="skipped", reason="expired_slot")
+    assert worker.tick(op) is None
+    with h.database.connect() as db, db.transaction():
+        now = monitor._seconds(db)
+        result = monitor.captures(db, owner, now=now, health=sample(h, now))
+        assert result["capture"]["slot"] == now // 10 * 10 and result["operation_id"] != op
+        assert old in result["gaps"] and not result["covered"]
+
+
+@pytest.mark.parametrize("timing", ["queue", "last_check", "after_send"])
+def test_pressure_at_each_side_of_sdk_dispatch(hub, timing):
+    h = hub
+    owner, _, _, rid, *_ = trial(h)
+    lab = Inventory()
+    with h.database.connect() as db, db.transaction():
+        db.execute("""UPDATE hub_environment SET observed='{"host":"host-one"}' WHERE id=%s""", (h.eid,))
+        db.execute(
+            """INSERT INTO hub_resource(kind,external_id,environment_id,project_id,generation)
+            VALUES ('vm',%s,%s,%s,1)""",
+            (lab.source.id, h.eid, h.pid),
+        )
+        now = monitor._seconds(db)
+        iid = operations.observe(
+            db,
+            h.pid,
+            dict(
+                project_id=h.pid,
+                environment_id=h.eid,
+                service_id=h.sid,
+                deployment_id=rid,
+                at=now,
+                id="pressure",
+                kind="process_exit",
+            ),
+        )
+        request = monitor.captures(db, owner, now=now, health=sample(h, now))
+        assert request["capture"]["incident_id"] == iid
+        op = request["operation_id"]
+
+    def pause():
+        with h.database.connect() as db, db.transaction():
+            now = monitor._seconds(db)
+            result = monitor.captures(db, owner, now=now, health=sample(h, now, current_p99_ms=520))
+            assert result["capture_mode"] == "pause" and not result["capture"]
+
+    def placement(operation, machine, action):
+        if timing == "last_check" and action == "create-point":
+            pause()
+        return lab.placement_for(operation, machine, action)
+
+    if timing == "queue":
+        pause()
+    if timing == "after_send":
+        original = lab.client.machine.capture
+
+        def slow(*args, **kwargs):
+            response = original(*args, **kwargs)
+            pause()
+            return response
+
+        lab.client.machine.capture = slow
+    platform = Virtax(h.database, lab.client, placement, lab.guest)
+    worker = Worker(h.database, "capture", {"capture": Points(h.database, platform, None)})
+    result = worker.tick(op)
+    if timing == "after_send":
+        assert result["status"] == "completed" and len(lab.cuts) == 1
+    else:
+        assert result == dict(id=op, status="skipped", reason="paused") and not lab.cuts
+    with h.database.connect() as db, db.transaction():
+        now = monitor._seconds(db)
+        next_plan = monitor.captures(db, owner, now=now, health=sample(h, now))
+    if timing == "after_send":
+        assert next_plan["pins"][iid]["additional"] == [result["receipt"]["point_id"]]
+        return
+    assert next_plan["capture"] == dict(kind="incident", incident_id=iid)
+    assert next_plan["operation_id"] != op and worker.tick(op) is None
+    worker = Worker(
+        h.database,
+        "retry",
+        {
+            "capture": Points(
+                h.database, Virtax(h.database, lab.client, lab.placement_for, lab.guest), None
+            )
+        },
+    )
+    assert worker.tick(next_plan["operation_id"])["status"] == "completed"
+    assert len(lab.cuts) == 1

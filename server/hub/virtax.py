@@ -7,7 +7,7 @@ from datetime import datetime
 
 from ..hub_virtax import DISKS, HubVirtax, Intent, Placement, devices
 from ..native import _ready, _running
-from . import capacity
+from . import capacity, pressure
 from .catalog import environment
 from .identity import digest, require
 from .lifecycle import point
@@ -424,7 +424,12 @@ class Virtax:
 
     def capture(self, op, guard):
         runtime, intent, source = self._bind(op, guard)
-        return self._captured(op, source, runtime.capture(intent))
+
+        def authorize_cut():
+            guard()
+            pressure.before_cut(self.database, op)
+
+        return self._captured(op, source, runtime.capture(intent, before_cut=authorize_cut))
 
     def fork(self, op, snapshot, guard):
         require(snapshot["id"] == op["intent"]["point_id"])
