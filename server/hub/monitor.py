@@ -40,7 +40,7 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
     last = db.execute("SELECT * FROM hub_monitor WHERE environment_id=%s", (eid,)).fetchone()
     require(not last or last["observed_at"] <= now, 409, "clock", "Collector clock moved backwards")
     snapshots = db.execute(
-        """SELECT coalesce(p.id,c.operation_id) AS id,c.kind,c.slot,c.incident_id,
+        """SELECT coalesce(p.id,c.operation_id) AS id,c.kind,c.slot,c.incident_id,o.generation,
         coalesce(floor(extract(epoch FROM p.captured_at))::bigint,c.slot) AS at,
         p.status IN ('ready','removing','removed') AS ready,
         o.status='completed' AND o.receipt->>'point_id'=p.id AS verified,
@@ -72,20 +72,30 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
         mode, reason = "pause", "identity_mismatch"
     if overloaded and mode == "normal":
         mode, reason = "slow", "load"
-    result = rolling(snapshots, now, since=since, incidents=incidents, overloaded=mode != "normal")
-    result.update(capture_mode=mode, pause_reason=reason)
-    if mode == "pause":
-        result["capture"] = None
     sampled = health.get("observed_at") if isinstance(health, dict) else None
     if type(sampled) is not int or not 0 <= now - sampled <= 10 or sampled < 0:
         sampled = None
+    veto, healthy, phase = pressure.recovery(last, env["generation"], sampled, mode, reason, snapshots)
+    if phase and mode != "pause":
+        # A valid current observation can still admit an incident capture.
+        mode, reason = "slow", "latency_recovery" if phase == "quiet" else "latency_probe"
+    result = rolling(snapshots, now, since=since, incidents=incidents, overloaded=mode != "normal")
+    result.update(capture_mode=mode, pause_reason=reason)
+    candidate = result["capture"]
+    if mode == "pause" or (
+        candidate
+        and candidate["kind"] == "scheduled"
+        and not pressure.scheduled_allowed(veto, healthy, sampled, candidate["slot"])
+    ):
+        result["capture"] = None
     db.execute(
         """INSERT INTO hub_monitor(environment_id,since_at,observed_at,interval_seconds,gaps,
-           capture_mode,pause_reason,generation,sampled_at,planned)
-           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(environment_id) DO UPDATE SET
+           capture_mode,pause_reason,generation,sampled_at,planned,latency_veto_at,healthy_since)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(environment_id) DO UPDATE SET
            observed_at=excluded.observed_at,interval_seconds=excluded.interval_seconds,gaps=excluded.gaps,
            capture_mode=excluded.capture_mode,pause_reason=excluded.pause_reason,
-           generation=excluded.generation,sampled_at=excluded.sampled_at,planned=excluded.planned""",
+           generation=excluded.generation,sampled_at=excluded.sampled_at,planned=excluded.planned,
+           latency_veto_at=excluded.latency_veto_at,healthy_since=excluded.healthy_since""",
         (
             eid,
             since,
@@ -97,6 +107,8 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
             env["generation"],
             sampled,
             result["planned"],
+            veto,
+            healthy,
         ),
     )
     for iid, pins in result["pins"].items():

@@ -11,6 +11,68 @@ class Skipped(Exception):
     """Admission was refused before the platform received a capture request."""
 
 
+REGRESSIONS = {"latency_regression", "timeout_regression"}
+
+
+def recovery(last, generation, sampled, mode, reason, points):
+    """Persist the last veto until a healthy minute and a verified reduced-rate cut."""
+    row = last if last and last.get("generation") == generation else {}
+    veto = row.get("latency_veto_at")
+    healthy = row.get("healthy_since")
+    previous = row.get("sampled_at")
+
+    if mode == "pause" and reason in REGRESSIONS and sampled is not None:
+        return max(sampled, veto or 0), None, "quiet"
+    if veto is None:
+        return None, None, None
+    if (
+        mode != "normal"
+        or sampled is None
+        or sampled <= veto
+        or (previous is not None and sampled < previous)
+    ):
+        return veto, None, "quiet"
+
+    if sampled == previous:
+        if healthy is None:
+            return veto, None, "quiet"
+    elif healthy is None or previous is None or sampled - previous > 10:
+        healthy = sampled
+
+    cut = healthy + 60
+    if sampled < cut:
+        return veto, healthy, "quiet"
+
+    if sampled >= cut + 10 and any(
+        p.get("kind") == "scheduled"
+        and p.get("ready") is True
+        and p.get("verified") is True
+        and p.get("generation") == generation
+        and p.get("slot") is not None
+        and p.get("at") is not None
+        and p["slot"] % 60 == 0
+        and p["slot"] >= cut
+        and p["slot"] <= p["at"] < p["slot"] + 10
+        and sampled >= p["at"] + 10
+        for p in points
+    ):
+        return None, None, None
+
+    return veto, healthy, "probe"
+
+
+def scheduled_allowed(veto, healthy, sampled, slot):
+    """Also fence a job queued before a veto, including jobs on the minute boundary."""
+    if veto is None:
+        return True
+    return (
+        healthy is not None
+        and sampled is not None
+        and slot % 60 == 0
+        and healthy + 60 <= slot <= sampled
+    )
+
+
 def before_cut(database, op):
     """Check again after queueing and after any slow VM and disk inspections."""
     intent = op["intent"]
@@ -39,6 +101,8 @@ def before_cut(database, op):
             raise Skipped("expired_slot")
         if row["capture_mode"] == "slow" and slot % 60:
             raise Skipped("reduced_cadence")
+        if not scheduled_allowed(row["latency_veto_at"], row["healthy_since"], row["sampled_at"], slot):
+            raise Skipped("latency_recovery")
     if row["capture_mode"] not in ("normal", "slow"):
         raise Skipped("paused")
     if row["sampled_at"] is None or not 0 <= now - row["sampled_at"] <= 10:

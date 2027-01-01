@@ -74,6 +74,48 @@ def sample(h, now, **parts):
     return dict(GOOD, environment_id=h.eid, observed_at=now, **parts)
 
 
+@pytest.mark.parametrize("bad", [dict(current_p99_ms=106), dict(timeout_delta_pp=0.011)])
+def test_recovery_survives_monitor_restarts_and_does_not_fill_missed_slots(hub, bad, monkeypatch):
+    h = hub
+    owner, start, *_ = trial(h)
+
+    def plan(t, **fields):
+        with h.database.connect() as db, db.transaction():
+            return monitor.captures(db, owner, now=t, health=sample(h, t, **fields))
+
+    assert plan(start, **bad)["capture_mode"] == "pause"
+    for t in range(start + 1, start + 61, 10):
+        row = plan(t)
+        assert row["pause_reason"] == "latency_recovery" and not row["capture"]
+    # A second veto resets the entire streak and also blocks the minute boundary.
+    assert plan(start + 59, **bad)["capture_mode"] == "pause"
+    for t in range(start + 60, start + 120, 10):
+        row = plan(t)
+        assert row["pause_reason"] == "latency_recovery" and not row["capture"]
+    monkeypatch.setattr(monitor, "_seconds", lambda db: start + 110)
+    assert status(h)["reason"] == "latency_recovery"
+    probe = plan(start + 120)
+    assert probe["pause_reason"] == "latency_probe" and probe["interval"] == 60
+    assert probe["capture"] == dict(kind="scheduled", slot=start + 120)
+    assert probe["gaps"] == list(range(start, start + 120, 10))
+    # No receipt yet. A scheduled intent alone never restores the original frequency.
+    assert plan(start + 130)["pause_reason"] == "latency_probe"
+
+
+def test_scheduled_intent_queued_before_a_veto_cannot_run_after_one_good_sample(hub):
+    h = hub
+    owner, _, _, _, _, worker = trial(h)
+    with h.database.connect() as db, db.transaction():
+        now = monitor._seconds(db)
+        slot = now // 10 * 10
+        pending = monitor.captures(db, owner, now=slot, health=sample(h, slot))
+        monitor.captures(db, owner, now=now, health=sample(h, now, current_p99_ms=200))
+        monitor.captures(db, owner, now=now, health=sample(h, now))
+    reply = worker.tick(pending["operation_id"])
+    assert reply["status"] == "skipped"
+    assert reply["reason"] in {"reduced_cadence", "latency_recovery", "expired_slot"}
+
+
 def test_delayed_capture_never_runs_as_a_catchup(hub):
     h = hub
     owner, _, _, _, _, worker = trial(h)
