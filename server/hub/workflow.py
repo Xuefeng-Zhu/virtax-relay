@@ -63,12 +63,19 @@ def _deployment_evidence(db, row):
         evidence.append("Approved for this environment. Waiting for a deployment result.")
     if row["status"] in ("deployed", "rejected"):
         current = db.execute(
-            "SELECT revision_id,generation FROM hub_environment WHERE project_id=%s AND id=%s",
-            (row["project_id"], row["environment_id"]),
+            """SELECT revision_id,generation,observed->%s::text->>'image' AS image
+            FROM hub_environment WHERE project_id=%s AND id=%s""",
+            (row["service_id"], row["project_id"], row["environment_id"]),
         ).fetchone()
         if current and current["generation"] == binding.get("generation"):
             if current["revision_id"] == row["revision_id"]:
                 evidence.append("The environment reports this target revision.")
+                observed = (current["image"] or "").rsplit("@", 1)[-1]
+                if re.fullmatch("sha256:[0-9a-f]{64}", observed):
+                    if observed == image:
+                        evidence.append(f"Verified running image · {observed}")
+                    else:
+                        evidence.append(f"Running image differs from approval · {observed}")
             elif current["revision_id"] == row["from_version"]:
                 evidence.append("The environment reports the previous revision.")
             else:

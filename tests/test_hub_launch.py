@@ -345,7 +345,10 @@ def test_drain_only_after_confirming_the_running_release(hub, invoke, case):
         assert job["status"] == "completed"
     if case == "switch_lost":
         assert route.switched == [route.current] and route.retired == [source]
-        assert h.get(path(h, update))["status"] == "deployed"
+        details = h.get(path(h, update))
+        assert details["status"] == "deployed"
+        assert f"Verified running image · {service('b')['image']}" in details["evidence"]
+        assert not any("running image" in s for s in h.get(path(h, stage))["evidence"])
     else:
         assert route.switched == [route.launched[-1], source]
         assert route.current == source and route.retired == [route.launched[-1]]

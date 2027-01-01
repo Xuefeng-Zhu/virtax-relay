@@ -175,7 +175,10 @@ def cutover(h, running, review, compiler, cleanup):
     target = host.read_route()
     assert source != target and changes == [[source, target]]
     assert worker.tick() is None and worker.reconcile(h.pid, release["id"]) == release["receipt"]
-    assert h.get(approve_path)["status"] == "deployed"
+    detail = h.get(approve_path)
+    assert detail["status"] == "deployed"
+    assert detail["source_ref"] == merged["artifact"]["image"]
+    assert f"Verified running image · {detail['source_ref']}" in detail["evidence"]
     (loaded,) = imports
     assert loaded["commit"] == merged["commit_sha"] and loaded["proof"] == merged["artifact"]
     assert actual["services"]["api"]["image"] == merged["artifact"]["image"]
