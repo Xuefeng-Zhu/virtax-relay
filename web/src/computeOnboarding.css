@@ -8,7 +8,7 @@
   gap: 8px;
 }
 .clTrySample {
-  color: #b83713;
+  color: var(--rui-accent-ink);
   white-space: nowrap;
   font-size: 13px;
 }
@@ -18,40 +18,40 @@
   list-style: none;
   padding: 0;
   margin: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rui-line);
 }
 .clSteps li {
-  color: #576477;
+  color: var(--rui-muted);
   font-size: 12px;
   font-weight: 530;
   padding: 0 6px 13px;
 }
 .clSteps li[aria-current] {
-  color: #171e2b;
+  color: var(--rui-ink);
   font-weight: 650;
-  box-shadow: 0 2px var(--accent);
+  box-shadow: 0 2px var(--rui-accent);
 }
 .clSteps li > span,
 .clSteps li > .lucide {
-  width: 20px;
-  height: 20px;
+  width: var(--rui-icon-feature);
+  height: var(--rui-icon-feature);
   flex-shrink: 0;
 }
 .clSteps li > span {
-  background: #edf0f5;
+  background: var(--rui-soft);
   display: grid;
   place-items: center;
   border-radius: 50%;
 }
 .clSteps li[aria-current] > span {
-  color: white;
-  background: #171e2b;
+  color: var(--rui-white);
+  background: var(--rui-ink);
 }
 .clSteps li[data-done='true'] .lucide {
-  color: var(--green);
+  color: var(--rui-positive);
 }
 .clFirst {
-  padding: 21px 22px;
+  padding: var(--rs-panel-pad);
 }
 .clNextAction,
 .clRead,
@@ -59,7 +59,7 @@
   justify-content: space-between;
 }
 .clSteps + .clNextAction {
-  padding-top: 20px;
+  padding-top: var(--rs-panel-pad);
 }
 .clNextAction h2 {
   font-size: 19px;
@@ -67,18 +67,14 @@
 .clNextAction p {
   margin-top: 5px;
   line-height: 1.5;
-  color: #536175;
-}
-.clHealth[data-state='busy'] {
-  background: #e8efff;
-  color: #264990;
+  color: var(--rui-muted);
 }
 .clWizard .clBlocked {
-  color: #9f361c;
+  color: var(--rui-warning);
 }
 .clWizard .clNote.clBlocked {
-  background: #fff4eb;
-  border-left: 3px solid #d6703c;
+  background: var(--rui-warning-bg);
+  border-left: 3px solid var(--rui-warning);
 }
 .relayDialog:has(.clWizard) {
   width: min(636px, 94vw);
@@ -89,13 +85,13 @@
 }
 .clWizard .clRead p,
 .clWizard .clScope {
-  color: #506079;
+  color: var(--rui-muted);
   font-size: 12px;
 }
 .clWizard .clRead button {
   min-height: 28px;
   font-size: 12px;
-  color: #344dab;
+  color: var(--rui-link);
 }
 .clWizard .clRead button:hover {
   text-decoration: underline;
@@ -115,9 +111,6 @@
   cursor: default;
 }
 @media (max-width: 660px) {
-  .clFirst {
-    padding: 16px 14px;
-  }
   .clSteps {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

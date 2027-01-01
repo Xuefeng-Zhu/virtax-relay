@@ -1,11 +1,11 @@
 .tcPanel,
 .tcRecord {
-  margin: 20px 0;
-  padding: 20px 22px;
-  border: 1px solid #dce1e7;
-  border-radius: 12px;
-  background: #fff;
-  color: #181e29;
+  margin: var(--rs-section-gap) 0;
+  padding: var(--rs-panel-pad);
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg);
+  background: var(--rui-white);
+  color: var(--rui-ink);
   overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 1.55;
@@ -18,7 +18,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--rs-action-gap);
 }
 .tcTop,
 .tcBody,
@@ -30,14 +30,14 @@
   font-weight: 600;
 }
 .tcLead svg {
-  color: #c84c12;
+  color: var(--rui-accent-ink);
 }
 .tcLead span {
-  color: #959da9;
+  color: var(--rui-muted);
 }
 .tcBody {
   margin: 16px 0;
-  gap: 18px;
+  gap: 16px;
 }
 .tcBody > div:first-child {
   flex: 1 1 420px;
@@ -52,42 +52,42 @@
 }
 .tcPanel p,
 .tcRecord p {
-  margin: 5px 0 0;
-  color: #505d6e;
+  margin: 4px 0 0;
+  color: var(--rui-muted);
   font-size: 14px;
   line-height: 1.55;
 }
 .tcPanel .tcPin {
-  color: #232e3f;
+  color: var(--rui-ink);
 }
 .tcGuide {
-  margin: 18px 0;
+  margin: 16px 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
+  gap: var(--rs-section-gap);
   list-style: none;
 }
 .tcGuide li,
 .tcFoot,
 .tcRecord span {
-  color: #566275;
+  color: var(--rui-muted);
   font-size: 13px;
 }
 .tcGuide b {
   display: block;
-  color: #222935;
+  color: var(--rui-ink);
   margin-bottom: 4px;
 }
 .tcGuide a,
 .tcRecord a {
-  color: #1a4f9d;
+  color: var(--rui-link);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .tcFoot,
 .tcRecord details {
-  border-top: 1px solid #e5e8ec;
+  border-top: 1px solid var(--rui-line);
   padding-top: 12px;
 }
 .tcRecord details {
@@ -103,22 +103,17 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 740px) {
-  .tcPanel,
-  .tcRecord {
-    padding: 16px;
-    margin: 14px 0;
-  }
   .tcGuide {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 16px;
   }
   .tcButtons:empty {
     display: none;
   }
-  .tcBody {
-    gap: 12px;
+  .tcButtons {
+    flex-basis: 100%;
   }
-  .tcLead {
-    gap: 6px;
+  .tcButtons > [data-slot='button'] {
+    flex: 1 1 auto;
   }
 }

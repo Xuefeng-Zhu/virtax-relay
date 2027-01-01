@@ -143,7 +143,7 @@ export function TaskCompute({
         </div>
         <div className="tcButtons">
           {detail && retry && (
-            <Button size="sm" variant="outline" onClick={retry}>
+            <Button variant="outline" onClick={retry}>
               <RefreshCw size={14} />
               Check again
             </Button>
