@@ -64,6 +64,7 @@ An authorized request in flight can finish before a concurrent membership change
 .venv-sqlite/bin/python -m pytest tests/test_hub_preview.py
 npm --prefix web run build
 .venv-sqlite/bin/python -m scripts.hub_ui_integration
+.venv-sqlite/bin/python -m scripts.hub_ui_q04
 ~~~
 
 The tests use disposable PostgreSQL and loopback HTTP. The browser integration generates a temporary
@@ -71,3 +72,12 @@ TLS certificate for a reserved test domain, pins it in an isolated Chrome proces
 to loopback. A second member reads the first member's order, the live copy stays independent, and
 revoking membership blocks the already open tab. The test worker supplies synthetic VM, QA, routing
 and delivery receipts. These checks do not establish physical VM isolation, public DNS or production TLS.
+
+The Q04 journey uses one disposable Northwind project. It follows a Task through
+review and checks a fixed preview in a separate browser window. A synthetic P1
+then links recovery, business compensation, repair, release and closure. The
+browser checks the order of 13 project actions. The private PostgreSQL ledger
+must contain two candidate approvals, separate compensation and deployment
+decisions and the matching deployed revision. Inspect the 29 browser states,
+two preview screenshots, `browser.json` and `run.json` in the printed output
+directory. The worker simulates VM, Agent, GitHub and external provider results.

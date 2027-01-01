@@ -67,7 +67,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | Q01 | G05 | pending | Two incident snapshots are held separately. They cannot prove seven-day development and preview recovery or expiry. |
 | Q02 | L02, L03 | failed | P99 rose from 27 to 520 ms, 4/6 slots covered and four seconds had different arrival counts. [Two more degraded runs](hub-performance.md#retained-incident-diagnostics) returned 1,800 reads but took zero scheduled captures. Healthy-load comparison remains unverified. |
 | Q03 | U11 | pending | Local incident, linked Task, Git merge, Docker switch, order compensation and closure joined. Live identity, physical failover and investigation, GitHub delivery and real approvals remain unverified together. |
-| Q04 | U11 | partial | Browser observations, API actions and old UI checks available. Full production-connected scenario set unverified. |
+| Q04 | U11 | partial | [Local browser journey](hub-preview.md#local-verification) checked 29 states, 13 ordered actions and four decisions. Full production-connected and assistive technology scenarios remain unverified. |
 | Q05 | Q01, Q02, Q03, Q04 | partial | Per-project gate and stale-epoch tests passed. External release authorization remains closed. |
 
 See [setup and operating boundaries](hub.md). Evidence remains in the local output directory.
