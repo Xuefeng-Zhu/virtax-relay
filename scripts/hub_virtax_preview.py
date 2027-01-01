@@ -40,6 +40,7 @@ def _request(http, request, *args, **kwargs):
 def verify_delivery(h, issued, previous, mid, write, read):
     """Check ticket redemption, a shared marker write/read and immediate revocation."""
     operations = []
+    lookups = []
     route = "/marker/" + secrets.token_hex(24)
 
     class Marker(BaseHTTPRequestHandler):
@@ -75,6 +76,7 @@ def verify_delivery(h, issued, previous, mid, write, read):
     with HTTPServer(("127.0.0.1", 0), Marker) as http, ExitStack() as stack:
 
         def port_for(scope):
+            lookups.append(scope.vm_id)
             require(
                 scope.environment_id == previous.environment_id
                 and scope.target_id == previous.target_id
@@ -115,8 +117,10 @@ def verify_delivery(h, issued, previous, mid, write, read):
         require(_request(http, viewer.get, route).text == "confirmed", "Shared marker was not visible")
         h.member("revoked")
         require(
-            viewer.get(route).status_code == 404 and operations == ["write", "read"],
-            "Revoked Preview session reached the guest",
+            viewer.get(route).status_code == 404
+            and lookups == [mid, mid]
+            and operations == ["write", "read"],
+            "Unexpected Preview route lookup or guest access after revocation",
         )
 
 
