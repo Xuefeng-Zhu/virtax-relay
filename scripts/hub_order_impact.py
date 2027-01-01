@@ -1,9 +1,10 @@
 """Read Northwind order evidence and apply owner-approved requeues in a disposable host."""
 
+import hashlib
 import json
 import re
 import subprocess
-from collections import Counter
+from collections import Counter, defaultdict
 
 from server.hub.identity import digest
 
@@ -28,8 +29,29 @@ def _redis(host, *args):
     return result
 
 
+def _attempts(host):
+    """The synthetic carrier logs requests before replying, including failed attempts."""
+    attempts = defaultdict(list)
+    log = host._exec("observer", "cat", "/tmp/receipts.jsonl")
+    _check(log)
+    for raw in log.splitlines():
+        row = json.loads(raw)
+        _check(isinstance(row, dict) and type(row.get("id")) is int)
+        item = str(row["id"])
+        key = f"ship-{item}"
+        payload = json.dumps({"id": _order(item), "key": key}, sort_keys=True).encode()
+        _check(
+            row.get("key") == key
+            and row.get("sha256") == hashlib.sha256(payload).hexdigest()
+            and type(row.get("code")) is int
+            and row["code"] in (503, 200)
+        )
+        attempts[item].append(row["code"])
+    return attempts
+
+
 class OrderImpact:
-    """Correlate terminal PG states with Redis without consuming or removing messages."""
+    """Correlate terminal PG states with Redis and the disposable carrier log."""
 
     def __init__(self, host):
         self.host = host
@@ -73,12 +95,15 @@ class OrderImpact:
             if item in states:
                 _check(job["format"] == 2)
                 dead[item] += 1
+        attempts = _attempts(self.host)
         items = []
         for item, cached in zip(ids, values, strict=True):
             fmt, state = states[item]
             if state == "shipped" and cached == "shipped" and fmt in ("1", "2"):
+                _check(attempts[item] == [503, 200])
                 continue
             _check((fmt, state, cached, dead[item]) == ("2", "incompatible", "pending", 1))
+            _check(not attempts[item])
             items.append(item)
         _check(self.host._sql(query) == rows and self.scope == self.host.scope)
         return dict(request_digest=fingerprint, action=ACTION, items=sorted(items), complete=True)

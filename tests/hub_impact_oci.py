@@ -30,6 +30,7 @@ class Incident:
             assert host.tls(order)["created"]
         self.ids = [str(o["id"]) for o in ORDERS]
         wait(lambda: host._exec("redis", "redis-cli", "LLEN", "dead") == str(len(self.ids)))
+        self.dead = host._exec("redis", "redis-cli", "--json", "LRANGE", "dead", "0", "-1")
         self.failed = {str(i): state for i, state in host.tls()["orders"] if state == "incompatible"}
         assert sorted(self.failed) == self.ids
 
@@ -208,7 +209,7 @@ class Incident:
         expected = [*map(int, self.ids), 1121, 1122]
         wait(lambda: host.tls()["orders"] == [[n, "shipped"] for n in expected], timeout=60)
         wait(lambda: host._exec("redis", "redis-cli", "LLEN", "dispatch") == "0")
-        assert host._exec("redis", "redis-cli", "LLEN", "dead") == "16"
+        assert host._exec("redis", "redis-cli", "--json", "LRANGE", "dead", "0", "-1") == self.dead
         rows = [
             json.loads(line)
             for line in host._exec("observer", "cat", "/tmp/receipts.jsonl").splitlines()

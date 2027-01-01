@@ -1,5 +1,6 @@
 """Pure adapter tests. The fake host has no database connection or container commands."""
 
+import hashlib
 import json
 import re
 import subprocess
@@ -19,6 +20,12 @@ REQUEST = dict(
 KEY = digest(["p", "incident", "reconcile_order", "1105"])
 
 
+def dispatch(item, code):
+    body = dict(id=item, key=f"ship-{item}")
+    payload = json.dumps(body, sort_keys=True).encode()
+    return dict(**body, sha256=hashlib.sha256(payload).hexdigest(), code=code)
+
+
 class Host:
     scope = ("p", "e", 2)
 
@@ -27,6 +34,7 @@ class Host:
         self.status = {"21": "pending", "1105": "pending", "1121": "shipped"}
         self.dead = [json.dumps({"format": 2, "shipment_id": n}) for n in (21, 1105, 3040)]
         self.receipts = {}
+        self.carrier = [dispatch(1121, code) for code in (503, 200)]
         self.calls = []
         self.writes = 0
 
@@ -50,6 +58,8 @@ class Host:
 
     def _exec(self, *args):
         self.calls.append(args)
+        if args == ("observer", "cat", "/tmp/receipts.jsonl"):
+            return "\n".join(map(json.dumps, self.carrier))
         assert args[:3] == ("redis", "redis-cli", "--json")
         if args[3:5] == ("HMGET", "status"):
             return json.dumps([self.status.get(item) for item in args[5:]])
@@ -66,7 +76,36 @@ def test_impact_is_read_only_and_binds_all_request_fields():
     assert not host.writes
     assert all(sql.startswith("SELECT ") for sql in host.calls if isinstance(sql, str))
     host.orders["1105"], host.status["1105"] = "1|shipped", "shipped"
+    host.carrier.extend(dispatch(1105, code) for code in (503, 200))
     assert OrderImpact(host)(REQUEST | {"objects": ["1105", "1121"]})["items"] == []
+
+
+@pytest.mark.parametrize("codes", [[503], [200], [503, 200]])
+def test_dispatch_seen_after_review_prevents_requeue(codes):
+    host = Host()
+    assert "1105" in OrderImpact(host)(REQUEST)["items"]
+    host.carrier.extend(dispatch(1105, code) for code in codes)
+    with pytest.raises(ValueError):
+        OrderImpact(host)(REQUEST)
+    with pytest.raises(ValueError):
+        OrderCompensation(host, "incident").execute("reconcile_order", "1105", KEY)
+    assert not host.writes
+
+
+@pytest.mark.parametrize("fault", ["empty", "missing", "duplicate", "id", "key", "sha256"])
+def test_incomplete_or_conflicting_carrier_evidence_is_unknown(fault):
+    host = Host()
+    if fault == "empty":
+        host.carrier.clear()
+    elif fault == "missing":
+        host.carrier.pop()
+    elif fault == "duplicate":
+        host.carrier.append(host.carrier[-1])
+    else:
+        host.carrier[-1][fault] = "other"
+    with pytest.raises(ValueError):
+        OrderImpact(host)(REQUEST)
+    assert not host.writes
 
 
 @pytest.mark.parametrize(
