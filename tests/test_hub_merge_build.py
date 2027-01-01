@@ -29,12 +29,21 @@ def build_request(h, task_id, *, actor=None, retry=None):
 
 
 def merge(
-    h, api, *, closed=False, auto=True, files=FILES, prior=ORIGINAL, transition=None, disabled=False
+    h,
+    api,
+    *,
+    closed=False,
+    auto=True,
+    files=FILES,
+    prior=ORIGINAL,
+    transition=None,
+    disabled=False,
+    start_repair=None,
 ):
     before = h.get(h.path + "/deployments")["items"]
     approve(h, h.sid, "api", BASE)
     auth = grant(h.pid)
-    path = approved_task(h, auth, files, prior)
+    path = approved_task(h, auth, files, prior, repair_path=start_repair() if start_repair else None)
     driver = GitHubDelivery(
         h.database,
         sources.Registry(h.database),

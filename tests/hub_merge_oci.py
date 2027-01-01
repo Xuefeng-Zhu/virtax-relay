@@ -147,7 +147,7 @@ def launch(h, invoke, root, cleanup, compiler, images, baseline, fault_id):
     return host, worker, imports, source, before, stage
 
 
-def cutover(h, running, review, compiler, cleanup):
+def cutover(h, running, review, compiler, cleanup, incident=None):
     host, worker, imports, source, before, initial = running
     merged = review["binding"]["merge"]
     stage = dict(deployment_id=review["id"])
@@ -191,11 +191,12 @@ def cutover(h, running, review, compiler, cleanup):
     }
     for key in ("orders", "redis", "volumes", "network"):
         assert before[key] == after[key]
-    order = ORDERS[1]
+    order = dict(ORDERS[1], id=1122) if incident else ORDERS[1]
     assert host.tls(order)["created"] and not host.tls(order)["created"]
     wait(lambda: [order["id"], "shipped"] in host.tls()["orders"])
     assert host._exec("redis", "redis-cli", "--raw", "HGET", "status", str(order["id"])) == "shipped"
-    assert host._exec("redis", "redis-cli", "LLEN", "dead") == "1"
+    dead = len(ORDERS) if incident else 1
+    assert host._exec("redis", "redis-cli", "LLEN", "dead") == str(dead)
     assert host._sql("SELECT id FROM relay_migrations") == "orders-v1"
     with h.database.connect() as db:
         active = db.execute(
@@ -213,7 +214,7 @@ def cutover(h, running, review, compiler, cleanup):
         switches=changes,
         loaded=loaded,
         orders=host.tls()["orders"],
-        dead=1,
+        dead=dead,
         lost_switch_reply=True,
         approval="synthetic owner via Hub HTTP",
         revision=review["revision_id"],
@@ -308,12 +309,28 @@ def drill(h, api, root, cleanup, invoke=None):
                 rid = lifecycle.save_revision(db, h.pid, live)
                 db.execute("UPDATE hub_environment SET revision_id=%s WHERE id=%s", (rid, h.eid))
 
-    job, sha = merge(h, api, files=commits["candidate"][1], prior=prior, transition=transition)
+    incident = None
+    if os.getenv("RELAY_HUB_TEST_IMPACT") == "1":
+        from hub_impact_oci import Incident
+
+        assert running is not None, "An impact drill needs the local release target"
+        incident = Incident(h, running[0], running[-1]["revision_id"], result)
+        running = (*running[:4], inventory(running[0]), running[-1])
+    job, sha = merge(
+        h,
+        api,
+        files=commits["candidate"][1],
+        prior=prior,
+        transition=transition,
+        start_repair=incident.start if incident else None,
+    )
     assert sha == commits["merged"][0]
     reads = len(api.writes)
 
     def verify(op, release, guard):
         guard()
+        if incident:
+            assert op["intent"]["repair"] == incident.case
         assert [n for n, spec in release["services"].items() if spec != live["services"][n]] == ["api"]
         found = [json.loads(p.read_text()) for p in compiler.root.glob("*.json")]
         (record,) = [r for r in found if r["inputs"]["commit"] == sha]
@@ -353,6 +370,8 @@ def drill(h, api, root, cleanup, invoke=None):
             "SELECT 1 FROM hub_operation WHERE project_id=%s AND kind='deploy' AND intent->>'target'=%s",
             (h.pid, review["id"]),
         ).fetchone()
+    release = cutover(h, running, review, compiler, cleanup, incident) if running else None
+    business = incident.finish(review, release) if incident else None
     return dict(
         head=run("git", "rev-parse", "HEAD"),
         changes=run("git", "status", "--porcelain").splitlines(),
@@ -364,7 +383,8 @@ def drill(h, api, root, cleanup, invoke=None):
         review=review["binding"]["merge"],
         deployments_before_approval=0,
         deployments_started=int(bool(running)),
-        cutover=cutover(h, running, review, compiler, cleanup) if running else None,
+        cutover=release,
+        business=business,
     )
 
 

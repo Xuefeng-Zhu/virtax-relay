@@ -427,8 +427,11 @@ def test_stale_old_target_stops_ref_update(api, tmp_path):
     assert [r for _, r, _ in api.writes] == ["/git/trees", "/git/commits"] and set(api.refs) == {"main"}
 
 
-def approved_task(h, auth, files=CHANGED, prior=ORIGINAL, *, revise=None):
-    if revise:
+def approved_task(h, auth, files=CHANGED, prior=ORIGINAL, *, revise=None, repair_path=None):
+    if repair_path:
+        path = repair_path
+        assert h.get(path)["status"] == "running"
+    elif revise:
         path = revise
         action(h, path, "revise")
     else:
@@ -436,7 +439,8 @@ def approved_task(h, auth, files=CHANGED, prior=ORIGINAL, *, revise=None):
         path = new(h)
         action(h, path, "plan")
         advance(h, path, "fork")
-    action(h, path, "approve_plan")
+    if not repair_path:
+        action(h, path, "approve_plan")
 
     class Candidate(Driver):
         def apply(self, op, guard):
@@ -446,10 +450,12 @@ def approved_task(h, auth, files=CHANGED, prior=ORIGINAL, *, revise=None):
     lease = runner.claim("agent", ["agent"], h.get(path)["run_id"])
     runner.execute(lease, Candidate(h))
     advance(h, path, "qa")
-    action(h, path, "share_preview")
+    if not repair_path:
+        action(h, path, "share_preview")
     advance(h, path, "preview")
     action(h, path, "open_pr", 409)
-    action(h, path, "accept", review_id=h.get("")["reviews"][0]["id"])
+    review = next(r for r in h.get("")["reviews"] if path.endswith("/" + r["target_id"]))
+    action(h, path, "accept", review_id=review["id"])
     assert h.get(path)["status"] == "accepted"
     action(h, path, "open_pr")
     return path

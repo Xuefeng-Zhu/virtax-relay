@@ -1,0 +1,242 @@
+"""Optional local O03 continuation of the merge experiment. VM receipts are test doubles."""
+
+import json
+import time
+
+import pytest
+from psycopg.types.json import Jsonb
+from test_hub_monitor import Probe
+from test_hub_workflow import Driver, action, prepare
+
+from scripts.hub_host_docker import wait
+from scripts.hub_order_impact import OrderCompensation, OrderImpact
+from scripts.hub_orders import ORDERS
+from scripts.hub_repair_lab import check_receipts
+from server.hub import impact, monitor, operations, repair
+from server.hub.identity import Problem, digest, grant
+from server.hub.worker import Worker
+
+PLAN = "Reproduce the express order mismatch and restore Worker v17 compatibility"
+
+
+class Incident:
+    def __init__(self, h, host, rid, runs):
+        self.h = h
+        self.host = host
+        self.rid = rid
+        self.runs = runs
+        self.reader = OrderImpact(host)
+        for order in ORDERS[1:]:
+            assert host.tls(order)["created"]
+        self.ids = [str(o["id"]) for o in ORDERS]
+        wait(lambda: host._exec("redis", "redis-cli", "LLEN", "dead") == str(len(self.ids)))
+        self.failed = {str(i): state for i, state in host.tls()["orders"] if state == "incompatible"}
+        assert sorted(self.failed) == self.ids
+
+    def signal(self, db, item, now):
+        h = self.h
+        return operations.observe(
+            db,
+            h.pid,
+            dict(
+                project_id=h.pid,
+                environment_id=h.eid,
+                service_id=h.sid,
+                deployment_id=self.rid,
+                id="missed-" + item,
+                at=now,
+                kind="order_probe",
+                expected=True,
+                observed=False,
+                due_at=now - 1,
+                object_id=item,
+            ),
+        )
+
+    def refresh(self):
+        return impact.refresh(self.h.database, self.h.owner, self.h.pid, self.iid, self.reader)
+
+    def review(self):
+        (review,) = [r for r in self.h.get("")["reviews"] if r["kind"] == "compensation"]
+        assert review["target_id"] == self.iid
+        return review["id"]
+
+    def start(self):
+        h = self.h
+        prepare(h)
+        with h.database.connect() as db, db.transaction():
+            access = grant(db, h.owner, h.pid, "owner")
+            now = monitor._seconds(db)
+            # Controlled placement and capture inventory only. The data services run in Docker.
+            db.execute(
+                "UPDATE hub_environment SET observed=observed || %s WHERE id=%s",
+                (Jsonb({"host": "prod"}), h.eid),
+            )
+            incidents = {self.signal(db, i, now) for i in self.ids[:-1]}
+            (self.iid,) = incidents
+            self.path = h.path + "/incidents/" + self.iid
+            capture = monitor.captures(db, access, now=now)["operation_id"]
+        node = dict(
+            id="n1",
+            pool="development",
+            isolated=True,
+            healthy=True,
+            production=False,
+            host="dev",
+            valid_until=now + 600,
+            free=1,
+        )
+        cached = json.loads(
+            self.host._exec("redis", "redis-cli", "--json", "HMGET", "status", *self.ids)
+        )
+        assert cached == ["pending"] * len(self.ids)
+        states = dict(
+            postgres=self.failed, redis=dict(zip(self.ids, cached, strict=True)), pending=self.ids
+        )
+        probe = Probe(h, time.time(), node, order_states=states)
+        worker = Worker(
+            h.database, "lab-inventory", {k: probe for k in ("capture", "recover", "investigate")}
+        )
+        assert worker.tick(capture)["status"] == "completed"
+        with h.database.connect() as db, db.transaction():
+            jobs = monitor.respond(db, access, self.iid, nodes=[node], now=now + 1)
+        assert worker.tick(jobs["recover"])["status"] == "completed"
+        investigation = worker.tick(jobs["investigate"])["receipt"]
+        self.refresh()
+        assert h.get(self.path)["compensation_count"] == 15
+        self.earlier = self.review()
+        with h.database.connect() as db, db.transaction():
+            assert self.signal(db, self.ids[-1], now + 2) == self.iid
+        action(h, self.path, "approve_compensation", 409, review_id=self.earlier)
+        self.refresh()
+        self.pending = self.review()
+        assert self.pending != self.earlier and h.get(self.path)["compensation_count"] == 16
+        assert all(self.runs[label]["rejected"] == 16 for label in ("fault", "main"))
+        assert self.runs["candidate"]["shipped"] == 17
+        case = digest(["express", "format=2", "worker=17"])
+        self.case = dict(incident_id=self.iid, case_digest=case)
+        proof = dict(
+            incident_id=self.iid,
+            service_id=h.sid,
+            version=self.rid,
+            budget=2,
+            already_fixed=False,
+            reproduced=True,
+            authorized_repo="Xuefeng-Zhu/relay-lab-northwind-api",
+            sanitized_case=case,
+            plan_digest=digest(PLAN),
+            evidence_digest=investigation["diagnostics"]["evidence_digest"],
+        )
+        with h.database.connect() as db, db.transaction():
+            self.task = repair.authorize(db, access, self.iid, proof)
+            assert self.task and repair.authorize(db, access, self.iid, proof) == self.task
+        path = h.path + "/tasks/" + self.task
+
+        class Fork(Driver):
+            def apply(self, op, guard):
+                return super().apply(op, guard) | {"plan": PLAN}
+
+        fork = Worker(h.database, "lab-fork", {"fork": Fork(h)})
+        assert fork.tick(h.get(path)["run_id"])["status"] == "completed"
+        return path
+
+    def finish(self, review, release):
+        h, host = self.h, self.host
+        assert self.runs["merged"]["shipped"] == 17
+        assert review["binding"]["merge"]["task_id"] == self.task
+        assert self.review() == self.pending
+        assert "approve_compensation" not in h.get(self.path)["actions"]
+        self.refresh()
+        assert self.review() == self.pending
+        action(h, self.path, "approve_compensation", 409, review_id=self.earlier)
+        action(h, self.path, "close", 409)
+        assert host._sql("SELECT to_regclass('public.compensation_ledger') IS NULL") == "t"
+        order = OrderCompensation(host, self.iid)
+        calls = []
+
+        class LostReply:
+            hidden = True
+
+            def execute(self, action, item, key):
+                assert item not in calls
+                calls.append(item)
+                receipt = order.execute(action, item, key)
+                if len(calls) == 4:
+                    raise TimeoutError("Lost after commit")
+                return receipt
+
+            def lookup(self, key):
+                return None if self.hidden else order.lookup(key)
+
+        adapter = LostReply()
+
+        def for_incident(scope, incident_id):
+            assert scope == host.scope and incident_id == self.iid
+            return adapter
+
+        worker = Worker(
+            h.database,
+            "order-recovery",
+            {"compensate": operations.Compensation(h.database, adapter_for=for_incident)},
+        )
+        assert worker.tick() is None and not calls
+        action(h, self.path, "approve_compensation", review_id=self.pending)
+        held = worker.tick()
+        assert held["status"] == "held" and len(calls) == 4
+        assert h.get(self.path)["compensation_status"] == "unknown"
+        assert worker.reconcile(h.pid, held["id"]) is None and len(calls) == 4
+        assert worker.tick() is None
+        adapter.hidden = False
+        assert worker.reconcile(h.pid, held["id"])["reconciled"] and len(calls) == 4
+        remaining = worker.tick()
+        assert remaining["status"] == "completed" and calls == self.ids and worker.tick() is None
+        assert (
+            host._sql(
+                "SELECT count(*), count(DISTINCT order_id), count(DISTINCT key) FROM public.compensation_ledger"
+            )
+            == "16|16|16"
+        )
+        checks = dict(
+            incident_id=self.iid,
+            production_version=release["revision"],
+            original_case=True,
+            new_orders=True,
+            backlog=True,
+        )
+        with pytest.raises(Problem), h.database.connect() as db, db.transaction():
+            operations.resolve(db, h.pid, self.iid, checks)
+        expected = [*map(int, self.ids), 1121, 1122]
+        wait(lambda: host.tls()["orders"] == [[n, "shipped"] for n in expected], timeout=60)
+        wait(lambda: host._exec("redis", "redis-cli", "LLEN", "dispatch") == "0")
+        assert host._exec("redis", "redis-cli", "LLEN", "dead") == "16"
+        rows = [
+            json.loads(line)
+            for line in host._exec("observer", "cat", "/tmp/receipts.jsonl").splitlines()
+        ]
+        check_receipts(rows, expected)
+        self.refresh()
+        with h.database.connect() as db, db.transaction():
+            operations.resolve(db, h.pid, self.iid, checks)
+        action(h, self.path, "close")
+        final = h.get(self.path)
+        assert final["status"] == "closed" and final["compensation_status"] == "completed"
+        assert not h.get("")["reviews"]
+        return dict(
+            incident=self.iid,
+            task=self.task,
+            case=self.case,
+            release=review["id"],
+            prior_review=self.earlier,
+            approval=self.pending,
+            held=held["id"],
+            continuation=remaining["id"],
+            attempted=len(calls),
+            lost_after=4,
+            requeued=16,
+            shipped=len(expected),
+            dead_retained=16,
+            carrier_attempts=len(rows),
+            closed=True,
+            vm="controlled inventory",
+            approval_identity="local test owner",
+        )

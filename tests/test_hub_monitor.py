@@ -18,7 +18,8 @@ from server.hub.worker import Worker
 class Probe:
     project = staticmethod(monitor.project)
 
-    def __init__(self, h, now, node):
+    def __init__(self, h, now, node, *, order_states=None):
+        self.order_states = order_states
         self.h, self.now, self.node = h, now, node
 
     def apply(self, op, guard):
@@ -68,6 +69,8 @@ class Probe:
                 clock_ms=1000,
                 ttl_ms={"a": 25},
             )
+            if self.order_states:
+                src.update(self.order_states)
             copy = dict(
                 src,
                 isolated=True,
