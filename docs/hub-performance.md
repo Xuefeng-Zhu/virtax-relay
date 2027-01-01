@@ -132,6 +132,24 @@ peak behavior, or the independent isolation and recovery gates. A local replay o
 `pause` with reason `latency_regression` and scheduled zero captures. The replay used
 controlled platform inventory and segment availability.
 
+### Latency protection trial
+
+The separate `guarded` mode applies the Hub [latency decision](../server/hub/pressure.py)
+before each subsequent capture. It also keeps the original storage and placement
+checks. The synthetic trial starts with one capture, then compares matching prefixes
+of the baseline and current first attempts. It leaves the latest two scheduled sends
+out of each intermediate prefix to allow for collection lag. Missing data blocks the
+next cut. Once paused, the trial records the remaining slots as skipped. All 300
+requests per period remain in the final statistics. This only exercises the latency
+veto. Production admission also needs independent segment, ownership and freshness checks.
+
+On January 1 the first Point took 18.411 s to become ready. Before the second cut
+the first 48 matched requests measured 25 ms baseline and 1,288 ms rolling P99.
+The veto rejected the remaining five slots with reason `latency_regression`.
+Coverage was 1/6. Full-period P99 went from 27.859 to 736.906 ms with zero timeouts.
+The veto prevented additional cuts but could not protect the first affected requests.
+This run is excluded from the fixed-cadence Q02 comparison.
+
 ### Reproducing the short comparison
 
 Use [the protected drill](../scripts/hub_virtax_protected.py) only in the reserved,

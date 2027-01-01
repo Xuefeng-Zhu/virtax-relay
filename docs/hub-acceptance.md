@@ -41,7 +41,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | D06 | D02, D05 | partial | Two members shared B2 and completed separate orders. The app rejected a duplicate refund. The gateway blocked the revoked member. Separate TLS and detached restore checks. Physical allocation and wake pending. |
 | U06 | D04, U05 | local | Task workspace, steering, service links and controlled browser actions. |
 | U07 | U06, D06 | local | Fixed candidate links, comments and rejection of stale decisions. |
-| I01 | H04 | partial | A fresh protected source produced six three-disk Points in six scheduled slots. Earlier degraded runs covered 4/6 and then 0/12 under pressure. A local replay of the 600 live requests paused scheduling. Hourly coverage and retention tiers remain open. |
+| I01 | H04 | partial | A fresh protected source produced six three-disk Points in six scheduled slots. A [separate live latency check](hub-performance.md#latency-protection-trial) vetoed five subsequent slots, preserving the gaps. Earlier degraded runs covered 4/6 and 0/12. Hourly coverage and retention tiers remain open. |
 | I02 | H04 | local | Runtime, HTTP and business probes, duplicate suppression and escalation. |
 | I03 | I01, I02 | partial | Separate urgent and recovery lanes, capacity reservations and a real loopback HTTPS delivery with lost-reply reconciliation. External on-call delivery unverified. |
 | I04 | I03 | partial | Both [legacy Docker cuts](hub-virtax.md#restoring-the-retained-docker-cuts) started in quarantine. The first kept 1105, its backlog and stale Redis. The later cut twice failed health checks. No admission, original memory challenge or verified TTL comparison. |
