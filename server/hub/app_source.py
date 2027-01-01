@@ -12,8 +12,6 @@ from . import workspace
 
 class _Reader(_InstallationWire):
     def _req(self, method, path, **kwargs):
-        # Covers the initial token exchange and both installation inspections too.
-        require(self.authorize() is not False, "GitHub read revoked")
         require(
             method == "GET"
             or (method == "POST" and path == f"/app/installations/{self.installation}/access_tokens"),

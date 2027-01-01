@@ -66,6 +66,11 @@ class _InstallationWire(AppWire):
         self.prefix = "/repos/" + self._repo_path
         self.base = source["branch"]
 
+    def _req(self, method, path, **kwargs):
+        # A previously minted installation token can outlive the Hub grant.
+        require(self.authorize() is not False, "GitHub access revoked")
+        return super()._req(method, path, **kwargs)
+
     def close(self):
         self._token = lambda: None
         super().close()
@@ -95,8 +100,8 @@ class _InstallationWire(AppWire):
         return self.source
 
     def connect(self):
-        self.authorize()
         if self.connected:
+            require(self.authorize() is not False, "GitHub access revoked")
             return
         permissions = self.permissions
         response = self._req(
@@ -375,7 +380,6 @@ class HubWire(_InstallationWire):
             self.head(self.base) == self.dispatch_tip and self.head(self.branch) == head,
             "Branch advanced before dispatch",
         )
-        self.authorize()
         try:
             data = self._req(method, self.prefix + path, body=payload)
         except HTTPException as exc:

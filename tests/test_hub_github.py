@@ -632,6 +632,20 @@ def test_no_dispatch_without_current_consent(hub, api, damage):
     assert not api.calls and not api.writes
 
 
+def test_revocation_after_first_delivery_read_stops_all_followup_requests(hub, api):
+    h = hub
+    auth = grant(h.pid)
+    path = approved_task(h, auth)
+
+    def revoke(method, route):
+        if method == "GET" and route.startswith(api.prefix):
+            auth["active"] = False
+
+    api.hook = revoke
+    assert dispatcher(h, auth).tick(h.get(path)["run_id"])["status"] == "held"
+    assert not api.writes and len([url for _, url in api.calls if url.startswith(api.prefix)]) == 1
+
+
 def test_revocation_after_git_objects_prevents_branch_write(hub, api):
     h = hub
     auth = grant(h.pid)

@@ -83,3 +83,16 @@ def test_tip_discarded_if_binding_changes_during_read(api, case):
     with pytest.raises((DeliveryError, BuildError)):
         reader(auth)("p", "service-id")
     assert not api.writes
+
+
+def test_revocation_during_exchange_stops_before_inspection(api):
+    auth = grant()
+
+    def revoke(method, path):
+        if path.endswith("/access_tokens"):
+            auth["active"] = False
+
+    api.hook = revoke
+    with pytest.raises(BuildError):
+        reader(auth)("p", "service-id")
+    assert len(api.calls) == 1 and api.calls[0][1].endswith("/access_tokens")
