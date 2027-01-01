@@ -19,6 +19,16 @@
       ]
     ]
   },
+  "server/db.py": {
+    "current_sha256": "75dbed87bf4e286dbee107da3adfe55a524162f28495f5d28f6b2cd8e8047f15",
+    "restore": [
+      [
+        21,
+        24,
+        ""
+      ]
+    ]
+  },
   "server/fleet.py": {
     "current_sha256": "4a016c2cca7f0562765130bcddeaa2f5ffe2bbe699851a684b34d6d254afbfd0",
     "restore": [

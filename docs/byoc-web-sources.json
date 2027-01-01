@@ -3035,12 +3035,12 @@
     ]
   },
   "web/src/main.tsx": {
-    "current_sha256": "5db377f4c0b51384b7d98748a1b33af0e85db1ad4df4b42ca3f26c06776f2d76",
+    "current_sha256": "5d8c96fb6fd8d41a71d497f636620e0be53957d2bbc598e87881c2f937fad9c6",
     "restore": [
       [
         0,
-        9,
-        ""
+        10,
+        "import { useEffect, useRef, useState } from 'react'\n"
       ],
       [
         15,
@@ -3213,8 +3213,13 @@
         "      {notice && (\n        <div className={'toast ' + (notice.error ? 'error' : '')} role=\"status\">\n          {notice.error ? <CircleAlert /> : <Check />}\n          {notice.message}\n          <button aria-label=\"Dismiss\" onClick={() => setNotice(undefined)}>\n            <X />\n          </button>\n        </div>\n      )}\n"
       ],
       [
+        568,
         569,
-        582,
+        ""
+      ],
+      [
+        570,
+        585,
         "  document.documentElement.dataset.fleet === 'true' ? (\n    <Fleet\n      cloud={document.documentElement.dataset.cloud === 'true'}\n      native={document.documentElement.dataset.nativePool === 'true'}\n    />\n  ) : (\n    <App />\n  ),\n"
       ]
     ]

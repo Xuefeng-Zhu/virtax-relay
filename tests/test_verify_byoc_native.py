@@ -116,6 +116,7 @@ def test_worker_reverse_edits_verify_both_current_and_trial_bytes(tmp_path):
     assert set(changes) == {
         "server/pair_pool.py",
         "server/controller.py",
+        "server/db.py",
         "server/fleet.py",
         "server/fleet.sql",
         "server/jobs.py",
