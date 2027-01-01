@@ -1,7 +1,6 @@
 """Local-fork brief cycle: baseline, explore, diagnose, repair loop, verify."""
 
-import tempfile
-from pathlib import Path
+from . import virtax_runner
 
 from . import (
     agents,
@@ -9,8 +8,6 @@ from . import (
     brief_qa,
     brief_scoped,
     brief_spec,
-    flow_browser,
-    flow_build,
     flow_checks,
     flow_patch,
     flow_plan,
@@ -23,7 +20,7 @@ from .form_loop import check_meta, sha
 from .form_patch import parse_json
 
 
-def execute(v, reserve, call, audit):
+def execute(v, reserve, call, audit, *, lane=None):
     brief_spec.validate_spec(v)
     s = v["snapshot"]
     brief = brief_spec.objective(v)
@@ -54,19 +51,14 @@ def execute(v, reserve, call, audit):
             raise ValueError(f"{tag}: expected a JSON object answer")
         return answer
 
-    # each build runs in a fresh temporary directory
-    with tempfile.TemporaryDirectory() as td:
-        root = Path(td) / "app"
-        shots = Path(td) / "shots"
-        phase("baseline")
-        build0 = flow_build.build(s, root)
+    phase("baseline")
+    with virtax_runner.attempt(lane, v, step, None, None, audit) as (build0, b):
         phase("explore")
-        with flow_browser.Browser(root / "out", shots) as b:
-            from . import brief_explore
-            brief_explore.run(brief, b.frames, ask, b.step)
-            before = b.frames
-        phase("diagnose")
-        issue, criteria = qualify(v, before, ask, turns, True)
+        from . import brief_explore
+        brief_explore.run(brief, b.frames, ask, b.step)
+        before = b.frames
+    phase("diagnose")
+    issue, criteria = qualify(v, before, ask, turns, True)
 
     previous = None
     prior = None
@@ -99,16 +91,12 @@ def execute(v, reserve, call, audit):
         elif path != first_path or text == first_text:
             raise ValueError("B2 must reuse the same path with different text")
 
-        with tempfile.TemporaryDirectory() as td:
-            root = Path(td) / "app"
-            shots = Path(td) / "shots"
-            phase("rebuild" + suffix)
-            build = flow_build.build(s, root, path, text)
+        phase("rebuild" + suffix)
+        with virtax_runner.attempt(lane, v, step, path, text, audit) as (build, b):
             phase("retest" + suffix)
-            with flow_browser.Browser(root / "out", shots) as b:
-                for i, frame in enumerate(before[1:]):
-                    b.step(remap(frame["action"], before[i], b.frames[-1]))
-                after = b.frames
+            for i, frame in enumerate(before[1:]):
+                b.step(remap(frame["action"], before[i], b.frames[-1]))
+            after = b.frames
 
         verdict = brief_qa.verdict(
             v,
@@ -156,6 +144,7 @@ def execute(v, reserve, call, audit):
         "builds": [build0, build],
         "prior": prior or None,
     }
+    virtax_runner.attach(v, report)
     report["draft"] = brief_spec.draft(v, report)
     audit("flow_phase", {"tag": "verify", "step": step, "report_sha256": shop_seal.seal(report)})
     return report

@@ -1,3 +1,4 @@
+from . import virtax_runner
 from . import brief_events, brief_qa, brief_spec, flow_patch, flow_plan, line_driver
 from .flow_verify import compare, validate_frames
 from .brief_diagnose import qualify
@@ -17,6 +18,7 @@ def validate_report(v, r):
 
 
 def _validate(v, r):
+    virtax_runner.verify(v, r)
     brief_spec.validate_spec(v)
     brief_events.reconcile(v, r)
     s = v["snapshot"]

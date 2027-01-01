@@ -1,3 +1,4 @@
+from . import virtax_target
 import copy
 import hashlib
 import hmac
@@ -170,7 +171,7 @@ def offer(service, actor):
     gate = getattr(service, "app_gate", None)
     if not isinstance(gate, Gate) or not gate.owner(actor):
         return {}
-    return {"brief_gate": {"available": gate.available(), "started": gate.started}}
+    return {"brief_gate": {"available": gate.available(), "started": gate.started, "target": virtax_target.offer(service, actor)}}
 
 
 def install(app, service, Actor, Key):

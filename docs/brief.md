@@ -2,7 +2,9 @@
 
 Use this private macOS launcher when you want to choose a project in the browser. No repo registration, project-specific adapter, predetermined selector or bug scenario is required. Each session is limited to one reviewed public task. Existing offline demos and the [explicitly pinned list launcher](public-next.md) remain separate.
 
-## Start a clean session
+[Virtax is the default for new GitHub tasks](virtax-tasks.md). The private operator binds an allocation before startup. Without one the controller shows setup and blocks new work. The following command explicitly opts into a local development session.
+
+## Start a clean development session
 
 Use a trusted single-user Mac with Chrome, Node 24, npm, Git, Python 3.13 with sqlite3 and an approved agent CLI. Run commands in the repository root. For a clean extraction, install the controller and web dependencies first.
 
@@ -19,7 +21,7 @@ PYTHON=.venv/bin/python
 "$PYTHON" -I -c 'import sqlite3' 2>/dev/null || PYTHON=.venv-sqlite/bin/python
 LEDGER="blind-$(date +%s)"
 env -i PATH="$PATH" HOME="$HOME" LANG=en_US.UTF-8 TMPDIR=/tmp \
-  "$PYTHON" -Bu -m server.brief_launcher --allow-one-run --confirm-vibe-pro \
+  "$PYTHON" -Bu -m server.brief_launcher --local-development --allow-one-run --confirm-vibe-pro \
   --ledger "$LEDGER" --port 18993
 ```
 

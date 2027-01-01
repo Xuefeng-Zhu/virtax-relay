@@ -1,3 +1,4 @@
+from . import virtax_lane
 import argparse
 import os
 import re
@@ -71,13 +72,23 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="lowercase slug [a-z][a-z0-9_-]{0,31} for the local private directory",
     )
+    parser.add_argument("--local-development", action="store_true", default=False, help="opt in to local development mode")
     agents.add_arguments(parser)
     return parser
 
 
-def main() -> None:
+def main(*, task_lane=None, github_app=None) -> None:
     parser = build_parser()
     args = parser.parse_args()
+
+
+    if task_lane is not None and args.local_development:
+        raise SystemExit("task_lane cannot be combined with local development mode")
+    if github_app is not None and task_lane is None:
+        raise SystemExit(
+            "a real GitHub App requires a native task lane; "
+            "refusing to run simulated or local"
+        )
 
     if not (1024 <= args.port <= 65535):
         parser.error("--port must be within 1024..65535")
@@ -98,8 +109,7 @@ def main() -> None:
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise SystemExit("refusing to start: stdin and stdout must be a tty")
 
-    environment = flow_api.environment()
-    if not environment.get("ready"):
+    if args.local_development and not flow_api.environment().get("ready"):
         raise SystemExit("refusing to start: flow_api environment is not ready")
     if args.confirm_vibe_pro:
         from .order_broker import _verify_allowance
@@ -116,6 +126,16 @@ def main() -> None:
             fleet_tenant_slots=1,
         )
         service = application.state.workstreams
+        service.local_development = args.local_development
+
+        if task_lane is not None:
+            virtax_lane.configure(service, task_lane)
+
+        if github_app is not None:
+            from .factory_routes import configure_app
+
+            configure_app(service, "atlas", github_app)
+
         permit = secrets.token_urlsafe(32)
         service.app_gate = brief_gate.Gate(service, pair, permit)
         print(f"Serving on http://127.0.0.1:{args.port} (loopback only, private ledger {args.ledger!r})")
