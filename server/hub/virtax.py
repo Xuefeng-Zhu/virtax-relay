@@ -275,8 +275,9 @@ class Virtax:
                 )
                 runtime, intent = self._runtime(op, prior["machine_id"], journal, guard, detached=True)
                 return runtime, intent, source
-            if op["kind"] in ("restore", "resume", "qa", "preview") and (
-                op["kind"] in ("restore", "resume") or source["generation"] != snap["generation"]
+            if op["kind"] in ("restore", "resume", "preview_resume", "qa", "preview") and (
+                op["kind"] in ("restore", "resume", "preview_resume")
+                or source["generation"] != snap["generation"]
             ):
                 require(
                     source["kind"] in ("task", "preview")
@@ -367,6 +368,7 @@ class Virtax:
             "base_init": {"development_base"},
             "fork": {"task"},
             "suspend": {"task"},
+            "preview_suspend": {"preview"},
             "archive_freeze": {"task", "preview"},
         }
         require(op["kind"] in expected)
@@ -381,7 +383,7 @@ class Virtax:
             journal,
             guard or (lambda: None),
             owner=owner or op["id"],
-            detached=guard is None and op["kind"] == "suspend",
+            detached=guard is None and op["kind"] in ("suspend", "preview_suspend"),
         )
         if guard is None:
             row = journal.state["points"].get(op["id"])
@@ -391,7 +393,7 @@ class Virtax:
         else:
             row = runtime.capture(intent)
         require(row["machine_id"] == machine and row["operation_id"] == op["id"])
-        if op["kind"] in ("suspend", "archive_freeze"):
+        if op["kind"] in ("suspend", "preview_suspend", "archive_freeze"):
             require(row["evidence"]["sync"] is False and row.get("hardware") and row.get("sizes"))
         result = self._captured(op, env, row)
         require(result["captured_at"] >= op["created_at"], 409, "stale", "Checkpoint predates operation")

@@ -21,6 +21,8 @@ GATED = {
     "archive_release": "tasks",
     "suspend": "tasks",
     "preview": "previews",
+    "preview_resume": "previews",
+    "preview_suspend": "previews",
     "integrate": "pr",
     "deliver": "pr",
     "build": "release",

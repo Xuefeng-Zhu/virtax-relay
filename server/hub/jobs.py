@@ -29,8 +29,10 @@ ROLES = {
         "retire",
         "archive_freeze",
         "archive_release",
+        "preview_suspend",
     )
 }
+ROLES["preview_resume"] = "viewer"
 ROLES.update(
     {
         kind: "developer"
@@ -155,6 +157,10 @@ def check(db, op):
         "revoked",
         "Authorization changed",
     )
+    if op["kind"] in ("preview_suspend", "preview_resume") and op["status"] != "completed":
+        from .preview_power import check as check_preview
+
+        check_preview(db, op)
     env = environment(db, pid, op["environment_id"], internal=True)
     require(
         env["generation"] == op["generation"] and env["status"] != "retired",
@@ -348,6 +354,10 @@ class Runner:
             except Problem as ex:
                 self.engine.fail(lease, ex, db=db)
                 db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (op["id"],))
+                if op["status"] == "queued" and op["kind"] in ("preview_suspend", "preview_resume"):
+                    from .preview_power import cancel_queued
+
+                    cancel_queued(db, op)
                 if op["kind"] == "investigate" and ex.code == "capacity" and op["status"] == "queued":
                     _unreserve(db, op)
                 if ex.code == "source" and op["status"] == "queued":

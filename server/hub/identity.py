@@ -111,7 +111,7 @@ def set_role(db, access, member, role):
     return row
 
 
-def once(db, actor, key, data, action):
+def once(db, actor, key, data, action, *, pending=None):
     """Authorization must precede even a cached response. Serialize identical retry keys."""
     require(re.fullmatch(r"[A-Za-z0-9_:.-]{1,128}", key), 400, "key", "Provide an Idempotency-Key")
     fingerprint = digest(data)
@@ -121,8 +121,18 @@ def once(db, actor, key, data, action):
     ).fetchone()
     if old:
         require(old["digest"] == fingerprint, 409, "conflict", "Request key already used")
-        return old["response"]
+        if pending is None or old["response"] != pending:
+            return old["response"]
     result = action()
+    if old:
+        # A pending response binds the key to this exact request. Only the
+        # original caller can replace it, under the same advisory lock.
+        if result != pending:
+            db.execute(
+                "UPDATE hub_request SET response=%s WHERE actor_id=%s AND request_key=%s",
+                (Jsonb(result), actor, key),
+            )
+        return result
     db.execute(
         "INSERT INTO hub_request(actor_id,request_key,digest,response) VALUES (%s,%s,%s,%s)",
         (actor, key, fingerprint, Jsonb(result)),

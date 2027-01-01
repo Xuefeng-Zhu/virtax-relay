@@ -35,6 +35,14 @@ def stage(db, access, tid):
     }
     if task["environment_id"]:
         ids.add(task["environment_id"])
+    # An already dispatched preview transition must settle before any
+    # sibling freeze. The task lock prevents a new wake during this pass.
+    if db.execute(
+        """SELECT 1 FROM hub_environment WHERE project_id=%s AND id=ANY(%s)
+        AND kind='preview' AND status IN ('suspending','resuming')""",
+        (pid, list(ids)),
+    ).fetchone():
+        return []
     jobs = []
     for eid in sorted(ids):
         env = environment(db, pid, eid, lock=True)
@@ -173,9 +181,14 @@ def referenced(db, snap):
         UNION ALL SELECT 1 FROM hub_base WHERE point_id=%s
         UNION ALL SELECT 1 FROM hub_archive WHERE point_id=%s AND status='retained'
         UNION ALL SELECT 1 FROM hub_task WHERE before_point=%s AND status NOT IN ('merged','abandoned')
+        UNION ALL SELECT 1 FROM hub_operation o JOIN hub_resource r
+          ON (o.project_id,o.environment_id,o.generation,o.external_id)=
+             (r.project_id,r.environment_id,r.generation,r.external_id)
+          WHERE o.kind='preview_resume' AND o.status='completed' AND o.intent->>'point_id'=%s
+            AND r.kind='vm' AND r.released_at IS NULL
         UNION ALL SELECT 1 FROM hub_candidate c JOIN hub_task t ON t.id=c.task_id
           WHERE c.source_point=%s AND t.status NOT IN ('merged','abandoned')""",
-        (snap,) * 6,
+        (snap,) * 7,
     ).fetchone()
 
 

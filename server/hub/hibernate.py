@@ -10,7 +10,12 @@ from .lifecycle import point, retain
 from .runtime import Journal
 from .virtax import Runtime
 
-STATES = {"suspend": "suspending", "archive_freeze": "freezing", "archive_release": "suspended"}
+STATES = {
+    "suspend": "suspending",
+    "preview_suspend": "suspending",
+    "archive_freeze": "freezing",
+    "archive_release": "suspended",
+}
 
 
 class Hibernate:
@@ -37,7 +42,7 @@ class Hibernate:
                 JOIN hub_external_state j ON j.project_id=o.project_id AND j.scope='virtax/' || o.id
                 WHERE r.project_id=%s AND r.environment_id=%s AND r.kind='vm'
                   AND r.released_at IS NULL AND r.generation<%s AND o.status='completed'
-                  AND o.kind IN ('fork','resume','preview') AND o.intent->>'task_id'=%s""",
+                  AND o.kind IN ('fork','resume','preview','preview_resume') AND o.intent->>'task_id'=%s""",
                     (pid, eid, op["generation"], op["intent"]["task_id"]),
                 ).fetchone()
             )
@@ -168,5 +173,9 @@ class Hibernate:
                 receipt["manifest"],
                 datetime.fromisoformat(receipt["captured_at"]),
             )
+        if op["kind"] == "preview_suspend":
+            from . import preview_power
+
+            return preview_power.project(db, op, receipt)
         project = development.project if op["kind"] == "suspend" else retention.project
         project(db, op, receipt)

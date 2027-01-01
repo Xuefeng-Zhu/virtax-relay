@@ -76,9 +76,9 @@ def create_app(database, *, attached=False, preview=None):
             access = grant(db, actor["id"], pid, role) if pid else actor
             yield db, access
 
-    def write(db, request, actor_id, body, action):
+    def write(db, request, actor_id, body, action, *, pending=None):
         key = request.headers.get("idempotency-key", "")
-        return once(db, actor_id, key, [request.url.path, body.model_dump()], action)
+        return once(db, actor_id, key, [request.url.path, body.model_dump()], action, pending=pending)
 
     @app.get(BASE)
     def home(request: Request):
@@ -165,6 +165,8 @@ def create_app(database, *, attached=False, preview=None):
 
     @app.post(PROJECT + "/preview/{mode}/{oid}/ticket")
     def ticket(request: Request, pid: str, mode: str, oid: str, body: hub_preview.Ticket):
+        from . import preview_power
+
         require(
             preview and str(request.base_url).rstrip("/") == preview.control_origin,
             409,
@@ -174,13 +176,35 @@ def create_app(database, *, attached=False, preview=None):
         with session(request, pid) as (db, access):
             # Only remember that a ticket was issued. A retry must never recover a bearer value.
             issued = {}
+            waiting = {"issued": False}
 
             def mint():
+                if mode == "fixed" and preview_power.pending(db, access, oid, body.digest):
+                    return waiting
                 issued.update(hub_preview.issue_ticket(db, access, preview, mode, oid, body))
                 return {"issued": True}
 
-            write(db, request, access.actor_id, body, mint)
+            if write(db, request, access.actor_id, body, mint, pending=waiting) == waiting:
+                return JSONResponse(
+                    {"status": "waking", "retry_after_ms": 1000},
+                    status_code=202,
+                    headers={"Cache-Control": "no-store", "Retry-After": "1"},
+                )
             return require(issued, 409, "replayed", "Request a fresh preview ticket")
+
+    @app.post(PROJECT + "/preview/fixed/{oid}/suspend")
+    def suspend(request: Request, pid: str, oid: str, body: hub_preview.Ticket):
+        from . import preview_power
+
+        require(preview and str(request.base_url).rstrip("/") == preview.control_origin)
+        with session(request, pid, "owner") as (db, access):
+            return write(
+                db,
+                request,
+                access.actor_id,
+                body,
+                lambda: {"id": preview_power.suspend(db, access, oid, body.digest)},
+            )
 
     @app.post(PROJECT + "/preview/fixed/{oid}/comments")
     def comment(request: Request, pid: str, oid: str, body: hub_preview.Feedback):

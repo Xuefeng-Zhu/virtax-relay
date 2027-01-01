@@ -132,7 +132,9 @@ def resolve(db, access, mode, oid):
     pid = access.project_id
     gate = epoch(db, pid, "preview")
     if mode == "fixed":
-        candidate = _candidate(db, pid, oid)
+        from .hub.preview_power import context
+
+        candidate, _ = context(db, pid, oid, lock=False)
         eid, kind = candidate["preview_id"], "preview"
         revision = candidate["digest"]
     else:

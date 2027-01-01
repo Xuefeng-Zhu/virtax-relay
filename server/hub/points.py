@@ -13,6 +13,7 @@ ENV_KINDS = {
     "resume": {"task"},
     "restore": {"task", "preview"},
     "preview": {"preview"},
+    "preview_resume": {"preview"},
     "qa": {"qa"},
     "investigate": {"investigation"},
 }
@@ -188,4 +189,8 @@ class Points:
             return monitor.project(db, op, receipt)
         if op["kind"] == "restore":
             return retention.project(db, op, receipt)
+        if op["kind"] == "preview_resume":
+            from .preview_power import project
+
+            return project(db, op, receipt)
         return development.project(db, op, receipt)

@@ -151,6 +151,7 @@ def _lost_allocation(h, lab, worker, oid, kind):
         "media",
         "expire",
         "lost_recovery",
+        "preview_wake",
     ],
 )
 def test_base_through_task_and_candidates(hub, mode):
@@ -267,6 +268,31 @@ def test_base_through_task_and_candidates(hub, mode):
     assert len(lab.requests) == 3 + resumed_task and len(lab.cuts) == 2 + resumed_task
     assert lab.guests[task_vm]["value"] == "changed after plan"
     assert lab.guests[lab.source.id]["sync"] is True and h.get(path)["status"] == "review"
+    if mode == "preview_wake":
+        from server.hub import preview_power
+
+        row = h.get(path)
+        cid = row["candidate_id"]
+        signature = row["candidates"][0]["digest"]
+        original = preview["receipt"]["external_id"]
+        lab.guests[original]["value"] = "reviewer edit"
+        with h.database.connect() as db, db.transaction():
+            job = preview_power.suspend(db, grant(db, h.owner, h.pid), cid, signature)
+        saved = worker.tick(job)
+        assert saved["status"] == "completed" and original not in lab.client.machine.items
+        del lab.guests[original]
+        with h.database.connect() as db, db.transaction():
+            for actor in (h.owner, h.user):
+                assert preview_power.pending(db, grant(db, actor, h.pid), cid, signature)
+            (op,) = db.execute(
+                "SELECT id FROM hub_operation WHERE kind='preview_resume' AND project_id=%s", (h.pid,)
+            ).fetchall()
+        reply = _lost_allocation(h, lab, worker, op["id"], "preview_resume")
+        assert reply["point_id"] == saved["receipt"]["point_id"]
+        recovered = reply["external_id"]
+        assert recovered != original and lab.guests[recovered]["value"] == "reviewer edit"
+        assert h.get(path)["version"] == row["version"]
+        _archive_and_restore(h, lab, path, worker, task_vm, recovered, mode)
     if mode in ("archive", "media", "expire", "lost_recovery"):
         _archive_and_restore(h, lab, path, worker, task_vm, preview["receipt"]["external_id"], mode)
 
