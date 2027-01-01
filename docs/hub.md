@@ -52,6 +52,12 @@ This registers base publication, capture, task creation, QA, preview, investigat
 * The [hibernation driver](../server/hub/hibernate.py) checks ownership of every allocation before removing a workspace. Restore requests are checked at dispatch, before writes and when saving receipts. If a worker dies, the controller waits for lease expiry and looks for independent receipts. Unconfirmed writes remain held. Keep the original reservation and its journals available for reconciliation.
 * For an authorized storage sweep, invoke `retention.reclaim(database, access, PointRemover(database, access, client, cluster_id))`. The [remover](../server/hub/reclaim.py) requires the owner grant and a trusted reader that verifies the live storage binding and returns its `relay-hub` reservation ID. It checks the actual deadline, references, pins, capture labels and disk identities. A lost deletion reply requires the Point and its three frozen disks to be absent on readback. Run this process independently of notification and recovery.
 
+## Register a private repository
+
+In **Project settings → Add service**, choose the repository, branch and directory (`.` for the root). Use one service for each independent source. Pinned images and managed databases have no repository grant. **Set up** shows the project and service IDs. The [worker verification procedure](hub-github.md#register-one-service) checks the installed App. Return to **Project settings**, refresh **Service sources**, and review the source and verified commit before approving access.
+
+The project owner can disconnect a repository here. Other members see status and variable names only. The most recent Base build and the verified branch tip can differ. The former tracks the build request, while the latter records the last access check. Service details show environment-specific runtime observations.
+
 ## Connect Task editing and delivery
 
 Use [Editors](../server/hub/editors.py) as the controller's agent driver. It reopens one checkout per project, environment, service, Task, branch and before-edit Point. A later writer generation can resume the same history. An explicit sync stages its independently verified merged files as the new working tree. Review still compares all changes to the upstream Git commit. The [refund drill](hub-refund.md) exercises this wiring with disposable data.
@@ -74,6 +80,7 @@ drivers["deliver"] = GitHubDelivery(
 )
 ```
 
+- For direct private repository reads, use the [App-backed worker configuration](hub-github.md#configure-the-project-worker) in place of `LocalSource` and its operator-managed scope.
 - Configure `mirrors` on the worker as a mapping from `(project_id, repo_id, repo)` to absolute local Git paths. Use private directories owned by the worker with mode `0700` for the checkout root and each mirror. Keep these directories on durable storage with the same access controls as the repository. The reader uses local Git objects for the pinned commit and ignores uncommitted files. Maintain mirrors separately. The driver never fetches a moving branch.
 - The base builder reports its primary commit. Supply `source_commits` keyed by service ID for additional repository branches included in the build. Services sharing the same repository and branch share a commit. Unrecorded revisions stop editing. Publish a fresh base for older snapshots lacking pins. After explicit sync, `read_synced_files(op, point_id)` must return the merged tree from that Point. Missing or changed files block the edit.
 - Provide a fresh installation scope for each authorization check. Use a trusted [Model](../server/hub/model.py) program with an absolute executable path, explicit file list and steering policy. Run the program in a separately isolated environment. The process adapter restricts messages, environment variables and runtime. It does not isolate filesystem or network access. No external model is enabled by default.

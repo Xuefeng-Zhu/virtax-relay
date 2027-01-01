@@ -23,14 +23,14 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | P01 | C02, C03 | lab | Cross-zone PostgreSQL sync blocking and backup recovery, including a missing-WAL rejection. |
 | P02 | P01 | lab | Abrupt Azure VM stop, 103 acknowledged orders reconciled, first new acknowledgement waited for the replacement receiver. |
 | P03 | C02, C03 | lab | Cache rebuild and persistent Redis loss measured independently, including duplicate consumption. |
-| B01 | C05, C06 | partial | Two private synthetic sources and a pinned worker. Live GitHub App installation and revocation remain open. |
+| B01 | C05, C06 | partial | Two repositories and a pinned image. Local App verification, owner consent, pinned reads, renewal, disconnection and candidate fencing exercised with PostgreSQL and a simulated provider. Live installation and revocation remain open. |
 | B02 | B01, C02, C03, C07 | partial | Isolated OCI builds tested locally. No approved publishing registry. |
 | B03 | B02 | local | Deterministic pinned revision and service dependency validation. |
 | H01 | V04, B03 | partial | Six real local services survived worker exit and lease recovery with one lookup. Separate SDK inventory checks bound launch, upgrade and capture. Live provisioning and guest management still need a joined trial. |
 | H02 | H01 | partial | Private TLS, logs, route checks and access tests. No external domain or certificate. |
 | H03 | H02 | local | API-only deployment kept other service versions and isolated data. |
 | H04 | H03 | partial | Owner-only first base, supersession and guarded refresh tested locally. Independent service commits stay pinned across newer bases. Live source and build pipeline pending. |
-| U03 | U01, B03 | partial | Separate project settings and source forms. Installation authorization remains unverified. |
+| U03 | U01, B03 | local | Project settings show repositories, pinned images, variable references, access and Base build status. Browser tests cover setup, owner confirmation and viewer restrictions. Two projects bound the same repository independently against a simulated App. |
 | U04 | U02, U03, H03 | local | Service relationships, list and topology navigation and responsive detail views. |
 | U05 | U04, H04 | local | Scoped environments, deployments and logs with project-global Overview. |
 | D01 | H04 | partial | Ten duplicate requests plus a worker process exit and receipt recovery resulted in one registered workspace. Old and new tasks use their own base versions. Real VM crash trial pending. |
@@ -50,7 +50,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | R01 | P02, P03, H04 | partial | Fences and revival policy tested with a controlled backend. No live partition proof for all four channels. |
 | R02 | R01 | partial | Abrupt VM stop and cross-zone PostgreSQL promotion verified. Offline SDK takeover transferred resource ownership and captured the successor. Full live writer, route and queue takeover still pending. |
 | R03 | P02, P03, H04 | partial | Application-only compatibility rules and PostgreSQL-backed approval checks. No production cutover. |
-| G01 | D04, D06, C09 | local | An accepted cumulative diff reached a simulated ready PR. Replacing a reviewed file prevented all GitHub REST requests. Source, actor and service checks use the current grant. |
+| G01 | D04, D06, C09 | local | A pinned checkout reached a simulated ready PR after QA retry and review. Replacing a reviewed file blocked delivery. Reconnecting a repository invalidated old candidates, approvals and PR polling. |
 | G02 | G01 | partial | GitHub App wire tests verify reconciliation and ready PR behavior. No real accepted candidate or live PR. |
 | G03 | G02 | partial | Local integration invalidates stale tips. Private branch protection unavailable on the current account. |
 | G04 | G03 | partial | Periodic read-only PR and branch checks, duplicate and missing events, shared repositories, branch reverts and stale gates exercised with mock GitHub transport and real PostgreSQL. Live installation pending. |

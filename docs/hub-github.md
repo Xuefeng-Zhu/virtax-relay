@@ -1,4 +1,89 @@
-# G01–G04 · Hub GitHub App delivery
+# Hub GitHub App access and delivery
+
+## Register one service
+
+Use the service IDs from **Project settings → Set up** and the numeric installation and
+repository IDs from the operator. Run these commands in the worker's Python environment,
+against the same Hub database as the API. An explicitly attached Cloud ledger also needs
+`--attach-cloud-ledger` before the subcommand and an explicit `RELAY_DATABASE_URL`.
+
+```sh
+python -m server.hub.source_operator --project PROJECT --actor OWNER --service SERVICE \
+  verify --installation INSTALLATION_ID --repository REPOSITORY_ID --jwt-file /private/path/app.jwt
+python -m server.hub.source_operator --project PROJECT --actor OWNER --service SERVICE status
+```
+
+Supply one short-lived App JWT from the operator's signer in a private, single-link,
+regular file owned by the current user with mode `0600`. Use a path without symlinks.
+Remove the temporary JWT file after verification. Keep credentials out of the browser,
+service configuration, Git and command arguments.
+
+Verification requests a read-only installation token scoped to one private repository and
+checks its identity, branch and optional directory. It reads tree metadata for a subdirectory
+without downloading blobs. A successful first verification creates a pending request.
+Refresh **Service sources** and confirm **Approve access** as the project owner. Reconfirm
+after a change of scope, expiry, failed verification or disconnection.
+
+Use **Disconnect** or the following operator command with the latest status version.
+
+```sh
+python -m server.hub.source_operator --project PROJECT --actor OWNER --service SERVICE \
+  revoke --version VERSION
+```
+
+Disconnection fences old operations and stops new provider requests. An in-flight provider
+request can still complete. Inspect held operations before taking further action. Deployed
+services keep running. Reconnecting cannot authorize a candidate from the prior grant.
+Create a new Task for that checkout. A denied initial Base request can be submitted again
+for the same SHA after approval. An existing project with a separately administered reader
+keeps that path until enrollment. The App-backed reader always requires an active grant.
+
+## Configure the project worker
+
+Supply the operator's callable `app_jwt` to the same project controller that runs the
+workspace drivers. It must obtain a fresh short-lived App JWT when called. This example
+uses the operator-provided platform, isolated build and model adapters, durable checkout
+root, telemetry and integration reader described in the [Hub setup](hub.md).
+
+```python
+from server.hub import base
+from server.hub.app_source import AppSource
+from server.hub.editors import Editors
+from server.hub.github import GitHubDelivery
+from server.hub.orchestrator import Controller
+from server.hub.sources import Registry
+from server.hub_github import BranchTip
+
+registry = Registry(database)
+tip = BranchTip(registry.source, registry.read, app_jwt)
+drivers = platform.workspace_drivers(workloads, builder, tip)
+checkout = AppSource(registry, base.revision_reader(database), app_jwt)
+edits = Editors(
+    database, private_root, source_reader=checkout, sync_reader=read_synced_files,
+    model_reader=model_for_task, build=build_candidate, grant_reader=registry,
+)
+drivers["agent"] = edits
+drivers["deliver"] = GitHubDelivery(
+    database, registry, edits.candidate_files, app_jwt,
+    integration_reader=read_integration_result,
+)
+controller = Controller(
+    database, actor_id, project_id, drivers, worker_id=worker_id,
+    telemetry=telemetry, source_jwt=app_jwt,
+)
+```
+
+Call `tick()` regularly. The background source lane checks once per minute and renews up
+to 16 active grants per poll in the last 15 minutes of their one-hour verification window.
+An unchanged renewal preserves the grant generation. Expired or revoked access requires
+a fresh operator check and owner approval. Without a signer, reverify manually before expiry.
+
+The editor reads the commit pinned in the Task's Base. It checks each blob's identity
+and size, caps the checkout at 2,048 files and 16 MiB, and limits reads to the selected
+directory. It reuses the private checkout on QA retries. Keep the worker isolated and
+review the approved model's file access before enabling it.
+
+## Deliver a reviewed candidate
 
 The opt-in [GitHubDelivery](../server/hub/github.py) driver uses the Hub ledger and the
 [GitHub REST adapter](../server/hub_github.py). The HTTP process has no installation token.
