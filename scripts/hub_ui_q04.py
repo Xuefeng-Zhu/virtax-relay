@@ -379,10 +379,11 @@ def main():
 
     sys.addaudithook(local_only)
     try:
-        for width in (320, 390, 1440):
-            destination = out / str(width)
+        for width, zoom in ((1440, 2), (320, 1), (390, 1), (1440, 1)):
+            title = str(width) if zoom == 1 else f"{width}-zoom-{zoom * 100}"
+            destination = out / title
             destination.mkdir()
-            run = report["runs"][width] = dict(steps=[], passed=False)
+            run = report["runs"][title] = dict(steps=[], passed=False)
             with (
                 tempfile.TemporaryDirectory(prefix="relay-q04-", dir="/tmp") as scratch,
                 postgres(Path(scratch)) as url,
@@ -394,11 +395,11 @@ def main():
                         actor, workspace, owner = issue(db, "Reviewer", workspace_name="Q04 Lab")
                     lab = Journey(database, actor)
                     run["project"] = lab.setup(workspace)
-                    browser(lab, work, destination, dict(**config, owner=owner, width=width), run)
+                    browser(lab, work, destination, dict(**config, owner=owner, width=width, zoom=zoom), run)
                 verify(lab, run)
             assert report["blocked_connections"] == 0
             run["passed"] = True
-            print(f"PASS {width}px", flush=True)
+            print(f"PASS {width}px at {zoom * 100}%", flush=True)
         report["passed"] = True
     finally:
         report["finished"] = datetime.now(UTC).isoformat()

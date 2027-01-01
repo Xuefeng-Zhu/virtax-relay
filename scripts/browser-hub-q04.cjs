@@ -3,23 +3,47 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { chromium } = require('../web/node_modules/playwright')
-const { origin, domain, pin, owner, work, pid, out, width } = JSON.parse(fs.readFileSync(0, 'utf8'))
+const { origin, domain, pin, owner, work, pid, out, width, zoom = 1 } = JSON.parse(fs.readFileSync(0, 'utf8'))
 assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/)
 assert.match(domain, /^relaypreview\.test:\d+$/)
 assert.match(pin, /^[a-zA-Z0-9+/]{43}=$/)
 assert.match(pid, /^project_[0-9a-f]{32}$/)
 const height = { 1440: 940, 390: 844, 320: 568 }[width]
 assert(height)
+assert(zoom === 1 || (zoom === 2 && width === 1440))
 const touch = width < 880
+const compact = width / zoom < 880
 const open = control => touch ? control.tap() : control.click()
 const expected = [
   'plan', 'approve_plan', 'share_preview', 'ticket', 'accept', 'approve_compensation',
   'approve_plan', 'share_preview', 'accept', 'open_pr', 'check_pr', 'approve_deployment', 'close',
 ]
 const report = { scope: 'Local Q04, controlled workers and synthetic external services',
-  width, height, touch, states: [], writes: [], accessibility: [], cancellations: [], errors: [], passed: false }
+  width, height, touch, zoom, states: [], writes: [], accessibility: [], cancellations: [], errors: [], passed: false }
 const file = name => path.join(out, name)
 const task = 'Verify shipment receipts'
+
+async function metrics(page) {
+  return page.evaluate(() => ({
+    width: innerWidth, height: innerHeight, dpr: devicePixelRatio, scale: visualViewport.scale,
+  }))
+}
+
+// Use Chrome's own default page zoom in a disposable profile. No pinch zoom,
+// CSS changes or device scale emulation between the two observations.
+async function doubleZoom(page) {
+  const before = await metrics(page)
+  assert.deepEqual(before, { width, height, dpr: 1, scale: 1 })
+  const settings = await page.context().newPage()
+  settings.setDefaultTimeout(8000)
+  await settings.goto('chrome://settings/appearance')
+  await settings.locator('select').filter({ hasText: '200%' }).selectOption({ label: '200%' })
+  await settings.close()
+  await page.waitForFunction(() => devicePixelRatio === 2)
+  const after = await metrics(page)
+  assert.deepEqual(after, { width: width / 2, height: height / 2, dpr: 2, scale: 1 })
+  report.pageZoom = { before, after }
+}
 
 async function guard(context) {
   context.on('weberror', () => report.errors.push('Browser exception'))
@@ -79,22 +103,61 @@ async function journey(page) {
       width: innerWidth, content: document.documentElement.scrollWidth,
       touch: navigator.maxTouchPoints > 0,
     }))
-    assert.equal(size.width, width)
+    if (zoom === 2) assert.deepEqual(await metrics(target), report.pageZoom.after)
+    assert.equal(size.width, width / zoom)
     assert.equal(size.touch, touch)
-    assert(size.content <= width, 'Horizontal overflow at ' + width)
+    assert(size.content <= size.width, 'Horizontal overflow at ' + size.width)
+  }
+  // A CSS clip at native zoom can shift the image by the scroll offset and
+  // crop fixed dialogs out of the evidence. Capture the surface directly.
+  const captureSurface = async image => {
+    const { data } = await ax.send('Page.captureScreenshot', { captureBeyondViewport: false })
+    fs.writeFileSync(image, Buffer.from(data, 'base64'))
   }
   const mark = async name => {
     await page.evaluate(() => document.fonts.ready)
     await viewport(page)
-    // On phones, compensation receipts and closure evidence fall below the fold.
-    const fullPage = touch && !(await page.getByRole('alertdialog').isVisible())
-    await page.screenshot({ path: file(name + '.png'), animations: 'disabled', fullPage })
+    const image = file(name + '.png')
+    if (zoom === 2) {
+      await captureSurface(image)
+    } else {
+      // On phones, compensation receipts and closure evidence fall below the fold.
+      const fullPage = touch && !(await page.getByRole('alertdialog').isVisible())
+      await page.screenshot({ path: image, animations: 'disabled', fullPage })
+    }
     const { nodes } = await ax.send('Accessibility.getFullAXTree')
     const active = nodes.filter(n => !n.ignored && controls.has(n.role.value))
     assert(active.length > 0, 'No exposed controls at ' + name)
     assert(active.every(n => n.name?.value?.trim()), 'Unnamed control at ' + name)
     report.accessibility.push({ state: name, namedControls: active.length })
     report.states.push(name)
+  }
+  const focused = async control => {
+    await control.and(page.locator(':focus')).waitFor()
+    // A click implicitly scrolls offscreen buttons. Check the untouched keyboard
+    // target while it has focus, before Playwright can make it visible.
+    if (zoom === 2) {
+      const visible = await control.evaluate(el => {
+        const r = el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      })
+      if (!visible) await captureSurface(file('obscured.png'))
+      assert(visible, 'Focused button obscured: ' + control)
+    }
+  }
+  const visibleScope = async dialog => {
+    const clipped = await dialog.evaluate(el => {
+      const controls = el.querySelectorAll(
+        '[data-slot="alert-dialog-title"], [data-slot="alert-dialog-description"], [data-slot="alert-dialog-footer"] button')
+      if (controls.length !== 4) throw new Error('Expected title, description and two actions')
+      return Array.from(controls).filter(control => {
+        const r = control.getBoundingClientRect()
+        return [r.top + 1, r.bottom - 1].some(y =>
+          !control.contains(document.elementFromPoint(r.x + r.width / 2, y)))
+      }).map(control => control.textContent)
+    })
+    if (clipped.length) await captureSurface(file('clipped.png'))
+    assert.deepEqual(clipped, [], 'Clipped title, scope or actions in ' + dialog)
   }
   const confirm = async (label, state) => {
     const dialog = role('alertdialog', label)
@@ -105,18 +168,29 @@ async function journey(page) {
       const writes = report.writes.length
       await trigger.focus()
       await page.keyboard.press('Enter')
-      await cancel.and(page.locator(':focus')).waitFor()
+      await focused(cancel)
+      await visibleScope(dialog)
+      if (zoom === 2 && await dialog.evaluate(el => el.scrollHeight > el.clientHeight)) {
+        await page.keyboard.press('End')
+        await page.waitForFunction(() => {
+          const el = document.querySelector('[role=alertdialog]')
+          return el.scrollTop + el.clientHeight >= el.scrollHeight - 1
+        })
+        await visibleScope(dialog)
+        await focused(cancel)
+      }
       await page.keyboard.press('Tab')
-      await submit.and(page.locator(':focus')).waitFor()
+      await focused(submit)
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'hidden' })
-      await trigger.and(page.locator(':focus')).waitFor()
+      await focused(trigger)
       assert.equal(report.writes.length, writes, 'Cancelled approval issued a write')
       report.cancellations.push(label)
     }
     await open(trigger)
     await dialog.waitFor()
-    await cancel.and(page.locator(':focus')).waitFor()
+    await focused(cancel)
+    await visibleScope(dialog)
     if (state) await mark(state)
     await open(submit)
     await dialog.waitFor({ state: 'hidden' })
@@ -126,11 +200,11 @@ async function journey(page) {
     await open(btn('Refresh Record'))
   }
   const reviews = async () => {
-    if (touch) await open(btn('Open workspace navigation'))
+    if (compact) await open(btn('Open workspace navigation'))
     await open(link('Reviews'))
   }
   const share = async (step, state) => {
-    if (touch) await open(btn('Agent'))
+    if (compact) await open(btn('Agent'))
     await confirm('Share preview', state)
     await seen('Preparing preview')
     await advance(step)
@@ -177,7 +251,7 @@ async function journey(page) {
   await open(text(task))
   await btn('Accept candidate').waitFor()
   assert.equal(await btn('Open pull request').count(), 0)
-  if (touch) await open(btn('Preview'))
+  if (compact) await open(btn('Preview'))
   await btn('Review v1').waitFor()
   await mark('11-versioned-preview')
   const next = page.context().waitForEvent('page', { timeout: 8000 })
@@ -198,7 +272,7 @@ async function journey(page) {
   await viewport(guest)
   await guest.screenshot({ path: file('sample-after.png') })
   await guest.close()
-  if (touch) await open(btn('Agent'))
+  if (compact) await open(btn('Agent'))
   await confirm('Accept candidate', '12-accept')
   await btn('Open pull request').waitFor()
   await mark('13-accepted')
@@ -284,17 +358,22 @@ async function journey(page) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ channel: 'chrome', args: [
+  const options = { channel: 'chrome', args: [
     '--disable-background-networking', '--host-resolver-rules=MAP *.relaypreview.test 127.0.0.1',
     '--ignore-certificate-errors-spki-list=' + pin,
-  ] })
+  ] }
+  const contextOptions = {
+    viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1,
+    reducedMotion: 'reduce', serviceWorkers: 'block',
+  }
+  const browser = zoom === 2
+    ? await chromium.launchPersistentContext(path.join(work, 'zoom-profile'), { ...options, ...contextOptions })
+    : await chromium.launch(options)
   try {
-    report.browser = browser.version()
-    const page = await browser.newPage({
-      viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1,
-      reducedMotion: 'reduce', serviceWorkers: 'block',
-    })
+    const page = zoom === 2 ? await browser.newPage() : await browser.newPage(contextOptions)
+    report.browser = page.context().browser().version()
     page.setDefaultTimeout(8000)
+    if (zoom === 2) await doubleZoom(page)
     await guard(page.context())
     await journey(page)
     report.passed = true

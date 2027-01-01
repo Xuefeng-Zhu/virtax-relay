@@ -132,7 +132,20 @@
   margin-top: var(--rui-space-4);
 }
 @media (max-height: 480px) {
-  .relayDialog > [data-slot='dialog-header'],
+  .relayDialog > [data-slot='dialog-header'] {
+    position: static;
+  }
+}
+/* Keep the scope and both actions in view when evidence scrolls at page zoom. */
+@media (min-width: 481px) and (min-height: 360px) {
+  .relayConfirm > [data-slot='alert-dialog-header'] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+/* In landscape or with stacked buttons leave enough room to read the evidence. */
+@media (max-height: 359px), (max-height: 480px) and (max-width: 480px) {
   .relayConfirm [data-slot='alert-dialog-footer'] {
     position: static;
   }

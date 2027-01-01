@@ -160,7 +160,8 @@ export function ConfirmScope({
         className="relayConfirm"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
-          cancelRef.current?.focus({ preventScroll: true })
+          // On short or zoomed viewports the footer scrolls with the evidence.
+          cancelRef.current?.focus()
         }}
         onCloseAutoFocus={restoreFocus}
       >
