@@ -40,7 +40,11 @@
              )
 --- server/app.py
 +++ server/app.py
-@@ -59,7 +59,6 @@
+@@ -19,3 +19,2 @@
+ from .db import DB, public, snapshot
+-from .execution import fleet_snapshot
+ from .provider import Emulator
+@@ -60,7 +59,6 @@
      adapter=None,
      ci_folder=None,
      fleet=False,
@@ -48,7 +52,7 @@
      fleet_slots=3,
      fleet_tenant_slots=2,
  ):
-@@ -69,8 +68,6 @@
+@@ -70,8 +68,6 @@
          from .receiver import request as read_ci
      database = DB(url)
      operators_file = os.environ.get("RELAY_OPERATORS_FILE")
@@ -57,21 +61,36 @@
      if adapter is None:
          if provider == "virtax":
              from .runner import NativeRunner
-@@ -90,12 +87,7 @@
+@@ -91,17 +87,7 @@
          from .fleet import Fleet
          from .jobs import Action, Manifest
  
 -        JobSpec = Manifest
+-        JobAction = Action
 -        if cloud:
--            from . import compute
+-            from . import compute, factory
+-            from .templates import TemplateFleet, install_templates
 -
--            JobSpec = compute.CloudManifest
--        scheduler = Fleet(worker, fleet_slots, fleet_tenant_slots, cloud=cloud)
+-            JobSpec = factory.FactoryManifest
+-            JobAction = factory.FactoryAction
+-        scheduler = (TemplateFleet if cloud else Fleet)(
+-            worker, fleet_slots, fleet_tenant_slots, cloud=cloud
+-        )
 +        scheduler = Fleet(worker, fleet_slots, fleet_tenant_slots)
  
      def loop(slot):
          while not stop.is_set():
-@@ -148,10 +140,6 @@
+@@ -129,9 +115,6 @@
+                     "fleet"
+                 ]:
+                     raise RuntimeError("A fleet ledger requires --fleet")
+-        if cloud and operators_file is None:
+-            app.state.repository.start(background, stop)
+-            app.state.workstreams.start()
+         if not scheduler and preload and provider == "emulator" and operators_file is None:
+             seed(database, worker)
+         threads = [
+@@ -157,10 +140,6 @@
                  adapter.close()
  
      def identify(request: Request):
@@ -82,7 +101,7 @@
          actor = authenticate(operators_file, request.headers.getlist("authorization"))
          return Access(actor.tenant or "local", actor.role, fleet=True) if scheduler else actor
  
-@@ -183,8 +171,6 @@
+@@ -192,8 +171,6 @@
  
      @app.get("/api/controller")
      def controller():
@@ -91,11 +110,19 @@
          # Compare these identities across an operator-initiated crash trial.
          # No process control is exposed over HTTP.
          with database.connect() as db:
-@@ -258,23 +244,6 @@
+@@ -267,31 +244,6 @@
          return state
  
      if scheduler:
 -        if cloud:
+-            install_templates(app, scheduler, Actor, Key, wake)
+-            if operators_file is None:
+-                from . import workstreams
+-                from .repository import install_repository
+-
+-                app.state.repository = install_repository(app, database, Actor, Key)
+-                app.state.workstreams = workstreams.install(app, database, Actor, Key, wake)
+-                scheduler.workstreams = app.state.workstreams
 -
 -            @app.get("/api/workspace")
 -            def workspace(actor: Actor):
@@ -115,8 +142,16 @@
  
          @app.get("/api/jobs")
          def jobs(actor: Actor):
-@@ -294,7 +263,7 @@
-             return dict(job=job, run=decorate(state, rid), events=events)
+@@ -308,14 +260,10 @@
+                 events = db.execute(
+                     "SELECT kind,detail,at FROM fleet_events WHERE run_id=%s ORDER BY seq", (rid,)
+                 ).fetchall()
+-            response = dict(job=job, run=decorate(state, rid), events=events)
+-            response["execution"] = fleet_snapshot(job, state, events)
+-            if cloud and "brief" in job["manifest"]:
+-                response["acceptance"] = factory.acceptance(job["manifest"], state["branches"])
+-            return response
++            return dict(job=job, run=decorate(state, rid), events=events)
  
          @app.post("/api/jobs", status_code=202)
 -        def queue(body: JobSpec, key: Key, actor: Actor):
@@ -124,7 +159,12 @@
              accepted = scheduler.post(actor, key, body)
              wake.set()
              return accepted
-@@ -357,8 +326,6 @@
+@@ -323,3 +271,3 @@
+         @app.post("/api/jobs/{rid}/actions", status_code=202)
+-        def control(rid: str, body: JobAction, key: Key, actor: Actor):
++        def control(rid: str, body: Action, key: Key, actor: Actor):
+             accepted = scheduler.post(actor, key, body, rid)
+@@ -378,8 +326,6 @@
                      index = (
                          (web / "index.html").read_text().replace("<html ", '<html data-fleet="true" ', 1)
                      )
@@ -133,3 +173,24 @@
                      return HTMLResponse(index)
                  return await super().get_response(path, scope)
  
+--- server/controller.py
++++ server/controller.py
+@@ -11,3 +11,2 @@
+ from .db import policy, uid
+-from .execution import operation_intent
+ from .provider import Pending, ReviewRequired
+@@ -152,12 +151,10 @@
+             )
+             db.execute("INSERT INTO policies(run_id,version,allowed) VALUES (%s,1,true)", (rid,))
+         oid = uid("op")
+-        intent = operation_intent(rid, kind, key, params)
+         op = db.execute(
+             """INSERT INTO operations(id,run_id,request_key,kind,params,status)
+-               VALUES (%(id)s,%(run_id)s,%(request_key)s,%(kind)s,%(params)s,%(status)s)
+-               RETURNING *""",
+-            dict(intent, id=oid, params=Jsonb(intent["params"])),
++                           VALUES (%s,%s,%s,%s,%s,'queued') RETURNING *""",
++            (oid, rid, key, kind, Jsonb(params)),
+         ).fetchone()
+         if kind == "policy":
+             version = policy(db, rid)["version"] + 1
