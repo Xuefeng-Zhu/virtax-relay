@@ -5,6 +5,7 @@ from pathlib import Path
 
 from psycopg.types.json import Jsonb
 
+from ..hub_build import authorize_source
 from . import agent, workspace
 from .checkout import Checkout
 from .github import approved
@@ -84,15 +85,26 @@ class Editors:
             )
             state = {"source": source, "base_sha": sha, "tree": workspace.tree_digest(files)}
 
+        def authorize(current):
+            grant = self.grant_reader(current)
+            require(
+                authorize_source(grant["source"], grant, repair=True) == source,
+                409,
+                "source",
+                "Repository grant changed during checkout",
+            )
+            self._authorize(current)
+
         session = Checkout(
             self.root / key,
             repo=source["repo"],
             base_sha=state["base_sha"],
             scope=scope,
-            authorize=self._authorize,
+            authorize=authorize,
         )
         if not pinned:
             guard()
+            authorize(op)
             require(session.initialize(files) == state["tree"])
             guard()
             with self.database.connect() as db, db.transaction():
@@ -114,7 +126,13 @@ class Editors:
         row, source = agent.authority(self.database, self.grant_reader, op)
         session = self._open(op, source, row["before_point"], initialize=guard is not None, guard=guard)
         model = self.model_reader(op) if guard else None
-        return agent.Editor(self.database, session, model, self.build, self.grant_reader)
+
+        def pinned_grant(current):
+            grant = self.grant_reader(current)
+            require(grant["source"] == source, 409, "source", "Task source changed")
+            return grant
+
+        return agent.Editor(self.database, session, model, self.build, pinned_grant)
 
     def apply(self, op, guard):
         return self._editor(op, guard).apply(op, guard)

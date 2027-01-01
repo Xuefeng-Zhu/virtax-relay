@@ -102,3 +102,35 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper
     saved = api.snapshot(api.pr["head"]["sha"])
     assert {path: api.files[blob] for path, (_, blob) in saved.items()} == CHANGED
     assert saved["run"] == api.snapshot(BASE)["run"]
+
+
+def test_installation_change_during_source_read_never_opens_a_workspace(hub, tmp_path):
+    h = hub
+    prepare(h)
+    path = new(h)
+    action(h, path, "plan")
+    advance(h, path, "fork")
+    action(h, path, "approve_plan")
+    auth = grant(h.pid)
+    root = tmp_path.resolve() / "workspaces"
+    root.mkdir(mode=0o700)
+
+    def source(op, bound):
+        auth["generation"] += 1
+        auth["source"] = dict(auth["source"], generation=auth["generation"])
+        return BASE, dict(ORIGINAL)
+
+    def unexpected(*_):
+        pytest.fail("model or build invoked after source changed")
+
+    editor = editors.Editors(
+        h.database,
+        root,
+        source_reader=source,
+        model_reader=unexpected,
+        build=unexpected,
+        grant_reader=lambda op: auth,
+    )
+    job = Worker(h.database, "worker", {"agent": editor}).tick(h.get(path)["run_id"])
+    assert job["status"] == "held" and not list(root.iterdir())
+    assert not h.get(path)["candidates"]
