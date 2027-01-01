@@ -13,7 +13,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .. import hub_preview
 from ..local import ROOT
-from . import catalog, models
+from . import catalog, models, sources
 from .identity import Problem, authenticate, grant, once, require, set_role
 from .store import migrate
 
@@ -112,6 +112,17 @@ def create_app(database, *, attached=False, preview=None):
         with session(request, pid, "owner") as (db, access):
             return write(
                 db, request, access.actor_id, body, lambda: catalog.create_service(db, access, body)
+            )
+
+    @app.post(PROJECT + "/services/{sid}/access")
+    def repository_access(request: Request, pid: str, sid: str, body: models.SourceDecision):
+        with session(request, pid, "owner") as (db, access):
+            return write(
+                db,
+                request,
+                access.actor_id,
+                body,
+                lambda: sources.decide(db, access, sid, body.action, body.version),
             )
 
     @app.post(PROJECT + "/tasks")

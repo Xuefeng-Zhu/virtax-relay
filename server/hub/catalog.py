@@ -207,6 +207,9 @@ def collection(db, access, section, eid):
         rows = db.execute(
             "SELECT * FROM hub_service WHERE project_id=%s ORDER BY name", (pid,)
         ).fetchall()
+        from .sources import attach
+
+        attach(db, pid, rows)
         for row in rows:
             observed = env["observed"].get(row["id"], {})
             row.update(environment_id=env["id"], status=observed.get("status", "unconfigured"))

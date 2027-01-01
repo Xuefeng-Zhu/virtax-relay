@@ -23,6 +23,11 @@ class Member(Input):
     role: Literal["owner", "developer", "viewer", "revoked"]
 
 
+class SourceDecision(Input):
+    action: Literal["approve", "revoke"]
+    version: int = Field(gt=0)
+
+
 class Repository(Input):
     type: Literal["github"]
     repo: str = Field(

@@ -1,0 +1,365 @@
+"""Project-bound GitHub App grants, distinct from service declarations and credentials."""
+
+import re
+
+from psycopg.types.json import Jsonb
+
+from ..hub_build import BuildError, authorize_source
+from .catalog import service
+from .identity import audit, grant, require
+
+SOURCE_JOBS = frozenset({"fork", "agent", "deliver", "base", "base_init", "integrate", "build", "sync"})
+
+
+def _owner(db, access):
+    require(
+        grant(db, access.actor_id, access.project_id, "owner") == access,
+        403,
+        "revoked",
+        "Project access changed",
+    )
+
+
+def _row(db, pid, sid, *, lock=False):
+    return db.execute(
+        """SELECT a.*,a.expires_at>clock_timestamp() AS fresh
+        FROM hub_source_access a WHERE a.project_id=%s AND a.service_id=%s """
+        + ("FOR UPDATE" if lock else "FOR SHARE"),
+        (pid, sid),
+    ).fetchone()
+
+
+def _status(row, service_source):
+    if row is None:
+        return {"state": "unverified", "version": 0}
+    state = row["state"]
+    if row["source"] != service_source:
+        state = "changed"
+    elif state in ("active", "pending") and not row["fresh"]:
+        state = "expired"
+    return dict(
+        state=state,
+        version=row["version"],
+        checked_at=row["checked_at"].isoformat(),
+        expires_at=row["expires_at"].isoformat(),
+        tip=row["tip"] if state in ("active", "pending") else None,
+    )
+
+
+def public_status(db, access, sid):
+    source = service(db, access.project_id, sid)["source"]
+    require(source["type"] == "github", 409, "source", "Select a repository service")
+    return _status(_row(db, access.project_id, sid), source)
+
+
+def attach(db, pid, services):
+    """One query per project. Provider tokens and installation IDs never reach the browser."""
+    grants = {
+        row["service_id"]: row
+        for row in db.execute(
+            "SELECT *,expires_at>clock_timestamp() AS fresh FROM hub_source_access WHERE project_id=%s",
+            (pid,),
+        )
+    }
+    for item in services:
+        if item["source"]["type"] == "github":
+            item["repository_access"] = _status(grants.get(item["id"]), item["source"])
+
+
+def _binding(svc, installation_id, repo_id, generation):
+    config = svc["source"]
+    require(config["type"] == "github", 409, "source", "Select a repository service")
+    require(
+        all(type(i) is int and 0 < i < 2**63 for i in (installation_id, repo_id)),
+        422,
+        "source",
+        "Invalid repository or installation ID",
+    )
+    bound = dict(
+        service=svc["name"],
+        project_id=svc["project_id"],
+        kind="github",
+        installation_id=installation_id,
+        repo_id=repo_id,
+        generation=generation,
+        repo=config["repo"],
+        branch=config["branch"],
+        directory=config["path"],
+    )
+    value = dict(
+        active=True,
+        source=bound,
+        project_id=svc["project_id"],
+        installation_id=installation_id,
+        generation=generation,
+        repositories=[{k: bound[k] for k in ("repo_id", "repo", "branch", "directory")}],
+    )
+    try:
+        authorize_source(bound, value)
+    except BuildError:
+        require(False, 422, "source", "Unsupported repository, service, branch or root directory")
+    return value
+
+
+def verify(database, access, sid, *, installation_id, repo_id, app_jwt):
+    """Verify on the operator's machine, then publish only against the same service and grant."""
+    from .app_source import probe
+
+    pid = access.project_id
+    with database.connect() as db, db.transaction():
+        _owner(db, access)
+        svc = service(db, pid, sid)
+        prior = _row(db, pid, sid)
+    version = prior["version"] if prior else 0
+    same = prior and (prior["installation_id"], prior["repo_id"], prior["source"]) == (
+        installation_id,
+        repo_id,
+        svc["source"],
+    )
+    generation = prior["generation"] if same else (prior["generation"] + 1 if prior else 1)
+    source = _binding(svc, installation_id, repo_id, generation)["source"]
+
+    def unchanged(db, *, lock=False):
+        _owner(db, access)
+        if lock:
+            db.execute("SELECT id FROM hub_service WHERE project_id=%s AND id=%s FOR UPDATE", (pid, sid))
+        current = service(db, pid, sid)
+        row = _row(db, pid, sid, lock=lock)
+        require(
+            svc["version"] == current["version"]
+            and svc["source"] == current["source"]
+            and version == (row["version"] if row else 0),
+            409,
+            "changed",
+            "Service or installation changed during verification",
+        )
+        return row
+
+    def guard():
+        with database.connect() as db, db.transaction():
+            unchanged(db)
+
+    try:
+        tip = probe(source, app_jwt, guard)
+        require(isinstance(tip, str) and re.fullmatch("[a-f0-9]{40}", tip))
+    except Exception:
+        # A stale or failing probe must never reinstate access or disable an unrelated grant.
+        if same and prior["state"] in ("pending", "active"):
+            with database.connect() as db, db.transaction():
+                unchanged(db, lock=True)
+                _withdraw(db, access, sid, "unavailable")
+        tip = None
+    require(tip, 409, "verification", "Repository verification failed")
+    with database.connect() as db, db.transaction():
+        row = unchanged(db, lock=True)
+        renew = same and row["fresh"] and row["state"] == "active"
+        if same and not renew:
+            generation += 1
+        state = "active" if renew else "pending"
+        db.execute(
+            """INSERT INTO hub_source_access
+            (project_id,service_id,installation_id,repo_id,source,generation,version,state,
+             tip,checked_at,expires_at,approved_by)
+            VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,statement_timestamp(),
+                   statement_timestamp()+interval '1 hour',%s)
+            ON CONFLICT(project_id,service_id) DO UPDATE SET
+              installation_id=excluded.installation_id,repo_id=excluded.repo_id,
+              source=excluded.source,generation=excluded.generation,version=excluded.version,
+              state=excluded.state,tip=excluded.tip,checked_at=excluded.checked_at,
+              expires_at=excluded.expires_at,approved_by=excluded.approved_by""",
+            (
+                pid,
+                sid,
+                installation_id,
+                repo_id,
+                Jsonb(svc["source"]),
+                generation,
+                version + 1,
+                state,
+                tip,
+                row["approved_by"] if renew else None,
+            ),
+        )
+        audit(db, access.actor_id, pid, "source.verified", sid, version=version + 1, state=state)
+        return public_status(db, access, sid)
+
+
+def _withdraw(db, access, sid, state):
+    db.execute(
+        """UPDATE hub_source_access SET state=%s,version=version+1,
+        generation=generation+1,approved_by=NULL WHERE project_id=%s AND service_id=%s""",
+        (state, access.project_id, sid),
+    )
+    audit(db, access.actor_id, access.project_id, "source." + state, sid)
+
+
+def decide(db, access, sid, action, version):
+    _owner(db, access)
+    pid = access.project_id
+    svc = service(db, pid, sid)
+    row = _row(db, pid, sid, lock=True)
+    require(
+        row and type(version) is int and version == row["version"],
+        409,
+        "changed",
+        "Repository access changed. Refresh and review it again.",
+    )
+    if action == "approve":
+        require(
+            _status(row, svc["source"])["state"] == "pending",
+            409,
+            "verification",
+            "Verify this repository before approving access",
+        )
+        db.execute(
+            """UPDATE hub_source_access SET state='active',version=version+1,approved_by=%s
+            WHERE project_id=%s AND service_id=%s""",
+            (access.actor_id, pid, sid),
+        )
+        audit(db, access.actor_id, pid, "source.approved", sid, version=version + 1)
+    else:
+        require(action == "revoke" and row["state"] != "revoked", 409, "state", "Already disconnected")
+        _withdraw(db, access, sid, "revoked")
+    return public_status(db, access, sid)
+
+
+def revoke(db, access, sid, version):
+    return decide(db, access, sid, "revoke", version)
+
+
+def generation(db, pid, sid):
+    """Legacy projects may use a separately configured provider. Never fall back after onboarding."""
+    row = _row(db, pid, sid)
+    if row is None:
+        return None
+    require(
+        _status(row, service(db, pid, sid)["source"])["state"] == "active",
+        409,
+        "source",
+        "Repository access required. Check project settings.",
+    )
+    return row["generation"]
+
+
+class Registry:
+    """Worker adapter for BranchTip, AppSource, Editors and GitHubDelivery."""
+
+    def __init__(self, database):
+        self.database = database
+
+    def read(self, pid, sid):
+        with self.database.connect() as db, db.transaction():
+            svc = service(db, pid, sid)
+            row = _row(db, pid, sid)
+            require(
+                _status(row, svc["source"])["state"] == "active",
+                409,
+                "source",
+                "Repository access unavailable",
+            )
+            return _binding(svc, row["installation_id"], row["repo_id"], row["generation"])
+
+    def source(self, pid, sid):
+        return self.read(pid, sid)["source"]
+
+    def __call__(self, op):
+        from .jobs import check
+
+        with self.database.connect() as db, db.transaction():
+            current = db.execute(
+                "SELECT * FROM hub_operation WHERE id=%s AND project_id=%s", (op["id"], op["project_id"])
+            ).fetchone()
+            require(
+                current and current == op and current["status"] in ("running", "held"),
+                409,
+                "source",
+                "Source operation no longer active",
+            )
+            check(db, current)
+        value = self.read(op["project_id"], op["service_id"])
+        require(
+            op["kind"] in SOURCE_JOBS and op.get("source_generation") == value["generation"],
+            409,
+            "source",
+            "Repository authorization changed",
+        )
+        if op["kind"] in ("agent", "deliver"):
+            value["write_repo_id"] = value["source"]["repo_id"]
+        return value
+
+
+def available(db, pid, sid, *, candidate=None):
+    """Existing separately administered workers keep their own grant checks until enrollment."""
+    row = _row(db, pid, sid)
+    if row is None:
+        return True
+    svc = service(db, pid, sid)
+    if _status(row, svc["source"])["state"] != "active":
+        return False
+    if candidate is not None:
+        current = _binding(svc, row["installation_id"], row["repo_id"], row["generation"])
+        return current["source"] == candidate["manifest"].get("source")
+    return True
+
+
+def cancel_queued(db, op):
+    """Return undispatched operations to a reviewable state. Never rewind a dispatched job."""
+    kind, pid, sid, eid, oid = (
+        op[k] for k in ("kind", "project_id", "service_id", "environment_id", "id")
+    )
+    reason = "Repository authorization changed. Review access in project settings."
+    if kind in ("base", "base_init"):
+        db.execute(
+            """UPDATE hub_base_refresh SET status='superseded'
+                    WHERE project_id=%s AND service_id=%s AND operation_id=%s AND status='dispatched'""",
+            (pid, sid, oid),
+        )
+        db.execute(
+            """UPDATE hub_environment SET status='superseded',reason=%s
+                  WHERE project_id=%s AND id=%s AND kind='development_base' AND status='queued'""",
+            (reason, pid, eid),
+        )
+        return
+    task = db.execute(
+        """SELECT * FROM hub_task WHERE project_id=%s AND id=%s AND service_id=%s
+                      AND environment_id=%s AND run_id=%s FOR UPDATE""",
+        (pid, op["intent"].get("task_id"), sid, eid, oid),
+    ).fetchone()
+    if not task:
+        return
+    if kind == "fork" and task["status"] == "planning":
+        if not db.execute(
+            """UPDATE hub_environment SET status='retired',source_point=NULL
+            WHERE project_id=%s AND id=%s AND kind='task' AND status='queued' AND generation=%s
+            AND NOT EXISTS(SELECT 1 FROM hub_resource WHERE environment_id=%s)
+            AND NOT EXISTS(SELECT 1 FROM hub_operation WHERE environment_id=%s AND id<>%s)
+            RETURNING id""",
+            (pid, eid, op["generation"], eid, eid, oid),
+        ).fetchone():
+            return
+        db.execute(
+            """UPDATE hub_task SET environment_id=NULL,branch_id=NULL,base_point=NULL,base_version=NULL
+                    WHERE id=%s""",
+            (task["id"],),
+        )
+        state = "backlog"
+    elif kind == "agent" and task["status"] == "running":
+        db.execute(
+            "UPDATE hub_steer SET status='not_applied' WHERE run_id=%s AND status='queued'", (oid,)
+        )
+        state = "plan_review"
+    elif kind == "sync" and task["status"] == "syncing":
+        db.execute("UPDATE hub_baseline_sync SET status='denied' WHERE operation_id=%s", (oid,))
+        db.execute(
+            "UPDATE hub_environment SET status='suspended' WHERE id=%s AND status='syncing'", (eid,)
+        )
+        state = "suspended"
+    elif kind == "deliver" and task["status"] == "delivering":
+        state = "pr_open" if op["intent"]["action"] == "check_pr" else "accepted"
+    else:
+        return
+    db.execute(
+        """UPDATE hub_task SET status=%s,reason=%s,version=version+1,updated_at=now()
+               WHERE id=%s""",
+        (state, reason, task["id"]),
+    )

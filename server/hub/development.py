@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from psycopg.types.json import Jsonb
 
 from ..db import uid
-from . import sync
+from . import sources, sync
 from .catalog import decide, record, request_review, service
 from .identity import digest, grant, require
 from .jobs import enqueue
@@ -443,12 +443,14 @@ def project(db, op, receipt):
         from .repair import current
 
         if not passed and (
-            task["budget"] <= 0 or (repair_id and current(db, access, task) != repair_id)
+            task["budget"] <= 0
+            or (repair_id and current(db, access, task) != repair_id)
+            or not sources.available(db, pid, task["service_id"], candidate=c)
         ):
             reason = (
                 "QA failed. Budget exhausted."
                 if task["budget"] <= 0
-                else "Automatic repair authorization changed."
+                else "Automatic repair or repository authorization changed."
             )
             db.execute("UPDATE hub_task SET reason=%s WHERE id=%s", (reason, tid))
             note(db, pid, tid, reason)

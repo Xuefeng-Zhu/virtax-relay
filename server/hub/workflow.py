@@ -2,7 +2,7 @@
 
 import re
 
-from . import development
+from . import development, sources
 from .catalog import record
 from .identity import audit, require
 
@@ -17,7 +17,14 @@ def actions(db, access, section, row):
         )
     }
     if section == "tasks":
-        return development.allow(db, access, row, features)
+        allowed = development.allow(db, access, row, features)
+        if not sources.available(db, access.project_id, row["service_id"]):
+            return [
+                a
+                for a in allowed
+                if a not in ("plan", "approve_plan", "sync", "open_pr", "check_pr", "accept")
+            ]
+        return allowed
     if access.role != "owner":
         return []
     if section == "deployments" and "release" in features and row["status"] == "review":
@@ -153,7 +160,9 @@ def detail(db, access, section, oid, *, previews=False):
         ).fetchall()
         for c in result["candidates"]:
             c["preview"] = location + "?candidate=" + c["id"] if previews and c["shared"] else None
-        if row["status"] == "backlog" and "plan" not in result["actions"] and access.role != "viewer":
+        if not sources.available(db, access.project_id, row["service_id"]):
+            result["reason"] = "Repository access required. Check project settings."
+        elif row["status"] == "backlog" and "plan" not in result["actions"] and access.role != "viewer":
             result["reason"] = "A ready Development Base and project task access are required."
     return result
 

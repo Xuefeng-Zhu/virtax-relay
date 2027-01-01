@@ -5,7 +5,7 @@ from psycopg.types.json import Jsonb
 from durable.engine import Conflict, Engine, UnknownOutcome
 
 from ..db import uid
-from . import capacity
+from . import capacity, sources
 from .catalog import environment, record, service
 from .identity import Problem, audit, digest, grant, require
 from .lifecycle import epoch
@@ -54,6 +54,7 @@ def enqueue(db, access, key, kind, eid, intent, *, sid=None):
     require(grant(db, actor, pid, ROLES[kind]) == access, 403, "revoked", "Authorization changed")
     env = environment(db, pid, eid, lock=True, internal=True)
     sv = service(db, pid, sid)["version"] if sid else None
+    source_gen = sources.generation(db, pid, sid) if sid and kind in sources.SOURCE_JOBS else None
     fingerprint = digest([kind, eid, sid, intent])
     previous = db.execute(
         """SELECT * FROM hub_operation WHERE project_id=%s AND actor_id=%s
@@ -68,8 +69,8 @@ def enqueue(db, access, key, kind, eid, intent, *, sid=None):
     activation = epoch(db, pid, kind)
     db.execute(
         """INSERT INTO hub_operation(id,project_id,actor_id,actor_version,member_version,kind,
-        request_key,digest,environment_id,generation,service_id,service_version,intent,status,feature_epoch)
-        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'queued',%s)""",
+        request_key,digest,environment_id,generation,service_id,service_version,intent,status,feature_epoch,source_generation)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'queued',%s,%s)""",
         (
             oid,
             pid,
@@ -85,6 +86,7 @@ def enqueue(db, access, key, kind, eid, intent, *, sid=None):
             sv,
             Jsonb(intent),
             activation,
+            source_gen,
         ),
     )
     graph = {
@@ -195,6 +197,13 @@ def check(db, op):
     if op["service_id"]:
         svc = service(db, pid, op["service_id"])
         require(svc["version"] == op["service_version"], 409, "fenced", "Service version changed")
+        if op["kind"] in sources.SOURCE_JOBS:
+            require(
+                sources.generation(db, pid, op["service_id"]) == op.get("source_generation"),
+                409,
+                "source",
+                "Repository authorization changed",
+            )
     require(
         op["digest"] == digest([op["kind"], op["environment_id"], op["service_id"], op["intent"]]),
         409,
@@ -295,8 +304,11 @@ class Runner:
                 db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (op["id"],))
                 if op["kind"] == "investigate" and ex.code == "capacity" and op["status"] == "queued":
                     _unreserve(db, op)
+                if ex.code == "source" and op["status"] == "queued":
+                    sources.cancel_queued(db, op)
                 if (
                     op["status"] == "queued"
+                    and ex.code != "source"
                     and op["kind"] in ("agent", "preview")
                     and op["intent"].get("repair_id")
                 ):
