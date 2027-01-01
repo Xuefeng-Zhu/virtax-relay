@@ -193,3 +193,25 @@ def test_policy_cannot_reuse_changed_reproduction(hub, tmp_path, monkeypatch, fa
     assert not hub.get(hub.path + "/tasks")["items"]
     assert not hub.get("")["reviews"]
     assert len(lab.t.requests) == 1
+
+
+def test_stopped_investigation_allows_only_owned_workspace_cleanup(hub, tmp_path, monkeypatch):
+    lab, args = _setup(hub, tmp_path, monkeypatch)
+    observer = lab.parent.owned_vm(args["diagnosis"]["external_id"])
+    observer.phase = observer.wanted = "stopped"
+    observer.on = None
+    with pytest.raises(ReviewRequired):
+        lab.observers()
+    checked = []
+    # Simulate reconciliation with only the builder remaining to release.
+    monkeypatch.setattr(lab, "retire_children", lambda: None)
+    monkeypatch.setattr(lab, "release", lambda: checked.append(lab.observers()))
+    monkeypatch.setattr(lab.t, "inventory", lambda: lab.state["inventory"])
+    lab.finish()
+    assert checked == [set()] and lab.state["closed"]
+    with pytest.raises(ReviewRequired):
+        lab.observers()
+    observer.labels["hub-op"] = lab.parent.state["owner"]
+    with pytest.raises(ReviewRequired):
+        lab.finish()
+    assert checked == [set()]

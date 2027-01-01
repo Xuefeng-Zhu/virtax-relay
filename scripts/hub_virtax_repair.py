@@ -41,7 +41,15 @@ class Workspace(Instrumented):
             "Foreign workspace",
         )
         self.parent = parent
+        self.cleaning = False
         super().__init__(parent.t, state, None)
+
+    def finish(self):
+        self.cleaning = True
+        try:
+            super().finish()
+        finally:
+            self.cleaning = False
 
     def save(self, event):
         self.parent.save("development/" + event)
@@ -62,6 +70,15 @@ class Workspace(Instrumented):
             and {mid, writer.id} <= set(self.state["inventory"]["machine"]),
             "Synthetic source has not released its slot",
         )
+        if self.cleaning:
+            observer = p.owned_vm(mid)
+            if stopped(observer) and observer.wanted == "stopped":
+                require(
+                    observer.labels["hub-role"] == "machine"
+                    and observer.labels["hub-op"] == receipt["operation_id"],
+                    "Investigation ownership changed",
+                )
+                return set()
         clone = _check_vm(p, mid, receipt["operation_id"], "machine", p.trial)
         require(clone.on == receipt["node_id"] != writer.on, "Investigation moved")
         return {mid}
