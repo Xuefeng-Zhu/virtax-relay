@@ -56,6 +56,11 @@ class Runtime(HubVirtax):
             "memory": snap.shape.memory,
             "cpus": snap.shape.cpus,
             "architecture": snap.needs.architecture,
+            **(
+                {"interrupt_controller": snap.needs.interrupt_controller}
+                if snap.needs.interrupt_controller is not None
+                else {}
+            ),
             "nics": {name: [dev.network, policy(dev.egress)] for name, dev in nets.items()},
         }
 

@@ -20,6 +20,38 @@ def require(ok, reason):
         raise ReviewRequired(reason)
 
 
+def _host_id(value):
+    return value.strip().rstrip(".").casefold() if isinstance(value, str) else ""
+
+
+def check_target(worker, needs, name):
+    """Validate the hardware constraints reported by Virtax 0.1.25."""
+    require(
+        worker.kind == "worker"
+        and worker.name == name
+        and worker.health == "alive"
+        and worker.membership == "serving"
+        and worker.placement == "included"
+        and not worker.held
+        and worker.has is not None,
+        "Restore worker is unavailable",
+    )
+    arch = needs.architecture
+    irq = needs.interrupt_controller
+    require(
+        worker.has.architecture == arch
+        and (
+            (arch == "x86-64" and irq is None)
+            or (
+                arch == "arm64"
+                and irq in ("gic-v2", "gic-v3")
+                and irq in worker.has.interrupt_controllers
+            )
+        ),
+        "Incompatible restore architecture or interrupt controller",
+    )
+
+
 @dataclass(frozen=True)
 class Intent:
     operation_id: str
@@ -92,7 +124,7 @@ class HubVirtax:
             and p.source_id == intent.source_id
             and p.trial_id
             and p.source_worker
-            and p.source_host,
+            and _host_id(p.source_host),
             "Missing current physical placement",
         )
         binding = [p.trial_id, p.source_id, p.source_worker, p.source_host]
@@ -101,8 +133,8 @@ class HubVirtax:
             require(
                 p.target_worker
                 and p.target_worker != p.source_worker
-                and p.target_host
-                and p.target_host != p.source_host
+                and _host_id(p.target_host)
+                and _host_id(p.target_host) != _host_id(p.source_host)
                 and type(p.slots) is int
                 and p.slots >= 1
                 and FENCES <= p.fences,
@@ -112,10 +144,12 @@ class HubVirtax:
             require(self.state.setdefault("target", target_binding) == target_binding, "Target changed")
         return p
 
-    def _write(self, intent, action, call, *, target=False, record=None, on_denied=None):
+    def _write(self, intent, action, call, *, target=False, record=None, on_denied=None, preflight=None):
         self.journal(intent, "before:" + action, self.state)
         try:
             p = self._admit(intent, action, target=target)
+            if preflight is not None:
+                preflight(p)
         except Exception:
             if on_denied:
                 on_denied()
@@ -178,7 +212,7 @@ class HubVirtax:
         require(row.setdefault("sizes", sizes) == sizes, "Point sizes changed")
         return point, nets
 
-    def _allocate(self, intent, row, key, kind, create):
+    def _allocate(self, intent, row, key, kind, create, *, preflight=None):
         labels = {"relay-hub": self.state["binding"][0], "hub-op": intent.operation_id, "hub-role": key}
         require(not getattr(self.client, kind).list(labels=labels), "Prior allocation needs review")
         slot = {"kind": kind, "labels": labels, "id": None}
@@ -195,6 +229,7 @@ class HubVirtax:
             target=kind != "point",
             record=record,
             on_denied=lambda: row["resources"].pop(key),
+            preflight=preflight,
         )
 
     def _observe_guest(self, machine_id, challenge):
@@ -350,6 +385,13 @@ class HubVirtax:
         retained = self._point(point_id)
         point, nets = self._safe_point(p, retained)
         require(nets.keys() == p.nics, "Unfenced source interface")
+
+        def preflight(current):
+            check_target(
+                self.client.cluster.node(current.target_worker), point.needs, current.target_worker
+            )
+
+        preflight(p)
         envs = self.state["environments"]
         require(intent.environment_id not in envs, "Environment already registered")
         require(type(expires_at) is int and time.time() < expires_at <= p.valid_until, "Invalid expiry")
@@ -417,7 +459,7 @@ class HubVirtax:
                 start, on=current.target_worker, devices=extra, labels=labels, **options
             )
 
-        m = self._allocate(intent, row, "machine", "machine", create)
+        m = self._allocate(intent, row, "machine", "machine", create, preflight=preflight)
         row["machine_id"] = m.id
         _observe(m, self.client.machine.get, _running, timeout=90)
         self._check_clone(p, row)

@@ -67,7 +67,7 @@ def machine(key, labels, on, devices):
         called_off=None,
         arriving=None,
         shape=Obj(kind="efi", cpus=2, memory=2 << 30, devices=devices),
-        needs=Obj(architecture="x86-64"),
+        needs=virtax.Needs(architecture="x86-64", interrupt_controller=None),
     )
 
 
@@ -91,6 +91,17 @@ class Lab:
             frozenset({"old", "management"}),
         )
         self.client = Obj(
+            cluster=Obj(
+                node=lambda name: Obj(
+                    name=name,
+                    kind="worker",
+                    health="alive",
+                    membership="serving",
+                    placement="included",
+                    held=None,
+                    has=virtax.Has(architecture="x86-64", interrupt_controllers=()),
+                )
+            ),
             machine=Inventory(),
             point=Inventory(),
             disk=Inventory(),
@@ -430,7 +441,9 @@ def test_real_linux_probe_memory_challenge_and_three_file_markers(tmp_path, monk
         root.mkdir()
         guest.persist(root / "relay-marker", hashlib.sha256(key.encode()).hexdigest())
     guest.persist(roots["boot"] / "value", "base")
-    monkeypatch.setattr(guest, "sql", lambda query: "1105|incompatible" if "SELECT id,state" in query else "base")
+    monkeypatch.setattr(
+        guest, "sql", lambda query: "1105|incompatible" if "SELECT id,state" in query else "base"
+    )
     values = {"GET": "base", "LRANGE": '{"shipment_id":1105}', "HGET": "pending"}
     monkeypatch.setattr(guest, "redis", lambda key, *args: values[key])
     seed = guest.sample(b"resident", "a" * 64)
