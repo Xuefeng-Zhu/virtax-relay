@@ -57,7 +57,7 @@ class Hub:
 
 
 @contextmanager
-def controller(directory: Path):
+def controller(directory: Path, *, preview=None):
     """Keep the stopped ledger for this trial. Never adopt an existing database."""
     if not directory.is_absolute():
         raise ValueError("Expected an absolute trial directory")
@@ -70,6 +70,11 @@ def controller(directory: Path):
     with postgres(ledger) as url:
         database = DB(url)
         # create_app performs the dedicated Hub migration once.
-        client = TestClient(create_app(database), raise_server_exceptions=False, follow_redirects=False)
+        client = TestClient(
+            create_app(database, preview=preview),
+            base_url=preview.control_origin if preview else "http://testserver",
+            raise_server_exceptions=False,
+            follow_redirects=False,
+        )
         with closing(client), client:
             yield Hub(database, client)

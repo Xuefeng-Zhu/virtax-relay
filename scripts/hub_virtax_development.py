@@ -45,6 +45,7 @@ ARCHIVE_WRITES = {
     "qa-advance": ("qa", "advance", ""),
     "preview-write": ("preview", "write", "b"),
     "preview-advance": ("preview", "advance", ""),
+    "wake-write": ("wake", "write", "a"),
 }
 ARCHIVE_BINDINGS = {
     "base-bound",
@@ -52,6 +53,7 @@ ARCHIVE_BINDINGS = {
     "qa-bound",
     "preview-bound",
     "restore-bound",
+    "wake-bound",
     *ARCHIVE_WRITES,
 }
 
@@ -229,7 +231,13 @@ class Development(Session):
         plans = {owners[base]: ("base", None, self.state["base_node"])}
         for e in events:
             event, oid = e.get("event"), e["operation_id"]
-            if event in ("task-dispatch", "qa-dispatch", "preview-dispatch", "restore-dispatch"):
+            if event in (
+                "task-dispatch",
+                "qa-dispatch",
+                "preview-dispatch",
+                "restore-dispatch",
+                "wake-dispatch",
+            ):
                 role = event.removesuffix("-dispatch")
                 parent = base if role == "task" else e.get("source_id")
                 require(parent in owners and oid not in plans, "Unknown parent or reused operation")
@@ -237,7 +245,8 @@ class Development(Session):
                 target = WORKERS[1 - WORKERS.index(source)]
                 require(
                     (parent_role == "base" if role == "task" else parent_role in ("task", "preview"))
-                    and (role == "restore" or parent_role != "preview")
+                    and (role == "restore" or (role == "wake") == (parent_role == "preview"))
+                    and (role != "wake" or self.state.get("wake_trial") is True)
                     and e.get("worker", target) == target,
                     "Invalid archive destination",
                 )
@@ -273,7 +282,11 @@ class Development(Session):
         require(len(set(owners.values())) == len(owners), "Duplicate VM owner")
         require(len(live) <= 4 and (action != "create-machine" or len(live) < 4), "Guest limit")
         require(
-            mid in owners and (mid in live or (op and op.get("kind") in ("restore", "archive_release"))),
+            mid in owners
+            and (
+                mid in live
+                or (op and op.get("kind") in ("restore", "archive_release", "preview_resume"))
+            ),
             "Missing archive source",
         )
         if action in ("reserve", "fork", "create-machine"):
@@ -490,7 +503,8 @@ def reserve(t, source, rolling, state, commit, root, mode, base_node):
         )
         state.update(
             trial=t.trial,
-            archive_trial=mode == "archive",
+            archive_trial=mode in ("archive", "wake"),
+            wake_trial=mode == "wake",
             subjects=t.layout["subjects"],
             base_node=base_node,
             inventory=t.inventory(),
@@ -507,15 +521,17 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
     try:
         if mode != "cleanup":
             from scripts.hub_virtax_lab_api import controller
+            from scripts.hub_virtax_preview import SETTINGS
             from scripts.hub_virtax_workspace import run
 
-            with controller(root.resolve()) as h:
+            with controller(root.resolve(), preview=SETTINGS if mode == "wake" else None) as h:
                 run(
                     h,
                     lab,
                     resume=mode == "resume",
                     crash=crash_worker if mode == "crash" else None,
                     archive=mode == "archive",
+                    wake=mode == "wake",
                 )
     except Exception as exc:
         print("Trial stopped", type(exc).__name__, flush=True)
@@ -530,8 +546,8 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
 def main():
     args = sys.argv[1:]
     require(
-        len(args) == 2 and args[0] in ("plan", "resume", "crash", "archive", "cleanup"),
-        "Expected plan, resume, crash or archive with WORKER, or cleanup BATCH",
+        len(args) == 2 and args[0] in ("plan", "resume", "crash", "archive", "wake", "cleanup"),
+        "Expected plan, resume, crash, archive or wake with WORKER, or cleanup BATCH",
     )
     mode, value = args
     cleanup = mode == "cleanup"

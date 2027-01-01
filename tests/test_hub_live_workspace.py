@@ -97,6 +97,30 @@ def archive_fixture(monkeypatch, fault=None):
     return lab
 
 
+def test_wake_once_and_share_on_new_worker(hub, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from scripts.hub_virtax_preview import SETTINGS
+    from server.hub.api import create_app
+
+    hub.client.close()
+    hub.client = TestClient(create_app(hub.database, preview=SETTINGS), base_url=SETTINGS.control_origin)
+    lab = archive_fixture(monkeypatch)
+    lab.state["wake_trial"] = True
+    result = run(hub, lab, wake=True)
+    wake = result["wake"]
+    assert wake["restored"] and wake["revoked"] and wake["shared_write"]
+    assert len(lab.t.requests) == 4 and len(lab.t.cuts) == 3
+    assert lab.t.guests[wake["machine_id"]]["orders"] == [1105, 1106]
+    assert lab.t.guests[wake["machine_id"]]["value"] == "a"
+    assert lab.t.guests[result["machine_id"]]["orders"] == [1105]
+    assert lab.t.cuts[wake["point_id"]]["value"] == "b"
+    assert len(lab.inventory()["machine"]) == 4
+    assert not any(
+        secret in json.dumps(lab.state) for secret in (hub.token, hub.dev, hub.dev2, '"ticket"')
+    )
+
+
 def test_archive_restore(hub, monkeypatch):
     lab = archive_fixture(monkeypatch)
     result = run(hub, lab, archive=True)

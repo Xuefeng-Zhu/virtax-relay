@@ -43,15 +43,15 @@ def complete(worker, oid):
     return job["receipt"]
 
 
-def recovered(h, drivers, oid):
+def recovered(h, drivers, oid, *, kind="restore"):
     """Lose a real allocation response after the SDK inventory was journalled."""
     applied = []
 
     def lose(op, guard):
-        applied.append(drivers["restore"].apply(op, guard))
+        applied.append(drivers[kind].apply(op, guard))
         raise TimeoutError("Lost restore response")
 
-    sender = Worker(h.database, "archive-sender", {"restore": SimpleNamespace(apply=lose)})
+    sender = Worker(h.database, "archive-sender", {kind: SimpleNamespace(apply=lose)})
     sender.runner = Runner(h.database, seconds=300)
     require(
         sender.tick(oid)["status"] == "held" and len(applied) == 1, "No completed restore to reconcile"
@@ -61,7 +61,7 @@ def recovered(h, drivers, oid):
     return receipt
 
 
-def exercise(h, lab, record, summary, challenge, initial):
+def exercise(h, lab, record, summary, challenge, initial, *, wake=False):
     tid = summary["task_id"]
     task_eid = summary["environment_id"]
     task_vm = summary["machine_id"]
@@ -203,6 +203,28 @@ def exercise(h, lab, record, summary, challenge, initial):
     check(left.vm_id, reviewed)
     check(task_vm, edited)
     check(lab.source.id, initial)
+
+    if wake:
+        from scripts.hub_virtax_preview import exercise_wake
+
+        result = exercise_wake(
+            h,
+            lab,
+            record,
+            drivers,
+            worker,
+            cid,
+            signature,
+            left,
+            check,
+            reviewed,
+            lab.client.machine.get(task_vm).on,
+        )
+        check(task_vm, edited)
+        check(lab.source.id, initial)
+        require(h.get(path)["status"] == "review", "Review was advanced")
+        record("wake-verified", result["job"], **result)
+        return result
 
     envs = {task_eid: (task_vm, edited), left.environment_id: (preview_vm, reviewed)}
     destinations = {
