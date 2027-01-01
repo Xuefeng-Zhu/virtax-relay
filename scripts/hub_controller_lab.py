@@ -1,10 +1,14 @@
 """Real HTTP/DB/Docker exercise. Only ephemeral environments and the local synthetic Northwind app."""
 
 import json
+import multiprocessing
+import os
 import subprocess
 import tempfile
-from contextlib import ExitStack
+import time
+from contextlib import ExitStack, closing
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -14,8 +18,10 @@ from server.app import application
 from server.db import DB, uid
 from server.hub.catalog import environment
 from server.hub.identity import grant, issue
+from server.hub.jobs import Runner
 from server.hub.lifecycle import enable, save_revision
 from server.hub.operations import deployment
+from server.hub.orchestrator import Controller
 from server.hub.runtime import Hosting, provision
 from server.hub.worker import Worker
 from server.hub_build import northwind_services, revision
@@ -23,6 +29,166 @@ from server.hub_host import require
 from server.local import ROOT, postgres
 
 from .hub_host import DockerHost, images, seed
+
+CRASH = 79
+LEASE_SECONDS = 3
+
+
+def inventory(runtime):
+    containers = runtime.inventory()
+    volumes = sorted(runtime.volumes())
+    networks = runtime.networks()
+    require(
+        len(containers) == 8
+        and volumes == [runtime.name + "-pg", runtime.name + "-redis"]
+        and len(networks) == 1
+        and runtime.docker("network", "inspect", "-f", "{{.Internal}}", networks[0]) == "true",
+        "Unexpected provisioned resources",
+    )
+    return {
+        "containers": containers,
+        "volumes": runtime.docker(
+            "volume", "inspect", "-f", "{{.Name}} {{.CreatedAt}}", *volumes
+        ).splitlines(),
+        "network": networks[0],
+        "orders": runtime.tls()["orders"],
+        "redis": runtime._exec("redis", "redis-cli", "--raw", "HGET", "status", "1121"),
+    }
+
+
+def crash_worker(url, scope, private, built, request):
+    class Interrupted(DockerHost):
+        def inspect(self, rev):
+            actual = super().inspect(rev)
+            seed(self)
+            evidence = {"actual": actual, "inventory": inventory(self), "worker_pid": os.getpid()}
+            (private / "before.json").write_text(json.dumps(evidence))
+            # Kill the entire worker including its heartbeat before either success receipt.
+            os._exit(CRASH)
+
+    database = DB(url)
+    runtime = Interrupted(scope, private, built)
+    worker = Worker(database, "crash-host", {"provision": Hosting(database, lambda _: runtime)})
+    worker.runner = Runner(database, seconds=LEASE_SECONDS)
+    worker.tick(request)
+    raise AssertionError("Worker survived provision")
+
+
+def recover_provision(database, actor, scope, private, built, request, stack):
+    pid, base, generation = scope
+    # Own cleanup even when the child fails before writing the evidence file.
+    stack.callback(DockerHost(scope, private, built).close)
+    child = multiprocessing.get_context("spawn").Process(
+        target=crash_worker, args=(database.url, scope, private, built, request)
+    )
+    child.start()
+    try:
+        child.join(240)
+        require(child.exitcode == CRASH, "Worker failed outside the selected crash point")
+    finally:
+        if child.is_alive():
+            child.kill()
+            child.join()
+    before = json.loads((private / "before.json").read_text())
+    require(
+        before["worker_pid"] == child.pid != os.getpid()
+        and before["inventory"]["orders"] == [[1121, "shipped"]]
+        and before["inventory"]["redis"] == "shipped",
+        "Missing worker or order evidence",
+    )
+    with database.connect() as db:
+        lease = db.execute(
+            """SELECT s.due_at,clock_timestamp() AS observed FROM hub_operation o
+            JOIN dw_steps s ON s.run_id=o.id AND s.path='apply'
+            JOIN hub_external_state j ON j.project_id=o.project_id AND j.scope=%s
+            WHERE o.id=%s AND o.status='running' AND o.receipt IS NULL
+              AND s.status='running' AND s.attempt=1 AND s.worker='crash-host'
+              AND j.state->'operations'->o.id->>'action'='ensure'
+              AND j.state->'operations'->o.id->'result' IS NULL""",
+            (f"hosting/{base}/{generation}", request),
+        ).fetchone()
+        require(lease and lease["due_at"] > lease["observed"], "Expected a live, unacknowledged lease")
+        time.sleep((lease["due_at"] - lease["observed"]).total_seconds())
+        expired = db.execute("SELECT clock_timestamp() AS ts").fetchone()["ts"]
+        require(expired >= lease["due_at"], "Lease still live")
+
+    runtime = DockerHost(scope, private, built)
+    lookups = []
+
+    class RecoveryOnly(Hosting):
+        def apply(self, op, guard):
+            raise AssertionError("Must not replay provision after losing the reply")
+
+        def lookup(self, op):
+            lookups.append(op["id"])
+            return super().lookup(op)
+
+    drivers = {"provision": RecoveryOnly(database, lambda _: runtime)}
+    telemetry = SimpleNamespace(signals=lambda _: (), overloaded=lambda _: True)
+    with closing(
+        Controller(database, actor, pid, drivers, worker_id="recovery", telemetry=telemetry)
+    ) as ctl:
+        for _ in range(2):
+            ctl.tick()
+            require(ctl.wait_idle(90) and not ctl.errors, "Controller failed to reconcile")
+
+    with database.connect() as db:
+        require(
+            lookups == [request]
+            and db.execute(
+                "SELECT 1 FROM hub_operation WHERE id=%s AND status='completed' AND receipt IS NOT NULL",
+                (request,),
+            ).fetchone(),
+            "Controller did not complete provision before redelivery",
+        )
+    duplicate = Worker(database, "redelivery", drivers)
+    require(duplicate.tick(request) is None, "Provision redelivered")
+    repeated = duplicate.reconcile(pid, request)
+    with database.connect() as db:
+        row = db.execute(
+            """SELECT o.receipt,s.attempt FROM hub_operation o
+            JOIN dw_steps s ON s.run_id=o.id AND s.path='apply'
+            JOIN hub_external_state j ON j.project_id=o.project_id AND j.scope=%s
+            WHERE o.id=%s AND o.status='completed' AND s.status='succeeded'
+            AND o.receipt=s.output AND j.state->'operations'->o.id->'result'=o.receipt->'actual'""",
+            (f"hosting/{base}/{generation}", request),
+        ).fetchone()
+        events = [
+            r["event"]
+            for r in db.execute(
+                "SELECT event FROM hub_audit WHERE object_id=%s ORDER BY seq", (request,)
+            )
+        ]
+        logs = db.execute(
+            "SELECT count(*) AS n FROM hub_log WHERE environment_id=%s", (base,)
+        ).fetchone()
+    require(
+        row
+        and row["attempt"] == 1
+        and logs["n"] == 6
+        and events == ["queued", "before:ensure", "lease_expired", "completed"]
+        and all(row["receipt"]["actual"][k] == v for k, v in before["actual"].items())
+        and repeated == row["receipt"]
+        and lookups == [request],
+        "Provision replayed or inventory mismatch",
+    )
+    after = inventory(runtime)
+    require(after == before["inventory"], "Resources or order changed during recovery")
+    return runtime, {
+        "operation": request,
+        "exit_code": child.exitcode,
+        "lease_seconds": LEASE_SECONDS,
+        "observed": lease["observed"].isoformat(),
+        "due": lease["due_at"].isoformat(),
+        "expired": expired.isoformat(),
+        "before": before,
+        "after": after,
+        "events": events,
+        "inventory_lookups": lookups,
+        "attempts": row["attempt"],
+        "receipt": row["receipt"],
+        "readiness_logs": logs["n"],
+    }
 
 
 def exercise(db_url, built, private, stack):
@@ -63,16 +229,9 @@ def exercise(db_url, built, private, stack):
         )
         rid = save_revision(db, pid, initial)
         request = provision(db, access, "seed", base, rid)
-    runtime = DockerHost((pid, base, 1), private, built)
-    stack.callback(runtime.close)
-    host = Hosting(database, lambda scope: runtime)
-    worker = Worker(database, "local-host", {"provision": host})
-    first = worker.tick(request)
-    require(
-        first and first["status"] == "completed" and not worker.tick(request),
-        "Startup failed or replayed",
+    runtime, recovery = recover_provision(
+        database, actor, (pid, base, 1), private, built, request, stack
     )
-    seed(runtime)
     rows = client.get("/api/hub" + project + "/services", params={"environment_id": base}).json()[
         "items"
     ]
@@ -127,6 +286,7 @@ def exercise(db_url, built, private, stack):
     )
     return {
         "scope": "isolated local Docker",
+        "provision_recovery": recovery,
         "new_revision": new,
         "changed": ["api"],
         "base": base,
