@@ -114,6 +114,8 @@ def wait_services(c, mid):
 
 class Development(Session):
     commit_sha = FIXTURE
+    source_cpus = 2
+    source_memory = 2 << 30
 
     def __init__(self, t, state, commit):
         super().__init__(t, state, commit)
@@ -181,8 +183,8 @@ class Development(Session):
             return c.machine.create(
                 virtax.FromEfi(disk=boot.id, architecture="x86-64"),
                 on=node,
-                cpus=2,
-                memory=2 << 30,
+                cpus=self.source_cpus,
+                memory=self.source_memory,
                 devices=extra,
                 labels=labels,
             )

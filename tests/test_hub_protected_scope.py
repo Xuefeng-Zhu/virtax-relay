@@ -10,6 +10,7 @@ import pytest
 import virtax
 
 from scripts.hub_virtax_protected import Protected
+from scripts.hub_virtax_rolling import plan
 from scripts.hub_virtax_trial import Trial
 from server.hub_virtax import HubVirtax, Placement
 from server.provider import ReviewRequired
@@ -78,6 +79,37 @@ def test_split_requires_different_physical_hosts(lab):
     lab.layout["subjects"][1] = "host-b"
     with pytest.raises(ReviewRequired, match="Shared worker host"):
         Protected(lab.t, lab.state, Mock(), split=True)
+
+
+def test_solo_is_split_and_distinct_from_the_two_vcpu_spec(lab):
+    with pytest.raises(ReviewRequired, match="separate observer"):
+        Protected(lab.t, lab.state, Mock(), solo=True)
+    manifests = []
+    for split, solo in [(False, False), (True, False), (True, True)]:
+        trial = Protected(lab.t, lab.state, Mock(), split=split, solo=solo)
+        result = plan(trial, "base", "baseline", 60, 5, 0, {"used": 0}, source_worker="worker-1")
+        assert result["spec"]["placement"] == dict(
+            writer_cpus=1 if solo else 2,
+            writer_bytes=2 << 30,
+            peer_worker="worker-0" if split else "worker-1",
+            peer_host="host-a" if split else "host-b",
+        )
+        manifests.append(result["spec_digest"])
+    assert len(set(manifests)) == 3
+
+
+@pytest.mark.parametrize("field,changed", [("cpus", 2), ("memory", 1 << 30)])
+def test_solo_requires_exact_writer_shape_at_dispatch(lab, field, changed):
+    trial = Protected(lab.t, lab.state, Mock(), split=True, solo=True)
+    trial.source_id, trial.observer, trial.net = lab.source_id, lab.observer, lab.net
+    trial.c.machine.get("new-peer").on = "worker-0"
+    shape = trial.c.machine.get("new-source").shape
+    shape.cpus = 1
+    intent = trial.intent("solo")
+    assert trial(intent, "inspect").source_host == "host-b"
+    setattr(shape, field, changed)
+    with pytest.raises(ReviewRequired, match="shape"):
+        trial(intent, "create-point")
 
 
 def test_only_fresh_source_can_be_measured(lab):

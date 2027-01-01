@@ -365,6 +365,8 @@ def plan(t, run_id, mode, seconds, rate, start, before, degraded=False, *, sourc
         sync_policy="unverified" if degraded else "synchronous",
     )
     spec["degraded_requests" if degraded else "normal_requests"] = count
+    if hasattr(t, "measurement_profile"):
+        spec["placement"] = t.measurement_profile()
     # Empty coverage explicitly leaves unobserved Q02 channels unverified.
     return dict(
         id=run_id,

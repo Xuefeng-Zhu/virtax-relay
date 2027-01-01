@@ -1,7 +1,8 @@
 """Short paired latency exercise on a new private, WAL-protected Northwind fixture.
 
-Run as 'sample', 'paired' (two HTTP paths), 'split' (remote peer), 'guarded' or 'cleanup BATCH' from the EFI
-builder directory. Never resume the retained incident source or retire its cuts.
+Run as 'sample', 'paired' (two HTTP paths), 'split' (remote peer), 'solo' (remote peer,
+one writer vCPU), 'guarded' or 'cleanup BATCH' from the EFI builder directory.
+Never resume the retained incident source or retire its cuts.
 """
 
 import hashlib
@@ -113,13 +114,23 @@ def protect(lab, alive):
 class Protected(Development):
     docker = True
 
-    def __init__(self, t, state, commit, *, split=False):
+    def __init__(self, t, state, commit, *, split=False, solo=False):
         super().__init__(t, state, commit)
+        require(not solo or split, "Single vCPU trial requires a separate observer")
+        self.source_cpus = 1 if solo else 2
         self.trial = "measure-" + state["batch"]
         self.layout = t.layout
         self.peer_node = "worker-0" if split else NODE
         self.peer_host = self.layout["subjects"][1 if split else 2]
         require(not split or self.peer_host != self.layout["subjects"][2], "Shared worker host")
+
+    def measurement_profile(self):
+        return dict(
+            writer_cpus=self.source_cpus,
+            writer_bytes=self.source_memory,
+            peer_worker=self.peer_node,
+            peer_host=self.peer_host,
+        )
 
     def new_lan(self):
         data = Path("lan.json").read_bytes()
@@ -258,9 +269,11 @@ class Protected(Development):
                 disks, _ = devices(m.shape)
                 require(
                     m.inside is None
+                    and m.shape.cpus == self.source_cpus
+                    and m.shape.memory == self.source_memory
                     and disks
                     == {"boot": ids["system"], "postgres": ids["postgres"], "redis": ids["redis"]},
-                    "Source disk drift",
+                    "Source shape or disk drift",
                 )
             else:
                 require(
@@ -285,7 +298,11 @@ class Protected(Development):
         self.commit(intent, event, self.state)
 
     def measure(self, root, trial):
-        require((trial == "split") == (self.peer_node != NODE), "Unexpected observer placement")
+        require(
+            (trial in ("split", "solo")) == (self.peer_node != NODE)
+            and self.source_cpus == (1 if trial == "solo" else 2),
+            "Unexpected trial profile",
+        )
         owner = self.t.intent("protected-source").operation_id
         self.state["events"].append(dict(event="base-dispatch", operation_id=owner))
         self.bind(owner)
@@ -343,8 +360,7 @@ class Protected(Development):
                 dict(
                     Q02="unverified",
                     trial=trial,
-                    peer_worker=self.peer_node,
-                    peer_host=self.peer_host,
+                    **self.measurement_profile(),
                     runs=summaries,
                     replication=stream,
                     final=final,
@@ -357,8 +373,8 @@ def main():
     args = sys.argv[1:]
     cleanup = len(args) == 2 and args[0] == "cleanup" and re.fullmatch("[0-9a-f]{24}", args[1])
     require(
-        cleanup or args in (["sample"], ["paired"], ["guarded"], ["split"]),
-        "Expected sample, paired, guarded, split or cleanup BATCH",
+        cleanup or args in (["sample"], ["paired"], ["guarded"], ["split"], ["solo"]),
+        "Expected sample, paired, guarded, split, solo or cleanup BATCH",
     )
     batch = args[1] if cleanup else secrets.token_hex(12)
     root = ROOT / batch
@@ -373,7 +389,7 @@ def main():
         ):
             print("Protected batch", batch, flush=True)
             reserve(t, source, rolling, state, commit, root, args[0], NODE)
-            lab = Protected(t, state, commit, split=args[0] == "split")
+            lab = Protected(t, state, commit, split=args[0] in ("split", "solo"), solo=args[0] == "solo")
             try:
                 if not cleanup:
                     with deadline(720):
