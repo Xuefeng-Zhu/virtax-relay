@@ -118,9 +118,40 @@ def stage(h, lab):
     return oid, builder, tip
 
 
+def _lost_allocation(h, lab, worker, oid, kind):
+    """Lose only the reply, then verify the original machine from a replacement worker."""
+    driver = worker.drivers[kind]
+    applied = []
+
+    def drop(op, guard):
+        applied.append(driver.apply(op, guard))
+        raise TimeoutError
+
+    sender = Worker(h.database, "sender", {kind: SimpleNamespace(apply=drop)})
+    count = len(lab.requests)
+    assert sender.tick(oid)["status"] == "held"
+    assert len(applied) == 1 and len(lab.requests) == count + 1
+    replacement = Worker(h.database, "recovery", worker.drivers)
+    receipt = replacement.reconcile(h.pid, oid)
+    assert receipt == applied[0] and receipt["external_id"] in lab.client.machine.items
+    assert len(lab.requests) == count + 1
+    return receipt
+
+
 @pytest.mark.parametrize(
     "mode",
-    ["normal", "lost", "disk_changed", "lost_base", "resume", "cold", "archive", "media", "expire"],
+    [
+        "normal",
+        "lost",
+        "disk_changed",
+        "lost_base",
+        "resume",
+        "cold",
+        "archive",
+        "media",
+        "expire",
+        "lost_recovery",
+    ],
 )
 def test_base_through_task_and_candidates(hub, mode):
     h, lab = hub, Inventory()
@@ -182,7 +213,7 @@ def test_base_through_task_and_candidates(hub, mode):
     assert h.get(path)["status"] == "plan_review"
     task_vm = receipt["external_id"]
     lab.guests[task_vm]["value"] = "changed after plan"
-    if mode in ("resume", "cold"):
+    if mode in ("resume", "cold", "lost_recovery"):
         action(h, path, "suspend")
         suspend_id = h.get(path)["run_id"]
         original = storage.apply
@@ -191,8 +222,10 @@ def test_base_through_task_and_candidates(hub, mode):
             original(op, guard)
             raise TimeoutError
 
-        storage.apply = lose_after_release
-        assert worker.tick(suspend_id)["status"] == "held"
+        # The same Hibernate instance handles archive freezes and releases.
+        # Drop only the suspend reply, then reconcile on the unmodified worker.
+        sender = Worker(h.database, "sender", {"suspend": SimpleNamespace(apply=lose_after_release)})
+        assert sender.tick(suspend_id)["status"] == "held"
         assert task_vm not in lab.client.machine.items
         released = worker.reconcile(h.pid, suspend_id)
         assert released["released"] and h.get(path)["status"] == "suspended"
@@ -201,13 +234,17 @@ def test_base_through_task_and_candidates(hub, mode):
         if mode == "cold":
             lab.cuts[released["point_id"]]["memory"] = "cold boot"
         action(h, path, "resume")
-        resumed = worker.tick(h.get(path)["run_id"])
-        if mode == "cold":
-            assert resumed["status"] == "held"
-            assert h.get(path)["status"] != "plan_review"
-            return
-        assert resumed["status"] == "completed"
-        task_vm = resumed["receipt"]["external_id"]
+        resume_id = h.get(path)["run_id"]
+        if mode == "lost_recovery":
+            task_vm = _lost_allocation(h, lab, worker, resume_id, "resume")["external_id"]
+        else:
+            resumed = worker.tick(resume_id)
+            if mode == "cold":
+                assert resumed["status"] == "held"
+                assert h.get(path)["status"] != "plan_review"
+                return
+            assert resumed["status"] == "completed"
+            task_vm = resumed["receipt"]["external_id"]
         assert lab.guests[task_vm]["value"] == "changed after plan"
         assert h.get(path)["environment_id"] == task["environment_id"]
     action(h, path, "approve_plan")
@@ -226,10 +263,11 @@ def test_base_through_task_and_candidates(hub, mode):
     assert preview["status"] == "completed"
     assert qa["receipt"]["point_id"] == preview["receipt"]["point_id"] == before
     assert len({task_vm, qa["receipt"]["external_id"], preview["receipt"]["external_id"]}) == 3
-    assert len(lab.requests) == 3 + (mode == "resume") and len(lab.cuts) == 2 + (mode == "resume")
+    resumed_task = mode in ("resume", "lost_recovery")
+    assert len(lab.requests) == 3 + resumed_task and len(lab.cuts) == 2 + resumed_task
     assert lab.guests[task_vm]["value"] == "changed after plan"
     assert lab.guests[lab.source.id]["sync"] is True and h.get(path)["status"] == "review"
-    if mode in ("archive", "media", "expire"):
+    if mode in ("archive", "media", "expire", "lost_recovery"):
         _archive_and_restore(h, lab, path, worker, task_vm, preview["receipt"]["external_id"], mode)
 
 
@@ -267,9 +305,12 @@ def _archive_and_restore(h, lab, path, worker, task_vm, preview_vm, mode):
         eid = op["environment_id"]
         with h.database.connect() as db, db.transaction():
             job = retention.request_restore(db, owner, task["id"], eid, "recover-" + eid)
-        result = worker.tick(job)
-        assert result["status"] == "completed"
-        restored = result["receipt"]["external_id"]
+        if mode == "lost_recovery":
+            restored = _lost_allocation(h, lab, worker, job, "restore")["external_id"]
+        else:
+            result = worker.tick(job)
+            assert result["status"] == "completed"
+            restored = result["receipt"]["external_id"]
         expected = "changed after plan" if eid == task["environment_id"] else "reviewer edit"
         assert restored not in (task_vm, preview_vm) and lab.guests[restored]["value"] == expected
 

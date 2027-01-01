@@ -461,6 +461,8 @@ class Virtax:
         return self._machine(op, runtime.fork(intent, snapshot["id"], expires))
 
     def lookup(self, op):
+        from .points import WORKLOADS
+
         # Never call the lab's automatic teardown on a lost reply.
         runtime, intent, source = self._bind(op, lambda: None)
         capture = op["kind"] == "capture"
@@ -477,6 +479,8 @@ class Virtax:
         runtime._owned(row)
         runtime._check_clone(placement, row)
         result = self._machine(op, row)
-        if self.workload_lookup:
+        # Resume and archive restore only rehydrate a sealed VM. There is no
+        # application run to look up after a lost acknowledgement.
+        if op["kind"] in WORKLOADS and self.workload_lookup:
             result["workload"] = self.workload_lookup(op, row["machine_id"])
         return result
