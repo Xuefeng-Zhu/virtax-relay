@@ -13,10 +13,9 @@ from test_hub_virtax import Lab, disk
 from test_hub_workflow import Driver, action, advance, new
 
 from server.hub import base, retention
-from server.hub.hibernate import Hibernate
-from server.hub.identity import digest, grant
+from server.hub.identity import Problem, digest, grant
 from server.hub.lifecycle import enable, point
-from server.hub.points import Points
+from server.hub.reclaim import PointRemover
 from server.hub.virtax import Virtax
 from server.hub.worker import Worker
 from server.hub_build import northwind_services
@@ -83,7 +82,7 @@ class Inventory(Lab):
         return machine
 
 
-def stage(h, lab, platform):
+def stage(h, lab):
     inventory = {}
 
     def build(op, guard):
@@ -117,16 +116,17 @@ def stage(h, lab, platform):
         )
         oid = base.stage(db, owner, tip)
     builder = SimpleNamespace(build=build, lookup=lambda op: inventory.get(op["id"]))
-    return oid, base.Publisher(builder, tip, platform=platform)
+    return oid, builder, tip
 
 
 @pytest.mark.parametrize(
-    "mode", ["normal", "lost", "disk_changed", "lost_base", "resume", "cold", "archive", "media"]
+    "mode",
+    ["normal", "lost", "disk_changed", "lost_base", "resume", "cold", "archive", "media", "expire"],
 )
 def test_base_through_task_and_candidates(hub, mode):
     h, lab = hub, Inventory()
     platform = Virtax(h.database, lab.client, lab.placement_for, lab.guest)
-    oid, publisher = stage(h, lab, platform)
+    oid, builder, tip = stage(h, lab)
     outputs = {}
 
     def run(op, machine, guard):
@@ -145,19 +145,8 @@ def test_base_through_task_and_candidates(hub, mode):
         return result
 
     platform.workload_lookup = lambda op, machine: outputs[machine]
-    points = Points(h.database, platform, SimpleNamespace(run=run))
-    storage = Hibernate(platform)
-    drivers = {
-        "base": publisher,
-        "fork": points,
-        "qa": points,
-        "preview": points,
-        "suspend": storage,
-        "resume": points,
-        "archive_freeze": storage,
-        "archive_release": storage,
-        "restore": points,
-    }
+    drivers = platform.workspace_drivers(SimpleNamespace(run=run), builder, tip)
+    storage, publisher = drivers["suspend"], drivers["base"]
     worker = Worker(h.database, "initial", drivers)
     if mode == "lost_base":
         original = publisher.apply
@@ -236,7 +225,7 @@ def test_base_through_task_and_candidates(hub, mode):
     assert len(lab.requests) == 3 + (mode == "resume") and len(lab.cuts) == 2 + (mode == "resume")
     assert lab.guests[task_vm]["value"] == "changed after plan"
     assert lab.guests[lab.source.id]["sync"] is True and h.get(path)["status"] == "review"
-    if mode in ("archive", "media"):
+    if mode in ("archive", "media", "expire"):
         _archive_and_restore(h, lab, path, worker, task_vm, preview["receipt"]["external_id"], mode)
 
 
@@ -267,6 +256,9 @@ def _archive_and_restore(h, lab, path, worker, task_vm, preview_vm, mode):
     for machine in (task_vm, preview_vm):
         assert machine not in lab.client.machine.items
         del lab.guests[machine]
+    if mode == "expire":
+        _expire(h, lab, task, owner, releases)
+        return
     for op in releases:
         eid = op["environment_id"]
         with h.database.connect() as db, db.transaction():
@@ -276,3 +268,58 @@ def _archive_and_restore(h, lab, path, worker, task_vm, preview_vm, mode):
         restored = result["receipt"]["external_id"]
         expected = "changed after plan" if eid == task["environment_id"] else "reviewer edit"
         assert restored not in (task_vm, preview_vm) and lab.guests[restored]["value"] == expected
+
+
+def _expire(h, lab, task, owner, releases):
+    removed = []
+    expected = {op["intent"]["point_id"] for op in releases}
+    prior = set(lab.client.point.items)
+    client = lab.client
+    reservation = "lab"
+    provider = PointRemover(h.database, owner, client, lambda: reservation)
+    assert retention.reclaim(h.database, owner, provider) == 0
+    # Move the disposable ledger's dates only. A seven-day wall-clock trial
+    # still has to exercise real storage.
+    with h.database.connect() as db, db.transaction():
+        db.execute(
+            """UPDATE hub_archive SET archived_at=archived_at-interval '169 hours',
+            expires_at=expires_at-interval '169 hours' WHERE task_id=%s""",
+            (task["id"],),
+        )
+        jobs = retention.collect(db, h.pid)
+    assert {r["point_id"] for r in jobs} == expected
+    snap, key = jobs[0]["point_id"], jobs[0]["request_key"]
+    reservation = "other"
+    with pytest.raises(Problem):
+        provider.remove(h.pid, snap, key)
+    reservation = "lab"
+    with pytest.raises(Problem):
+        provider.remove(h.pid, snap, "not-the-bound-key")
+    item = client.point.get(snap)
+    item.pinned = True
+    with pytest.raises(Problem):
+        provider.remove(h.pid, snap, key)
+    item.pinned = None
+    assert set(lab.client.point.items) == prior
+
+    def lost(snap):
+        assert snap in expected and snap not in removed
+        removed.append(snap)
+        result = lab.remove_point(snap)
+        if len(removed) == 1:
+            raise TimeoutError
+        return result
+
+    client.point.remove = lost
+    with pytest.raises(TimeoutError):
+        retention.reclaim(h.database, owner, provider)
+    assert removed == [snap]
+    # Absence of a Point alone is insufficient. Check all three frozen disks.
+    orphan = client.disk.add(**disk(item.disks[1].disk, frozen=True))
+    with pytest.raises(Problem):
+        provider.lookup(h.pid, snap, key)
+    client.disk.remove(orphan.id)
+    assert retention.reclaim(h.database, owner, provider) == 2
+    assert retention.reclaim(h.database, owner, provider) == 0
+    assert set(removed) == expected
+    assert set(client.point.items) == prior - expected

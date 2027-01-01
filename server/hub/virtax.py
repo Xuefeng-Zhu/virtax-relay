@@ -112,6 +112,34 @@ class IncidentPoint(Detached):
         self._safe_point(p, retained)
 
 
+def capture_history(db, snap):
+    pid, origin = snap["project_id"], snap["environment_id"]
+    capture_id = require(snap["manifest"].get("capture_id"), 409, "capture", "No capture journal")
+    history = require(
+        db.execute(
+            """SELECT j.state FROM hub_external_state j JOIN hub_operation o
+            ON j.project_id=o.project_id AND j.scope='virtax/' || o.id ||
+              CASE WHEN o.kind='capture' THEN '' ELSE '/checkpoint' END
+            WHERE o.project_id=%s AND o.id=%s AND o.environment_id=%s
+            AND o.generation=%s AND o.status='completed'""",
+            (pid, capture_id, origin, snap["generation"]),
+        ).fetchone()
+    )["state"]
+    prior = history["points"][capture_id]
+    require(
+        prior["environment_id"] == origin
+        and prior["generation"] == snap["generation"]
+        and prior["point_id"] == snap["id"]
+        and prior["status"] == "ready"
+        and prior["frozen"] == snap["manifest"]["frozen"]
+        and prior["disks"] == snap["manifest"]["disks"]
+        and prior["evidence"]["memory"] == snap["manifest"]["memory"]
+        and prior["host_id"] == snap["manifest"]["host"]
+        and datetime.fromisoformat(prior["made"]) == snap["captured_at"]
+    )
+    return capture_id, history, prior
+
+
 class Virtax:
     """One immutable capture journal is shared by many independent fork journals.
 
@@ -124,6 +152,20 @@ class Virtax:
         self.placement, self.guest = placement, guest
         self.ttl, self.workload_lookup = ttl, workload_lookup
 
+    def workspace_drivers(self, workloads, builder, tip):
+        """Register one capture backend across base, planning, QA, review and recovery."""
+        from .base import Publisher
+        from .hibernate import STATES, Hibernate
+        from .points import ENV_KINDS, Points
+
+        points = Points(self.database, self, workloads)
+        return {
+            "base": Publisher(builder, tip, platform=self),
+            "capture": points,
+            **dict.fromkeys(ENV_KINDS, points),
+            **dict.fromkeys(STATES, Hibernate(self)),
+        }
+
     def _bind(self, op, guard):
         pid, eid = op["project_id"], op["environment_id"]
         journal = Journal(self.database, op, "virtax/" + op["id"], guard)
@@ -133,31 +175,7 @@ class Virtax:
             if op["kind"] != "capture":
                 snap = point(db, pid, op["intent"]["point_id"])
                 origin = snap["environment_id"]
-                capture_id = require(
-                    snap["manifest"].get("capture_id"), 409, "capture", "No capture journal"
-                )
-                history = require(
-                    db.execute(
-                        """SELECT j.state FROM hub_external_state j JOIN hub_operation o
-                        ON j.project_id=o.project_id AND j.scope='virtax/' || o.id ||
-                          CASE WHEN o.kind='capture' THEN '' ELSE '/checkpoint' END
-                        WHERE o.project_id=%s AND o.id=%s AND o.environment_id=%s
-                        AND o.generation=%s AND o.status='completed'""",
-                        (pid, capture_id, origin, snap["generation"]),
-                    ).fetchone()
-                )["state"]
-                prior = history["points"][capture_id]
-                require(
-                    prior["environment_id"] == origin
-                    and prior["generation"] == snap["generation"]
-                    and prior["point_id"] == snap["id"]
-                    and prior["status"] == "ready"
-                    and prior["frozen"] == snap["manifest"]["frozen"]
-                    and prior["disks"] == snap["manifest"]["disks"]
-                    and prior["evidence"]["memory"] == snap["manifest"]["memory"]
-                    and prior["host_id"] == snap["manifest"]["host"]
-                    and datetime.fromisoformat(prior["made"]) == snap["captured_at"]
-                )
+                capture_id, history, prior = capture_history(db, snap)
                 require(state.setdefault("points", {capture_id: prior}) == {capture_id: prior})
                 require(state.setdefault("binding", history["binding"]) == history["binding"])
             source = environment(db, pid, origin, internal=True)

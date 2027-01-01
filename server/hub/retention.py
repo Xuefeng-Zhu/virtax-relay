@@ -166,6 +166,19 @@ def pin(db, pid, snap, owner, kind):
     db.execute("INSERT INTO hub_point_pin VALUES (%s,%s,%s) ON CONFLICT DO NOTHING", (snap, owner, kind))
 
 
+def referenced(db, snap):
+    return db.execute(
+        """SELECT 1 FROM hub_point_pin WHERE point_id=%s
+        UNION ALL SELECT 1 FROM hub_environment WHERE source_point=%s AND status NOT IN ('expired','retired')
+        UNION ALL SELECT 1 FROM hub_base WHERE point_id=%s
+        UNION ALL SELECT 1 FROM hub_archive WHERE point_id=%s AND status='retained'
+        UNION ALL SELECT 1 FROM hub_task WHERE before_point=%s AND status NOT IN ('merged','abandoned')
+        UNION ALL SELECT 1 FROM hub_candidate c JOIN hub_task t ON t.id=c.task_id
+          WHERE c.source_point=%s AND t.status NOT IN ('merged','abandoned')""",
+        (snap,) * 6,
+    ).fetchone()
+
+
 def collect(db, pid, now=None):
     """Fence expired points before external deletion. A retained borrower blocks reclamation."""
     now = now or _now(db)
@@ -185,16 +198,7 @@ def collect(db, pid, now=None):
     ).fetchall()
     for p in points:
         snap = p["id"]
-        if db.execute(
-            """SELECT 1 FROM hub_point_pin WHERE point_id=%s
-            UNION ALL SELECT 1 FROM hub_environment WHERE source_point=%s AND status NOT IN ('expired','retired')
-            UNION ALL SELECT 1 FROM hub_base WHERE point_id=%s
-            UNION ALL SELECT 1 FROM hub_archive WHERE point_id=%s AND status='retained'
-            UNION ALL SELECT 1 FROM hub_task WHERE before_point=%s AND status NOT IN ('merged','abandoned')
-            UNION ALL SELECT 1 FROM hub_candidate c JOIN hub_task t ON t.id=c.task_id
-              WHERE c.source_point=%s AND t.status NOT IN ('merged','abandoned')""",
-            (snap,) * 6,
-        ).fetchone():
+        if referenced(db, snap):
             continue
         db.execute("UPDATE hub_point SET status='removing' WHERE id=%s", (snap,))
         db.execute(
