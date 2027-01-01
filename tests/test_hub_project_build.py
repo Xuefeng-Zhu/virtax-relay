@@ -16,6 +16,7 @@ from server.hub.jobs import Unbuilt
 from server.hub.virtax import Virtax
 from server.hub.worker import Worker
 from server.hub_build import build_key, digest, northwind_services, tree_digest
+from server.hub_delivery import DeliveryError
 
 WORKER = "relay/worker@sha256:" + "b" * 64
 
@@ -123,6 +124,7 @@ def lose_reply(publisher):
         "revoked",
         "wrong_profile",
         "wrong_version",
+        "withdrawn_read",
     ],
 )
 def test_publish_only_observed_images(hub, fault):
@@ -134,6 +136,8 @@ def test_publish_only_observed_images(hub, fault):
 
     def read(op, sid):
         reads.append(sid)
+        if fault == "withdrawn_read":
+            raise DeliveryError("Source unavailable")
         if fault == "revoked" and len(reads) == 2:
             with h.database.connect() as db, db.transaction():
                 sources.decide(db, grant(db, h.owner, h.pid), web, "revoke", 2)
@@ -150,7 +154,7 @@ def test_publish_only_observed_images(hub, fault):
     oid = init(h)
     lose_reply(publisher)
     result = worker.tick(oid)
-    if fault in ("bad_commit", "extra_path", "revoked", "wrong_profile"):
+    if fault in ("bad_commit", "extra_path", "revoked", "wrong_profile", "withdrawn_read"):
         assert result["status"] == "failed"
         assert not lab.cuts and runtime.starts == 0
         if fault != "revoked":

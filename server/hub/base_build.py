@@ -5,14 +5,17 @@ the selected directory. The runtime resolves immutable images and reports the ve
 it actually observed. Only the platform in base.Publisher may create the checkpoint.
 """
 
+import subprocess
 from copy import deepcopy
 from types import SimpleNamespace
 
 from ..hub_build import BuildError, authorize_source, build_key, check, revision, tree_digest
+from ..hub_delivery import DeliveryError
 from . import sources
 from .identity import Problem, require
 from .jobs import Unbuilt
 from .runtime import Journal, _matches
+from .workspace import WorkspaceError
 
 
 def _directory(paths, directory):
@@ -150,8 +153,8 @@ class ProjectBuilder:
         check(journal.version is None, "Base already dispatched")
         try:
             plan = self._plan(op)
-        except (BuildError, Problem):
-            # No launch has been requested. Provider/runtime errors remain indeterminate.
+        except (BuildError, Problem, DeliveryError, WorkspaceError, OSError, subprocess.SubprocessError):
+            # Source and isolated compiler failures precede runtime dispatch.
             raise Unbuilt("Base compilation failed") from None
         journal(SimpleNamespace(operation_id=op["id"]), "base.images.verified", plan)
         guard()
