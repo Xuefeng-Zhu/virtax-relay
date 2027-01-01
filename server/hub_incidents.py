@@ -19,7 +19,7 @@ def seconds(value):
     return value
 
 
-def rolling(points, now, *, since, incidents=(), overloaded=False):
+def rolling(points, now, *, since, incidents=(), overloaded=False, writer_generation=None):
     """One environment per call. Preserve slot metadata even after the underlying Point expires."""
     require(seconds(since) <= seconds(now), "Invalid window")
     require(len({p["id"] for p in points}) == len(points), "Ambiguous Point")
@@ -71,8 +71,18 @@ def rolling(points, now, *, since, incidents=(), overloaded=False):
         incident_id = inc["id"]
         first = seconds(inc["first_at"])
         require(first <= now, "Future incident")
+        generation = inc.get("production_generation")
+        # A successor cut in the same second cannot establish a pre-failure state.
+        # An explicit additional capture may still observe the new writer after recovery.
         before = next(
-            (p["id"] for p in usable if p["at"] <= first and p.get("incident_id") != incident_id), None
+            (
+                p["id"]
+                for p in usable
+                if p["at"] <= first
+                and p.get("incident_id") != incident_id
+                and (generation is None or p.get("generation") == generation)
+            ),
+            None,
         )
         extras = [
             p["id"]
@@ -90,7 +100,14 @@ def rolling(points, now, *, since, incidents=(), overloaded=False):
     total = len(range(start, slot, 10))
     due = slot >= since and slot not in seen and slot % width == 0
     capture = None
-    if not pending:
+    # A late operation on a fenced predecessor remains visible for reconciliation.
+    # It never reserves the successor's capture slot. Unknown ownership still blocks.
+    if not any(
+        writer_generation is None
+        or type(p.get("generation")) is not int
+        or not 0 < p["generation"] < writer_generation
+        for p in pending
+    ):
         if requests:
             capture = {"kind": "incident", "incident_id": requests[0]}
         elif due:
@@ -141,7 +158,7 @@ def detect(probe):
     raise IncidentError("Unknown signal")
 
 
-def ingest(previous, signal, *, policy=None):
+def ingest(previous, signal, *, policy=None, writer_generation=None):
     """Reduce one authenticated observation into a scoped active episode. Ignore repeated event IDs."""
     kind = detect(signal)
     if not kind:
@@ -151,7 +168,11 @@ def ingest(previous, signal, *, policy=None):
     require(
         all(isinstance(s, str) and s for s in [*scope.values(), signal["id"]]), "Invalid signal scope"
     )
-    key = digest([scope, signal.get("rule", kind)])
+    episode = [scope, signal.get("rule", kind)]
+    # Keep the original key on the first writer, even across a controller upgrade.
+    if writer_generation is not None and writer_generation > 1:
+        episode.append(writer_generation)
+    key = digest(episode)
     if previous is not None:
         require(previous["key"] == key, "Observation belongs to a different episode")
         if signal["id"] in previous["events"]:

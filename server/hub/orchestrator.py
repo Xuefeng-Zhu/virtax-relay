@@ -307,6 +307,10 @@ class Controller:
                 """SELECT id, CASE WHEN status='running' THEN 'held' ELSE status END AS status,
                 kind, created_at FROM hub_operation o
                 WHERE project_id=%s AND kind=ANY(%s)
+                AND NOT (kind='capture' AND status='held' AND EXISTS (
+                    SELECT 1 FROM hub_environment e WHERE e.id=o.environment_id
+                    AND e.project_id=o.project_id AND e.generation>o.generation
+                ))
                 AND (status IN ('queued','held') OR (status='running' AND EXISTS (
                     SELECT 1 FROM dw_steps s WHERE s.run_id=o.id AND s.path='apply'
                     AND ((s.status='running' AND s.due_at<=statement_timestamp())

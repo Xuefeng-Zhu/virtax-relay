@@ -21,7 +21,8 @@ def observe(db, pid, signal, *, nodes=(), now=None):
     env = environment(db, pid, signal["environment_id"])
     require(env["kind"] == "production" and pid == signal["project_id"])
     service(db, pid, signal["service_id"])
-    sample = ingest(None, signal)
+    generation = env["generation"]
+    sample = ingest(None, signal, writer_generation=generation)
     if not sample:
         return None
     now = signal["at"] if now is None else now
@@ -32,12 +33,20 @@ def observe(db, pid, signal, *, nodes=(), now=None):
     if previous:
         require(previous["digest"] == digest(signal), 409, "changed", "Observation changed")
         return previous["incident_id"]
+    if "generation" in signal:
+        require(
+            type(signal["generation"]) is int and signal["generation"] == generation,
+            409,
+            "fenced",
+            "Observation belongs to another writer",
+        )
     current = db.execute(
         "SELECT * FROM hub_incident WHERE project_id=%s AND episode=%s AND status<>'closed' FOR UPDATE",
         (pid, sample["key"]),
     ).fetchone()
     if current:
-        sample = ingest(current["internal"], signal)
+        sample = ingest(current["internal"], signal, writer_generation=generation)
+    sample["production_generation"] = generation
     sample["production_host"] = env["observed"].get("host")
     incident_id = sample["id"]
     effects = schedule(

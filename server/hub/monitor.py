@@ -114,7 +114,14 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
     if rolling_epoch is not None and phase and mode != "pause":
         # A valid current observation can still admit an incident capture.
         mode, reason = "slow", "latency_recovery" if phase == "quiet" else "latency_probe"
-    result = rolling(snapshots, now, since=since, incidents=incidents, overloaded=mode != "normal")
+    result = rolling(
+        snapshots,
+        now,
+        since=since,
+        incidents=incidents,
+        overloaded=mode != "normal",
+        writer_generation=env["generation"],
+    )
     result.update(capture_mode=mode, pause_reason=reason)
     candidate = result["capture"]
     if mode == "pause" or (
@@ -341,7 +348,11 @@ def respond(db, access, iid, *, nodes=(), now=None):
         action, key = effect["action"], effect["request_key"]
         if action in ("notify", "page", "recover") and "recovery" in features:
             if action == "recover":
-                if inc["recovery"] != "pending" or inc["incident_version"] != env["revision_id"]:
+                if (
+                    inc["recovery"] != "pending"
+                    or inc["incident_version"] != env["revision_id"]
+                    or internal.get("production_generation", env["generation"]) != env["generation"]
+                ):
                     db.execute("UPDATE hub_outbox SET status='superseded' WHERE request_key=%s", (key,))
                     continue
                 if db.execute(
