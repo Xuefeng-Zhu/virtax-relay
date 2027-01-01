@@ -81,35 +81,54 @@ def test_split_requires_different_physical_hosts(lab):
         Protected(lab.t, lab.state, Mock(), split=True)
 
 
-def test_solo_is_split_and_distinct_from_the_two_vcpu_spec(lab):
+@pytest.mark.parametrize("mode", ["solo", "triple"])
+def test_resized_writer_requires_an_independent_observer(lab, mode):
     with pytest.raises(ReviewRequired, match="separate observer"):
-        Protected(lab.t, lab.state, Mock(), solo=True)
+        Protected(lab.t, lab.state, Mock(), **{mode: True})
+
+
+def test_conflicting_writer_sizes_are_rejected(lab):
+    with pytest.raises(ReviewRequired, match="Conflicting"):
+        Protected(lab.t, lab.state, Mock(), split=True, solo=True, triple=True)
+
+
+def test_writer_shapes_and_observer_placements_have_distinct_specs(lab):
     manifests = []
-    for split, solo in [(False, False), (True, False), (True, True)]:
-        trial = Protected(lab.t, lab.state, Mock(), split=split, solo=solo)
+    for split, cpus in [(False, 2), (True, 2), (True, 1), (True, 3)]:
+        trial = Protected(lab.t, lab.state, Mock(), split=split, solo=cpus == 1, triple=cpus == 3)
         result = plan(trial, "base", "baseline", 60, 5, 0, {"used": 0}, source_worker="worker-1")
         assert result["spec"]["placement"] == dict(
-            writer_cpus=1 if solo else 2,
+            writer_cpus=cpus,
             writer_bytes=2 << 30,
             peer_worker="worker-0" if split else "worker-1",
             peer_host="host-a" if split else "host-b",
         )
         manifests.append(result["spec_digest"])
-    assert len(set(manifests)) == 3
+    assert len(set(manifests)) == 4
 
 
+@pytest.mark.parametrize("mode,cpus", [("solo", 1), ("triple", 3)])
 @pytest.mark.parametrize("field,changed", [("cpus", 2), ("memory", 1 << 30)])
-def test_solo_requires_exact_writer_shape_at_dispatch(lab, field, changed):
-    trial = Protected(lab.t, lab.state, Mock(), split=True, solo=True)
+def test_resized_writer_requires_exact_shape_at_dispatch(lab, mode, cpus, field, changed):
+    trial = Protected(lab.t, lab.state, Mock(), split=True, **{mode: True})
     trial.source_id, trial.observer, trial.net = lab.source_id, lab.observer, lab.net
     trial.c.machine.get("new-peer").on = "worker-0"
     shape = trial.c.machine.get("new-source").shape
-    shape.cpus = 1
-    intent = trial.intent("solo")
+    shape.cpus = cpus
+    intent = trial.intent(mode)
     assert trial(intent, "inspect").source_host == "host-b"
     setattr(shape, field, changed)
     with pytest.raises(ReviewRequired, match="shape"):
         trial(intent, "create-point")
+
+
+@pytest.mark.parametrize("triple,mode", [(False, "triple"), (True, "split"), (True, "solo")])
+def test_mislabeled_profile_is_rejected_before_allocation(lab, triple, mode):
+    trial = Protected(lab.t, lab.state, Mock(), split=True, triple=triple)
+    trial.bind = Mock()
+    with pytest.raises(ReviewRequired, match="Unexpected trial profile"):
+        trial.measure(None, mode)
+    trial.bind.assert_not_called()
 
 
 def test_only_fresh_source_can_be_measured(lab):

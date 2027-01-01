@@ -1,7 +1,8 @@
 """Short paired latency exercise on a new private, WAL-protected Northwind fixture.
 
-Run as 'sample', 'paired' (two HTTP paths), 'split' (remote peer), 'solo' (remote peer,
-one writer vCPU), 'guarded' or 'cleanup BATCH' from the EFI builder directory.
+Run as 'sample', 'paired' (two HTTP paths), 'guarded' or 'cleanup BATCH' from the EFI
+builder directory. Use 'solo', 'split' or 'triple' for a remote peer with one, two
+or three writer vCPUs respectively. Writer memory stays fixed at 2 GiB.
 Never resume the retained incident source or retire its cuts.
 """
 
@@ -33,6 +34,7 @@ from server.native import _running
 
 ROOT = Path("incident-measurement/protected")
 NODE = "worker-1"
+REMOTE_WRITERS = {"solo": 1, "split": 2, "triple": 3}
 
 # Only the pinned, clean Northwind template checked by Development.bind.
 # ext4 /opt/northwind/lan.json, 50 bytes, one extent. The detached copy is
@@ -114,10 +116,11 @@ def protect(lab, alive):
 class Protected(Development):
     docker = True
 
-    def __init__(self, t, state, commit, *, split=False, solo=False):
+    def __init__(self, t, state, commit, *, split=False, solo=False, triple=False):
         super().__init__(t, state, commit)
-        require(not solo or split, "Single vCPU trial requires a separate observer")
-        self.source_cpus = 1 if solo else 2
+        require(not (solo and triple), "Conflicting writer sizes")
+        require(split or not (solo or triple), "Resized writer requires a separate observer")
+        self.source_cpus = 1 if solo else 3 if triple else 2
         self.trial = "measure-" + state["batch"]
         self.layout = t.layout
         self.peer_node = "worker-0" if split else NODE
@@ -299,8 +302,9 @@ class Protected(Development):
 
     def measure(self, root, trial):
         require(
-            (trial in ("split", "solo")) == (self.peer_node != NODE)
-            and self.source_cpus == (1 if trial == "solo" else 2),
+            (trial in REMOTE_WRITERS) == (self.peer_node != NODE)
+            and self.source_cpus == REMOTE_WRITERS.get(trial, 2)
+            and self.source_memory == 2 << 30,
             "Unexpected trial profile",
         )
         owner = self.t.intent("protected-source").operation_id
@@ -373,8 +377,8 @@ def main():
     args = sys.argv[1:]
     cleanup = len(args) == 2 and args[0] == "cleanup" and re.fullmatch("[0-9a-f]{24}", args[1])
     require(
-        cleanup or args in (["sample"], ["paired"], ["guarded"], ["split"], ["solo"]),
-        "Expected sample, paired, guarded, split, solo or cleanup BATCH",
+        cleanup or (len(args) == 1 and args[0] in ("sample", "paired", "guarded", *REMOTE_WRITERS)),
+        "Expected sample, paired, guarded, split, solo, triple or cleanup BATCH",
     )
     batch = args[1] if cleanup else secrets.token_hex(12)
     root = ROOT / batch
@@ -389,7 +393,14 @@ def main():
         ):
             print("Protected batch", batch, flush=True)
             reserve(t, source, rolling, state, commit, root, args[0], NODE)
-            lab = Protected(t, state, commit, split=args[0] in ("split", "solo"), solo=args[0] == "solo")
+            lab = Protected(
+                t,
+                state,
+                commit,
+                split=args[0] in REMOTE_WRITERS,
+                solo=args[0] == "solo",
+                triple=args[0] == "triple",
+            )
             try:
                 if not cleanup:
                     with deadline(720):
