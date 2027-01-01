@@ -1,0 +1,15 @@
+[Unit]
+Description=Use the primary private address for Relay database peers
+Wants=network-online.target
+After=network-online.target
+Before=relay-etcd.service relay-patroni.service relay-pg-router.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /etc/relay-ha/routes.py
+RemainAfterExit=yes
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
