@@ -26,13 +26,23 @@ class Controller:
     """
 
     def __init__(
-        self, database, actor_id, project_id, drivers, *, worker_id, telemetry, repair_policy=None
+        self,
+        database,
+        actor_id,
+        project_id,
+        drivers,
+        *,
+        worker_id,
+        telemetry,
+        repair_policy=None,
+        source_jwt=None,
     ):
         self.database = database
         self.actor_id = actor_id
         self.project_id = project_id
         self.telemetry = telemetry
         self.repair_policy = repair_policy
+        self._source_jwt = source_jwt
         self.errors = deque(maxlen=100)  # "stage:ExceptionType" labels, never payloads
         drivers = dict(drivers)
         self._publisher = drivers.get("base")
@@ -61,7 +71,7 @@ class Controller:
             self._dispatch(URGENT_LANES)
             self._capture()
             self._archive()
-            if self._publisher is not None or "deliver" in self._kinds:
+            if self._source_jwt is not None or self._publisher is not None or "deliver" in self._kinds:
                 running = self._running["sources"]
                 if not running or running.done():
                     self._running["sources"] = self._pools["sources"].submit(self._sources)
@@ -75,6 +85,23 @@ class Controller:
 
         if monotonic() >= self._next_poll:
             self._next_poll = monotonic() + 60
+            if self._source_jwt is not None:
+                from .sources import due, verify
+
+                renewals = []
+                with self._guard("renewals"), self._transaction() as (db, access):
+                    renewals = due(db, access)
+                for row in renewals:
+                    with self._guard("renewal"):
+                        verify(
+                            self.database,
+                            access,
+                            row["service_id"],
+                            installation_id=row["installation_id"],
+                            repo_id=row["repo_id"],
+                            app_jwt=self._source_jwt,
+                            renewal_version=row["version"],
+                        )
             if "deliver" in self._kinds:
                 from .github import schedule_checks
 

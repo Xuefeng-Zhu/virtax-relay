@@ -101,7 +101,22 @@ def _binding(svc, installation_id, repo_id, generation):
     return value
 
 
-def verify(database, access, sid, *, installation_id, repo_id, app_jwt):
+def due(db, access):
+    """Only approved, unexpired bindings of this project are eligible for automatic renewal."""
+    _owner(db, access)
+    return db.execute(
+        """SELECT a.service_id, a.installation_id, a.repo_id, a.version
+           FROM hub_source_access a JOIN hub_service s
+           ON s.project_id=a.project_id AND s.id=a.service_id AND s.source=a.source
+           WHERE a.project_id=%s AND a.state='active'
+             AND a.expires_at > clock_timestamp()
+             AND a.expires_at <= statement_timestamp()+interval '15 minutes'
+           ORDER BY a.expires_at,a.service_id LIMIT 16""",
+        (access.project_id,),
+    ).fetchall()
+
+
+def verify(database, access, sid, *, installation_id, repo_id, app_jwt, renewal_version=None):
     """Verify on the operator's machine, then publish only against the same service and grant."""
     from .app_source import probe
 
@@ -116,6 +131,17 @@ def verify(database, access, sid, *, installation_id, repo_id, app_jwt):
         repo_id,
         svc["source"],
     )
+
+    def renewable(row):
+        if renewal_version is not None:
+            require(
+                same and version == renewal_version and row["fresh"] and row["state"] == "active",
+                409,
+                "changed",
+                "Repository access no longer eligible for renewal",
+            )
+
+    renewable(prior)
     generation = prior["generation"] if same else (prior["generation"] + 1 if prior else 1)
     source = _binding(svc, installation_id, repo_id, generation)["source"]
 
@@ -133,6 +159,7 @@ def verify(database, access, sid, *, installation_id, repo_id, app_jwt):
             "changed",
             "Service or installation changed during verification",
         )
+        renewable(row)
         return row
 
     def guard():

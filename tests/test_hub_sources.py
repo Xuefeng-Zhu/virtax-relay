@@ -2,6 +2,8 @@
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from types import SimpleNamespace
 
 import pytest
 from test_hub_app_source import PIN, RAW, TIP
@@ -14,6 +16,7 @@ from server.hub import sources
 from server.hub.app_source import AppSource
 from server.hub.identity import Problem, grant
 from server.hub.jobs import Runner
+from server.hub.orchestrator import Controller
 from server.hub_build import authorize_source
 from server.hub_github import BranchTip
 
@@ -138,7 +141,7 @@ def test_approval_and_revocation_are_project_bound(hub, api):
     assert status(h) == pending
     with ThreadPoolExecutor(max_workers=2) as pool:
         a, b = pool.map(lambda _: decide(h, 1, key="same-click"), range(2))
-    assert a == b and status(h) == a
+    assert a == b == {"id": h.sid, **status(h)}
     with h.database.connect() as db:
         assert (
             db.execute(
@@ -183,3 +186,75 @@ def test_expiry_requires_new_confirmation(hub, api):
         sources.Registry(h.database).read(h.pid, h.sid)
     assert verify(h, api)["state"] == "pending"
     assert decide(h, 3)["state"] == "active"
+
+
+def expiring(h):
+    with h.database.connect() as db:
+        db.execute(
+            "UPDATE hub_source_access SET expires_at=now()+interval '5 minutes' WHERE service_id=%s",
+            (h.sid,),
+        )
+        return sources.due(db, grant(db, h.owner, h.pid, "owner"))
+
+
+def test_controller_renews_only_due_approved_connections(hub, api):
+    h = hub
+    verify(h, api)
+    assert not expiring(h)
+    decide(h, 1)
+    registry = sources.Registry(h.database)
+    original = registry.read(h.pid, h.sid)
+    api.tip = PIN
+    telemetry = SimpleNamespace(signals=lambda _: (), overloaded=lambda _: True)
+    with closing(
+        Controller(
+            h.database, h.owner, h.pid, {}, worker_id="renew", telemetry=telemetry, source_jwt=api.jwt
+        )
+    ) as controller:
+        controller.tick()
+        assert controller.wait_idle(5) and not controller.errors
+        assert status(h)["version"] == 3 and status(h)["tip"] == PIN
+        assert registry.read(h.pid, h.sid) == original
+        controller._next_poll = 0
+        controller.tick()
+        assert controller.wait_idle(5) and not controller.errors
+        assert status(h)["version"] == 3
+    decide(h, 3, "revoke")
+    assert not expiring(h)
+
+
+@pytest.mark.parametrize("race", ["revoke_before", "revoke_during", "expire_during"])
+def test_scheduled_renewal_cannot_reopen_access(hub, api, race):
+    h = hub
+    verify(h, api)
+    decide(h, 1)
+    (row,) = expiring(h)
+    with h.database.connect() as db:
+        access = grant(db, h.owner, h.pid, "owner")
+
+    def interrupt(path):
+        if path != "/git/ref/heads/main":
+            return
+        api.hook = lambda _: None
+        if race == "expire_during":
+            with h.database.connect() as db:
+                db.execute("UPDATE hub_source_access SET expires_at=now() WHERE service_id=%s", (h.sid,))
+        else:
+            decide(h, 2, "revoke")
+
+    api.hook = interrupt
+    if race == "revoke_before":
+        decide(h, 2, "revoke")
+    before = len(api.calls)
+    with pytest.raises(Problem):
+        sources.verify(
+            h.database,
+            access,
+            h.sid,
+            installation_id=row["installation_id"],
+            repo_id=row["repo_id"],
+            app_jwt=api.jwt,
+            renewal_version=row["version"],
+        )
+    assert (len(api.calls) == before) == (race == "revoke_before")
+    assert status(h)["state"] == ("expired" if race == "expire_during" else "revoked")
