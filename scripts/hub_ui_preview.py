@@ -26,16 +26,48 @@ def sample(mode, report):
 
     @app.get("/")
     def page():
-        return HTMLResponse(f"""<!doctype html><title>Local preview test</title>
-        <h1>Sample {mode} app</h1><p>{"Order 1105" if orders else "No orders"}</p>
-        <button onclick="fetch('/orders', {{method:'POST',headers:{{'Content-Type':'application/json'}},
-          body:'{{}}'}}).then(r=>{{if(r.ok) location.reload()}})">Add order</button>""")
+        status = f"Order {orders[0]}" if orders else "No orders"
+        return HTMLResponse(f"""<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Northwind Orders</title>
+        <style>
+          body {{ margin:0; background:#f6f8fa; color:#182331; font:18px system-ui }}
+          main {{ max-width:640px; margin:20vh auto 0; padding:24px }}
+          header {{ display:flex; align-items:center; gap:10px; font-weight:600 }}
+          header svg {{ color:#057961 }}
+          h1 {{ font-size:14px; font-weight:500; margin-left:auto; color:#47556a }}
+          section {{ background:white; border:1px solid #dae1e8; border-radius:12px;
+                     padding:32px; margin-top:18px }}
+          h2 {{ margin:0; font-size:30px; letter-spacing:-.03em }}
+          p {{ padding:22px 0; border-block:1px solid #ecf0f3; margin:22px 0 }}
+          button {{ border:0; border-radius:7px; padding:12px 18px; background:#096e58;
+                    font:600 16px system-ui; color:white; cursor:pointer }}
+          button:disabled {{ cursor:default; color:#145949; background:#e5f5ef }}
+        </style>
+        <main><header><svg width="28" height="28" aria-hidden="true" viewBox="0 0 28 28">
+          <path fill="currentColor" d="M2 24V4h6l12 12V4h6v20h-6L8 12v12z"/></svg>
+          Northwind<h1>Sample {mode} app</h1></header>
+          <section><h2>Orders</h2><p role="status">{status}</p>
+          <button {"disabled" if orders else ""}>{"Order added" if orders else "Add order"}</button>
+          </section></main>
+        <script>
+          const button = document.querySelector('button')
+          button.onclick = async () => {{
+            button.disabled = true
+            const response = await fetch('/orders', {{method:'POST',
+                headers:{{'Content-Type':'application/json'}}, body:'{{}}'}})
+            if (!response.ok) return location.reload()
+            const order = await response.json()
+            document.querySelector('[role=status]').textContent = 'Order ' + order.id
+            button.textContent = 'Order added'
+          }}
+        </script></html>""")
 
     @app.post("/orders")
     def add():
         assert not orders
         orders.append(1105)
-        return {"added": True}
+        return {"added": True, "id": orders[0]}
 
     return app
 
