@@ -209,27 +209,33 @@
 [data-slot='tooltip-content'] {
   max-width: min(300px, var(--radix-tooltip-content-available-width, 90vw));
   overflow-wrap: anywhere;
-  padding: 6px 9px;
-  border-radius: var(--rui-radius-sm);
+  padding: 6px var(--rui-space-3);
+  border-radius: var(--rui-radius);
   background: var(--rui-ink);
   color: var(--rui-white);
-  font: 500 12px/1.4 var(--rui-sans);
-  box-shadow: 0 3px 12px #191e2826;
+  font: 500 var(--rs-field-help)/1.45 var(--rui-sans);
+  box-shadow: var(--rs-menu-shadow);
 }
 li.toast {
+  --dismiss-size: var(--rs-compact-height);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 28px;
+  grid-template-columns: var(--rui-icon-lg) minmax(0, 1fr) var(--dismiss-size);
   align-items: center;
-  gap: 10px;
+  gap: var(--rs-notice-gap);
   width: var(--width);
   max-width: 100%;
-  padding: 10px 12px;
+  padding: var(--rui-space-2) var(--rui-space-2) var(--rui-space-2) var(--rui-space-4);
   background: var(--rui-white);
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
-  box-shadow: 0 6px 24px rgb(25 30 40 / 12%);
+  box-shadow: var(--rs-menu-shadow);
   color: var(--rui-ink);
-  font: 500 13px/1.4 var(--rui-sans);
+  font: 500 var(--rs-notice-font)/1.5 var(--rui-sans);
+}
+@media (pointer: coarse) {
+  li.toast {
+    --dismiss-size: var(--rs-control-height);
+  }
 }
 li.toast[data-removed='true'] {
   visibility: hidden;
@@ -238,11 +244,17 @@ li.toast[data-removed='true'] {
 .toast .toastIcon {
   grid-area: 1/1;
   display: flex;
-  color: var(--rui-positive);
+  color: var(--rui-info);
 }
 .toast .toastIcon svg {
   width: var(--rui-icon-lg);
   height: var(--rui-icon-lg);
+}
+.toast[data-type='success'] .toastIcon {
+  color: var(--rui-positive);
+}
+.toast[data-type='warning'] .toastIcon {
+  color: var(--rui-warning);
 }
 .toast[data-type='error'] .toastIcon {
   color: var(--rui-danger);
@@ -256,21 +268,26 @@ li.toast[data-removed='true'] {
   display: grid;
   place-items: center;
   color: var(--rui-muted);
-  height: 28px;
-  min-height: 28px;
-  width: 28px;
+  height: var(--dismiss-size);
+  min-height: var(--dismiss-size);
+  width: var(--dismiss-size);
   padding: 0;
   border: none;
   background: none;
-  border-radius: var(--rui-radius-sm);
+  border-radius: var(--rui-radius);
   cursor: pointer;
+}
+.toast .toastDismiss svg {
+  width: var(--rui-icon);
+  height: var(--rui-icon);
 }
 .toast button.toastDismiss:hover {
   background: var(--rui-soft);
   color: var(--rui-ink);
 }
 .toast button.toastDismiss:focus-visible {
-  outline: 2px solid var(--rui-accent);
+  outline: 2px solid var(--rui-accent-ink);
+  outline-offset: 2px;
 }
 [data-slot='loading'] {
   max-width: 560px;

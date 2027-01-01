@@ -4,15 +4,8 @@ import { Button } from './components/ui/button'
 import { Textarea } from './components/ui/textarea'
 import type { Version } from './Workstream'
 import type { Pin } from './GitHubPicker'
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogTitle,
-  DialogHeader,
-  DialogClose,
-  DialogDescription,
-} from './components/ui/dialog'
+import { Dialog, DialogContent, DialogTrigger } from './components/ui/dialog'
+import { ModalHeader } from './RelayDialog'
 import './appTask.css'
 
 export type AppSource = Pin & { adapter: 'react' | 'next'; sha256: string; license_path: string }
@@ -284,21 +277,14 @@ export function AppEvidence({ v, src }: { v: Version; src: AppSource }) {
               </button>
             </DialogTrigger>
             <DialogContent className="relayDialog apFull" showCloseButton={false}>
-              <DialogHeader>
-                <div>
-                  <DialogTitle>
-                    {names[pick]} · {labels[screenshot.key]}
-                  </DialogTitle>
-                  <DialogDescription>
-                    {title(src)} · Chrome {show.browser?.chrome}
-                  </DialogDescription>
+              <ModalHeader
+                title={`${names[pick]} · ${labels[screenshot.key]}`}
+                description={`${title(src)} · Chrome ${show.browser?.chrome ?? ''}`}
+              />
+              <div className="body">
+                <div className="apPan" tabIndex={0} role="region" aria-label="Full size capture">
+                  <img alt="Full browser capture" src={'data:image/png;base64,' + screenshot.png} />
                 </div>
-                <DialogClose asChild>
-                  <Button size="sm">Close</Button>
-                </DialogClose>
-              </DialogHeader>
-              <div className="apPan" tabIndex={0} role="region" aria-label="Full size capture">
-                <img alt="Full browser capture" src={'data:image/png;base64,' + screenshot.png} />
               </div>
             </DialogContent>
           </Dialog>

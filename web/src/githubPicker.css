@@ -5,9 +5,6 @@
   --ghp-soft: var(--rui-soft);
   --ghp-accent: var(--ink);
   --ghp-accent-hover: #303849;
-  --ghp-danger: var(--rui-danger);
-  --ghp-danger-soft: var(--rui-danger-bg);
-  --ghp-danger-line: var(--rui-danger-line);
   display: flex;
   flex-direction: column;
   gap: var(--rs-field-gap);
@@ -89,12 +86,9 @@
 
 .ghp-error {
   margin: 0;
-  padding: 8px 12px;
-  font-size: var(--rs-field-help);
-  color: var(--ghp-danger);
-  background: var(--ghp-danger-soft);
-  border: 1px solid var(--ghp-danger-line);
-  border-radius: var(--rui-radius);
+  color: var(--rui-danger);
+  background: var(--rui-danger-bg);
+  border: 1px solid var(--rui-danger-line);
 }
 
 .ghp-status {

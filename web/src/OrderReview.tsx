@@ -20,7 +20,8 @@ import {
   TableHead,
   TableCell,
 } from './components/ui/table'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from './components/ui/dialog'
+import { Dialog, DialogContent } from './components/ui/dialog'
+import { ModalHeader } from './RelayDialog'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { AgentBinding } from './AgentBinding'
 import { PathView } from './PathView'
@@ -244,29 +245,32 @@ function Preview({
     >
       <DialogContent
         className="relayDialog ordModal"
+        showCloseButton={false}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           returnTo?.focus({ preventScroll: true })
         }}
       >
-        <DialogTitle>Preview {branch} · Northwind Orders</DialogTitle>
-        <DialogDescription>
-          Replay the verified export settings with sample roles. Export CSV saves a local file.
-        </DialogDescription>
-        {loaded && (
-          <iframe
-            ref={frame}
-            sandbox="allow-scripts allow-downloads"
-            title={'Order app ' + branch}
-            srcDoc={previewDocument.replace(
-              '</body>',
-              '<script>document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();parent.postMessage({kind:"close-preview"},"*")}})</script></body>',
-            )}
-          />
-        )}
-        <Button variant="outline" onClick={close}>
-          Back to comparison
-        </Button>
+        <ModalHeader
+          title={`Preview ${branch} · Northwind Orders`}
+          description="Replay the verified export settings with sample roles. Export CSV saves a local file."
+        />
+        <div className="body">
+          {loaded && (
+            <iframe
+              ref={frame}
+              sandbox="allow-scripts allow-downloads"
+              title={'Order app ' + branch}
+              srcDoc={previewDocument.replace(
+                '</body>',
+                '<script>document.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();parent.postMessage({kind:"close-preview"},"*")}})</script></body>',
+              )}
+            />
+          )}
+          <Button variant="outline" onClick={close}>
+            Back to comparison
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   )

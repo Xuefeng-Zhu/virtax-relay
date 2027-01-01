@@ -95,6 +95,15 @@
   border-block: 1px solid var(--rui-line);
   padding: 16px 0;
 }
+.srDecision[role='alert'] {
+  gap: var(--rs-notice-gap);
+  border: 1px solid var(--rui-warning-line);
+  background: var(--rui-warning-bg);
+  color: var(--rui-warning);
+}
+.srDecision[role='alert'] p {
+  color: inherit;
+}
 .srDecision > div {
   flex: 1 1 300px;
 }

@@ -130,10 +130,9 @@
   color: #52617a;
 }
 .invDecision .invWarning {
-  color: #804214;
-  background: #fff2e1;
-  border-left: 3px solid #de7028;
-  padding: 8px 10px;
+  color: var(--rui-warning);
+  background: var(--rui-warning-bg);
+  border: 1px solid var(--rui-warning-line);
 }
 .invDecision label {
   grid-template-columns: minmax(0, 1fr);

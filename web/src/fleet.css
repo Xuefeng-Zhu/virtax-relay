@@ -296,9 +296,6 @@
 .flHistory details {
   border-bottom: 1px solid var(--line);
 }
-.fleet .banner {
-  flex-wrap: wrap;
-}
 @media (max-width: 1120px) {
   .flSplit {
     grid-template-columns: minmax(0, 1fr) 225px;

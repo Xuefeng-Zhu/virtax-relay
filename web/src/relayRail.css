@@ -569,8 +569,12 @@
     grid-row: 4;
     grid-column: 1 / -1;
     width: 100%;
+    max-height: var(--rs-drawer-height);
     margin: 0;
-    overflow: visible;
+    padding: var(--rs-menu-pad);
+    border: var(--rs-card-border);
+    border-radius: var(--rui-radius-lg);
+    background: var(--rui-white);
   }
 
   .fleet.rxWorkspace .rxRail[data-open='true'] .rxNav {
@@ -584,7 +588,8 @@
   .fleet.rxWorkspace .rxRail .rxNavLink {
     height: 44px;
     min-height: 44px;
-    padding: 0 12px;
+    padding: 0 var(--rui-space-3);
+    font-size: var(--rs-list-title);
   }
 
   .fleet.rxWorkspace .rxRail .rxNavLink[aria-current='page']::before {
@@ -645,9 +650,6 @@
   border-bottom: none;
 }
 @media (max-width: 1050px) {
-  .fleet.rxWorkspace .rxRail .rxNav {
-    max-height: none;
-  }
   .fleet.rxWorkspace .rxRail .rxWorkspaceSlot {
     margin: 0;
     justify-self: start;

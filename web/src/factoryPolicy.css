@@ -46,6 +46,8 @@
 .fpBound [role='alert'],
 .fpPicker [role='alert'] {
   color: var(--rui-danger);
+  font-size: var(--rs-field-help);
+  line-height: 1.5;
 }
 .fpLayout {
   display: grid;

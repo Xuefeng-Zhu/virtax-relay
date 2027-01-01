@@ -158,11 +158,8 @@
   color: var(--rui-ink);
   background: white;
 }
-.pfZoom[role='dialog'] {
-  width: min(96vw, 960px);
-  max-width: none;
-  max-height: 94dvh;
-  overflow: auto;
+.pfZoom {
+  --rs-dialog-width: 960px;
 }
 .pfFacts {
   display: grid;

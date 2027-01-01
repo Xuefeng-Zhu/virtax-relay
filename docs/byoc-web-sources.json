@@ -2390,7 +2390,7 @@
     ]
   },
   "web/src/cloud.css": {
-    "current_sha256": "4605acee1b4b76a27921d859860d586d9bc1ef4dec215a2426801c85c1d1d3be",
+    "current_sha256": "7780cd83b8cff0caf4eff5f440b5a8e9d070b98d54b29aff708d5b10537f3fdb",
     "restore": [
       [
         14,
@@ -2595,207 +2595,197 @@
       [
         350,
         352,
-        "  gap: 8px;\n  background: #fafbfc;\n"
+        "  gap: 8px;\n  background: #fafbfc;\n}\n.clNote {\n  padding: 12px 16px;\n  background: #f3f6fb;\n  font-size: 13px;\n"
       ],
       [
-        355,
-        356,
-        "  background: #f3f6fb;\n"
+        354,
+        358,
+        "  padding-inline: 22px;\n}\ndialog:has(.clWizard) {\n  width: min(568px, 94vw);\n"
       ],
       [
-        359,
+        360,
         361,
-        "  padding-inline: 22px;\n"
-      ],
-      [
-        362,
-        363,
-        "dialog:has(.clWizard) {\n"
-      ],
-      [
-        366,
-        367,
         "  gap: 12px;\n"
       ],
       [
-        370,
-        371,
+        364,
+        365,
         "  font-size: 13px;\n}\n.clWizard .dark {\n  min-height: 42px;\n"
       ],
       [
-        375,
-        378,
+        369,
+        372,
         "  border: 1px solid #dfe3ea;\n  border-radius: 10px;\n  padding: 14px;\n"
       ],
       [
-        386,
-        388,
+        380,
+        382,
         ".clCandidate b {\n  font-size: 14px;\n"
       ],
       [
-        390,
-        393,
+        384,
+        387,
         "  width: 21px;\n  height: 21px;\n  color: #43516a;\n"
       ],
       [
-        401,
-        405,
+        395,
+        399,
         "  padding: 9px 0;\n  border-bottom: 1px solid var(--line);\n"
+      ],
+      [
+        401,
+        402,
+        "  color: #576477;\n"
       ],
       [
         407,
         408,
-        "  color: #576477;\n"
-      ],
-      [
-        413,
-        414,
         "  color: #af3b1c;\n"
       ],
       [
-        416,
-        417,
+        410,
+        411,
         "  color: var(--green);\n"
       ],
       [
-        423,
-        424,
+        417,
+        418,
         "  gap: 8px;\n"
       ],
       [
-        430,
-        432,
+        424,
+        426,
         "  padding: 0 0 8px;\n  font-weight: 620;\n"
       ],
       [
-        433,
-        443,
+        427,
+        437,
         ".clWizard input {\n  margin: 0;\n  padding: 0;\n  width: 17px;\n  height: 17px;\n  flex-shrink: 0;\n  accent-color: var(--ink);\n"
       ],
       [
-        447,
-        447,
+        441,
+        441,
         ".clWizard fieldset label {\n  padding: 10px 14px;\n}\n"
       ],
       [
-        448,
-        450,
+        442,
+        444,
         "  border-color: #608b7e;\n  background: #f1faf6;\n"
       ],
       [
-        452,
-        453,
+        446,
+        447,
         "  background: #f5f7fa;\n  font-weight: 470;\n}\n.clApp dialog select {\n  min-width: 0;\n"
       ],
       [
-        487,
-        487,
+        481,
+        481,
         "    gap: 16px;\n"
       ],
       [
-        512,
-        512,
+        506,
+        506,
         "  .clProfiles h2,\n  .clProfiles a {\n    padding: 13px 16px;\n  }\n"
       ],
       [
-        514,
-        514,
+        508,
+        508,
         "  }\n  .clDirectory,\n  .clStack {\n    gap: 14px;\n"
       ],
       [
-        532,
-        532,
+        526,
+        526,
         "  .clStart {\n    padding: 17px;\n  }\n"
       ],
       [
-        544,
-        544,
+        538,
+        538,
         "    padding: 12px 14px;\n"
       ],
       [
-        545,
-        545,
+        539,
+        539,
         "    font-size: 12px;\n"
       ],
       [
-        570,
-        570,
+        564,
+        564,
         "  }\n  .clNode,\n  .clPoolStats,\n  .clPoolHead,\n  .clActions {\n    padding: 14px;\n"
       ],
       [
-        602,
-        602,
+        596,
+        596,
         "  .clPool .clNote {\n    padding: 12px 14px;\n  }\n"
       ],
       [
-        603,
-        604,
+        597,
+        598,
         "    flex: 1;\n    padding-inline: 10px;\n    font-size: 12px;\n"
       ],
       [
-        607,
-        607,
+        601,
+        601,
         "    padding: 16px;\n  }\n  .clApp dialog .body {\n    padding: 15px;\n"
       ],
       [
-        652,
-        664,
+        646,
+        658,
         ".clNodeDetail summary:hover {\n  background: #f8f9fc;\n"
       ],
       [
-        670,
-        672,
+        664,
+        666,
         "  font-size: 12px;\n  color: var(--sub);\n"
       ],
       [
-        676,
-        680,
+        670,
+        674,
         ".clGuide summary {\n  padding: 16px 22px;\n  font-weight: 600;\n  font-size: 14px;\n"
       ],
       [
-        682,
-        682,
+        676,
+        676,
         "  float: right;\n"
       ],
       [
-        692,
-        693,
+        686,
+        687,
         "  color: var(--sub);\n"
       ],
       [
-        696,
-        697,
+        690,
+        691,
         "  padding: 0 22px 18px;\n"
       ],
       [
-        701,
-        702,
+        695,
+        696,
         "  margin: 0 22px 14px;\n"
       ],
       [
-        705,
-        707,
+        699,
+        701,
         "  background: #f4f6fa;\n  color: var(--ink);\n"
       ],
       [
-        716,
-        719,
+        710,
+        713,
         "  color: var(--ink);\n  border-top: 1px solid var(--line);\n  padding: 8px 0;\n"
       ],
       [
-        727,
-        732,
+        721,
+        726,
         ".clNodeBody a svg {\n  width: 14px;\n"
       ],
       [
-        734,
-        734,
+        728,
+        728,
         "  .clNodeBody {\n    padding-inline: 14px;\n  }\n  .clGuide summary {\n    padding-inline: 14px;\n  }\n"
       ]
     ]
   },
   "web/src/detail.css": {
-    "current_sha256": "ecba7f99a3a490ff708ffb3635e7eb7d271fc916e48d674e80ecde4e14043493",
+    "current_sha256": "4d733eba9b51bc9fbfdb816e7f3486f2c7ae2c951ebc7dc72aef5474055bab92",
     "restore": [
       [
         62,
@@ -2849,48 +2839,43 @@
       ],
       [
         236,
-        237,
-        "dialog:has(.jdInspector) {\n"
+        238,
+        "dialog:has(.jdInspector) {\n  width: min(540px, 94vw);\n  overflow-wrap: anywhere;\n}\ndialog:has(.jdInspector) .body {\n  padding-top: 8px;\n"
       ],
       [
-        240,
         241,
-        "dialog:has(.jdInspector) .body {\n"
-      ],
-      [
-        245,
-        246,
+        242,
         "  border-radius: 10px;\n"
       ],
       [
-        280,
-        281,
+        276,
+        277,
         "  border-radius: 6px;\n"
       ],
       [
-        286,
-        288,
+        282,
+        284,
         "  width: 14px;\n  height: 14px;\n"
       ],
       [
-        318,
-        318,
+        314,
+        314,
         "  .flWork .flPanel,\n"
       ],
       [
-        319,
-        320,
+        315,
+        316,
         "    padding: 16px;\n  }\n  .flWork .flPanel {\n    gap: 10px;\n"
       ],
       [
-        381,
-        403,
+        377,
+        399,
         ""
       ]
     ]
   },
   "web/src/fleet.css": {
-    "current_sha256": "cc4196ba7df0998b31cae3ddb269f26c6183de2bfaf8f5ac2d1463f9dfdce33e",
+    "current_sha256": "806e1dab2f04d4e0c01abdd722ffc4049b8b561748acba4f2613e551f50b129b",
     "restore": [
       [
         2,
@@ -2963,28 +2948,33 @@
         "  padding: 18px;\n"
       ],
       [
-        302,
-        302,
+        298,
+        298,
+        ".fleet .banner {\n  flex-wrap: wrap;\n}\n"
+      ],
+      [
+        299,
+        299,
         "  .fleet {\n    --gutter: 14px;\n  }\n"
       ],
       [
-        304,
-        304,
+        301,
+        301,
         "  }\n  .flPanel,\n  .flManifest {\n    padding: 14px;\n"
       ],
       [
-        313,
-        313,
+        310,
+        310,
         "  }\n  .flPanel,\n  .flManifest {\n    padding: 17px;\n"
       ],
       [
-        334,
-        334,
+        331,
+        331,
         "  }\n  .flEvidence td,\n  .flEvidence th {\n    padding-inline: 10px;\n  }\n  .flEvidence th:first-child,\n  .flEvidence td:first-child {\n    padding-left: 12px;\n"
       ],
       [
-        359,
-        361,
+        356,
+        358,
         "  width: 13px;\n"
       ]
     ]
@@ -3235,7 +3225,7 @@
     ]
   },
   "web/src/style.css": {
-    "current_sha256": "1d9ea59dd6cd7110b5ca722f65b0d5309b580595427e57485b762c5c490aebc4",
+    "current_sha256": "8983316194db3d3fd1d8da2c2e01dd88151bc70eeb2b1c537ebbd23dce075f73",
     "restore": [
       [
         14,
@@ -3268,348 +3258,323 @@
         ".dark:hover:not(:disabled) {\n  background: #303846;\n}\n.outline {\n  background: #fff;\n  border-color: #d9dce2;\n}\n.outline:hover:not(:disabled),\n"
       ],
       [
-        162,
-        162,
-        ".toast,\n"
+        160,
+        161,
+        ".mode,\n.banner,\n.toast,\n.dialogActions {\n"
       ],
       [
-        198,
-        199,
+        196,
+        197,
         "  border-radius: 5px;\n"
       ],
       [
-        234,
-        235,
+        232,
+        233,
         "  border-radius: 4px;\n"
       ],
       [
+        243,
         245,
-        247,
         "  border-radius: 6px;\n  background: #f0f2f6;\n"
       ],
       [
-        249,
-        250,
+        247,
+        248,
         "  color: #556174;\n"
       ],
       [
+        250,
         252,
-        254,
         "  background: #e2f5ee;\n  color: #097154;\n  border-radius: 20px;\n"
       ],
       [
-        258,
-        259,
+        256,
+        257,
         "  background: #12936f;\n"
       ],
       [
+        259,
         261,
-        263,
         "  background: #fff3cf;\n  color: #854600;\n"
       ],
       [
+        263,
         265,
-        267,
         "  width: 14px;\n  height: 14px;\n"
       ],
       [
-        286,
-        289,
+        284,
+        287,
         "  background: white;\n  border: 1px solid #e0e3e8;\n  border-radius: 14px;\n  box-shadow:\n    0 2px 4px #0b182508,\n    0 1px 1px #0b182502;\n"
       ],
       [
-        317,
-        317,
+        315,
+        315,
         "  width: 18px;\n  height: 18px;\n"
       ],
       [
-        325,
-        326,
+        323,
+        324,
         "  border-radius: 7px;\n"
       ],
       [
+        329,
         331,
-        333,
         "  width: 14px;\n"
       ],
       [
+        400,
         402,
-        404,
         "  height: 18px;\n  width: 18px;\n"
       ],
       [
+        414,
         416,
-        418,
         "  width: 21px;\n  height: 21px;\n"
       ],
       [
+        422,
         424,
-        426,
         "  width: 22px;\n  height: 22px;\n"
       ],
       [
-        464,
-        465,
+        462,
+        463,
         ""
       ],
       [
+        464,
         466,
-        468,
         "  width: 13px;\n  height: 13px;\n"
       ],
       [
-        474,
-        474,
+        472,
+        472,
         "}\n.panelHead h2 .lucide,\n.branchTitle h2 .lucide {\n  color: #637082;\n  width: 18px;\n  height: 18px;\n"
       ],
       [
-        527,
-        528,
+        525,
+        526,
         "  color: #995307;\n"
       ],
       [
-        544,
-        545,
+        542,
+        543,
         "  color: #546174;\n"
       ],
       [
+        555,
         557,
-        559,
         "  width: 14px;\n"
       ],
       [
-        587,
-        588,
+        585,
+        586,
         "  color: #586577;\n"
       ],
       [
+        591,
         593,
-        595,
         "  height: 14px;\n  width: 14px;\n"
       ],
       [
-        642,
-        642,
+        640,
+        640,
         ".inspectorHeader button .lucide {\n  height: 15px;\n  width: 15px;\n}\n"
       ],
       [
-        655,
-        656,
+        653,
+        654,
         ".tabs button[aria-pressed='true'] {\n"
       ],
       [
-        658,
-        659,
+        656,
+        657,
         ".tabs button[aria-pressed='true']:not(.filter) {\n"
       ],
       [
-        670,
-        671,
+        668,
+        669,
         ".tabs .filter {\n"
       ],
       [
-        680,
-        680,
+        678,
+        678,
         "}\ntable {\n  border-collapse: collapse;\n  width: 100%;\n  font-variant-numeric: tabular-nums;\n  text-align: left;\n}\nth,\ntd {\n  padding: 0 16px;\n  height: 44px;\n  border-bottom: 1px solid #edf0f3;\n  white-space: nowrap;\n}\nth:first-child,\ntd:first-child {\n  padding-left: 22px;\n}\nth {\n  background: #fafbfc;\n  font-weight: 500;\n  font-size: 12px;\n  color: #616b7c;\n  height: 39px;\n"
       ],
       [
-        693,
-        693,
+        691,
+        691,
         "td {\n  font:\n    500 12px Plex,\n    monospace;\n  color: #525e70;\n}\n"
       ],
       [
+        693,
         695,
-        697,
         "  background: #f3f4f6;\n  border-radius: 4px;\n"
       ],
       [
+        702,
         704,
-        706,
         "  width: 14px;\n  height: 14px;\n"
       ],
       [
-        708,
-        709,
+        706,
+        707,
         "th.current {\n  background: #edf0f4;\n  color: #1c2330;\n}\n"
       ],
       [
-        710,
-        714,
+        708,
+        712,
         "  background: #f9fafc;\n"
       ],
       [
-        720,
-        721,
+        718,
+        719,
         "  color: #b93c32;\n"
       ],
       [
+        727,
         729,
-        731,
         "  width: 14px;\n"
       ],
       [
+        768,
         770,
-        772,
         "  height: 13px;\n  width: 13px;\n"
       ],
       [
-        788,
+        786,
+        787,
+        ".banner,\n.toast {\n  gap: 10px;\n  background: white;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  padding: 14px 18px;\n  margin-bottom: 20px;\n  font-size: 13px;\n}\n.toast {\n  position: fixed;\n  z-index: 3;\n  bottom: 24px;\n  left: 50%;\n  transform: translateX(-50%);\n  background: #171f2b;\n  color: white;\n  max-width: 92vw;\n  width: max-content;\n  margin: 0;\n  border: 0;\n  box-shadow: 0 6px 30px #16233733;\n}\n.toast.error {\n  background: #772c22;\n}\n.toast button {\n  margin-left: 12px;\n}\ndialog {\n  border: 0;\n  border-radius: 15px;\n  padding: 0;\n  box-shadow: 0 25px 90px #12182840;\n  color: inherit;\n  width: min(460px, 94vw);\n  max-height: 85dvh;\n}\ndialog::backdrop {\n  background: #131b2e61;\n  backdrop-filter: blur(2px);\n}\ndialog .body {\n  padding: 22px;\n}\ndialog form {\n  display: grid;\n  gap: 17px;\n  grid-template-columns: minmax(0, 1fr);\n}\ndialog p {\n  line-height: 1.6;\n  color: #525c6d;\n}\ndialog .events {\n"
+      ],
+      [
         789,
-        ".banner,\n.toast {\n"
-      ],
-      [
-        792,
-        793,
-        "  border-radius: 10px;\n"
-      ],
-      [
-        797,
-        799,
-        ".toast {\n  position: fixed;\n  z-index: 3;\n  bottom: 24px;\n  left: 50%;\n  transform: translateX(-50%);\n  background: #171f2b;\n  color: white;\n  max-width: 92vw;\n  width: max-content;\n  margin: 0;\n  border: 0;\n  box-shadow: 0 6px 30px #16233733;\n"
-      ],
-      [
-        800,
-        801,
-        ".toast.error {\n  background: #772c22;\n}\n.toast button {\n  margin-left: 12px;\n}\ndialog {\n  border: 0;\n  border-radius: 15px;\n  padding: 0;\n  box-shadow: 0 25px 90px #12182840;\n  color: inherit;\n  width: min(460px, 94vw);\n  max-height: 85dvh;\n}\ndialog::backdrop {\n  background: #131b2e61;\n  backdrop-filter: blur(2px);\n}\ndialog .body {\n  padding: 22px;\n}\ndialog form {\n"
-      ],
-      [
-        802,
-        803,
-        "  gap: 17px;\n"
-      ],
-      [
-        805,
-        806,
-        "dialog p {\n"
-      ],
-      [
-        809,
-        810,
-        "dialog .events {\n"
-      ],
-      [
-        812,
-        813,
+        790,
         "dialog .event {\n"
       ],
       [
-        815,
-        817,
+        792,
+        794,
         "dialog .mono,\ndialog small {\n"
       ],
       [
-        827,
-        828,
+        804,
+        805,
         "  border-radius: 6px;\n"
       ],
       [
-        850,
-        850,
+        827,
+        827,
         "}\nlabel {\n  display: grid;\n  gap: 7px;\n  font-size: 13px;\n  font-weight: 550;\n}\ninput,\nselect,\ntextarea {\n  width: 100%;\n  border: 1px solid #cdd2d9;\n  border-radius: 7px;\n  background: #fff;\n  padding: 10px 12px;\n  font-size: 14px;\n  font-weight: 420;\n}\ntextarea {\n  resize: vertical;\n  min-height: 72px;\n  color: var(--ink);\n  font:\n    500 13px/1.6 Plex,\n    monospace;\n"
       ],
       [
-        1050,
-        1050,
+        886,
+        886,
+        "}\n.dialogActions {\n  justify-content: end;\n  gap: 9px;\n  margin-top: 5px;\n"
+      ],
+      [
+        1022,
+        1022,
         "  .laneName .lucide {\n    width: 13px;\n  }\n"
       ],
       [
-        1095,
-        1096,
+        1067,
+        1068,
         "  .tabs .filter {\n"
       ],
       [
-        1098,
-        1098,
+        1070,
+        1070,
         "  }\n  .filter .lucide {\n    width: 21px;\n    height: 21px;\n"
       ],
       [
-        1105,
-        1107,
+        1077,
+        1079,
         "  th,\n  td {\n    padding: 0 10px;\n    font-size: 11px;\n  }\n  td code,\n  th button {\n    font-size: 11px;\n  }\n  th:first-child,\n  td:first-child {\n    padding-left: 14px;\n    position: sticky;\n    left: 0;\n    background: white;\n"
       ],
       [
-        1135,
-        1136,
-        "  .banner,\n  .toast {\n"
+        1106,
+        1106,
+        "  }\n  .banner,\n  .toast {\n    font-size: 12px;\n  }\n  .toast {\n    bottom: 12px;\n"
       ],
       [
-        1137,
-        1137,
-        "  }\n  .toast {\n    bottom: 12px;\n"
-      ],
-      [
-        1175,
-        1175,
+        1144,
+        1144,
         "  .legend .lucide {\n    width: 11px;\n  }\n"
       ],
       [
-        1176,
-        1178,
+        1145,
+        1147,
         "    height: 15px;\n    width: 15px;\n"
       ],
       [
-        1180,
-        1182,
+        1149,
+        1151,
         "    width: 18px;\n    height: 18px;\n"
       ],
       [
-        1190,
-        1191,
+        1159,
+        1160,
         "  .tabs .filter {\n"
       ],
       [
-        1235,
-        1237,
+        1204,
+        1206,
         "    width: 17px;\n    height: 17px;\n"
       ],
       [
-        1241,
-        1242,
+        1210,
+        1211,
         "  table {\n"
       ],
       [
-        1244,
-        1246,
+        1213,
+        1215,
         "  th,\n  td {\n"
       ],
       [
-        1249,
-        1250,
+        1218,
+        1219,
         "  th button {\n"
       ],
       [
-        1252,
-        1254,
+        1221,
+        1223,
         "  th:first-child,\n  td:first-child {\n"
       ],
       [
-        1256,
-        1258,
+        1225,
+        1227,
         "  th:nth-child(2),\n  td:nth-child(2) {\n"
       ],
       [
-        1265,
-        1266,
+        1234,
+        1235,
         "  border-radius: 11px;\n"
       ],
       [
-        1284,
-        1285,
+        1253,
+        1254,
         "  color: #b93c32;\n"
       ],
       [
-        1331,
-        1332,
+        1300,
+        1301,
         "  border-radius: 8px;\n"
       ],
       [
-        1408,
-        1408,
+        1319,
+        1319,
+        ".retry {\n  flex-wrap: wrap;\n}\n"
+      ],
+      [
+        1374,
+        1374,
         ".proofActions select {\n  font-size: 13px;\n  background: white;\n  border: 1px solid #cdd2dc;\n  border-radius: 7px;\n  padding: 8px;\n}\n"
       ],
       [
-        1412,
-        1413,
+        1378,
+        1379,
         "  color: #994500;\n"
       ]
     ]
@@ -4370,12 +4335,12 @@
     ]
   },
   "web/src/invoice.css": {
-    "current_sha256": "7336135ab6e5a99889db22a4fda8d9af675342aa9f8124dd02160334d83d87f4",
+    "current_sha256": "338adf161e3bc7f7fc3b7920177bc7325a692a81344a7dd9b4274a28818775ee",
     "restore": [
       [
-        137,
-        137,
-        ".invDecision select {\n  min-width: 0;\n  font-size: 13px;\n}\n"
+        132,
+        135,
+        "  color: #804214;\n  background: #fff2e1;\n  border-left: 3px solid #de7028;\n  padding: 8px 10px;\n}\n.invDecision select {\n  min-width: 0;\n  font-size: 13px;\n"
       ]
     ]
   }

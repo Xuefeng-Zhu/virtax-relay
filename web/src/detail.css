@@ -235,11 +235,7 @@
   min-height: 28px;
 }
 .relayDialog:has(.jdInspector) {
-  width: min(540px, 94vw);
-  overflow-wrap: anywhere;
-}
-.relayDialog:has(.jdInspector) .body {
-  padding-top: 8px;
+  --rs-dialog-width: 540px;
 }
 .jdInspector .jdPath {
   padding: 16px;

@@ -11,13 +11,8 @@ import {
 import { Trail } from './components/ui/breadcrumb'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from './components/ui/dialog'
+import { Dialog, DialogContent, DialogTrigger } from './components/ui/dialog'
+import { ModalHeader } from './RelayDialog'
 import type { ReviewProps } from './FormTask'
 import './shopReview.css'
 
@@ -91,13 +86,12 @@ function Shot({ frame, after, caption }: { frame: Frame; after: boolean; caption
             <Maximize2 size={15} />
           </button>
         </DialogTrigger>
-        <DialogContent className="shopZoom">
-          <DialogTitle>{label} · Chrome</DialogTitle>
-          <DialogDescription>{caption}</DialogDescription>
-          <div>
+        <DialogContent className="relayDialog shopZoom" showCloseButton={false}>
+          <ModalHeader title={`${label} · Chrome`} description={caption} />
+          <div className="body">
             <img src={source} alt={frame.url + ' on ' + label} />
+            <code>SHA-256 {frame.sha256}</code>
           </div>
-          <code>SHA-256 {frame.sha256}</code>
         </DialogContent>
       </Dialog>
       <p>{caption}</p>

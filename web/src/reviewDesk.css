@@ -252,10 +252,23 @@
 }
 
 .rdNotice {
-  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--rs-notice-gap);
+  margin-top: var(--rui-space-4);
   color: var(--rui-muted);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--rs-notice-font);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.rdNotice > p {
+  margin: 0;
+}
+.rdNotice > p[role='alert']:not(.wsError) {
+  border: 1px solid var(--rui-danger-line);
+  background: var(--rui-danger-bg);
+  color: var(--rui-danger);
 }
 
 .rdTabs {
@@ -633,10 +646,49 @@
 
   .rdInboxOpen .rdInboxContent {
     display: block;
+    max-height: var(--rs-drawer-height);
+    margin: 0 var(--rd-inbox-pad) var(--rs-panel-pad);
+    padding: var(--rs-menu-pad);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border: var(--rs-card-border);
+    border-radius: var(--rui-radius-lg);
+    background: var(--rui-white);
+  }
+
+  .rdInboxContent .rdGroup {
+    margin-top: 0;
+  }
+
+  .rdInboxContent .rxReviewLinks {
+    margin-top: var(--rui-space-2);
+    padding: var(--rui-space-3);
+    border-top: var(--rs-card-border);
+  }
+
+  .rdInboxContent .rdGroup h3 {
+    margin: 0;
+    padding: var(--rui-space-2) var(--rui-space-3);
+    font-size: var(--rs-field-help);
+  }
+
+  .rdInboxContent .rdGroup ul {
+    margin: 0;
+    border: none;
+  }
+
+  .rdInboxContent .rdGroup li:last-child {
+    border-bottom: none;
+  }
+
+  .rdInboxContent .rdReviewLink {
+    border-radius: var(--rui-radius);
+    padding-inline: var(--rui-space-3);
   }
 
   .rdSearch {
-    padding-top: 0;
+    padding-block: 0 var(--rui-space-3);
   }
 }
 

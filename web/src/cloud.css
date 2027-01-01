@@ -351,17 +351,11 @@ a.clPlacement:hover,
   gap: var(--rs-action-gap);
   background: var(--rui-soft);
 }
-.clNote {
-  padding: 12px 16px;
-  background: var(--rui-soft);
-  font-size: 13px;
-}
 .clPool .clNote {
+  background: var(--rui-soft);
+  font-size: var(--rs-field-help);
   padding: var(--rs-row-pad) var(--rs-panel-pad);
   border-top: var(--rs-card-border);
-}
-.relayDialog:has(.clWizard) {
-  width: min(568px, 94vw);
 }
 .clWizard {
   gap: var(--rs-field-gap);

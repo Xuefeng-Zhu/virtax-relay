@@ -66,13 +66,9 @@
 }
 
 .wsError {
-  padding: 10px 14px;
   border: 1px solid var(--rui-warning-line);
-  border-left-width: 3px;
   background: var(--rui-warning-bg);
   color: var(--rui-warning);
-  border-radius: var(--rui-radius);
-  font-size: 13px;
 }
 
 .wsReport,
@@ -697,15 +693,6 @@
   display: block;
   width: 100%;
 }
-.rdNotice .wsError {
-  color: var(--rui-warning);
-  background: var(--rui-warning-bg);
-  border: none;
-  border-left: 3px solid var(--rui-accent);
-  margin: 0;
-  font-size: 14px;
-}
-
 .wsWorkspace .wsSummaryLine {
   display: none;
 }

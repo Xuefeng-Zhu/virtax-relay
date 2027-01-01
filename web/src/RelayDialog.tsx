@@ -1,11 +1,12 @@
 import { Button } from './components/ui/button'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { X } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogClose,
 } from './components/ui/dialog'
 import {
@@ -37,6 +38,30 @@ function useRestoreFocus() {
   }
 }
 
+export function ModalHeader({
+  title,
+  description,
+  closeRef,
+}: {
+  title: ReactNode
+  description?: ReactNode
+  closeRef?: Ref<HTMLButtonElement>
+}) {
+  return (
+    <DialogHeader>
+      <div>
+        <DialogTitle>{title}</DialogTitle>
+        {description && <DialogDescription>{description}</DialogDescription>}
+      </div>
+      <DialogClose asChild>
+        <Button ref={closeRef} type="button" size="icon-sm" variant="ghost" aria-label="Close">
+          <X aria-hidden="true" />
+        </Button>
+      </DialogClose>
+    </DialogHeader>
+  )
+}
+
 export function Modal({
   title,
   close,
@@ -66,8 +91,8 @@ export function Modal({
   if (typeof document === 'undefined') {
     return (
       <section className="relayDialog" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="panelHead">
-          <h2>{title}</h2>
+        <div data-slot="dialog-header">
+          <h2 data-slot="dialog-title">{title}</h2>
         </div>
         <div className="body">{children}</div>
       </section>
@@ -97,20 +122,7 @@ export function Modal({
         onPointerDownOutside={preventOutside}
         onInteractOutside={preventOutside}
       >
-        <DialogHeader className="panelHead">
-          <DialogTitle>{title}</DialogTitle>
-          <DialogClose asChild>
-            <Button
-              ref={closeRef}
-              size="icon-sm"
-              variant="ghost"
-              className="icon"
-              aria-label="Close"
-            >
-              <X aria-hidden="true" />
-            </Button>
-          </DialogClose>
-        </DialogHeader>
+        <ModalHeader title={title} closeRef={closeRef} />
         <div className="body">{children}</div>
       </DialogContent>
     </Dialog>

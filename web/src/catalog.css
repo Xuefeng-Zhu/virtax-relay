@@ -219,12 +219,9 @@
 }
 .catx-notice {
   margin-bottom: var(--rs-field-gap);
-  padding: 8px 12px;
   color: var(--rui-danger);
   background: var(--rui-danger-bg);
   border: 1px solid var(--rui-danger-line);
-  border-radius: var(--rui-radius);
-  font-size: var(--rs-field-help);
 }
 .catx-current {
   margin: 18px 0;
@@ -528,17 +525,30 @@
   line-height: 1.5;
 }
 .reviewScope {
-  display:grid;
-  grid-template-columns: max-content minmax(0,1fr);
-  gap: 9px 16px;
-  padding:16px 0;
-  font-size:13px;
-  line-height:1.45;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--rui-space-2) var(--rui-space-4);
+  font-size: var(--rs-notice-font);
+  line-height: 1.5;
 }
-.reviewScope dt { color:var(--sub) }
-.reviewScope dd { overflow-wrap:anywhere }
-.reviewScope code { font: 12px Plex,monospace }
-@media(max-width:400px){
-  .reviewScope { grid-template-columns:minmax(0,1fr);gap:3px }
-  .reviewScope dd {margin-bottom:8px}
+.reviewScope dt {
+  color: var(--rui-muted);
+  font-size: var(--rs-field-help);
+  font-weight: 500;
+}
+.reviewScope dd {
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.reviewScope code {
+  font: var(--rs-field-help)/1.5 var(--rui-mono);
+}
+@media (max-width: 400px) {
+  .reviewScope {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--rui-space-1);
+  }
+  .reviewScope dd:not(:last-child) {
+    margin-bottom: var(--rui-space-2);
+  }
 }

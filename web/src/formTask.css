@@ -34,6 +34,9 @@
   font-size: var(--rs-field-help);
   color: var(--rui-muted);
 }
+.gfPage p[role='alert']:where(:not(.gfError)) {
+  color: var(--rui-danger);
+}
 .gfPage code,
 .gfPage pre {
   font:
@@ -137,12 +140,20 @@
   color: #333d4d;
   font-size: 15px;
 }
-.gfPage .gfError,
-.gfProgress {
-  padding: 12px;
+.gfPage .gfError {
+  border: 1px solid var(--rui-danger-line);
+  background: var(--rui-danger-bg);
+  color: var(--rui-danger);
+}
+.gfPage .gfError[role='status'] {
+  border-color: var(--rui-warning-line);
   background: var(--rui-warning-bg);
   color: var(--rui-warning);
-  border-left: 3px solid var(--rui-accent);
+}
+.gfPage .gfProgress {
+  border: 1px solid var(--rui-info-line);
+  background: var(--rui-info-bg);
+  color: var(--rui-info);
 }
 .gfRow {
   display: grid;

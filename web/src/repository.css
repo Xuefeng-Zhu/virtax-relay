@@ -137,10 +137,7 @@
   background: var(--rui-danger-bg);
   border: 1px solid var(--rui-danger-line);
   color: var(--rui-danger);
-  border-radius: var(--rui-radius);
-  padding: 8px 12px;
-  font-size: var(--rs-field-help);
-  margin: var(--rs-label-gap) 0;
+  margin: var(--rs-notice-gap) 0;
 }
 
 .prx-example-row {

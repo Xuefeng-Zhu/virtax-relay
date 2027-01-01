@@ -1,5 +1,12 @@
 :root {
   --relay-overlay-layer: 110;
+  --rs-overlay-shadow: 0 16px 40px rgb(25 30 40 / 14%), 0 2px 8px rgb(25 30 40 / 6%);
+  --rs-dialog-title: 18px;
+  --rs-dialog-gutter: var(--rs-panel-pad, 16px);
+  --rs-notice-pad: var(--rui-space-3) var(--rui-space-4);
+  --rs-notice-gap: var(--rui-space-2);
+  --rs-notice-font: 14px;
+  --rs-drawer-height: min(56dvh, 480px);
 }
 
 [data-slot='dialog-overlay'],
@@ -7,7 +14,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--relay-overlay-layer);
-  background: rgb(25 30 40 / 0.3);
+  background: rgb(25 30 40 / 30%);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
@@ -19,77 +26,173 @@
   z-index: calc(var(--relay-overlay-layer) + 1);
 }
 
+/* Previews choose their own width. The command palette sits near the top. */
+.relayPalette,
 .relayDialog,
 .relayConfirm {
   position: fixed;
-  inset: 0;
   box-sizing: border-box;
-  width: min(460px, calc(100vw - 24px));
+  width: min(var(--rs-dialog-width, 460px), calc(100vw - 24px));
+  overscroll-behavior: contain;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg);
+  background: var(--rui-white);
+  box-shadow: var(--rs-overlay-shadow);
+  color: var(--rui-ink);
+  font: 400 14px/1.5 var(--rui-sans);
+}
+
+.relayDialog,
+.relayConfirm {
+  inset: 0;
   height: fit-content;
   max-height: calc(100vh - 24px);
   max-height: calc(100dvh - 24px);
   margin: auto;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius-lg);
-  background: var(--rui-white);
-  box-shadow:
-    0 16px 40px rgb(25 30 40 / 0.14),
-    0 2px 8px rgb(25 30 40 / 0.06);
-  color: var(--rui-ink);
-  font-family: Geist, 'IBM Plex Sans', sans-serif;
+  overflow-wrap: anywhere;
+  scroll-padding-block: 72px var(--rs-dialog-gutter);
 }
 
-.relayDialog [data-slot='dialog-header'],
-.relayConfirm [data-slot='alert-dialog-header'] {
+.relayDialog > [data-slot='dialog-header'],
+.relayConfirm > [data-slot='alert-dialog-header'] {
+  padding: var(--rui-space-3) var(--rs-dialog-gutter);
+  border-bottom: 1px solid var(--rui-line);
+  background: var(--rui-white);
+}
+.relayDialog > [data-slot='dialog-header'] {
   position: sticky;
   top: 0;
   z-index: 1;
-  border-bottom: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius-lg) var(--rui-radius-lg) 0 0;
-  background: var(--rui-white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rui-space-3);
+  min-height: 60px;
 }
-
+.relayDialog > [data-slot='dialog-header']:has([data-slot='dialog-description']) {
+  align-items: flex-start;
+}
+.relayDialog > [data-slot='dialog-header'] > div {
+  min-width: 0;
+}
+.relayDialog [data-slot='dialog-title'],
+.relayConfirm [data-slot='alert-dialog-title'] {
+  display: block;
+  margin: 0;
+  font-size: var(--rs-dialog-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  color: var(--rui-ink);
+}
 .relayDialog [data-slot='dialog-description'],
 .relayConfirm [data-slot='alert-dialog-description'] {
+  margin: var(--rui-space-1) 0 0;
+  color: var(--rui-muted);
+  font-size: var(--rs-field-help, 13px);
+  line-height: 1.5;
+}
+.relayDialog [data-slot='dialog-header'] [aria-label='Close'] {
+  color: var(--rui-muted);
+  margin-inline-end: -4px;
+}
+
+:is(.relayDialog, .relayConfirm) > .body {
+  min-width: 0;
+  padding: var(--rs-dialog-gutter);
+}
+.relayDialog form {
+  display: grid;
+  gap: var(--rs-field-gap, 16px);
+  grid-template-columns: minmax(0, 1fr);
+}
+:where(.relayDialog) p {
+  line-height: 1.5;
   color: var(--rui-muted);
 }
 
-.relayDialog [data-slot='dialog-footer'],
-.relayConfirm [data-slot='alert-dialog-footer'] {
+.relayConfirm [data-slot='alert-dialog-footer'],
+.dialogActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--rs-action-gap, 8px);
   border-top: 1px solid var(--rui-line);
+  padding-top: var(--rui-space-4);
 }
-
+.relayConfirm [data-slot='alert-dialog-footer'] {
+  position: sticky;
+  bottom: 0;
+  padding: var(--rui-space-4) var(--rs-dialog-gutter);
+  background: var(--rui-white);
+}
+.relayDialog .body > .dialogActions {
+  margin-top: var(--rui-space-4);
+}
 :is(.relayDialog, .relayConfirm) :focus-visible:where(:not(input, textarea, select)) {
   outline: 2px solid var(--rui-accent-ink);
   outline-offset: 2px;
 }
-
-:is(.relayDialog, .relayConfirm) :disabled:where(:not(input, textarea, select)) {
-  cursor: not-allowed;
-  opacity: 0.55;
+@media (max-height: 480px) {
+  .relayDialog > [data-slot='dialog-header'],
+  .relayConfirm [data-slot='alert-dialog-footer'] {
+    position: static;
+  }
 }
 
-.relayConfirm [data-slot='alert-dialog-header'] {
-  padding: var(--rs-panel-pad) var(--rs-panel-pad) 16px;
+/* Full message boxes share spacing. Field validation stays inline. */
+:is(
+  .banner, .tmError, .wsConflict, .proofNotice, .catx-notice, .ghp-error, .prx-error,
+  .rxAlert, .wi-error, .wsError, .gfError, .gfProgress, .invWarning,
+  .srDecision[role='alert'], .btReplacement, .rdNotice > p[role='alert']
+) {
+  padding: var(--rs-notice-pad);
+  border-radius: var(--rui-radius);
+  font-size: var(--rs-notice-font);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
-.relayConfirm [data-slot='alert-dialog-title'] {
-  font-size: 19px;
-  margin-bottom: 6px;
-}
-.relayConfirm [data-slot='alert-dialog-description'] {
-  font-size: 13px;
+
+.tmScope,
+.clWizard .clNote {
+  padding: var(--rs-notice-pad);
+  background: var(--rui-soft);
+  border-radius: var(--rui-radius);
+  color: var(--rui-muted);
+  font-size: var(--rs-field-help, 13px);
   line-height: 1.5;
 }
-.relayConfirm .body {
-  padding: 0 var(--rs-panel-pad);
-}
-.relayConfirm [data-slot='alert-dialog-footer'] {
+
+.banner {
   display: flex;
-  gap: var(--rs-action-gap);
-  justify-content: flex-end;
-  padding: 16px var(--rs-panel-pad);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--rs-notice-gap);
+  margin-bottom: var(--rs-section-gap, 20px);
+  border: 1px solid var(--rui-info-line);
+  background: var(--rui-info-bg);
+  color: var(--rui-info);
+}
+.banner.fail,
+.tmError {
+  border: 1px solid var(--rui-danger-line);
+  background: var(--rui-danger-bg);
+  color: var(--rui-danger);
+}
+.banner.success,
+.proofNotice[data-state='Passed'] {
+  border: 1px solid var(--rui-positive-line);
+  background: var(--rui-positive-bg);
+  color: var(--rui-positive);
+}
+.wsConflict,
+.proofNotice,
+.clWizard .clNote.clBlocked {
+  border: 1px solid var(--rui-warning-line);
+  background: var(--rui-warning-bg);
+  color: var(--rui-warning);
 }
 
 [data-slot='native-select-wrapper'] {
@@ -121,12 +224,14 @@
 }
 
 @media (max-width: 480px) {
-  .relayConfirm [data-slot='alert-dialog-footer'] {
+  .relayConfirm [data-slot='alert-dialog-footer'],
+  .dialogActions {
     flex-direction: column-reverse;
     align-items: stretch;
   }
 
-  .relayConfirm [data-slot='alert-dialog-footer'] button {
+  .relayConfirm [data-slot='alert-dialog-footer'] button,
+  .dialogActions button {
     width: 100%;
   }
 }

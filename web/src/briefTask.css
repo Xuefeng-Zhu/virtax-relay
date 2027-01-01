@@ -6,7 +6,7 @@
 .bt fieldset {
   min-width: 0;
 }
-.bt .srLayout > div p,
+.bt .srLayout > div p:where(:not(.gfError, .btReplacement)),
 .bt li,
 .bt small,
 .btCoverage small,
@@ -15,9 +15,6 @@
   line-height: 1.55;
   color: #49576b;
   margin: 6px 0;
-}
-.bt .srLayout > div p.gfError {
-  color: var(--rui-danger);
 }
 .bt label {
   display: block;
@@ -230,9 +227,8 @@
   margin: 10px 0;
 }
 .bt .btReplacement {
-  color: var(--rui-muted);
-  border-left: 2px solid var(--rui-accent);
-  padding-left: 12px;
-  line-height: 1.5;
-  font-size: 14px;
+  margin-block: var(--rs-notice-gap);
+  border: 1px solid var(--rui-info-line);
+  background: var(--rui-info-bg);
+  color: var(--rui-info);
 }

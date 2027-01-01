@@ -146,14 +146,15 @@
   }
 }
 .rxStudio .rxAlert {
-  margin: 18px 0 0;
-  padding: 11px 14px;
-  background: var(--rui-peach);
-  border: 1px solid var(--rui-line);
-  border-left: 3px solid var(--rui-accent);
-  border-radius: var(--rui-radius);
-  color: var(--rui-ink);
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--rs-notice-gap);
+  margin: var(--rui-space-4) 0 0;
+  background: var(--rui-warning-bg);
+  border: 1px solid var(--rui-warning-line);
+  color: var(--rui-warning);
 }
 
 .rxStudio .rxSection {
@@ -344,6 +345,7 @@
 }
 
 .rxStudio .fxError {
+  color: var(--rui-danger);
   font-weight: 500;
 }
 
@@ -366,7 +368,7 @@
   color: var(--rui-ink);
 }
 
-.rxStudio .fxPlan p {
+.rxStudio .fxPlan p:where(:not(.fxError)) {
   margin: 0 0 12px;
   color: var(--rui-muted);
   font-size: 13px;

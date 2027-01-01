@@ -3,13 +3,8 @@ import { ArrowUpRight, CheckCircle2, CircleX, FileDiff, MousePointer2 } from 'lu
 import { Button } from './components/ui/button'
 import { Textarea } from './components/ui/textarea'
 import { Badge } from './components/ui/badge'
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  DialogTrigger,
-} from './components/ui/dialog'
+import { Dialog, DialogContent, DialogTrigger } from './components/ui/dialog'
+import { ModalHeader } from './RelayDialog'
 import type { Version } from './Workstream'
 import './pageFlow.css'
 
@@ -305,12 +300,11 @@ export function PageEvidence({
                   <ArrowUpRight size={16} />
                 </button>
               </DialogTrigger>
-              <DialogContent className="pfZoom">
-                <DialogTitle>{heading}</DialogTitle>
-                <DialogDescription>
-                  {label[which]} · {frame.path}
-                </DialogDescription>
-                <img src={image} alt={heading} />
+              <DialogContent className="relayDialog pfZoom" showCloseButton={false}>
+                <ModalHeader title={heading} description={`${label[which]} · ${frame.path}`} />
+                <div className="body">
+                  <img src={image} alt={heading} />
+                </div>
               </DialogContent>
             </Dialog>
           ) : (

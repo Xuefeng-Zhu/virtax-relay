@@ -62,7 +62,7 @@
   padding-top: var(--rs-panel-pad);
 }
 .clNextAction h2 {
-  font-size: 19px;
+  font-size: var(--rs-dialog-title);
 }
 .clNextAction p {
   margin-top: 5px;
@@ -72,13 +72,8 @@
 .clWizard .clBlocked {
   color: var(--rui-warning);
 }
-.clWizard .clNote.clBlocked {
-  background: var(--rui-warning-bg);
-  border-left: 3px solid var(--rui-warning);
-}
 .relayDialog:has(.clWizard) {
-  width: min(636px, 94vw);
-  max-height: 94dvh;
+  --rs-dialog-width: 636px;
 }
 .clWizard .clRead p,
 .clWizard .clScope {

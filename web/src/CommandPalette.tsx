@@ -309,7 +309,7 @@ export function CommandPalette({
           </span>
           <span className="relayPaletteFooterScope">{scope}</span>
           <DialogClose asChild>
-            <Button variant="plain" type="button" className="relayPaletteClose">
+            <Button size="sm" type="button" className="relayPaletteClose">
               <X size={14} aria-hidden="true" />
               Close
             </Button>

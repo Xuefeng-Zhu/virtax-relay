@@ -73,31 +73,16 @@
 }
 
 [data-slot='dialog-content'].relayPalette {
-  position: fixed;
-  top: clamp(48px, 15vh, 180px);
+  --rs-dialog-width: 560px;
+  --palette-top: clamp(48px, 15vh, 180px);
+  top: var(--palette-top);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  width: min(560px, calc(100vw - 24px));
-  max-height: min(560px, calc(100vh - 48px));
-  max-height: min(560px, calc(100dvh - clamp(48px, 15vh, 180px) - 16px));
+  max-height: min(560px, calc(100vh - var(--palette-top) - 12px));
+  max-height: min(560px, calc(100dvh - var(--palette-top) - 12px));
   overflow: hidden;
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius-lg);
-  background: var(--rui-white);
-  color: var(--rui-ink);
-  font-family:
-    'Geist',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
-  font-size: 14px;
-  line-height: 1.45;
-  box-shadow:
-    0 16px 40px rgba(25, 30, 40, 0.14),
-    0 2px 8px rgba(25, 30, 40, 0.06);
   outline: none;
 }
 
@@ -152,7 +137,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 14px;
+  padding: 0 var(--rui-space-4);
   border-bottom: 1px solid var(--rui-line);
   color: var(--rui-muted);
 }
@@ -169,7 +154,7 @@
 .relayPalette [data-slot='command-input'] {
   flex: 1 1 auto;
   min-width: 0;
-  height: 48px;
+  height: 52px;
   padding: 10px 0;
   border: 0;
   background: transparent;
@@ -188,7 +173,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 6px;
+  padding: var(--rs-menu-pad);
   scrollbar-width: thin;
   scrollbar-color: #cbd4e1 transparent;
 }
@@ -203,7 +188,7 @@
 }
 
 .relayPalette [cmdk-group-heading] {
-  padding: 10px 10px 4px;
+  padding: 10px var(--rui-space-3) var(--rui-space-1);
   color: var(--rui-muted);
   font-size: 11px;
   font-weight: 500;
@@ -215,8 +200,9 @@
 .relayPalette [cmdk-item] {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  min-height: var(--rs-control-height);
+  gap: var(--rs-action-gap);
+  padding: var(--rui-space-2) var(--rui-space-3);
   border-radius: var(--rui-radius);
   color: var(--rui-ink);
   cursor: pointer;
@@ -284,7 +270,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 8px 12px;
+  padding: var(--rui-space-2) var(--rui-space-4);
   border-top: 1px solid var(--rui-line);
   color: var(--rui-muted);
   font-size: 12px;
@@ -328,7 +314,7 @@
   font-size: 11px;
 }
 
-.relayPaletteClose {
+.relayPaletteFooter [data-slot='button'].relayPaletteClose {
   display: none;
 }
 
@@ -346,16 +332,11 @@
   }
 
   [data-slot='dialog-content'].relayPalette {
-    top: clamp(40px, 8vh, 96px);
-    max-height: calc(100vh - 96px);
-    max-height: calc(100dvh - 96px);
+    --palette-top: clamp(16px, 8vh, 84px);
   }
 
   .relayPaletteFooterKeys {
     display: none;
-  }
-  .relayPalette [cmdk-item] {
-    min-height: 40px;
   }
   .relayPalette [cmdk-item]:has(.relayPaletteItemHint) {
     display: grid;
@@ -375,25 +356,8 @@
     row-gap: 8px;
   }
 
-  .relayPaletteClose {
+  .relayPaletteFooter [data-slot='button'].relayPaletteClose {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
     flex: none;
-    min-height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--rui-line);
-    border-radius: var(--rui-radius);
-    background: var(--rui-white);
-    color: var(--rui-ink);
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  .relayPaletteClose:focus-visible {
-    outline: 2px solid var(--rui-accent);
-    outline-offset: 2px;
   }
 }

@@ -38,7 +38,7 @@
   height: var(--rui-icon-sm);
 }
 .relayDialog:has(.jdAudit) {
-  width: min(610px, 94vw);
+  --rs-dialog-width: 610px;
 }
 .jdAudit {
   line-height: 1.5;

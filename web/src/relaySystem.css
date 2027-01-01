@@ -194,23 +194,6 @@
   font-size: 13px;
 }
 
-/* Modal/dialog */
-.fleet.rxWorkspace .modal {
-  background: var(--rs-canvas);
-  border: 1px solid var(--rs-rule);
-  border-radius: var(--rui-radius-lg);
-  box-shadow: 0 12px 40px rgba(25, 30, 40, 0.12);
-  color: var(--rs-ink);
-}
-.fleet.rxWorkspace .modal form {
-  font-size: 15px;
-  line-height: 1.5;
-}
-.fleet.rxWorkspace .modal h2 {
-  font-size: var(--rs-section-size);
-  font-weight: 620;
-}
-
 /* ---------- Workstream specification (.wsPage) ---------- */
 .wsPage {
   --ws-canvas: var(--rui-white);

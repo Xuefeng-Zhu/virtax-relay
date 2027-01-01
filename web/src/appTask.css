@@ -113,32 +113,18 @@
   font-size: 13px;
   text-decoration: underline;
 }
-.relayDialog.apFull {
-  width: min(920px, calc(100vw - 24px));
-}
-.apFull [data-slot='dialog-header'] {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px;
-}
-.apFull [data-slot='dialog-title'] {
-  margin: 0;
-  font-size: 16px;
-}
-.apFull [data-slot='dialog-description'] {
-  margin: 4px 0 0;
-  font-size: 13px;
+.apFull {
+  --capture-width: 880px;
+  --rs-dialog-width: calc(var(--capture-width) + 2 * var(--rs-panel-pad) + 2px);
 }
 .apPan {
   overflow: auto;
-  max-height: calc(100dvh - 170px);
+  max-height: max(160px, calc(100dvh - 170px));
 }
 .apPan img {
   display: block;
   margin: auto;
-  width: 880px;
+  width: var(--capture-width);
   max-width: none;
   height: auto;
 }

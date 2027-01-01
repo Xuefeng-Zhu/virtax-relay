@@ -197,12 +197,15 @@
 .wi-error {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: var(--rs-row-pad) var(--rui-space-1);
-  border-top: var(--rs-card-border);
-  border-bottom: var(--rs-card-border);
-  font-size: 14px;
-  color: var(--rui-muted);
+  gap: var(--rs-notice-gap);
+  background: var(--rui-danger-bg);
+  border: 1px solid var(--rui-danger-line);
+  color: var(--rui-danger);
+}
+
+.wi-error > span {
+  flex: 1;
+  min-width: 0;
 }
 
 .wi-retry {
@@ -210,10 +213,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 32px;
+  min-height: var(--rs-compact-height);
   padding: 4px 12px;
   border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius-sm);
+  border-radius: var(--rui-radius);
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;

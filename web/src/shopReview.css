@@ -159,17 +159,17 @@
   border-radius: var(--rui-radius-sm);
   border: 1px solid var(--rui-line);
 }
-.shopZoom[data-slot='dialog-content'] {
-  width: min(92vw, 1050px);
-  max-width: none;
-  max-height: 92dvh;
-  overflow: auto;
+.shopZoom {
+  --rs-dialog-width: 1050px;
 }
 .shopZoom img {
   display: block;
   width: 100%;
 }
 .shopZoom code {
+  display: block;
+  margin-top: var(--rui-space-3);
+  color: var(--rui-muted);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
