@@ -20,6 +20,8 @@ The drill starts with two paid orders. Two sequential requests each ask to refun
 3. The Hub controller runs on its own PostgreSQL instance. No Task workspace exists before plan approval. The editor reads the commit pinned to the Development Base. A failed first candidate schedules a retry with the verified failing checks. A fresh editor reopens the same Task tree. Both review diffs are compared against the original commit.
 4. Two project members redeem separate tickets for the same fixed B2 preview. One refunds 1105. The other sees the result, attempts a duplicate and refunds 1106. Both see exactly two completed refunds. The gateway blocks anonymous requests and an existing session after revocation. A synthetic owner accepts the candidate. The drill stops before PR creation.
 
+The drill verifies the reproduction before editing and checks each attempt before issuing its QA receipt. It compares the full ledger, amounts, request IDs, Worker messages, the untouched second order, Redis counters, page, migration and test result. A matching row count with an unexpected order or amount stops the drill. Each report carries a digest of the reproduction, build identity and observations. The expected duplicate on the first candidate still produces a failing report for the retry.
+
 Results go to `output/hub-refund-<random>/report.json`. Compare the source and build digests, initial data, database rows, Redis counters, worker messages, page checks, candidate reports and preview results. The original development copy must still have two paid orders, an empty queue and zero effects. The process returns status 1 on failed checks and omits exception messages that might include credentials.
 
 ## Optional live repair

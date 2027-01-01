@@ -139,6 +139,22 @@ and size, caps the checkout at 2,048 files and 16 MiB, and limits reads to the s
 directory. It reuses the private checkout on QA retries. Keep the worker isolated and
 review the approved model's file access before enabling it.
 
+## Candidate QA evidence
+
+Open **Task → Tests** to compare the planned tests with the observed results. Each
+attempt shows its own pre-edit Point, tested service version and seven checks. An absent
+check has no result and cannot pass. The [verification step](../server/hub/qa.py) compares
+the candidate with one completed QA operation and its audit digest. It checks the
+manifest, Task, QA environment, original Point, service, isolation flags and full report.
+The API publishes only the check names and boolean results, Point ID, version and status.
+
+Preview creation, worker dispatch, owner acceptance, PR actions and merge builds
+recheck this evidence. A change before preview allocation retires the unused destination.
+An ambiguous or outdated result blocks approval without consuming a pending review.
+Use **Revise plan** to test a new candidate if budget remains. If the repository grant
+has changed, follow the reconnection instructions above. Run the Hub migration before
+upgrading workers to install the QA lookup indexes.
+
 ## Deliver a reviewed candidate
 
 The opt-in [GitHubDelivery](../server/hub/github.py) driver uses the Hub ledger and the
@@ -174,9 +190,16 @@ worker = Worker(database, "private-github", {"deliver": driver})
 * `integration_reader(op, pr)` optionally returns the current dependency snapshot and a trusted
   test receipt with `target` and `passed`. Compute the target with `merge_result(pr, dependencies,
   None)` when the provider has a [test merge commit](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request).
-  The driver's second provider read invalidates the verdict if either branch or merge tree changed.
+  Implement a read-only lookup. For a mergeable open PR the driver reads it twice, on
+  either side of a provider refresh. Each call must return the current dependency snapshot.
+  The last receipt applies only when both observations identify the same target. A moved
+  branch, changed merge tree or dependency update leaves the result pending.
   An unconfigured test reader leaves the status pending. A conflict blocks a positive verdict.
   The token lacks administrative permissions, so required check enforcement remains unverified.
+
+**Task → Delivery** displays the latest audited check for the current open PR, with
+the two commits and observation time. Recheck after a dependency, branch or merge change.
+Closing the PR or switching to a historical candidate hides the result.
 
 ## Recovery boundaries
 
