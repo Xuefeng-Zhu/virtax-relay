@@ -4,6 +4,7 @@ import re
 
 from psycopg.types.json import Jsonb
 
+from ..hub_build import PG, REDIS, REDIS_COMMAND
 from ..hub_build import revision as normalized_revision
 from ..hub_incidents import ingest, schedule
 from .catalog import create_task, decide, environment, record, request_review, service
@@ -193,13 +194,77 @@ def repair(db, access, iid, proof):
     return task["id"]
 
 
-def release_binding(db, pid, sid, eid, rid):
-    env = environment(db, pid, eid, lock=True)
+def _launch_inventory(db, env, services, operation_id):
+    pid, eid = env["project_id"], env["id"]
     require(
-        env["kind"] == "production" and env["status"] == "ready" and env["revision_id"],
+        not env["observed"]
+        and not env["source_point"]
+        and not db.execute(
+            """SELECT 1 FROM hub_resource WHERE environment_id=%s AND released_at IS NULL
+            UNION ALL SELECT 1 FROM hub_production_write WHERE environment_id=%s
+              AND operation_id IS DISTINCT FROM %s
+            UNION ALL SELECT 1 FROM hub_external_state WHERE project_id=%s AND scope=%s
+              AND NOT coalesce((state->'operations') ? %s, false)""",
+            (eid, eid, operation_id, pid, f"hosting/{eid}/{env['generation']}", operation_id),
+        ).fetchone(),
+        409,
+        "occupied",
+        "Production target is not empty",
+    )
+    catalog = db.execute(
+        """SELECT id,name,kind,version,source,config FROM hub_service WHERE project_id=%s
+        ORDER BY name FOR SHARE""",
+        (pid,),
+    ).fetchall()
+    require(
+        {s["name"] for s in catalog} == services.keys(),
+        409,
+        "scope",
+        "Launch requires the full project inventory",
+    )
+    for item in catalog:
+        spec = services[item["name"]]
+        if item["kind"] != "app":
+            image, command = (PG, []) if item["kind"] == "postgres" else (REDIS, REDIS_COMMAND)
+            require(
+                spec["image"] == image and spec["command"] == command and not spec["migrations"],
+                409,
+                "managed",
+                "Managed service contract changed",
+            )
+        elif item["source"]["type"] == "image":
+            image = item["source"]["image"]
+            require(
+                spec["image"] in (image, image.split("@")[1]), 409, "image", "Configured image changed"
+            )
+    return {
+        "catalog_digest": digest(catalog),
+        "images": {name: s["image"].rsplit("@", 1)[-1] for name, s in services.items()},
+        "migration_count": sum(len(s["migrations"]) for s in services.values()),
+    }
+
+
+def release_authorized(db, pid, binding):
+    row = db.execute(
+        """SELECT evidence FROM hub_feature WHERE project_id=%s AND feature='release'
+        AND enabled FOR SHARE""",
+        (pid,),
+    ).fetchone()
+    if not row or not binding:
+        return False
+    if "launch" in binding:
+        return row["evidence"].endswith("/launch/" + digest(binding))
+    return "/launch/" not in row["evidence"]
+
+
+def release_binding(db, pid, sid, eid, rid, *, operation_id=None):
+    env = environment(db, pid, eid, lock=True)
+    initial = env["status"] == "unconfigured" and env["revision_id"] is None
+    require(
+        env["kind"] == "production" and (initial or (env["status"] == "ready" and env["revision_id"])),
         409,
         "target",
-        "Ready production environment required",
+        "Empty or ready production environment required",
     )
     svc = service(db, pid, sid)
     revision = require(
@@ -207,19 +272,31 @@ def release_binding(db, pid, sid, eid, rid):
     )
     manifest = revision["manifest"]
     spec = require(manifest.get("services", {}).get(svc["name"]))
-    current = require(
-        db.execute(
-            "SELECT manifest FROM hub_revision WHERE project_id=%s AND id=%s", (pid, env["revision_id"])
-        ).fetchone()
-    )["manifest"]
     require(
-        current.get("services", {}).keys() == manifest["services"].keys()
-        and normalized_revision(manifest["services"]) == manifest
-        and [k for k, v in current["services"].items() if manifest["services"][k] != v] == [svc["name"]],
+        normalized_revision(manifest["services"]) == manifest and revision["digest"] == digest(manifest),
         409,
-        "scope",
-        "Only the selected service may change",
+        "artifact",
+        "Invalid revision",
     )
+    extra = {}
+    if initial:
+        require(svc["kind"] == "app", 409, "scope", "Select an application for launch")
+        extra["launch"] = _launch_inventory(db, env, manifest["services"], operation_id)
+    else:
+        current = require(
+            db.execute(
+                "SELECT manifest FROM hub_revision WHERE project_id=%s AND id=%s",
+                (pid, env["revision_id"]),
+            ).fetchone()
+        )["manifest"]
+        require(
+            current.get("services", {}).keys() == manifest["services"].keys()
+            and [k for k, v in current["services"].items() if manifest["services"][k] != v]
+            == [svc["name"]],
+            409,
+            "scope",
+            "Only the selected service may change",
+        )
     require(
         re.fullmatch(r"(?:[a-z0-9:./_-]+@)?sha256:[a-f0-9]{64}", spec["image"])
         and set(spec) == {"image", "command", "depends_on", "migrations", "config_refs"}
@@ -229,6 +306,7 @@ def release_binding(db, pid, sid, eid, rid):
         "Only a new pinned service revision may ship",
     )
     return {
+        **extra,
         "environment_id": eid,
         "generation": env["generation"],
         "from_version": env["revision_id"],
@@ -245,6 +323,7 @@ def release_binding(db, pid, sid, eid, rid):
 
 def deployment(db, pid, sid, eid, rid):
     binding = release_binding(db, pid, sid, eid, rid)
+    launch = "launch" in binding
     oid = "deploy_" + digest([pid, binding])
     db.execute(
         """INSERT INTO hub_deployment(id,project_id,name,service_id,environment_id,status,from_version,revision_id,binding)
@@ -252,7 +331,7 @@ def deployment(db, pid, sid, eid, rid):
         (
             oid,
             pid,
-            "Deploy " + service(db, pid, sid)["name"],
+            "Launch production" if launch else "Deploy " + service(db, pid, sid)["name"],
             sid,
             eid,
             binding["from_version"],
@@ -260,7 +339,16 @@ def deployment(db, pid, sid, eid, rid):
             Jsonb(binding),
         ),
     )
-    request_review(db, pid, "deployment", oid, 1, "Approve production revision")
+    row = record(db, pid, "deployments", oid, lock=True)
+    require(row["status"] == "review", 409, "stale", "This release has already been decided")
+    request_review(
+        db,
+        pid,
+        "deployment",
+        oid,
+        row["version"],
+        "Approve first production launch" if launch else "Approve production revision",
+    )
     return oid
 
 
@@ -281,7 +369,9 @@ def approve(db, access, row, body, key):
         eid = row["environment_id"]
         binding = release_binding(db, pid, row["service_id"], eid, row["revision_id"])
         require(
-            body.environment_id == eid and row["binding"] == binding,
+            body.environment_id == eid
+            and row["binding"] == binding
+            and release_authorized(db, pid, binding),
             409,
             "changed",
             "Target or release changed",

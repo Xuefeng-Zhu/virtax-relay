@@ -1,9 +1,11 @@
 """Real HTTP/DB/Docker exercise. Only ephemeral environments and the local synthetic Northwind app."""
 
+import hashlib
 import json
 import multiprocessing
 import os
 import subprocess
+import sys
 import tempfile
 import time
 from contextlib import ExitStack, closing
@@ -12,15 +14,13 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
-from psycopg.types.json import Jsonb
 
 from server.app import application
 from server.db import DB, uid
 from server.hub.catalog import environment
 from server.hub.identity import grant, issue
 from server.hub.jobs import Runner
-from server.hub.lifecycle import enable, save_revision
-from server.hub.operations import deployment
+from server.hub.lifecycle import save_revision
 from server.hub.orchestrator import Controller
 from server.hub.runtime import Hosting, provision
 from server.hub.worker import Worker
@@ -236,46 +236,142 @@ def exercise(db_url, built, private, stack):
         "items"
     ]
     require(len(rows) == 6 and all(r["status"] == "ready" for r in rows), "Incomplete projection")
-    # A separately allocated deployment target represents synthetic production, with no production access.
-    # Bootstrap it under a non-routing credential and attest its initial inventory before requesting a release.
+    # These synthetic operator attestations apply only to this disposable local database.
     with database.connect() as db, db.transaction():
         prod = environment(db, pid)["id"]
     home = private / "isolated"
     home.mkdir(mode=0o700)
     target = DockerHost((pid, prod, 1), home, built)
     stack.callback(target.close)
-    target.ensure(initial)
-    live = target.inspect(initial)
-    require(live["ready"] and live["runtime"] == "local-docker", "Invalid lab inventory")
-    with database.connect() as db, db.transaction():
-        db.execute("UPDATE hub_environment SET revision_id=%s,status='ready' WHERE id=%s", (rid, prod))
-        db.execute(
-            "INSERT INTO hub_external_state(project_id,scope,state) VALUES (%s,%s,%s)",
-            (pid, f"hosting/{prod}/1", Jsonb({"revision": initial, "scope": target.scope})),
-        )
-        enable(db, grant(db, actor, pid), "release", True, "controlled local Docker only")
-        new = save_revision(db, pid, revision(northwind_services(built, 42)))
-        did = deployment(db, pid, svc_ids["api"], prod, new)
     release_worker = Worker(
         database, "local-release", {"deploy": Hosting(database, lambda scope: target)}
     )
-    require(release_worker.tick() is None, "Unapproved release dispatched")
-    review = client.get("/api/hub").json()["reviews"][0]
-    send(
-        project + "/deployments/" + did + "/actions",
-        action="approve_deployment",
-        version=1,
-        review_id=review["id"],
-        environment_id=prod,
-    )
-    deployed = release_worker.tick()
+
+    def operator(command, body):
+        options = ["--manifest"] if command == "stage-release" else ["--feature", "release", "--receipt"]
+        raw = json.dumps(body, sort_keys=True).encode()
+        with tempfile.NamedTemporaryFile(dir=private) as file:
+            file.write(raw)
+            file.flush()
+            return json.loads(
+                subprocess.check_output(
+                    [
+                        sys.executable,
+                        "-B",
+                        "-m",
+                        "server.hub.operator",
+                        "--project",
+                        pid,
+                        "--actor",
+                        actor,
+                        command,
+                        *options,
+                        file.name,
+                        "--sha256",
+                        hashlib.sha256(raw).hexdigest(),
+                    ],
+                    env={**os.environ, "RELAY_DATABASE_URL": db_url},
+                    cwd=ROOT,
+                    timeout=30,
+                )
+            )
+
+    scope = dict(project_id=pid, environment_id=prod, generation=1)
+    releases = []
+    for version, previous in ((41, None), (42, rid)):
+        manifest = northwind_services(built, version)
+        staged = operator(
+            "stage-release",
+            dict(scope, service_id=svc_ids["api"], from_version=previous, services=manifest),
+        )
+        did, new = staged["deployment_id"], staged["revision_id"]
+        require(
+            staged["status"] == "review" and ("launch_digest" in staged) == (previous is None),
+            "Incorrect release scope",
+        )
+        (review,) = client.get("/api/hub").json()["reviews"]
+        require(review["target_id"] == did, "Wrong review")
+        path = project + "/deployments/" + did + "/actions"
+        approval = dict(
+            action="approve_deployment",
+            version=review["version"],
+            review_id=review["id"],
+            environment_id=prod,
+        )
+        checks = {
+            key: f"synthetic-local-only/{version}/{key}"
+            for key in ("failover", "sync", "isolation", "latency", "joint_drill", "release")
+        }
+        receipt = dict(scope, feature="release", revision_id=rid, passed=True, checks=checks)
+        rejection = None
+        if previous is None:
+            require(new == rid, "Unexpected initial revision")
+            receipt["launch_digest"] = staged["launch_digest"]
+        else:
+            rejected = client.post(
+                "/api/hub" + path, json=approval, headers={"Idempotency-Key": uuid4().hex}
+            )
+            require(
+                rejected.status_code == 409 and rejected.json()["error"]["code"] == "unavailable",
+                "Launch gate authorized an upgrade",
+            )
+            rejection = rejected.status_code
+        gate = operator("activate", receipt)
+        require(
+            gate["enabled"] and not gate["replay"] and release_worker.tick() is None,
+            "Invalid gate or unapproved release dispatched",
+        )
+        with database.connect() as db:
+            require(
+                not db.execute(
+                    """SELECT 1 FROM hub_operation WHERE environment_id=%s AND intent->>'target'=%s
+                   UNION ALL SELECT 1 FROM hub_production_write WHERE environment_id=%s""",
+                    (prod, did, prod),
+                ).fetchone(),
+                "Production effect scheduled before approval",
+            )
+        if previous is None:
+            before = dict(
+                containers=target.inventory(), volumes=target.volumes(), networks=target.networks()
+            )
+            require(not any(before.values()), "Resources created before approval")
+        else:
+            before = inventory(target)
+            require(before == releases[0]["inventory"], "Upgrade took effect before approval")
+        send(path, **approval)
+        deployed = release_worker.tick()
+        require(
+            deployed and deployed["status"] == "completed" and release_worker.tick() is None,
+            "Release missing or duplicated",
+        )
+        services = client.get("/api/hub" + project + "/services").json()["items"]
+        actual = deployed["receipt"]["actual"]
+        observed = inventory(target)
+        require(
+            actual["runtime"] == "local-docker"
+            and actual["tls"] is True
+            and set(actual["services"]) == set(manifest) == {r["name"] for r in services}
+            and all(r["status"] == "ready" for r in services)
+            and target.tls()["version"] == version
+            and not observed["orders"]
+            and not observed["redis"],
+            "Incomplete or contaminated release",
+        )
+        releases.append(
+            dict(
+                stage=staged,
+                gate=gate,
+                launch_gate_rejection=rejection,
+                before_approval=before,
+                inventory=observed,
+                actual=actual,
+            )
+        )
+    live = releases[0]["actual"]
     require(
-        deployed and deployed["status"] == "completed" and release_worker.tick() is None,
-        "Release missing or duplicated",
+        all(observed[k] == releases[0]["inventory"][k] for k in ("volumes", "network")),
+        "Upgrade replaced persistent resources",
     )
-    services = client.get("/api/hub" + project + "/services").json()["items"]
-    actual = deployed["receipt"]["actual"]
-    require(actual["runtime"] == "local-docker" and actual["tls"] is True, "Incorrect runtime")
     require(
         [s for s in live["services"] if live["services"][s] != actual["services"][s]] == ["api"],
         "Unrelated change",
@@ -287,6 +383,8 @@ def exercise(db_url, built, private, stack):
     return {
         "scope": "isolated local Docker",
         "provision_recovery": recovery,
+        "local_releases": releases,
+        "release_checks": "synthetic local-only operator evidence",
         "new_revision": new,
         "changed": ["api"],
         "base": base,

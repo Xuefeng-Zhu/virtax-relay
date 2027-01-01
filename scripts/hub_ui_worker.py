@@ -121,7 +121,9 @@ class SyntheticRoute:
 
     def inspect(self, desired):
         assert self.current == self.target(desired)
-        services = {name: dict(ready=True, version="lab-" + name) for name in desired["services"]}
+        services = {
+            name: dict(ready=True, version=digest(spec)) for name, spec in desired["services"].items()
+        }
         return dict(ready=True, target=self.current, services=services, tls=True, synthetic_only=True)
 
     def discard(self, target):

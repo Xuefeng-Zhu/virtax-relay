@@ -9,9 +9,11 @@ import re
 import sys
 
 from ..db import DB
+from ..hub_build import BuildError, revision
+from .catalog import environment, record
 from .history import import_line
 from .identity import audit, digest, grant
-from .lifecycle import FEATURES, enable
+from .lifecycle import FEATURES, enable, save_revision
 from .manage import connect
 from .store import migrate
 
@@ -84,14 +86,42 @@ def validate_inventory(raw):
     return items
 
 
-def validate_receipt(raw, expected_sha256, project_id, feature):
-    _require(_hex(expected_sha256), "invalid receipt digest")
+def _verified(raw, expected_sha256):
+    _require(_hex(expected_sha256), "invalid input digest")
     _require(
-        hmac.compare_digest(hashlib.sha256(raw).hexdigest(), expected_sha256), "receipt digest mismatch"
+        hmac.compare_digest(hashlib.sha256(raw).hexdigest(), expected_sha256), "input digest mismatch"
     )
+    return _load_json(raw)
+
+
+def validate_manifest(raw, expected_sha256, project_id):
+    body = _verified(raw, expected_sha256)
+    fields = {"project_id", "environment_id", "service_id", "generation", "from_version", "services"}
+    _require(isinstance(body, dict) and set(body) == fields, "invalid release manifest")
+    _require(
+        body["project_id"] == project_id and _text(body["environment_id"]) and _text(body["service_id"]),
+        "invalid release scope",
+    )
+    _require(
+        type(body["generation"]) is int
+        and body["generation"] > 0
+        and (body["from_version"] is None or _text(body["from_version"])),
+        "invalid release baseline",
+    )
+    try:
+        body["manifest"] = revision(body.pop("services"))
+        return body
+    except (BuildError, TypeError):
+        raise OperatorError("invalid service manifest") from None
+
+
+def validate_receipt(raw, expected_sha256, project_id, feature):
     _require(feature in FEATURES and feature in REQUIREMENTS, "unsupported feature")
-    receipt = _load_json(raw)
+    receipt = _verified(raw, expected_sha256)
     fields = {"project_id", "feature", "environment_id", "generation", "revision_id", "passed", "checks"}
+    if feature == "release" and isinstance(receipt, dict) and "launch_digest" in receipt:
+        _require(_hex(receipt["launch_digest"]), "invalid launch binding")
+        fields.add("launch_digest")
     _require(isinstance(receipt, dict) and set(receipt) == fields, "invalid receipt shape")
     _require(receipt["project_id"] == project_id, "receipt project mismatch")
     _require(receipt["feature"] == feature, "receipt feature mismatch")
@@ -121,7 +151,30 @@ def _activate(db, access, project_id, feature, receipt, evidence):
             receipt["revision_id"],
         ),
     ).fetchone()
-    _require(live is not None, "stale or mismatched environment evidence")
+    if feature == "release" and "launch_digest" in receipt:
+        from .operations import release_binding
+
+        _require(not live, "first launch requires an empty target")
+        eid, rid = receipt["environment_id"], receipt["revision_id"]
+        pending = db.execute(
+            """SELECT d.* FROM hub_deployment d JOIN hub_review r ON r.project_id=d.project_id
+            AND r.kind='deployment' AND r.target_id=d.id AND r.version=d.version
+            WHERE d.project_id=%s AND d.environment_id=%s AND d.revision_id=%s AND d.from_version IS NULL
+            AND d.status='review' AND r.status='pending' FOR SHARE""",
+            (project_id, eid, rid),
+        ).fetchall()
+        match = next(
+            (row for row in pending if digest(row["binding"]) == receipt["launch_digest"]), None
+        )
+        _require(
+            match
+            and match["binding"]["generation"] == receipt["generation"]
+            and match["binding"] == release_binding(db, project_id, match["service_id"], eid, rid),
+            "stale or mismatched launch evidence",
+        )
+        evidence += "/launch/" + receipt["launch_digest"]
+    else:
+        _require(live is not None, "stale or mismatched environment evidence")
     if REQUIREMENTS[feature][0] == "development_base":
         _require(
             db.execute(
@@ -148,6 +201,25 @@ def _execute(db, args, payload):
     project = db.execute("SELECT id FROM hub_project WHERE id=%s FOR UPDATE", (args.project,)).fetchone()
     _require(project is not None, "project not found")
     access = grant(db, args.actor, args.project, "owner")
+    if args.command == "stage-release":
+        from .operations import deployment
+
+        pid, eid = args.project, payload["environment_id"]
+        target = environment(db, pid, eid, lock=True)
+        _require(
+            target["kind"] == "production"
+            and target["generation"] == payload["generation"]
+            and target["revision_id"] == payload["from_version"],
+            "stale release baseline",
+        )
+        rid = save_revision(db, pid, payload["manifest"])
+        did = deployment(db, pid, payload["service_id"], eid, rid)
+        row = record(db, pid, "deployments", did)
+        audit(db, access.actor_id, pid, "operator.stage_release", did, manifest=args.sha256)
+        result = dict(deployment_id=did, revision_id=rid, status=row["status"])
+        if "launch" in row["binding"]:
+            result["launch_digest"] = digest(row["binding"])
+        return result
     if args.command == "init-base":
         from .base import initialize
 
@@ -207,6 +279,9 @@ def _parser():
     init = commands.add_parser("init-base")
     init.add_argument("--service", required=True)
     init.add_argument("--commit", required=True)
+    stage = commands.add_parser("stage-release")
+    stage.add_argument("--manifest", required=True)
+    stage.add_argument("--sha256", required=True)
     commands.add_parser("import-history").add_argument("--inventory", required=True)
     commands.add_parser("disable").add_argument("--feature", required=True, choices=sorted(FEATURES))
     activate = commands.add_parser("activate")
@@ -231,6 +306,8 @@ def main(argv=None):
             payload = validate_inventory(_read(args.inventory))
         elif args.command == "activate":
             payload = validate_receipt(_read(args.receipt), args.sha256, args.project, args.feature)
+        elif args.command == "stage-release":
+            payload = validate_manifest(_read(args.manifest), args.sha256, args.project)
         with connect() as url:
             database = DB(url)
             migrate(database, attached=attached)

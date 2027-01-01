@@ -3,10 +3,10 @@
 from psycopg.types.json import Jsonb
 
 from ..hub_host import HostIntent, HostManager
-from .catalog import environment, record
-from .identity import require
+from .catalog import environment, record, request_review
+from .identity import digest, require
 from .jobs import enqueue
-from .operations import release_binding
+from .operations import release_authorized, release_binding
 
 
 def provision(db, access, key, eid, revision_id):
@@ -32,10 +32,17 @@ def assert_release(db, op):
     approval = op["intent"]
     row = record(db, op["project_id"], "deployments", approval["target"], lock=True)
     binding = release_binding(
-        db, row["project_id"], row["service_id"], row["environment_id"], row["revision_id"]
+        db,
+        row["project_id"],
+        row["service_id"],
+        row["environment_id"],
+        row["revision_id"],
+        operation_id=op["id"],
     )
     require(
         binding == approval["binding"] == row["binding"]
+        and release_authorized(db, op["project_id"], binding)
+        and row["service_id"] == op["service_id"]
         and row["approval"] == approval
         and row["status"] == "queued"
         and approval["actor"] == op["actor_id"]
@@ -50,6 +57,36 @@ def assert_release(db, op):
         "Release authority changed",
     )
     return binding
+
+
+def cancel_dispatch(db, op):
+    """Only called if a deployment was refused before its first worker lease."""
+    released = db.execute(
+        "DELETE FROM hub_production_write WHERE operation_id=%s RETURNING environment_id", (op["id"],)
+    ).fetchone()
+    if released:
+        row = db.execute(
+            """UPDATE hub_deployment SET status='review',approval=NULL,version=version+1,updated_at=now()
+            WHERE project_id=%s AND environment_id=%s AND id=%s AND status='queued' AND approval=%s
+            RETURNING id,version""",
+            (op["project_id"], released["environment_id"], op["intent"]["target"], Jsonb(op["intent"])),
+        ).fetchone()
+        require(row)
+        request_review(
+            db, op["project_id"], "deployment", row["id"], row["version"], "Recheck production approval"
+        )
+
+
+def _matches(actual, rev):
+    return (
+        actual.get("ready") is True
+        and actual.get("tls") is True
+        and set(actual.get("services", {})) == set(rev["services"])
+        and all(
+            status.get("ready") is True and status.get("version") == digest(rev["services"][name])
+            for name, status in actual["services"].items()
+        )
+    )
 
 
 class Journal:
@@ -118,9 +155,9 @@ class Hosting:
         # The opaque lease itself never enters persistent provider state.
         intent = HostIntent(op["id"], *scope, op["actor_id"], "guarded")
         require(op["kind"] in ("provision", "deploy"))
-        actual = (
-            host.deploy(intent, manifest) if op["kind"] == "deploy" else host.ensure(intent, manifest)
-        )
+        upgrade = op["kind"] == "deploy" and "launch" not in op["intent"]["binding"]
+        actual = host.deploy(intent, manifest) if upgrade else host.ensure(intent, manifest)
+        require(host.runtime.read_route() == actual["target"], 409, "route", "Unconfirmed release route")
         return self.receipt(op, actual)
 
     @staticmethod
@@ -137,6 +174,7 @@ class Hosting:
         # Inspection only. A switch with no committed receipt requires route and health checks.
         pid, eid, gen = op["project_id"], op["environment_id"], op["generation"]
         runtime = self.runtime_for((pid, eid, gen))
+        require(runtime.scope == (pid, eid, gen), 409, "scope", "Runtime scope changed")
         rid = (op["intent"]["binding"] if op["kind"] == "deploy" else op["intent"])["revision_id"]
         with self.database.connect() as db:
             rev = require(
@@ -147,7 +185,11 @@ class Hosting:
         if runtime.read_route() != runtime.target(rev):
             return None
         actual = runtime.inspect(rev)
-        if actual["target"] != runtime.target(rev) or runtime.read_route() != actual["target"]:
+        if (
+            not _matches(actual, rev)
+            or actual["target"] != runtime.target(rev)
+            or runtime.read_route() != actual["target"]
+        ):
             return None
         return self.receipt(
             op, dict(actual, revision_id=rev["id"], generation=gen, environment_id=eid, project_id=pid)
@@ -175,6 +217,16 @@ class Hosting:
                 ("rejected" if rejected else "deployed", op["intent"]["target"]),
             )
             db.execute("DELETE FROM hub_production_write WHERE operation_id=%s", (op["id"],))
+            if not rejected:
+                db.execute(
+                    """WITH stale AS (
+                        UPDATE hub_deployment SET status='superseded',version=version+1,updated_at=now()
+                        WHERE project_id=%s AND environment_id=%s AND status='review'
+                        AND from_version IS NOT DISTINCT FROM %s RETURNING id
+                    ) UPDATE hub_review SET status='superseded' WHERE kind='deployment'
+                    AND target_id IN (SELECT id FROM stale) AND status='pending'""",
+                    (pid, eid, binding["from_version"]),
+                )
         else:
             require(env["kind"] == "development_base")
             rid = op["intent"]["revision_id"]
@@ -183,7 +235,7 @@ class Hosting:
                 "SELECT manifest FROM hub_revision WHERE id=%s AND project_id=%s", (rid, pid)
             ).fetchone()
         )["manifest"]
-        require(actual["revision_id"] == rev["id"] and set(actual["services"]) == set(rev["services"]))
+        require(actual["revision_id"] == rev["id"] and _matches(actual, rev))
         # A crash after switching may leave a "before:switch" record. Advance the
         # provider projection with the same transaction as the verified receipt.
         scope = f"hosting/{eid}/{env['generation']}"
@@ -210,7 +262,7 @@ class Hosting:
             for r in db.execute("SELECT id,name FROM hub_service WHERE project_id=%s", (pid,))
         }
         require(set(actual["services"]) == set(services), 409, "missing", "Service inventory changed")
-        observed = {}
+        observed = {k: env["observed"][k] for k in ("host",) if k in env["observed"]}
         for name, status in actual["services"].items():
             require(status["ready"] is True)
             sid = services[name]

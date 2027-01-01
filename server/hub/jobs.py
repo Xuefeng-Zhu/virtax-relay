@@ -272,11 +272,19 @@ class Runner:
             try:
                 check(db, op)
                 require(op["status"] == "queued", 409, "state", "Expected a queued operation")
+                if op["kind"] == "deploy":
+                    from .runtime import assert_release
+
+                    assert_release(db, op)
             except Problem as ex:
                 self.engine.fail(lease, ex, db=db)
                 db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (op["id"],))
                 if op["kind"] == "investigate" and ex.code == "capacity" and op["status"] == "queued":
                     _unreserve(db, op)
+                if op["kind"] == "deploy" and op["status"] == "queued":
+                    from .runtime import cancel_dispatch
+
+                    cancel_dispatch(db, op)
                 if op["kind"] == "restore" and op["status"] == "queued":
                     # No driver ran. Only retire this request's empty destination.
                     # A lost reply instead stays held and continues to pin its source.

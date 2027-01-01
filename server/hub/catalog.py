@@ -109,6 +109,15 @@ def create_project(db, actor, body):
 
 
 def create_service(db, access, body):
+    env = environment(db, access.project_id, lock=True)
+    require(
+        not db.execute(
+            "SELECT 1 FROM hub_production_write WHERE environment_id=%s", (env["id"],)
+        ).fetchone(),
+        409,
+        "busy",
+        "Production change in progress",
+    )
     sid = uid("service")
     source = body.source.model_dump(exclude_none=True)
     config = body.config.model_dump() if body.config else {}

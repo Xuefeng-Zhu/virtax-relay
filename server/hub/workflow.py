@@ -21,7 +21,11 @@ def actions(db, access, section, row):
     if access.role != "owner":
         return []
     if section == "deployments" and "release" in features and row["status"] == "review":
-        return ["approve_deployment"]
+        from .operations import release_authorized
+
+        return (
+            ["approve_deployment"] if release_authorized(db, access.project_id, row["binding"]) else []
+        )
     if section == "incidents":
         result = []
         if "compensation" in features and row.get("compensation_status") == "review":
@@ -36,7 +40,12 @@ def _deployment_evidence(db, row):
     binding = row.get("binding") or {}
     image = binding.get("image", "").rsplit("@", 1)[-1]
     evidence = []
-    if isinstance(binding.get("dependencies"), list) and isinstance(binding.get("migrations"), list):
+    if launch := binding.get("launch"):
+        evidence.append(
+            f"First launch · {len(launch['images'])} services · {launch['migration_count']} migration steps"
+        )
+        evidence.extend(f"{name} · {pin}" for name, pin in sorted(launch["images"].items()))
+    elif isinstance(binding.get("dependencies"), list) and isinstance(binding.get("migrations"), list):
         evidence.append(
             f"{len(binding['dependencies'])} declared dependencies · "
             f"{len(binding['migrations'])} migration steps"
