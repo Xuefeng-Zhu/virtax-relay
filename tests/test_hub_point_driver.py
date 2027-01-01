@@ -4,6 +4,7 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
+import virtax
 from psycopg.types.json import Jsonb
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
@@ -17,7 +18,9 @@ from server.hub.virtax import Virtax
 from server.hub.worker import Worker
 
 
-@pytest.mark.parametrize("mode", ["live", "takeover", "collocated", "placement_changed", "unpinned"])
+@pytest.mark.parametrize(
+    "mode", ["live", "takeover", "collocated", "placement_changed", "unpinned", "rules_changed"]
+)
 def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub, mode):
     h = hub
     prepare(h)
@@ -25,6 +28,16 @@ def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub, mode):
     target = "dev-" + h.pid
     lab.placement = replace(lab.placement, target_host=target)
     src = lab.source.id
+    rules = (
+        virtax.Rule(
+            action="allow",
+            to="192.0.2.0/24",
+            protocol="tcp",
+            ports=(443, virtax.PortRange(from_=8000, to=8001)),
+        ),
+        virtax.Rule(action="deny", to="0.0.0.0/0"),
+    )
+    lab.source.shape.devices[-1] = replace(lab.source.shape.devices[-1], egress=rules)
     lab.guests[src]["orders"] = [87, 122]
     platform = Virtax(h.database, lab.client, lambda op, src, action: lab.placement, lab.guest)
     with h.database.connect() as db, db.transaction():
@@ -140,8 +153,12 @@ def test_actual_controller_to_sdk_wire_and_verified_diagnostics(hub, mode):
                 retry = monitor.respond(db, owner, iid, nodes=[node])["investigate"]
                 assert retry != oid
                 oid = retry
-        if mode == "placement_changed":
-            lab.placement = replace(lab.placement, target_host="host-four")
+        if mode in ("placement_changed", "rules_changed"):
+            if mode == "placement_changed":
+                lab.placement = replace(lab.placement, target_host="host-four")
+            else:
+                devices = lab.client.point.get(result["point_id"]).shape.devices
+                devices[-1] = replace(devices[-1], egress=rules[::-1])
             assert worker.tick(oid)["status"] == "held"
             assert not lab.requests and len(lab.client.disk.items) == 3
             return

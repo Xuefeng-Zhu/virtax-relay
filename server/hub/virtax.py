@@ -2,13 +2,14 @@
 
 import re
 import time
+from dataclasses import asdict
 from datetime import datetime
 
 from ..hub_virtax import DISKS, HubVirtax, Intent, devices
 from ..native import _ready
 from . import capacity
 from .catalog import environment
-from .identity import require
+from .identity import digest, require
 from .lifecycle import point
 from .runtime import Journal
 
@@ -36,11 +37,19 @@ class Runtime(HubVirtax):
 
     @staticmethod
     def _hardware(snap, nets):
+        def policy(egress):
+            # The SDK returns bool or an ordered tuple of Rule and PortRange
+            # dataclasses. Persist a stable comparison without retaining routes.
+            if isinstance(egress, tuple):
+                return digest([asdict(rule) for rule in egress])
+            require(egress is None or type(egress) is bool)
+            return egress
+
         return {
             "memory": snap.shape.memory,
             "cpus": snap.shape.cpus,
             "architecture": snap.needs.architecture,
-            "nics": {name: [dev.network, dev.egress] for name, dev in nets.items()},
+            "nics": {name: [dev.network, policy(dev.egress)] for name, dev in nets.items()},
         }
 
     def _safe_point(self, p, row):
