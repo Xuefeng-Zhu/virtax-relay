@@ -1,0 +1,66 @@
+{
+  "draft": {
+    "files": ["PR.md", "change.patch", "evidence.json", "index.js", "license.md"],
+    "patch_sha256": "782bb892b347a8312c83608ebe0c40985a27c66be15570bc0bce2b9e4a8fdec2",
+    "replay": "spec v1 | local-fork | A1 48/56 | B1 48/56 | B2 56/56 | 3 Git replays | 20 additional probes | 709f9005948d8e4c337fbe1e1c7bbca125f8a66f08c134bce7cc55365bfb1dda"
+  },
+  "errors": {
+    "foreign_task": [404, "workstream not found"],
+    "missing_identity": [401, "Choose a local workspace identity"],
+    "operator": [403, "role not permitted for this action"],
+    "stale_digest": [409, "stale version/digest; only the latest version may be mutated"],
+    "unselected": [409, "drafts are retained only for selected versions"],
+    "viewer": [403, "role not permitted for this action"]
+  },
+  "ledger": {
+    "mode": {"cloud": true, "native": false, "scoped": false},
+    "columns": {
+      "dw_steps.checkpoint_mode": "text",
+      "fleet_jobs.pool_generation": "int4",
+      "operations.allocation": "jsonb",
+      "runs.deadline_at": "timestamptz",
+      "ws_actions.fingerprint": "text",
+      "ws_lines.data": "jsonb"
+    }
+  },
+  "roles": {
+    "atlas-owner": "owner",
+    "atlas-viewer": "viewer",
+    "atlas-operator": "operator"
+  },
+  "run": {
+    "operations": [
+      ["start", "succeeded"],
+      ["checkpoint", "succeeded"],
+      ["fork", "succeeded"],
+      ["fork", "succeeded"],
+      ["checkpoint", "succeeded"],
+      ["mutate", "succeeded"],
+      ["checkpoint", "succeeded"],
+      ["mutate", "succeeded"]
+    ],
+    "provider": "emulator",
+    "status": "review",
+    "task": "fee"
+  },
+  "task": {
+    "blueprint_version": 1,
+    "revision": "1c6264b795492e8fdecbc82cb8802fcfbfc08d26",
+    "spec": {
+      "digest": "0dc9778f42c1f9ddf625f9d5dd7f11b766ce94c8132fe8e8397707a34058c4fe",
+      "version": 1
+    },
+    "states": [
+      ["review", "planning", "none"],
+      ["approved", "planning", "none"],
+      ["queued", "backlog", "none"],
+      ["tested", "review", "none"],
+      ["selected", "done", "draft_ready"]
+    ]
+  },
+  "workflow": {
+    "queue": "relay.workstreams.v1",
+    "status": "succeeded",
+    "version": 1
+  }
+}

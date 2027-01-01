@@ -1,0 +1,62 @@
+{
+  "scope": "relay-northwind-lab-v1",
+  "local_only": {
+    "web": {"source": "northwind/web/web.py", "use": "Disposable Web Git repository without a remote."},
+    "api": {"source": "northwind/api/api.py", "use": "Separate API Git repository. One writable source per Task."},
+    "worker": {"source": "northwind/worker/Dockerfile", "use": "Local OCI fixture by digest. No push or repair PR."},
+    "client": {"source": "northwind/observer/probe.py", "use": "Exercise synthetic order requests locally."},
+    "sink": {"source": "northwind/observer/sink.py", "use": "Simulate carrier receipts and retries locally."},
+    "atlas": {"source": "atlas/index.html", "use": "Separate project, data and permissions for isolation checks."}
+  },
+  "physical": {
+    "development": {
+      "dev": "Isolated development and investigation pool. One slot per concurrent full-stack VM."
+    },
+    "simulated-primary": {
+      "primary": "Synthetic incident workload. One full-stack VM with boot, PostgreSQL and Redis disks."
+    },
+    "protection": {
+      "sync": "Independent durable business PostgreSQL WAL receiver. One reserved synchronous stream.",
+      "redis": "Persistent Redis asynchronous replica. A separate reservation from PostgreSQL.",
+      "takeover": "Full-stack VM capacity available after loss of the primary, in addition to replicas."
+    },
+    "continued-protection": {
+      "resync": "Independent durable WAL stream available before the first new acknowledged takeover write."
+    },
+    "observation": {
+      "client": "External order client. Persist every attempt, monotonic times, IDs, retries and timeouts.",
+      "point": "Independent capture and placement journal, including generation, disk inventory and readiness.",
+      "writes": "Destination-side PostgreSQL, Redis, storage, queue, route and control write audit.",
+      "replication": "Receiver flush and timeline records, replication offsets and writer generation.",
+      "sink": "Synthetic fulfillment receiver with request IDs and deduplication evidence.",
+      "egress": "Independent outbound attempt and deny logs, including existing connections and retries."
+    }
+  },
+  "assets": {
+    "backup": "Isolated base backups and continuous WAL archive, independent of the primary.",
+    "builder": "Dedicated build execution outside the application VM. Only authorized test source trees.",
+    "registry": "Dedicated test namespace only. Push build outputs, pull by digest, clean only owned objects.",
+    "domain": "Dedicated test subdomain only, routing to lab services. No production DNS.",
+    "certificate": "Valid certificate covering the assigned test names only. Keep keys outside receipts.",
+    "github-web": "Dedicated Web test repository. Scope installation and checks to this repository.",
+    "github-api": "Dedicated API test repository. Writes only after explicit authorization and Relay acceptance.",
+    "retention": "Dedicated archive and recovery capacity reserved through the real seven-day window."
+  },
+  "checks": {
+    "V01": {"primary": 1, "point": 1},
+    "P01": {"primary": 1, "sync": 1, "client": 1, "replication": 1, "backup": 1},
+    "P02": {"primary": 1, "sync": 1, "takeover": 1, "resync": 1, "client": 1, "replication": 1},
+    "P03": {"primary": 1, "redis": 1, "client": 1, "replication": 1, "sink": 1},
+    "V02": {"primary": 1, "dev": 1, "point": 1, "writes": 1, "egress": 1},
+    "V03": {"primary": 1, "dev": 1, "sync": 1, "point": 1, "client": 1, "sink": 1, "egress": 1, "writes": 1},
+    "V04": {"primary": 1, "dev": 2, "point": 1, "writes": 1},
+    "B02": {"builder": 1, "registry": 1},
+    "H02": {"domain": 1, "certificate": 1, "client": 1, "writes": 1},
+    "R01": {"primary": 1, "sync": 1, "redis": 1, "takeover": 1, "resync": 1, "replication": 1, "writes": 1, "sink": 1, "egress": 1},
+    "G02": {"github-api": 1},
+    "G03": {"github-api": 1, "dev": 1},
+    "Q01": {"dev": 1, "retention": 1, "point": 1},
+    "Q02": {"primary": 1, "dev": 2, "sync": 1, "point": 1, "client": 1, "replication": 1, "writes": 1, "sink": 1, "egress": 1},
+    "Q03": {"primary": 1, "dev": 2, "takeover": 1, "sync": 1, "resync": 1, "redis": 1, "backup": 1, "builder": 1, "registry": 1, "domain": 1, "certificate": 1, "github-api": 1, "github-web": 1, "point": 1, "client": 1, "replication": 1, "writes": 1, "sink": 1, "egress": 1}
+  }
+}

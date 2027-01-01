@@ -1,0 +1,10 @@
+{
+  "arm64": {
+    "manifest": "sha256:5760152cc6a9aa6e52a569dd96311a7bb3503dbb33999e389d265bb7b0635616",
+    "config": "sha256:cb949b940e31089e77396aa3ff9c4abd176d5170995f62d35f77c0ec4b42f85a"
+  },
+  "amd64": {
+    "manifest": "sha256:266062724a2187b1de28e419b095bab693d39e2e15d93fdfc3406f1cb0aaa2d2",
+    "config": "sha256:a266135b53ac8bdee4f0cfeb015ce7182040bafe40382ef13058b4415548fbb9"
+  }
+}
