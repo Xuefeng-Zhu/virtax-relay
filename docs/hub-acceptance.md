@@ -33,7 +33,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | U03 | U01, B03 | local | Project settings show repositories, pinned images, variable references, access and Base build status. Browser tests cover setup, owner confirmation and viewer restrictions. Two projects bound the same repository independently against a simulated App. |
 | U04 | U02, U03, H03 | local | Service relationships, list and topology navigation and responsive detail views. |
 | U05 | U04, H04 | local | Scoped environments, deployments and logs with project-global Overview. |
-| D01 | H04 | partial | Ten duplicate requests plus a worker process exit and receipt recovery resulted in one registered workspace. Old and new tasks use their own base versions. Real VM crash trial pending. |
+| D01 | H04 | lab | [Two Azure workers](hub-virtax.md#planning-on-a-private-development-base) and one writable Task guest after ten Planning submissions, a worker process exit and natural lease expiry. The v42/v43 split was tested locally. |
 | D02 | D01 | partial | Three-way sync preserved local changes against a new review base. Missing or changed merged files stopped editing. Detached SDK restore tested separately. Live restore pending. |
 | D03 | D01 | local | A local Git checkout, a real Kiro Sonnet 5.6 synthetic retry and a bounded process adapter were exercised. The checkout fenced previous writers and rejected a changed installation. The grant was a fixture. |
 | D04 | D02, D03 | local | Steering idempotency, revocation, plan boundaries, cumulative diffs and lost write and build receipts. Repeated patches stopped without another build. |

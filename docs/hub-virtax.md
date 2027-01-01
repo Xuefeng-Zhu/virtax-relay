@@ -192,6 +192,53 @@ retained, so the longest delay occurred even without its deletion. These observa
 cannot distinguish the guest, storage or the observer path. See the
 [optional paired observer](hub-performance.md#separate-http-and-tunnel-timing).
 
+## Planning on a private development base
+
+Use [the development drill](../scripts/hub_virtax_development.py) only in a reserved
+Docker EFI lab with the two original incident cuts and their stopped machines.
+The drill checks both journals, the builder, the image transfer receipt and the
+five pinned Northwind inputs. It needs the Hub dependencies and bundled PostgreSQL
+on the controller. Run the module from the private Docker fixture directory.
+Each invocation starts a new private PostgreSQL ledger and calls the FastAPI app
+in process. It creates no public listener, GitHub installation or repository grant.
+
+```sh
+python -m scripts.hub_virtax_development plan worker-1
+python -m scripts.hub_virtax_development crash worker-1
+python -m scripts.hub_virtax_development resume worker-1
+```
+
+The source worker argument applies to a fresh copy of the clean EFI image. The
+driver creates two blank data disks and a private network without egress. It
+checks seven running containers and an empty orders table before seeding order
+1105. It deliberately preserves the incompatible order, pending Redis entry and
+dead letter. All credentials and data are synthetic. There is no WAL receiver.
+
+Ten simultaneous requests from the developer use the same Task version and
+idempotency key. The worker restores the published Base on the other host and
+records a checkpoint before read-only exploration. The `plan` mode loses the reply
+after the journal commit. In `crash` mode a separate Python worker exits at that
+point. The controller waits for the actual lease to expire. Reconciliation checks
+the guest challenge and journal without dispatching a second create. One active
+VM must match both the Hub register and the provider. A controlled write changes
+the Task's boot file, PostgreSQL and Redis. All three values must still match
+the original sample on the Base.
+
+The January 1, 2027 run used a pair of Xeon 8573C workers. The first trial ran
+at `48d49c4`, the process exit trial at `6e06b2a`. Both went from three stopped
+machines to one running Base, then one additional Task. The same VM and Point
+sets survived reconciliation. Each trial returned to 14 disks, three stopped
+machines, two incident Points, one network and zero public ports. The local
+evidence directory is `output/hub-placement-46kGWD9F/`. These results concern
+the pinned synthetic fixture. The v42/v43 branch selection was tested locally.
+They do not establish compatibility between different CPU models, a production
+fork, repository checkout or a seven-day restore.
+
+Cleanup checks the batch and operation labels against creation records and
+refuses to delete an original resource. If interrupted, inspect the batch ledger
+and compare it with the live inventory. Use the module's `cleanup BATCH` mode
+only for that open trial under the same placement. Stop on ambiguous ownership.
+
 ## Incident preservation and UTC verification windows
 
 The retained state comprises two cuts of **one incident**. Development Task and shared
