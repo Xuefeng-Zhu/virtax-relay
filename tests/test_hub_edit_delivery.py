@@ -3,7 +3,7 @@
 import pytest
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
-from test_hub_github import BASE, CHANGED, ORIGINAL, grant
+from test_hub_github import BASE, CHANGED, ORIGINAL, grant, overdue
 from test_hub_github import api as api
 from test_hub_sources import decide, verify
 from test_hub_tracking import Build
@@ -12,7 +12,8 @@ from test_hub_workflow import action, advance, new, prepare
 from server.hub import base, editors, sources
 from server.hub.agent import plan_diff
 from server.hub.app_source import AppSource
-from server.hub.github import GitHubDelivery
+from server.hub.github import GitHubDelivery, schedule_checks
+from server.hub.identity import grant as owner_grant
 from server.hub.worker import Worker
 from server.hub.workspace import tree_digest
 from server.hub_github import BranchTip
@@ -34,11 +35,10 @@ def connect_and_pin(h, api):
     return registry
 
 
-@pytest.mark.parametrize(
-    "tamper,enrolled", [(False, False), (True, False), pytest.param(False, True, id="github-app")]
-)
-def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper, enrolled):
+@pytest.mark.parametrize("case", ["legacy", "tamper", "github-app", "before-accept", "before-pr"])
+def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, case):
     h = hub
+    enrolled = case not in ("legacy", "tamper")
     prepare(h)
     registry = connect_and_pin(h, api) if enrolled else None
     path = new(h)
@@ -115,7 +115,24 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper
     action(h, path, "share_preview")
     advance(h, path, "preview")
     action(h, path, "open_pr", 409)
-    action(h, path, "accept", review_id=h.get("")["reviews"][0]["id"])
+
+    def reconnect():
+        decide(h, 2, "revoke")
+        assert h.get(path)["source_blocked"]
+        decide(h, verify(h, api)["version"])
+        record = h.get(path)
+        assert record["source_blocked"] and "Start a new task" in record["reason"]
+        assert record["actions"] == ["archive"]
+        assert "plan" in h.get(new(h))["actions"]
+
+    review = h.get("")["reviews"][0]["id"]
+    if case == "before-accept":
+        reconnect()
+        action(h, path, "accept", 409, review_id=review)
+        action(h, path, "revise", 409)
+        assert h.get("")["reviews"][0]["id"] == review and not api.writes
+        return
+    action(h, path, "accept", review_id=review)
     assert h.get(path)["status"] == "accepted" and not api.writes
     if enrolled:
         assert all(scope == {"contents": "read"} for scope in api.token_scopes)
@@ -123,7 +140,12 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper
         assert commits == [api.prefix + "/git/commits/" + BASE]
     else:
         assert not api.calls
-    if tamper:
+    if case == "before-pr":
+        reconnect()
+        action(h, path, "open_pr", 409)
+        assert not api.writes
+        return
+    if case == "tamper":
         (snapshot,) = root.rglob(tree_digest(CHANGED))
         file = snapshot / "api.py"
         file.chmod(0o600)
@@ -133,7 +155,7 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper
     delivery = GitHubDelivery(h.database, grant_reader, reopen().candidate_files, api.jwt)
     sent = Worker(h.database, "github", {"deliver": delivery}).tick(h.get(path)["run_id"])
     assert models == runs and builds == [FIRST, CHANGED]
-    if tamper:
+    if case == "tamper":
         assert sent["status"] == "held" and not api.calls and not api.writes and api.pr is None
         return
     assert sent["status"] == "completed" and h.get(path)["status"] == "pr_open"
@@ -143,6 +165,12 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper
     saved = api.snapshot(api.pr["head"]["sha"])
     assert {path: api.files[blob] for path, (_, blob) in saved.items()} == CHANGED
     assert saved["run"] == api.snapshot(BASE)["run"]
+    if enrolled:
+        reconnect()
+        action(h, path, "check_pr", 409)
+        with h.database.connect() as db:
+            overdue(db, h)
+            assert not schedule_checks(db, owner_grant(db, h.owner, h.pid))
 
 
 def test_installation_change_during_source_read_never_opens_a_workspace(hub, tmp_path):

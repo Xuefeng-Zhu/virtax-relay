@@ -95,6 +95,9 @@ def candidate(db, task):
 def command(db, access, task, body, key, *, repair_id=None):
     pid, tid = access.project_id, task["id"]
     action = body.action
+    if action in sources.SOURCE_ACTIONS:
+        issue = sources.task_issue(db, task)
+        require(not issue, 409, "source", issue)
     if action == "plan":
         return start(db, access, task, key)
     if action == "sync":
@@ -445,7 +448,7 @@ def project(db, op, receipt):
         if not passed and (
             task["budget"] <= 0
             or (repair_id and current(db, access, task) != repair_id)
-            or not sources.available(db, pid, task["service_id"], candidate=c)
+            or sources.task_issue(db, task)
         ):
             reason = (
                 "QA failed. Budget exhausted."

@@ -7,7 +7,7 @@ from .catalog import record
 from .identity import audit, require
 
 
-def actions(db, access, section, row):
+def _actions(db, access, section, row):
     features = {
         r["feature"]
         for r in db.execute(
@@ -17,14 +17,7 @@ def actions(db, access, section, row):
         )
     }
     if section == "tasks":
-        allowed = development.allow(db, access, row, features)
-        if not sources.available(db, access.project_id, row["service_id"]):
-            return [
-                a
-                for a in allowed
-                if a not in ("plan", "approve_plan", "sync", "open_pr", "check_pr", "accept")
-            ]
-        return allowed
+        return development.allow(db, access, row, features)
     if access.role != "owner":
         return []
     if section == "deployments" and "release" in features and row["status"] == "review":
@@ -101,7 +94,7 @@ def detail(db, access, section, oid, *, previews=False):
     result = {
         k: v for k, v in row.items() if k not in ("binding", "approval", "internal", "raw", "episode")
     }
-    result["actions"] = actions(db, access, section, row)
+    result["actions"] = _actions(db, access, section, row)
     result.update(
         db.execute(
             """SELECT
@@ -160,8 +153,9 @@ def detail(db, access, section, oid, *, previews=False):
         ).fetchall()
         for c in result["candidates"]:
             c["preview"] = location + "?candidate=" + c["id"] if previews and c["shared"] else None
-        if not sources.available(db, access.project_id, row["service_id"]):
-            result["reason"] = "Repository access required."
+        if issue := sources.task_issue(db, row):
+            result["actions"] = [a for a in result["actions"] if a not in sources.SOURCE_ACTIONS]
+            result["reason"] = issue
             result["source_blocked"] = True
         elif row["status"] == "backlog" and "plan" not in result["actions"] and access.role != "viewer":
             result["reason"] = "A ready Development Base and project task access are required."
@@ -172,7 +166,7 @@ def act(db, access, section, oid, body, key):
     row = record(db, access.project_id, section, oid, lock=True)
     require(row["version"] == body.version, 409, "stale", "Record changed. Review the latest version.")
     require(
-        body.action in actions(db, access, section, row),
+        body.action in _actions(db, access, section, row),
         409,
         "unavailable",
         "Action unavailable for this version",

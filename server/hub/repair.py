@@ -2,7 +2,7 @@
 
 import re
 
-from . import development, operations
+from . import development, operations, sources
 from .catalog import record, service
 from .identity import audit, digest, grant, require
 from .lifecycle import epoch
@@ -147,7 +147,7 @@ def advance(db, access, tid):
         )
     }
     action = "approve_plan" if task["status"] == "plan_review" else "share_preview"
-    if action not in development.allow(db, access, task, features):
+    if action not in development.allow(db, access, task, features) or sources.task_issue(db, task):
         return
     request = Action(action=action, version=task["version"], candidate_id=task["candidate_id"])
     development.command(

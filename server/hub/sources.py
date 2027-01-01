@@ -9,6 +9,7 @@ from .catalog import service
 from .identity import audit, grant, require
 
 SOURCE_JOBS = frozenset({"fork", "agent", "deliver", "base", "base_init", "integrate", "build", "sync"})
+SOURCE_ACTIONS = frozenset({"plan", "approve_plan", "sync", "revise", "open_pr", "check_pr", "accept"})
 
 
 def _owner(db, access):
@@ -315,18 +316,28 @@ class Registry:
         return value
 
 
-def available(db, pid, sid, *, candidate=None):
+def task_issue(db, task):
     """Existing separately administered workers keep their own grant checks until enrollment."""
+    pid, sid = task["project_id"], task["service_id"]
     row = _row(db, pid, sid)
     if row is None:
-        return True
+        return None
     svc = service(db, pid, sid)
     if _status(row, svc["source"])["state"] != "active":
-        return False
-    if candidate is not None:
-        current = _binding(svc, row["installation_id"], row["repo_id"], row["generation"])
-        return current["source"] == candidate["manifest"].get("source")
-    return True
+        return "Repository access required."
+    if task["before_point"]:
+        # Revising clears candidate_id, but the checkout at this Point is still pinned.
+        prior = db.execute(
+            """SELECT manifest->'source' AS source FROM hub_candidate
+                WHERE project_id=%s AND task_id=%s AND source_point=%s
+                ORDER BY version DESC LIMIT 1""",
+            (pid, task["id"], task["before_point"]),
+        ).fetchone()
+        if prior:
+            current = _binding(svc, row["installation_id"], row["repo_id"], row["generation"])
+            if prior["source"] != current["source"]:
+                return "Repository access changed after this checkout. Start a new task."
+    return None
 
 
 def cancel_queued(db, op):
