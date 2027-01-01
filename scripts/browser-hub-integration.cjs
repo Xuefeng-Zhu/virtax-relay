@@ -256,7 +256,7 @@ async function main() {
     await open(page.getByRole('link', { name: /^Production\b/ }))
     const panel = at('region', 'Snapshot coverage')
     await panel.getByText(/Paused$/).waitFor()
-    for (const name of ['0 of 3 planned 10-second intervals', 'Health sample does not match this environment',
+    for (const name of ['0 of 3 planned 10-second intervals', 'Waiting for health measurements',
       '1 coverage gap', '30s']) await panel.getByText(name, { exact: true }).waitFor()
     const samples = JSON.parse(fs.readFileSync(path.join(out, 'worker-fixtures.json'), 'utf8'))
     const { observed_at, start } = samples.find((s) => s.step === 'capture-gaps')

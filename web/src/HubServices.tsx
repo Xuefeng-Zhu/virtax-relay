@@ -206,6 +206,7 @@ export function HubSettings({ project }: { project: Project }) {
 type View = 'services' | 'deployments' | 'environments'
 
 const snapshotReasons: Record<string, string> = {
+  missing_sample: 'Waiting for health measurements',
   invalid_sample: 'Invalid health sample',
   identity_mismatch: 'Health sample does not match this environment',
   stale_sample: 'Health sample expired',
@@ -215,6 +216,7 @@ const snapshotReasons: Record<string, string> = {
   limited_headroom: 'Limited disk space',
   latency_regression: 'Request latency increased',
   timeout_regression: 'Timeout rate increased',
+  request_mix_changed: 'Request traffic differs from the baseline',
   latency_unknown: 'Latency measurements incomplete',
   load: 'High load',
 }
