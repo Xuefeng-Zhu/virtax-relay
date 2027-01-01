@@ -4,6 +4,7 @@ import copy
 import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import Mock
 
 import pytest
 
@@ -87,6 +88,161 @@ def test_missing_fence_holds_every_destination_and_notifies(coordinator, channel
     assert not any(backend.write(1, "a", c) for c in CHANNELS)
     with pytest.raises(RecoveryError):
         coordinator.takeover(issue(), "b", "v7", fixture())
+
+
+@pytest.mark.parametrize("outage", ["halt", "capacity", "writer"])
+def test_unavailable_fence_stays_held_even_when_alert_transport_also_fails(coordinator, outage):
+    backend, saved = coordinator.backend, []
+    coordinator.journal = lambda _, event, state: saved.append(copy.deepcopy(state))
+    setattr(backend, outage, Mock(side_effect=TimeoutError))
+    backend.notify = Mock(side_effect=ConnectionError)
+    request = issue()
+    receipt = coordinator.fence(request, "b")
+    assert receipt["status"] == "manual-review"
+    backend.notify.assert_called_once_with(receipt["reason"])
+    restarted = saved[-1]
+    assert restarted["phase"] == "held" and restarted["alert"] == receipt["reason"]
+    assert restarted["operations"][request.operation_id]["alert_pending"]
+    coordinator.state = restarted
+    assert coordinator.fence(request, "b") == receipt
+    with pytest.raises(RecoveryError):
+        coordinator.takeover(issue(), "b", "v7", fixture())
+    assert backend.notify.call_count == 1 and backend.read()["generation"] == 1
+
+
+def test_receipts_cannot_hide_a_writer_still_serving_after_halt(coordinator):
+    backend = coordinator.backend
+    backend.halt = Mock()
+    backend.block = Mock()
+    backend.witness = lambda c: dict(channel=c, old_host="a", target="b", generation=1, blocked=True)
+    request = issue()
+    assert coordinator.fence(request, "b")["status"] == "manual-review"
+    assert backend.writer() == (1, "a") and backend.read()["alerts"]
+    assert coordinator.state["phase"] == "held"
+    assert coordinator.state["operations"][request.operation_id]["halt_unconfirmed"]
+
+
+def test_lease_lost_during_halt_cannot_dispatch_an_alert_or_repeat_halt(coordinator):
+    backend = coordinator.backend
+
+    def expire(_):
+        coordinator.guard = lambda *_: False
+        raise TimeoutError
+
+    backend.halt, backend.notify = Mock(side_effect=expire), Mock()
+    with pytest.raises(RecoveryError, match="authorization"):
+        coordinator.fence(issue(), "b")
+    backend.halt.assert_called_once()
+    backend.notify.assert_not_called()
+
+
+@pytest.mark.parametrize("fault", ["capacity", "witness", "prior", "unexpected", "invalid"])
+def test_takeover_rechecks_isolation_after_business_checks(coordinator, fault):
+    backend = coordinator.backend
+    coordinator.fence(issue(), "b")
+    backend.activate = Mock()
+    original = backend.witness
+
+    def check(_):
+        if fault == "capacity":
+            backend.capacity = lambda _: False
+        elif fault == "witness":
+            backend.unreachable.add("queue")
+        elif fault == "invalid":
+            backend.witness = lambda c: original(c) | {"blocked": 1, "generation": True}
+        else:
+            backend.writer = lambda: (1, "a") if fault == "prior" else (2, "b")
+        return True
+
+    backend.healthy = check
+    receipt = coordinator.takeover(issue(), "b", "v7", fixture())
+    assert receipt["status"] == "manual-review" and coordinator.state["generation"] == 1
+    assert backend.read()["alerts"]
+    backend.activate.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "fault", ["lost_reply", "read_unavailable", "wrong", "still_stopped", "refused"]
+)
+def test_activation_reconciles_only_a_confirmed_successor(coordinator, fault):
+    backend = coordinator.backend
+    coordinator.fence(issue(), "b")
+    activate = backend.activate
+    backend.halt = Mock(side_effect=AssertionError("ambiguous activation must not halt a new writer"))
+
+    def lose_reply(*args):
+        if fault == "refused":
+            raise RecoveryError("Reservation changed at destination")
+        if fault == "lost_reply":
+            activate(*args)
+        if fault == "read_unavailable":
+            backend.writer = Mock(side_effect=TimeoutError)
+        if fault == "wrong":
+            backend.writer = lambda: (2, "other")
+        raise TimeoutError
+
+    backend.activate = Mock(side_effect=lose_reply)
+    receipt = coordinator.takeover(issue(), "b", "v7", fixture())
+    backend.activate.assert_called_once()
+    if fault == "lost_reply":
+        assert receipt["status"] == "active" and coordinator.state["generation"] == 2
+    else:
+        assert receipt["status"] == "manual-review" and coordinator.state["generation"] == 1
+        assert backend.read()["alerts"] and coordinator.state["phase"] == "held"
+
+
+@pytest.mark.parametrize("applied", [True, False])
+def test_crash_during_activation_reconciles_without_second_dispatch(coordinator, applied):
+    backend, saved = coordinator.backend, []
+    coordinator.journal = lambda _, event, state: saved.append(copy.deepcopy(state))
+    coordinator.fence(issue(), "b")
+    request, activate = issue(), backend.activate
+
+    def crash(*args):
+        if applied:
+            activate(*args)
+        raise SystemExit
+
+    backend.activate = Mock(side_effect=crash)
+    with pytest.raises(SystemExit):
+        coordinator.takeover(request, "b", "v7", fixture())
+    coordinator.state = saved[-1]
+    receipt = coordinator.takeover(request, "b", "v7", fixture())
+    assert receipt["status"] == ("active" if applied else "manual-review")
+    backend.activate.assert_called_once()
+
+
+@pytest.mark.parametrize("fault", ["lease", "queue"])
+def test_guard_is_rechecked_after_recording_activation(coordinator, fault):
+    backend = coordinator.backend
+    coordinator.fence(issue(), "b")
+
+    def journal(_, event, state):
+        if event == "before:activate":
+            if fault == "lease":
+                coordinator.guard = lambda *_: False
+            else:
+                backend.unreachable.add("queue")
+
+    coordinator.journal = journal
+    backend.activate = Mock()
+    if fault == "lease":
+        with pytest.raises(RecoveryError, match="authorization"):
+            coordinator.takeover(issue(), "b", "v7", fixture())
+    else:
+        assert coordinator.takeover(issue(), "b", "v7", fixture())["status"] == "manual-review"
+    backend.activate.assert_not_called()
+    assert backend.writer() is None
+
+
+def test_later_fence_does_not_reopen_a_rejected_takeover(coordinator):
+    request = issue()
+    coordinator.fence(issue(), "b")
+    rejected = coordinator.takeover(request, "b", "v7", {})
+    assert rejected["status"] == "manual-review"
+    assert coordinator.fence(issue(), "b")["status"] == "fenced"
+    assert coordinator.takeover(request, "b", "v7", fixture()) == rejected
+    assert coordinator.backend.writer() is None
 
 
 def test_complete_fence_and_replacement_sync_exclude_old_controller_after_restart(coordinator, tmp_path):

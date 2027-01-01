@@ -157,21 +157,47 @@ class RecoveryCoordinator:
         self.journal(op, "after:" + row["action"], self.state)
         return copy.deepcopy(row["result"])
 
-    def _hold(self, op, row, reason):
+    def _hold(self, op, row, reason, *, halt=True):
+        # Persist the terminal decision before even the alert transport can fail.
         self.state["phase"] = "held"
         self.state["alert"] = reason
-        self.journal(op, "hold", self.state)
+        row["alert_pending"] = True
+        result = self._finish(op, row, "manual-review", reason=reason)
+        if halt:
+            self._check(op, row["action"], row["target"], row.get("approval_id"))
+            try:
+                self.backend.halt(op)
+                if row["action"] in ("fence", "takeover") and self.backend.writer() is not None:
+                    row["halt_unconfirmed"] = True
+            except (OSError, RecoveryError):
+                row["halt_unconfirmed"] = True
         self._check(op, row["action"], row["target"], row.get("approval_id"))
-        self.backend.halt(op)
-        self.backend.notify(reason)
-        return self._finish(op, row, "manual-review", reason=reason)
+        try:
+            self.backend.notify(reason)
+        except (OSError, RecoveryError):
+            pass
+        else:
+            row["alert_pending"] = False
+        self.journal(op, "hold", self.state)
+        return result
 
     def _fenced(self, op, target):
         expected = {"old_host": self.state["host_id"], "generation": op.generation, "target": target}
-        return all(
-            self.backend.witness(channel) == {**expected, "channel": channel, "blocked": True}
-            for channel in CHANNELS
-        )
+        for channel in CHANNELS:
+            receipt = self.backend.witness(channel)
+            if (
+                receipt != {**expected, "channel": channel, "blocked": True}
+                or receipt["blocked"] is not True
+                or type(receipt["generation"]) is not int
+            ):
+                return False
+        return self.backend.capacity(target) is True
+
+    def _isolated(self, op, target):
+        try:
+            return self._fenced(op, target) and self.backend.writer() is None
+        except (OSError, RecoveryError):
+            return False
 
     def fence(self, op, target_host):
         require(target_host and target_host != self.state["host_id"], "Separate takeover host required")
@@ -179,18 +205,25 @@ class RecoveryCoordinator:
         if "result" in row:
             return copy.deepcopy(row["result"])
         self._check(op, "fence", target_host)
-        self.backend.halt(op)
-        if self.backend.capacity(target_host) is not True:
-            return self._hold(op, row, "No takeover capacity")
         try:
-            for channel in CHANNELS:
-                self._check(op, "fence", target_host)
-                self.backend.block(op, channel, target_host)
-            confirmed = self._fenced(op, target_host)
+            self.backend.halt(op)
         except OSError:
-            confirmed = False
-        if not confirmed:
+            return self._hold(op, row, "Writer halt unconfirmed")
+        try:
+            reserved = self.backend.capacity(target_host)
+        except (OSError, RecoveryError):
+            reserved = False
+        if reserved is not True:
+            return self._hold(op, row, "No takeover capacity")
+        for channel in CHANNELS:
+            self._check(op, "fence", target_host)
+            try:
+                self.backend.block(op, channel, target_host)
+            except (OSError, RecoveryError):
+                return self._hold(op, row, "Isolation not confirmed")
+        if not self._isolated(op, target_host):
             return self._hold(op, row, "Isolation not confirmed")
+        self._check(op, "fence", target_host)
         self.state.update(phase="fenced", takeover_host=target_host)
         return self._finish(op, row, "fenced", target_host=target_host, channels=list(CHANNELS))
 
@@ -202,20 +235,39 @@ class RecoveryCoordinator:
             "Takeover is not fenced for this approved revision",
         )
         row = self._begin(op, "takeover", revision_id, extra=target_host)
+        if "result" in row:
+            return copy.deepcopy(row["result"])
+        dispatched = row.get("activation_requested", False)
+        old = (op.generation, self.state["host_id"])
         try:
-            require(
-                self._fenced(op, target_host) and self.backend.capacity(target_host) is True,
-                "Expired reservation or fence",
-            )
             report = verify_takeover(evidence)
             require(self.backend.healthy(revision_id) is True, "Business validation failed")
+            require(self._fenced(op, target_host), "Expired reservation or fence")
+            observed = self.backend.writer()
         except (RecoveryError, ProtectionError, KeyError, TypeError, ValueError, OSError):
-            return self._hold(op, row, "Unverified protection or health")
+            return self._hold(op, row, "Unverified protection or health", halt=not dispatched)
+        if not dispatched:
+            if observed is not None:
+                return self._hold(op, row, "Unexpected active writer", halt=observed == old)
+            # A restarted coordinator may only observe an earlier activation, never repeat it.
+            row["activation_requested"] = True
+            self.journal(op, "before:activate", self.state)
+            if not self._isolated(op, target_host):
+                return self._hold(op, row, "Isolation expired before activation")
+            self._check(op, "takeover", revision_id)
+            try:
+                self.backend.activate(op, target_host, revision_id)
+            except RecoveryError:
+                return self._hold(op, row, "Activation refused", halt=False)
+            except OSError:
+                pass  # A lost reply may conceal a successful generation change.
+            try:
+                observed = self.backend.writer()
+            except (OSError, RecoveryError):
+                observed = None
+        if observed != (op.generation + 1, target_host) or type(observed[0]) is not int:
+            return self._hold(op, row, "Unconfirmed writer change", halt=observed == old)
         self._check(op, "takeover", revision_id)
-        observed = self.backend.writer()
-        if observed is None:
-            self.backend.activate(op, target_host, revision_id)
-        require(self.backend.writer() == (op.generation + 1, target_host), "Unconfirmed writer change")
         self.state.update(phase="active", generation=op.generation + 1, host_id=target_host)
         self.state.pop("takeover_host", None)
         self.state.pop("alert", None)
