@@ -36,6 +36,7 @@ class Controller:
         telemetry,
         repair_policy=None,
         source_jwt=None,
+        health_reader=None,
     ):
         self.database = database
         self.actor_id = actor_id
@@ -43,6 +44,9 @@ class Controller:
         self.telemetry = telemetry
         self.repair_policy = repair_policy
         self._source_jwt = source_jwt
+        self._health_reader = health_reader or getattr(telemetry, "snapshot_health", None)
+        self._health = {}
+        self._next_health = 0
         self.errors = deque(maxlen=100)  # "stage:ExceptionType" labels, never payloads
         drivers = dict(drivers)
         self._publisher = drivers.get("base")
@@ -54,6 +58,7 @@ class Controller:
             lane: ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"hub-{lane}") for lane in LANES
         }
         self._pools["sources"] = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hub-sources")
+        self._pools["health"] = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hub-health")
         self._running = dict.fromkeys(self._pools)
         self._prefer = dict.fromkeys(LANES, "queued")
         self._attempts = {}
@@ -184,13 +189,21 @@ class Controller:
         with self._guard("overload"):
             overloaded = self.telemetry.overloaded(self.project_id)
         self._capture_allowed = False
-        health = {}
-        if hasattr(self.telemetry, "snapshot_health"):
-            with self._guard("snapshot-health"):
-                health = self.telemetry.snapshot_health(self.project_id) or {}
+        if self._health_reader is not None:
+            reading = self._running["health"]
+            if reading is not None and reading.done():
+                self._running["health"] = None
+                self._health = {}
+                with self._guard("snapshot-health"):
+                    self._health = dict(reading.result() or {})
+            if self._running["health"] is None and monotonic() >= self._next_health:
+                self._next_health = monotonic() + 1
+                self._running["health"] = self._pools["health"].submit(
+                    self._health_reader, self.project_id
+                )
         with self._guard("capture"):
             with self._transaction() as (db, access):
-                plan = monitor.captures(db, access, overloaded=overloaded, health=health)
+                plan = monitor.captures(db, access, overloaded=overloaded, health=self._health)
             self._capture_allowed = bool(plan and plan.get("capture_mode") in ("normal", "slow"))
 
     def _repairs(self):

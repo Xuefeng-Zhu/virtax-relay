@@ -82,6 +82,8 @@ def decide(sample, *, env_id, generation, now):
     """Return (mode, reason); reason is None only for normal."""
     if not isinstance(sample, dict):
         return "pause", "invalid_sample"
+    if not sample:
+        return "pause", "missing_sample"
     environment, sample_generation = sample.get("environment_id"), sample.get("generation")
     if (
         type(environment) is not str
@@ -111,6 +113,8 @@ def decide(sample, *, env_id, generation, now):
         return "pause", "latency_regression"
     if delta is not None and delta > Fraction(1, 100):
         return "pause", "timeout_regression"
+    if sample.get("mix_matched", True) is not True:
+        return "pause", "request_mix_changed"
     if not p99_ok or delta is None:
         return "slow", "latency_unknown"
     if available - reserve < 2 * bound:

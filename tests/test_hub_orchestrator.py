@@ -180,6 +180,31 @@ class ControllerTest(unittest.TestCase):
         self.controller.tick()
         self.assertEqual(self.events, ["respond", "capture"])
 
+    def test_slow_health_reader_never_blocks_the_next_recovery_tick(self):
+        started = threading.Event()
+        reads, samples = [], []
+
+        def read(pid):
+            reads.append(pid)
+            started.set()
+            self.release.wait(3)
+            return {"generation": 1}
+
+        self.monitor.captures = lambda db, access, overloaded, health: samples.append(health)
+        self.controller._health_reader = read
+        self.controller.tick()
+        self.assertTrue(started.wait(1))
+        self.db.operations = [op("r1", "recover")]
+        self.controller.tick()
+        self.assertTrue(self.event(self.finished, "r1").wait(1))
+        self.assertFalse(self.controller.wait_idle(timeout=0))
+        self.assertEqual(reads, ["project"])
+        self.assertEqual(samples, [{}, {}])
+        self.release.set()
+        self.assertTrue(self.controller.wait_idle(timeout=2))
+        self.controller.tick()
+        self.assertEqual(samples[-1], {"generation": 1})
+
     def test_nothing_is_submitted_without_ownership(self):
         self.db.operations = [op("p1", "page")]
         with patch.object(orchestrator, "grant", side_effect=PermissionError):

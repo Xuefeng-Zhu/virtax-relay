@@ -34,7 +34,7 @@ def test_completed_slot_survives_point_reclamation_without_becoming_restorable(h
     monkeypatch.setattr(monitor, "_seconds", lambda db: start + 40)
     assert status(h) == dict(
         mode="pause",
-        reason="identity_mismatch",
+        reason="missing_sample",
         interval_seconds=60,
         observed_at=start + 39,
         stale=False,

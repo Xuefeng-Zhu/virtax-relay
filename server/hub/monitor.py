@@ -8,7 +8,7 @@ from .catalog import environment, record
 from .development import note
 from .identity import grant, require
 from .jobs import enqueue
-from .lifecycle import fork, point
+from .lifecycle import epoch, fork, point
 from .retention import pin
 
 
@@ -65,6 +65,11 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
         if health is None
         else pressure.decide(health, env_id=eid, generation=env["generation"], now=now)
     )
+    if isinstance(health, dict) and (
+        health.get("revision_id", env["revision_id"]) != env["revision_id"]
+        or ("feature_epoch" in health and health["feature_epoch"] != epoch(db, pid, "capture"))
+    ):
+        mode, reason = "pause", "identity_mismatch"
     if overloaded and mode == "normal":
         mode, reason = "slow", "load"
     result = rolling(snapshots, now, since=since, incidents=incidents, overloaded=mode != "normal")
