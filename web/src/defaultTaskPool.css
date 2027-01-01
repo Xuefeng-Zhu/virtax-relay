@@ -11,7 +11,6 @@
   margin: var(--rs-section-gap) 0;
   background: var(--rui-white);
 }
-.defaultTaskPool label,
 .wsQuickSetup strong {
   color: var(--rui-ink);
   font-size: var(--rs-list-title);
@@ -21,14 +20,13 @@
 .wsWorkspace .wsQuickSetup p {
   margin: 4px 0 0;
   color: var(--rui-muted);
-  font-size: var(--rs-list-meta);
+  font-size: var(--rs-field-help);
   line-height: 1.5;
 }
 .defaultTaskPool [data-slot='native-select-wrapper'] {
   width: min(100%, 268px);
   min-width: 0;
 }
-.defaultTaskPool select { width: 100%; }
 .wsQuickSetup > div:first-child { flex: 1 1 300px; }
 .wsQuickSetup > div:last-child { display: flex; flex-wrap: wrap; gap: var(--rs-action-gap); }
 @media (max-width: 640px) {

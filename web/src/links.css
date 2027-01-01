@@ -128,13 +128,13 @@
   line-height: 1.55;
 }
 .lnConsent {
-  padding: 22px;
+  padding: var(--rs-panel-pad);
   align-self: start;
 }
 .lnConsent label {
   flex-direction: row;
-  gap: 14px;
-  padding: 17px 0;
+  gap: var(--rs-label-gap);
+  padding: var(--rs-field-gap) 0;
   cursor: pointer;
   line-height: 1.45;
 }
@@ -148,12 +148,9 @@
 .lnConsent label small {
   display: block;
   margin-top: 4px;
-}
-.lnConsent input {
-  height: 16px;
-  width: 16px;
-  min-width: 16px;
-  accent-color: #324ac3;
+  font-size: var(--rs-field-help);
+  font-weight: 400;
+  color: var(--rui-muted);
 }
 .lnConsent details {
   padding: 16px 0;
@@ -164,10 +161,10 @@
   font-weight: 520;
 }
 .lnConsent .lnAgree {
-  background: #f3f5fa;
+  background: var(--rui-soft);
   border-radius: var(--rui-radius);
-  padding: 15px;
-  margin-bottom: 16px;
+  padding: var(--rs-cell-pad);
+  margin-bottom: var(--rs-field-gap);
 }
 .lnConsent button.dark {
   width: 100%;
