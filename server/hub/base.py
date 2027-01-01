@@ -5,10 +5,10 @@ from datetime import datetime
 
 from ..db import uid
 from ..hub_build import revision
-from .catalog import service
+from .catalog import record, service
 from .identity import grant, require
-from .jobs import enqueue
-from .lifecycle import recommend, retain, save_revision
+from .jobs import check, enqueue
+from .lifecycle import point, recommend, retain, save_revision
 
 FIELDS = (
     "operation_id",
@@ -71,11 +71,82 @@ def _verify(op, result):
 def _receipt(op, result):
     _verify(op, result)
     return {k: result[k] for k in FIELDS} | {
+        "source_commits": result.get("source_commits", {}),
         "operation_id": op["id"],
         "generation": op["generation"],
         "digest": op["digest"],
         "external_id": result["machine_id"],
     }
+
+
+def source_pins(db, pid, sid, sha, other_commits):
+    """Reuse a commit only within its exact repository and branch."""
+    require(isinstance(other_commits, dict) and other_commits.get(sid, sha) == sha)
+    rows = db.execute(
+        """SELECT id,name,source FROM hub_service WHERE project_id=%s
+        AND source->>'type'='github' FOR SHARE""",
+        (pid,),
+    ).fetchall()
+    sources = {row["id"]: row["source"] for row in rows}
+    commits = {}
+    for key, value in (other_commits | {sid: sha}).items():
+        require(key in sources and isinstance(value, str) and re.fullmatch("[0-9a-f]{40}", value))
+        pair = (sources[key]["repo"], sources[key]["branch"])
+        require(
+            commits.setdefault(pair, value) == value, 409, "source", "Conflicting repository versions"
+        )
+    return {
+        key: {"source": src, "sha": commits[(src["repo"], src["branch"])]}
+        for key, src in sources.items()
+        if (src["repo"], src["branch"]) in commits
+    }
+
+
+def revision_reader(database):
+    """Resolve the Task's original version even if another base has been published."""
+
+    def read(op, source):
+        pid, sid, intent = op["project_id"], op["service_id"], op["intent"]
+        with database.connect() as db, db.transaction():
+            check(db, op)
+            task = record(db, pid, "tasks", intent["task_id"])
+            require(
+                op["kind"] == "agent"
+                and task["status"] == "running"
+                and task["run_id"] == op["id"]
+                and task["service_id"] == sid
+                and task["environment_id"] == op["environment_id"]
+                and task["branch_id"] == intent["branch_id"]
+                and task["before_point"] == intent["before_point"]
+            )
+            original = point(db, pid, task["base_point"])
+            before = point(db, pid, task["before_point"])
+            pin = original["manifest"].get("sources", {}).get(sid)
+            svc = service(db, pid, sid)
+            require(
+                pin
+                and original["manifest"].get("synthetic_only") is True
+                and original["manifest"].get("production_access") is False
+                and before["environment_id"] == task["environment_id"]
+                and before["revision_id"] == original["revision_id"]
+                and source["project_id"] == pid
+                and source["service"] == svc["name"]
+                and pin["source"]
+                == svc["source"]
+                == {
+                    "type": "github",
+                    "repo": source["repo"],
+                    "branch": source["branch"],
+                    "path": source["directory"],
+                }
+                and re.fullmatch("[0-9a-f]{40}", pin["sha"]),
+                409,
+                "source",
+                "Missing pinned service revision",
+            )
+            return pin["sha"]
+
+    return read
 
 
 def initialize(db, access, sid, sha):
@@ -365,6 +436,7 @@ class Publisher:
             synthetic_only=True,
             production_access=False,
             commit_sha=sha,
+            sources=source_pins(db, pid, sid, sha, receipt.get("source_commits", {})),
         )
         if self.platform is not None:
             _check(receipt["capture_id"] == op["id"], "capture changed")

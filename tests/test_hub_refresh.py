@@ -78,3 +78,58 @@ def test_merge_refresh_is_clean_single_and_no_automatic_production(hub, mode):
     action(h, other, "plan")
     assert h.get(other)["base_version"] == (43 if mode in ("pass", "lost") else 42)
     assert not h.get(h.path + "/deployments")["items"]
+
+
+def test_task_uses_service_revision_from_its_own_base(hub):
+    from test_hub_tracking import Build, add
+    from test_hub_workflow import advance
+
+    from server.hub.identity import Problem
+    from server.hub.jobs import Runner
+    from server.hub.lifecycle import point
+    from server.hub_build import source_for
+
+    h = hub
+    prepare(h)
+    cron = add(h, "cron", "api")
+    web = add(h, "web", "web")
+    a, b, c = (x * 40 for x in "abc")
+    auth = source_for("api", h.pid, 1, 1)
+
+    class ProjectBuild(Build):
+        def build(self, op, guard):
+            return super().build(op, guard) | {"source_commits": {web: b}}
+
+    with h.database.connect() as db, db.transaction():
+        assert web not in base.source_pins(db, h.pid, h.sid, a, {})
+        for invalid in ({cron: b}, {h.sid: c}, {"unknown": b}, {web: "main"}):
+            with pytest.raises(Problem):
+                base.source_pins(db, h.pid, h.sid, a, invalid)
+
+    def publish(sha):
+        def tip(pid, sid):
+            return sha
+
+        with h.database.connect() as db, db.transaction():
+            access = grant(db, h.owner, h.pid)
+            assert base.queue_tip(db, h.pid, h.sid, sha)
+            oid = base.stage(db, access, tip)
+        out = Worker(h.database, "publish", {"base": base.Publisher(ProjectBuild(), tip)}).tick(oid)
+        assert out["status"] == "completed"
+        with h.database.connect() as db:
+            pins = point(db, h.pid, out["receipt"]["point_id"])["manifest"]["sources"]
+            assert {sid: pin["sha"] for sid, pin in pins.items()} == {h.sid: sha, cron: sha, web: b}
+
+    publish(a)
+    task = new(h)
+    action(h, task, "plan")
+    advance(h, task, "fork")
+    publish(c)
+    action(h, task, "approve_plan")
+    runner = Runner(h.database)
+    op = runner.guard(runner.claim("agent", ["agent"], h.get(task)["run_id"]))
+    read = base.revision_reader(h.database)
+    assert read(op, auth) == a
+    for key in ("repo", "branch", "directory", "project_id", "service"):
+        with pytest.raises(Problem):
+            read(op, dict(auth, **{key: "other"}))
