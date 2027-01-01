@@ -48,6 +48,7 @@ root, telemetry and integration reader described in the [Hub setup](hub.md).
 ```python
 from server.hub import base
 from server.hub.app_source import AppSource
+from server.hub.base_build import ProjectBuilder
 from server.hub.editors import Editors
 from server.hub.github import GitHubDelivery
 from server.hub.orchestrator import Controller
@@ -57,6 +58,10 @@ from server.hub_github import BranchTip
 registry = Registry(database)
 tip = BranchTip(registry.source, registry.read, app_jwt)
 checkout = AppSource(registry, base.revision_reader(database), app_jwt)
+builder = ProjectBuilder(
+    database, checkout.read_base, compiler, service_profile, base_runtime,
+    reuse={"cron": "api"},
+)
 drivers = platform.workspace_drivers(workloads, builder, tip)
 edits = Editors(
     database, private_root, source_reader=checkout, sync_reader=read_synced_files,
@@ -78,11 +83,56 @@ to 16 active grants per poll in the last 15 minutes of their one-hour verificati
 An unchanged renewal preserves the grant generation. Expired or revoked access requires
 a fresh operator check and owner approval. Without a signer, reverify manually before expiry.
 
-Inside the operator's `builder.build(op, guard)`, call `guard()`, then
-`commit, files = checkout.read_base(op)` for the primary service. This reads the
-ledger-bound commit of an active `base_init` or `base` operation with read-only
-repository permission. Each additional repository needs its own authorized source
-and immutable commit. Report the additional commits in `source_commits`.
+Approve each Git service before requesting a project Base. The primary branch
+uses the requested commit. Services on that same branch use the same commit.
+An independent branch retains its last published pin until its own refresh. A new
+branch starts at its verified tip. Conflicting tips on a new branch require a
+fresh verification. Runtime settings, pinned images and managed services are
+also bound to the operation. A grant renewal can update the observed tip without
+changing an in-flight build. Revocation or a new grant generation invalidates it.
+
+### Connect an isolated Base builder
+
+The [project builder](../server/hub/base_build.py) requires three operator integrations.
+
+1. Supply an isolated compiler with `build(source, commit, files, scope)` and
+   read-only `inspect(key)`. The [local OCI compiler](../server/hub_build_local.py)
+   accepts the flat Northwind API and Web layouts and audited recipes. Use a single
+   writer per OCI layout. Each input is relative to the selected service directory.
+   Supply a compiler and artifact store for other workloads. This local compiler
+   does not upload images.
+2. Supply `service_profile(catalog, images)` to turn approved service declarations
+   and immutable digests into a complete [service revision](../server/hub_build.py).
+   Include commands, migrations, dependencies and development-only configuration
+   references. Omit `reuse` unless a service explicitly shares another service's
+   image. The example requires Cron and API to have the same repository, branch,
+   path, commit and build configuration. Each service needs its own grant.
+3. Supply `base_runtime.start(op, revision, guard)` and read-only
+   `base_runtime.lookup(op, revision)`. Resolve the verified images, check the
+   guard before mutations, create one isolated VM, apply the migrations and seed
+   synthetic data. Report the operation, environment, generation, machine, verified
+   isolation, synthetic data policy and lack of production access. Include TLS and
+   health observations with the version digest for every running service. The
+   platform captures the Point after these checks.
+
+If the compiler fails before runtime dispatch, the old Base stays recommended.
+The worker records a failed build and frees the queue. Automatic tracking skips
+the same failed commit with unchanged inputs. A corrected commit, a changed input
+or a new explicit initialization can proceed. After dispatch an uncertain result
+stays held. Reconciliation inspects the journal, the content-addressed images,
+the runtime and the Point. It cannot launch another machine or reissue a capture.
+
+The [opt-in integration test](../tests/hub_base_oci.py) uses local Git repositories,
+PostgreSQL, Docker and a disconnected Virtax inventory. It requires the pinned
+PostgreSQL and Redis images on the local daemon. Run from the repository root.
+
+```sh
+.venv-sqlite/bin/python -B -m pytest -q -s tests/hub_base_oci.py
+```
+
+The optional `RELAY_HUB_TEST_GITHUB=1` mode reads only the two Northwind lab
+repositories via `gh` and checks their original commits and bytes against the
+fixtures. It uses simulated grants. The broken and repaired commits stay local.
 
 The editor reads the commit pinned in the Task's Base. It checks each blob's identity
 and size, caps the checkout at 2,048 files and 16 MiB, and limits reads to the selected

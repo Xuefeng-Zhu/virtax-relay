@@ -24,12 +24,12 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | P02 | P01 | lab | Abrupt Azure VM stop, 103 acknowledged orders reconciled, first new acknowledgement waited for the replacement receiver. |
 | P03 | C02, C03 | lab | Cache rebuild and persistent Redis loss measured independently, including duplicate consumption. |
 | B01 | C05, C06 | partial | Two repositories and a pinned image. Local App verification, owner consent, pinned reads, renewal, disconnection and candidate fencing exercised with PostgreSQL and a simulated provider. Live installation and revocation remain open. |
-| B02 | B01, C02, C03, C07 | partial | Isolated OCI builds tested locally. No approved publishing registry. |
+| B02 | B01, C02, C03, C07 | partial | Private fixture reads, pinned local OCI compilation and verified import into isolated Docker networks. A broken API retained the published Base. No approved publishing registry. |
 | B03 | B02 | local | Deterministic pinned revision and service dependency validation. |
 | H01 | V04, B03 | partial | Six real local services survived worker exit and lease recovery with one lookup. Separate SDK inventory checks bound launch, upgrade and capture. Live provisioning and guest management still need a joined trial. |
 | H02 | H01 | partial | Private TLS, logs, route checks and access tests. No external domain or certificate. |
 | H03 | H02 | local | API-only deployment kept other service versions and isolated data. |
-| H04 | H03 | partial | Owner-only first base, supersession and guarded refresh tested locally. Independent service commits stay pinned across newer bases. Live source and build pipeline pending. |
+| H04 | H03 | partial | Two repositories fed six local services. Shared API and Cron image, independent Web commit, TLS, migrations, seed, lost reply, failed compilation and corrected refresh verified. Installation grants and machine inventory were simulated. Live VM and Point evidence remains open. |
 | U03 | U01, B03 | local | Project settings show repositories, pinned images, variable references, access and Base build status. Browser tests cover setup, owner confirmation and viewer restrictions. Two projects bound the same repository independently against a simulated App. |
 | U04 | U02, U03, H03 | local | Service relationships, list and topology navigation and responsive detail views. |
 | U05 | U04, H04 | local | Scoped environments, deployments and logs with project-global Overview. |

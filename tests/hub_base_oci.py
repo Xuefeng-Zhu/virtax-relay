@@ -83,6 +83,18 @@ def exercise(h, root, cleanup, monkeypatch):
         images[name] = build(tag, name, None if name == "worker" else PROJECT / name)
         cleanup.callback(command, "docker", "image", "rm", tag)
     assert images["worker"] in lock.values()
+    # Count actual Docker builds, even if a second compilation would produce the same digest.
+    docker_builds = []
+    execute = subprocess.run
+
+    def observe_build(args, *pos, **kwargs):
+        reply = execute(args, *pos, **kwargs)
+        if args[:3] == ["docker", "buildx", "build"]:
+            service = args[args.index("-t") + 1].split(":")[-1]
+            docker_builds.append((service, reply.returncode))
+        return reply
+
+    monkeypatch.setattr(subprocess, "run", observe_build)
     worker_ref = "northwind/worker@" + lock["manifest"]
     web, cron = configure(h, worker_ref, PINS["api"], PINS["web"])
     assert {name: source_repo(name, root) for name in PINS} == PINS
@@ -247,6 +259,7 @@ def exercise(h, root, cleanup, monkeypatch):
         return receipt
 
     first = run(PINS["api"], initial=True)
+    assert sorted(docker_builds) == [("api", 0), ("web", 0)]
     with h.database.connect() as db, db.transaction():
         enable(db, grant(db, h.owner, h.pid), "tasks", True, "local isolated trial")
         assert not base.queue_tip(db, h.pid, web, PINS["web"])
@@ -255,11 +268,13 @@ def exercise(h, root, cleanup, monkeypatch):
     path.write_bytes(b"def incomplete(")
     broken = commit_fixture(path.parent, "broken API")
     run(broken, unchanged=first["point_id"])
+    assert len(docker_builds) == 3 and docker_builds[2][0] == "api" and docker_builds[2][1] != 0
     assert len(jobs) == 1
     prior_reads = len(calls)
     path.write_bytes(original + b"\n# isolated revision 2\n")
     updated = commit_fixture(path.parent, "api refresh")
     second = run(updated)
+    assert docker_builds[3:] == [("api", 0)]
     assert len(jobs) == 2 and len(calls) == prior_reads + 2 and len(materialized) == 3
     assert {name for name, spec in first["services"].items() if spec != second["services"][name]} == {
         "api",
@@ -277,6 +292,7 @@ def exercise(h, root, cleanup, monkeypatch):
                 "source_reads": len(calls),
                 "commits": PINS | {"broken_api": broken, "updated_api": updated},
                 "failed_build_kept_base": True,
+                "docker_builds": docker_builds,
                 "head": command("git", "rev-parse", "HEAD"),
                 "changes": command("git", "status", "--porcelain").splitlines(),
             },
