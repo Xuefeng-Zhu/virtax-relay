@@ -30,6 +30,12 @@ HEALTHY = [[1105, "incompatible"], [1106, "incompatible"]]
 INCIDENT = [[1105, "incompatible"], [1106, "queued"]]
 MAX_USED = 12_500_000_000
 MIN_FREE = 3 << 30
+WORKERS = ("worker-0", "worker-1")
+
+
+def _source_host(t, source_worker):
+    require(source_worker in WORKERS, "Unknown source worker")
+    return t.layout["subjects"][1 + WORKERS.index(source_worker)]
 
 
 def pool(c):
@@ -132,21 +138,35 @@ def _clock(cmd, stream):
     return dict(offset_ns=stamp - (before + after) // 2, rtt_ns=after - before)
 
 
+def _observer_binding(t):
+    observer = getattr(t, "observer", None)
+    require(observer is not None and observer.peer_id, "Missing private observer")
+    return observer.peer_id, observer.source, observer.peer
+
+
 def _peer(t, stack, seconds, rate, load):
     from scripts import hub_virtax_peer_http as script
 
-    require(t.docker, "Private EFI peer required")
-    peer, lan = read("peer"), Path("lan.json").read_bytes()
-    pair = json.loads(lan)
-    script.check_pair(pair["source"], pair["peer"])
+    if hasattr(t, "observer"):
+        lan = None
+        peer, source_ip, peer_ip = _observer_binding(t)
+    else:
+        require(t.docker, "Private EFI peer required")
+        peer, lan = read("peer"), Path("lan.json").read_bytes()
+        pair = json.loads(lan)
+        source_ip, peer_ip = pair["source"], pair["peer"]
+    script.check_pair(source_ip, peer_ip)
     # Trial checks both running machines, their private NIC addresses, labels,
     # ownership, no published ports, no egress and exactly two network members.
     placement = t(t.intent("peer-http"), "inspect")
     require(
         placement.source_id == t.source_id
         and placement.valid_until > time.time()
-        and peer == read("peer")
-        and lan == Path("lan.json").read_bytes(),
+        and (
+            _observer_binding(t) == (peer, source_ip, peer_ip)
+            if lan is None
+            else peer == read("peer") and lan == Path("lan.json").read_bytes()
+        ),
         "Observer binding changed",
     )
     argv = [
@@ -156,8 +176,8 @@ def _peer(t, stack, seconds, rate, load):
         "-u",
         "-c",
         Path(script.__file__).read_text(),
-        pair["source"],
-        pair["peer"],
+        source_ip,
+        peer_ip,
         str(seconds),
         str(rate),
         load,
@@ -222,14 +242,29 @@ def _record_peer(cmd, stream, meta, path, count, rate):
 
 @contextmanager
 def measurement(
-    t, root, run_id, mode, seconds, rate, before, *, peer_http, degraded=False, initial=None
+    t,
+    root,
+    run_id,
+    mode,
+    seconds,
+    rate,
+    before,
+    *,
+    peer_http,
+    degraded=False,
+    initial=None,
+    source_worker="worker-0",
 ):
     prefix = mode + "-" if degraded else ""
     with ExitStack() as stack:
         if peer_http:
+            _source_host(t, source_worker)
+            require(source_worker == "worker-0" or hasattr(t, "observer"), "Missing private observer")
             cmd, stream, clock = _peer(t, stack, seconds, rate, "degraded" if degraded else "normal")
         start = time.monotonic_ns() + 1_000_000_000
-        sample = plan(t, run_id, mode, seconds, rate, start, before, degraded)
+        sample = plan(
+            t, run_id, mode, seconds, rate, start, before, degraded, source_worker=source_worker
+        )
         if degraded:
             sample.update(start=sample["start_utc_ns"] / 1e9, before=before)
         else:
@@ -289,6 +324,7 @@ def sample_point(t, a, start, receipt):
     slot = receipt["slot"]
     intent = t.intent(f"rolling-{slot}")
     p = a._admit(intent, "capture")
+    require(receipt.get("source", p.source_host) == p.source_host, "Source placement changed")
     vm, disks, _ = a._source(p)
     row = a._new(intent)
     row.update(machine_id=vm.id, host_id=p.source_host, disks=disks)
@@ -316,7 +352,7 @@ def sample_point(t, a, start, receipt):
     return receipt
 
 
-def plan(t, run_id, mode, seconds, rate, start, before, degraded=False):
+def plan(t, run_id, mode, seconds, rate, start, before, degraded=False, *, source_worker="worker-0"):
     count = seconds * rate
     utc = time.time_ns() + (start - time.monotonic_ns())
     spec = dict(
@@ -340,7 +376,8 @@ def plan(t, run_id, mode, seconds, rate, start, before, degraded=False):
         spec=spec,
         spec_digest=fingerprint(spec),
         cadence_ms=STEP,
-        source=t.layout["subjects"][1],
+        source_worker=source_worker,
+        source=_source_host(t, source_worker),
         observer=t.layout["subjects"][0],
         planned_requests=count,
         rate=rate,
@@ -360,7 +397,12 @@ def plan(t, run_id, mode, seconds, rate, start, before, degraded=False):
     )
 
 
-def schedule(t, a, start, run, path, *, original=None):
+def schedule(t, a, start, run, path, *, original=None, source_worker="worker-0"):
+    require(
+        run.get("source") == _source_host(t, source_worker)
+        and run.get("source_worker", "worker-0") == source_worker,
+        "Run source placement changed",
+    )
     retained = []
     slots = run["snapshots"]
     for row in slots:
@@ -373,7 +415,7 @@ def schedule(t, a, start, run, path, *, original=None):
                 row.update(status="skipped", reason="backlog")
                 continue
             stage = "pool"
-            host = pool(t.client)["hosts"]["worker-0"]
+            host = pool(t.client)["hosts"][source_worker]
             free = host["limit"] - host["used"]
             row.update(
                 used_bytes=host["used"],
@@ -389,6 +431,7 @@ def schedule(t, a, start, run, path, *, original=None):
                 row.update(status="skipped", reason="capacity")
                 continue
             stage = "capture"
+            row["source"] = run["source"]
             sample_point(t, a, start, row)
             if row["start_ms"] >= target + STEP:
                 row["reason"] = "late_start"
@@ -438,27 +481,54 @@ def validate_reads(sample):
     require(any(row["reply_ms"] is not None for row in first), "No source replies")
 
 
-def run(t, root, mode, seconds, rate, round_number, *, peer_http=False):
+def run(
+    t,
+    root,
+    mode,
+    seconds,
+    rate,
+    round_number=None,
+    *,
+    peer_http=False,
+    source_worker="worker-0",
+    adapter=None,
+):
     c = t.client
-    run_id = f"{round_number}-{mode}"
+    require(mode in ("baseline", "rolling"), "Unknown measurement mode")
+    source_host = _source_host(t, source_worker)
+    run_id = mode if round_number is None else f"{round_number}-{mode}"
     current = root / run_id
     current.mkdir()
     baseline = t.inventory()
     require(web(t)["orders"] == HEALTHY, "Unknown initial orders")
-    with locked(current) as (state, commit):
-        a = HubVirtax(c, state=state, guard=t, journal=commit, guest=lambda *args: guest(c, *args))
+    with ExitStack() as stack:
+        a = adapter
+        if a is None:
+            state, commit = stack.enter_context(locked(current))
+            a = HubVirtax(c, state=state, guard=t, journal=commit, guest=lambda *args: guest(c, *args))
         src = t.intent("source")
         p = a._admit(src, "start")
+        require(
+            p.source_worker == source_worker and p.source_host == source_host, "Source placement changed"
+        )
         phrase = secrets.token_hex(32)
         proof = a._observe_guest(t.source_id, phrase)
         initial = console(c, t.source_id, "replication", "")
         require(proof["sync"] and initial["sync"], "No active synchronous stream")
         first = pool(c)
-        require(t.layout["subjects"][1] == p.source_host, "Source placement changed")
         with measurement(
-            t, current, run_id, mode, seconds, rate, first, peer_http=peer_http, initial=initial
+            t,
+            current,
+            run_id,
+            mode,
+            seconds,
+            rate,
+            first,
+            peer_http=peer_http,
+            initial=initial,
+            source_worker=source_worker,
         ) as (start, result):
-            retain = schedule(t, a, start, result, current / "slots.json")
+            retain = schedule(t, a, start, result, current / "slots.json", source_worker=source_worker)
         rows = result["requests"]
         after = pool(c)
         final = console(c, t.source_id, "replication", "")
