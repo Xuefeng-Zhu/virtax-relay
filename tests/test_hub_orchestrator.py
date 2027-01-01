@@ -205,6 +205,94 @@ class ControllerTest(unittest.TestCase):
         self.controller.tick()
         self.assertEqual(samples[-1], {"generation": 1})
 
+    def test_controller_without_a_remover_never_fences_media(self):
+        self.retention.reclaim = lambda *_: self.fail("not enabled")
+        self.controller.tick()
+        self.assertTrue(self.controller.wait_idle(2))
+        self.assertFalse(self.controller.errors)
+
+    def test_blocked_reclaim_does_not_stall_urgent_work(self):
+        now = [100.0]
+        provider = object()
+        started = threading.Event()
+        calls = []
+
+        def reclaim(db, access, point_remover):
+            calls.append((db, access, point_remover))
+            started.set()
+            self.release.wait(5)
+
+        self.retention.reclaim = reclaim
+        self.db.operations = []
+        with patch.object(orchestrator, "monotonic", side_effect=lambda: now[0]):
+            controller = orchestrator.Controller(
+                self.db,
+                "actor",
+                "project",
+                {"page": object()},
+                worker_id="test",
+                telemetry=self.telemetry,
+                point_remover=provider,
+            )
+            try:
+                controller.tick()
+                self.assertTrue(started.wait(2))
+                self.assertEqual(len(calls), 1)
+                self.assertIs(calls[0][0], self.db)
+                self.assertIs(calls[0][2], provider)
+
+                now[0] = 161.0
+                self.db.operations = [op("p1", "page")]
+                controller.tick()
+                self.assertTrue(self.event(self.finished, "p1").wait(2))
+                self.assertEqual(len(calls), 1)
+
+                self.db.operations = []
+                self.release.set()
+                self.assertTrue(controller.wait_idle(2))
+                now[0] = 162.0
+                controller.tick()
+                self.assertTrue(controller.wait_idle(2))
+                self.assertEqual(len(calls), 2)
+                self.assertIs(calls[1][0], self.db)
+                self.assertIs(calls[1][2], provider)
+            finally:
+                self.release.set()
+                controller.close()
+                self.assertTrue(controller.wait_idle(2))
+
+    def test_reclaim_timeout_is_labeled_and_retried_after_cooldown(self):
+        now = [100.0]
+        calls = []
+
+        def reclaim(db, access, point_remover):
+            calls.append(point_remover)
+            if len(calls) == 1:
+                raise TimeoutError("private provider detail")
+
+        self.retention.reclaim = reclaim
+        self.db.operations = []
+        with patch.object(orchestrator, "monotonic", side_effect=lambda: now[0]):
+            controller = orchestrator.Controller(
+                self.db,
+                "actor",
+                "project",
+                {"page": object()},
+                worker_id="test",
+                telemetry=self.telemetry,
+                point_remover=object(),
+            )
+            try:
+                for timestamp, expected_calls in ((100.0, 1), (159.0, 1), (161.0, 2)):
+                    now[0] = timestamp
+                    controller.tick()
+                    self.assertTrue(controller.wait_idle(2))
+                    self.assertEqual(len(calls), expected_calls)
+                    self.assertEqual(list(controller.errors), ["reclaim:TimeoutError"])
+            finally:
+                controller.close()
+                self.assertTrue(controller.wait_idle(2))
+
     def test_nothing_is_submitted_without_ownership(self):
         self.db.operations = [op("p1", "page")]
         with patch.object(orchestrator, "grant", side_effect=PermissionError):

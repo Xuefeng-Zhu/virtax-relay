@@ -38,6 +38,7 @@ class Controller:
         source_jwt=None,
         health_reader=None,
         impact_reader=None,
+        point_remover=None,
     ):
         self.database = database
         self.actor_id = actor_id
@@ -46,6 +47,8 @@ class Controller:
         self.repair_policy = repair_policy
         self._impact_reader = impact_reader
         self._next_impact = 0
+        self._point_remover = point_remover
+        self._next_reclaim = 0
         self._source_jwt = source_jwt
         self._health_reader = health_reader or getattr(telemetry, "snapshot_health", None)
         self._health = {}
@@ -64,6 +67,8 @@ class Controller:
         self._pools["health"] = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hub-health")
         if impact_reader is not None:
             self._pools["impact"] = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hub-impact")
+        if point_remover is not None:
+            self._pools["reclaim"] = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hub-reclaim")
         self._running = dict.fromkeys(self._pools)
         self._prefer = dict.fromkeys(LANES, "queued")
         self._attempts = {}
@@ -86,6 +91,11 @@ class Controller:
                 if not running or running.done():
                     self._running["sources"] = self._pools["sources"].submit(self._sources)
             self._dispatch(BACKGROUND_LANES)
+            if self._point_remover is not None and monotonic() >= self._next_reclaim:
+                prior = self._running["reclaim"]
+                if prior is None or prior.done():
+                    self._next_reclaim = monotonic() + 60
+                    self._running["reclaim"] = self._pools["reclaim"].submit(self._reclaim)
             if self._impact_reader is not None and monotonic() >= self._next_impact:
                 scan = self._running["impact"]
                 if not scan or scan.done():
@@ -93,6 +103,14 @@ class Controller:
                     self._running["impact"] = self._pools["impact"].submit(self._impacts)
             if self.repair_policy is not None:
                 self._repairs()
+
+    def _reclaim(self):
+        # Only an explicitly configured provider can remove media. Recheck
+        # owner access on each sweep and close the transaction before I/O.
+        with self._guard("reclaim"):
+            with self.database.connect() as db, db.transaction():
+                access = grant(db, self.actor_id, self.project_id, "owner")
+            retention.reclaim(self.database, access, self._point_remover)
 
     def _impacts(self):
         from .impact import refresh
