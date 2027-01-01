@@ -10,7 +10,7 @@ from scripts import hub_virtax_quarantine as q
 from server.provider import Pending, ReviewRequired
 
 
-@pytest.mark.parametrize("fault", [None, "missing", "source", "nic", "health"])
+@pytest.mark.parametrize("fault", [None, "missing", "source", "nic", "health", "unavailable"])
 def test_only_scoped_checks_with_stopped_original(monkeypatch, fault):
     lab = Lab()
     lab.placement = replace(lab.placement, nics=frozenset({"lan"}))
@@ -31,6 +31,8 @@ def test_only_scoped_checks_with_stopped_original(monkeypatch, fault):
         if action == "status":
             return dict(stage="ready", state="active", daemon="active")
         if action == "health":
+            if fault == "unavailable":
+                raise Pending("Fixture unavailable")
             return dict(orders=1, ok=fault != "health", services=list(q.SERVICES))
         assert action == "read"
         if fault == "missing":
@@ -50,8 +52,10 @@ def test_only_scoped_checks_with_stopped_original(monkeypatch, fault):
             return
         result = adapter.observe(op, "point", lab.expires)
         assert calls == ["status", "health", "read"]
+        assert (result["health"] == "unavailable") == (fault == "unavailable")
+        assert (result["orders"] is None) == (fault == "unavailable")
         assert not any(result[k] for k in ("investigable", "verified_memory", "detached"))
-        assert result["sample"] == ("unavailable" if fault else "returned")
+        assert result["sample"] == ("unavailable" if fault == "missing" else "returned")
         assert adapter.state["environments"]["incident"]["status"] != "active"
         assert lab.guests[result["machine_id"]]["sync"]
     finally:

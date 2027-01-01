@@ -56,25 +56,31 @@ class Quarantine(HubVirtax):
         require(
             probe("status") == dict(stage="ready", state="active", daemon="active"), "Guest not ready"
         )
-        health = probe("health")
-        require(
-            health.get("ok") is True
-            and health["services"] == list(SERVICES)
-            and type(health["orders"]) is int,
-            "Incomplete guest health",
-        )
         receipt = dict(
             point_id=point_id,
             machine_id=m.id,
             host=p.target_worker,
-            orders=health["orders"],
-            services=len(health["services"]),
-            ready_seconds=round(time.monotonic() - started, 3),
+            orders=None,
+            services=None,
+            status_seconds=round(time.monotonic() - started, 3),
+            status="ready",
             verified_memory=False,
             investigable=False,
             detached=False,
             clock_and_ttl="unverified",
         )
+        try:
+            health = probe("health")
+        except Pending:
+            receipt["health"] = "unavailable"
+        else:
+            require(
+                health.get("ok") is True
+                and health["services"] == list(SERVICES)
+                and type(health["orders"]) is int,
+                "Incomplete guest health",
+            )
+            receipt.update(orders=health["orders"], services=len(health["services"]), health="returned")
         try:
             sample = probe("read", secrets.token_hex(32))
         except Pending:
@@ -183,20 +189,38 @@ def exercise(t, source, rolling, state, commit, cleanup):
 
 
 def main():
-    require(sys.argv[1:] in (["exercise"], ["cleanup"]), "Expected exercise or cleanup")
+    args = sys.argv[1:]
+    require(
+        args in (["exercise"], ["cleanup"], ["recheck"], ["cleanup", "recheck"]),
+        "Expected exercise, recheck or cleanup [recheck]",
+    )
     provider, layout = begin()
     try:
         t = Trial(provider.client, layout)
         base = Path("incident-measurement")
         path = base / "quarantine" / str(layout["deadline"])
-        cleanup = sys.argv[1] == "cleanup"
-        require(not cleanup or (path / "ledger.json").is_file(), "Missing quarantine journal")
+        cleanup = args[0] == "cleanup"
         with (
             locked(Path("exercise")) as (source, _),
             locked(base / "journal") as (rolling, _),
-            locked(path) as (state, commit),
         ):
-            exercise(t, source, rolling, state, commit, cleanup)
+            if args[-1] == "recheck":
+                if not cleanup:
+                    require((path / "ledger.json").is_file(), "Missing prior quarantine trial")
+                    with locked(path) as (prior, _):
+                        require(
+                            prior["inventory"] == t.inventory()
+                            and prior["binding"] == source["binding"]
+                            and set(prior["environments"]) == {"original", "incident"}
+                            and all(
+                                row["status"] == "released" for row in prior["environments"].values()
+                            ),
+                            "Prior quarantine incomplete",
+                        )
+                path = path / "recheck"
+            require((path / "ledger.json").exists() == cleanup, "Check outstanding quarantine inventory")
+            with locked(path) as (state, commit):
+                exercise(t, source, rolling, state, commit, cleanup)
     finally:
         provider.close()
 
