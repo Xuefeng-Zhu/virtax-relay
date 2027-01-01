@@ -4,10 +4,13 @@ import argparse
 import json
 import os
 import socket
+import stat
 import subprocess
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, suppress
 from datetime import timedelta
 from pathlib import Path
 
@@ -15,13 +18,24 @@ import virtax
 
 from scripts.hub_virtax import console
 from scripts.hub_virtax_boot import begin, read
+from scripts.hub_virtax_peer_http import check_pair
 from scripts.hub_virtax_trial import Trial
 from scripts.resident_native import deadline
 from server.hub_virtax import require
 
 
+def _observer(t):
+    observer = getattr(t, "observer", None)
+    require(observer and observer.peer_id, "Missing private witness")
+    check_pair(observer.source, observer.peer)
+    return observer
+
+
 def tunnel(t, port):
     require(t.docker and port in (5432, 8080), "Unexpected service")
+    if hasattr(t, "observer"):
+        observer = _observer(t)
+        return t.client.inside.tunnel(observer.peer_id, address=observer.source, port=port)
     network = json.loads(Path("lan.json").read_text())
     return t.client.inside.tunnel(read("peer"), address=network["source"], port=port)
 
@@ -46,7 +60,7 @@ def web(t):
 def canaries(t):
     body = bytearray()
     with t.client.inside.exec(
-        read("peer"),
+        _observer(t).peer_id if hasattr(t, "observer") else read("peer"),
         [
             "/usr/local/bin/python",
             "-c",
@@ -67,12 +81,11 @@ def canaries(t):
     return entries
 
 
-def receive(t):
-    directory = Path("wal").resolve()
-    directory.mkdir(exist_ok=True, mode=0o700)
+@contextmanager
+def _wal_process(directory, runtime_parent):
     # pg_receivewal runs as the unprivileged lab operator, with no control credential.
     with (
-        tempfile.TemporaryDirectory(dir=Path.cwd()) as runtime,
+        tempfile.TemporaryDirectory(dir=runtime_parent) as runtime,
         socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as server,
     ):
         server.bind(runtime + "/.s.PGSQL.55434")
@@ -92,28 +105,82 @@ def receive(t):
         )
         try:
             conn, _ = server.accept()
-            with conn, tunnel(t, 5432) as channel:
-
-                def outbound():
-                    try:
-                        while data := conn.recv(65536):
-                            channel.send(virtax.Chunk(bytes=data))
-                        channel.end()
-                    except (OSError, virtax.VirtaxError):
-                        return
-
-                task = threading.Thread(target=outbound, daemon=True)
-                task.start()
-                for item in channel:
-                    conn.sendall(item.bytes)
-                    if time.time() >= t.layout["deadline"] or Path("stop-receiver").exists():
-                        break
-            print("Stream finished", flush=True)
+            with conn:
+                yield proc, conn
         finally:
             if proc.poll() is None:
                 proc.terminate()
-            proc.wait(timeout=20)
-            print("Receiver exit", proc.returncode, flush=True)
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=20)
+
+
+def _outbound(conn, channel):
+    try:
+        while data := conn.recv(65536):
+            channel.send(virtax.Chunk(bytes=data))
+        channel.end()
+    except (OSError, virtax.VirtaxError):
+        return
+
+
+def _inbound(conn, channel):
+    for item in channel:
+        conn.sendall(item.bytes)
+
+
+@contextmanager
+def protected_receiver(t, root):
+    """Stream to fresh batch storage. The caller verifies sync policy in the guest."""
+    require(t.docker, "Unexpected service")
+    _observer(t)
+    root = Path(root)
+    info = root.lstat()
+    require(
+        stat.S_ISDIR(info.st_mode) and info.st_uid == os.geteuid() and not info.st_mode & 0o077,
+        "Expected a private WAL batch directory",
+    )
+    directory = root.resolve() / "wal"
+    directory.mkdir(mode=0o700)
+    # Keep the Unix path short even when the batch lives under a deep journal path.
+    # Close both transports before joining workers, including on caller exceptions.
+    with (
+        _wal_process(directory, "/tmp") as (proc, conn),
+        ThreadPoolExecutor(max_workers=2, thread_name_prefix="relaywal") as pool,
+        tunnel(t, 5432) as channel,
+    ):
+        try:
+            send = pool.submit(_outbound, conn, channel)
+            receive = pool.submit(_inbound, conn, channel)
+
+            def check_alive():
+                require(proc.poll() is None, "WAL receiver exited")
+                require(not send.done() and not receive.done(), "WAL tunnel stopped")
+
+            check_alive()
+            yield check_alive
+            check_alive()
+        finally:
+            with suppress(OSError):
+                conn.shutdown(socket.SHUT_RDWR)
+
+
+def receive(t):
+    require(not hasattr(t, "observer"), "Private trials require a fresh WAL batch")
+    directory = Path("wal").resolve()
+    directory.mkdir(exist_ok=True, mode=0o700)
+    with _wal_process(directory, Path.cwd()) as (proc, conn):
+        with tunnel(t, 5432) as channel:
+            task = threading.Thread(target=_outbound, args=(conn, channel), daemon=True)
+            task.start()
+            for item in channel:
+                conn.sendall(item.bytes)
+                if time.time() >= t.layout["deadline"] or Path("stop-receiver").exists():
+                    break
+        print("Stream finished", flush=True)
+    print("Receiver exit", proc.returncode, flush=True)
 
 
 def main():
