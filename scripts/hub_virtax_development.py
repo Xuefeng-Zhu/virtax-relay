@@ -119,6 +119,10 @@ class Development(Session):
         self.save(event)
         print(event, data["operation_id"], {k: len(v) for k, v in data["inventory"].items()}, flush=True)
 
+    def new_lan(self):
+        net = self.new("network", "private", lambda labels: self.c.network.create(labels=labels))
+        return net, virtax.NetDevice(name="lan", network=net.id, egress=False)
+
     def bind(self, oid):
         require(
             self.source is None
@@ -137,8 +141,8 @@ class Development(Session):
         for name in ("postgres", "redis"):
             disk = self.new("disk", name, lambda labels: c.disk.create(1 << 30, labels=labels))
             extra.append(virtax.BlockDevice(disk=disk.id, name=name))
-        net = self.new("network", "private", lambda labels: c.network.create(labels=labels))
-        extra.append(virtax.NetDevice(name="lan", network=net.id, egress=False))
+        net, nic = self.new_lan()
+        extra.append(nic)
         node = self.state["base_node"]
 
         def start(labels):
@@ -355,7 +359,7 @@ def crash_worker(h, lab, oid, base_id, source, challenge, initial):
         child.close()
 
 
-def drive(t, source, rolling, state, commit, root, mode, base_node):
+def reserve(t, source, rolling, state, commit, root, mode, base_node):
     batch = root.name
     if mode == "cleanup":
         require(
@@ -386,6 +390,10 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
             batch=batch,
         )
         commit(t.intent("development"), "begin", state)
+
+
+def drive(t, source, rolling, state, commit, root, mode, base_node):
+    reserve(t, source, rolling, state, commit, root, mode, base_node)
     lab = Development(t, state, commit)
     try:
         if mode != "cleanup":
