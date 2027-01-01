@@ -17,9 +17,10 @@ import time
 from contextlib import suppress
 
 from . import workspace
+from .development import QA_CHECKS
 
 LIMIT = 1 << 20
-CHECKS = {"original_reproduced", "postgres", "redis", "worker", "page", "migration", "tests"}
+CHECKS = frozenset(QA_CHECKS)
 
 # Set limits in a fresh interpreter. A preexec_fn would be unsafe in threaded workers.
 _EXEC = """

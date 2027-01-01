@@ -12,6 +12,8 @@ from .identity import digest, grant, require
 from .jobs import enqueue
 from .lifecycle import fork, point
 
+QA_CHECKS = ("original_reproduced", "postgres", "redis", "worker", "page", "migration", "tests")
+
 
 def note(db, pid, oid, message):
     db.execute(
@@ -406,8 +408,7 @@ def project(db, op, receipt):
             "qa",
             "Unbound report",
         )
-        checks = ("original_reproduced", "postgres", "redis", "worker", "page", "migration", "tests")
-        passed = all(report.get(k) is True for k in checks)
+        passed = all(report.get(k) is True for k in QA_CHECKS)
         status = "passed" if passed else "failed"
         db.execute(
             "UPDATE hub_candidate SET status=%s,report=%s,reason=%s WHERE id=%s",
