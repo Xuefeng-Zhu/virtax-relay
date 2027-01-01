@@ -138,6 +138,15 @@ def record_skip(db, op, reason):
             or (op["intent"].get("kind") == "scheduled" and reason == "rolling_disabled")
         )
     )
+    release_unsent(db, op)
+    db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (oid,))
+    audit(db, op["actor_id"], pid, "capture.skipped", oid, reason=reason)
+
+
+def release_unsent(db, op):
+    """Free the incident slot but preserve the attempt ID for the next request key."""
+    require(op["kind"] == "capture" and op["receipt"] is None and op["external_id"] is None)
+    oid, pid = op["id"], op["project_id"]
     iid = op["intent"].get("incident_id")
     require(
         db.execute(
@@ -150,12 +159,11 @@ def record_skip(db, op, reason):
         require(
             db.execute(
                 """UPDATE hub_outbox SET status='queued' WHERE project_id=%s AND incident_id=%s
-            AND action='capture' AND operation_id=%s AND status='dispatched' RETURNING request_key""",
+            AND action='capture' AND operation_id=%s AND status='dispatched'
+            AND receipt IS NULL RETURNING request_key""",
                 (pid, iid, oid),
             ).fetchone()
         )
-    db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (oid,))
-    audit(db, op["actor_id"], pid, "capture.skipped", oid, reason=reason)
 
 
 def _number(value):

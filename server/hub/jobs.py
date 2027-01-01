@@ -385,6 +385,12 @@ class Runner:
             except Problem as ex:
                 self.engine.fail(lease, ex, db=db)
                 db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (op["id"],))
+                if (
+                    op["status"] == "queued"
+                    and op["kind"] == "capture"
+                    and op["intent"].get("incident_id")
+                ):
+                    pressure.release_unsent(db, op)
                 if op["status"] == "queued" and op["kind"] in ("preview_suspend", "preview_resume"):
                     from .preview_power import cancel_queued
 

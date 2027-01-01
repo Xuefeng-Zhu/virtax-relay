@@ -27,6 +27,32 @@ def _seconds(db):
     return db.execute("SELECT floor(extract(epoch FROM clock_timestamp()))::bigint AS t").fetchone()["t"]
 
 
+def _incident_attempt(db, pid, eid, iid, key):
+    previous = require(
+        db.execute(
+            """SELECT operation_id,status FROM hub_outbox WHERE request_key=%s AND project_id=%s
+        AND action='capture' AND incident_id=%s AND receipt IS NULL FOR UPDATE""",
+            (key, pid, iid),
+        ).fetchone()
+    )
+    if previous["status"] == "dispatched":
+        # Older workers left a rejected claim bound to the incident. Only
+        # a terminal claim refusal can be repaired without an SDK lookup.
+        rejected = require(
+            db.execute(
+                """SELECT o.* FROM hub_operation o JOIN dw_steps s ON s.run_id=o.id
+            WHERE o.id=%s AND o.project_id=%s AND o.environment_id=%s AND o.status='denied'
+            AND o.kind='capture' AND o.intent->>'incident_id'=%s
+            AND s.name='hub.capture' AND s.status='failed' AND s.attempt=1 AND s.error='Problem' FOR UPDATE OF o""",
+                (previous["operation_id"], pid, eid, iid),
+            ).fetchone()
+        )
+        pressure.release_unsent(db, rejected)
+    else:
+        require(previous["status"] == "queued")
+    return key + "/after/" + previous["operation_id"] if previous["operation_id"] else key
+
+
 def captures(db, access, *, overloaded=False, now=None, health=None):
     """Run independently from response. Use actual capture times for coverage, not dispatch times."""
     pid = access.project_id
@@ -144,15 +170,7 @@ def captures(db, access, *, overloaded=False, now=None, health=None):
     iid = request.get("incident_id")
     slot = request.get("slot", now)
     key = iid + ":capture" if iid else f"slot/{eid}/{slot}"
-    attempt = key
-    if iid:
-        previous = db.execute(
-            """SELECT operation_id FROM hub_outbox WHERE request_key=%s AND project_id=%s
-            AND status='queued'""",
-            (key, pid),
-        ).fetchone()
-        if previous and previous["operation_id"]:
-            attempt += "/after/" + previous["operation_id"]
+    attempt = _incident_attempt(db, pid, eid, iid, key) if iid else key
     intent = dict(request, revision_id=env["revision_id"], watch_pressure=health is not None)
     if request["kind"] == "scheduled":
         intent["rolling_epoch"] = rolling_epoch

@@ -9,6 +9,7 @@ from test_hub_pressure import GOOD
 from test_hub_workspace_points import Inventory
 
 from server.hub import monitor, operations
+from server.hub.identity import Problem, grant
 from server.hub.lifecycle import enable
 from server.hub.points import Points
 from server.hub.virtax import Virtax
@@ -140,6 +141,116 @@ def test_old_queued_schedule_neither_dispatches_nor_delays_an_incident(hub, reen
         assert stale["status"] == "denied"
     probe.now = start + 30
     assert worker.tick(request["operation_id"])["status"] == "completed"
+
+
+@pytest.mark.parametrize("change", ["disabled", "reopened", "old_ledger", "writer", "owner"])
+def test_unsent_incident_survives_dispatch_rejection(hub, change):
+    h = hub
+    owner, now, _, revision, _, worker = trial(h)
+    with h.database.connect() as db, db.transaction():
+        iid = alert(db, h, revision, now)
+        notify = monitor.respond(db, owner, iid, now=now)["notify"]
+        old = monitor.captures(db, owner, now=now)["operation_id"]
+    assert worker.tick(notify)["status"] == "completed"
+    with h.database.connect() as db, db.transaction():
+        if change == "writer":
+            db.execute("UPDATE hub_environment SET generation=generation+1 WHERE id=%s", (h.eid,))
+        elif change == "owner":
+            db.execute("UPDATE hub_actor SET version=version+1 WHERE id=%s", (owner.actor_id,))
+        else:
+            enable(db, owner, "investigation", False, "maintenance")
+            if change != "disabled":
+                enable(db, owner, "investigation", True, "new authorization")
+    assert worker.tick(old) is None
+    with h.database.connect() as db, db.transaction():
+        assert db.execute("SELECT status FROM hub_operation WHERE id=%s", (old,)).fetchone() == {
+            "status": "denied"
+        }
+        if change == "old_ledger":
+            # Before this repair the rejected attempt retained both bindings.
+            db.execute("UPDATE hub_capture SET incident_id=%s WHERE operation_id=%s", (iid, old))
+            db.execute("UPDATE hub_outbox SET status='dispatched' WHERE operation_id=%s", (old,))
+        else:
+            assert db.execute(
+                "SELECT status FROM hub_outbox WHERE operation_id=%s", (old,)
+            ).fetchone() == {"status": "queued"}
+        if change == "disabled":
+            assert monitor.captures(db, owner, now=now) is None
+            enable(db, owner, "investigation", True, "new authorization")
+        if change == "owner":
+            with pytest.raises(Problem):
+                monitor.captures(db, owner, now=now)
+            owner = grant(db, h.owner, h.pid, "owner")
+        assert alert(db, h, revision, now) == iid
+        assert not monitor.respond(db, owner, iid, now=now)
+        plan = monitor.captures(db, owner, now=now)
+        assert plan["capture"] == dict(kind="incident", incident_id=iid)
+        new = plan["operation_id"]
+        assert new != old and monitor.captures(db, owner, now=now)["pending"] == [new]
+    assert worker.tick(old) is None and worker.tick(notify) is None
+    point = worker.tick(new)["receipt"]["point_id"]
+    with h.database.connect() as db, db.transaction():
+        result = monitor.captures(db, owner, now=now + 1)
+        assert result["capture"] is None and result["pins"][iid]["additional"] == [point]
+        assert db.execute(
+            "SELECT action,operation_id FROM hub_outbox WHERE incident_id=%s AND status='confirmed' "
+            "ORDER BY action",
+            (iid,),
+        ).fetchall() == [
+            dict(action="capture", operation_id=new),
+            dict(action="notify", operation_id=notify),
+        ]
+
+
+def test_denied_label_alone_does_not_allow_retry_of_an_uncertain_cut(hub):
+    h = hub
+    owner, now, _, revision, _, worker = trial(h)
+    with h.database.connect() as db, db.transaction():
+        iid = alert(db, h, revision, now)
+        oid = monitor.captures(db, owner, now=now)["operation_id"]
+    lease = worker.runner.claim("test", ["capture"], oid)
+    assert lease
+    with h.database.connect() as db, db.transaction():
+        # A stale label contradicts a live lease. The outbox must stay bound.
+        db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (oid,))
+        with pytest.raises(Problem):
+            monitor.captures(db, owner, now=now)
+        assert db.execute(
+            """SELECT 1 FROM hub_outbox o JOIN hub_capture c USING (operation_id,incident_id)
+            WHERE o.operation_id=%s AND o.incident_id=%s AND o.status='dispatched'""",
+            (oid, iid),
+        ).fetchone()
+
+
+@pytest.mark.parametrize("acknowledged", [True, False])
+def test_sent_incident_is_not_retried_when_an_epoch_changes(hub, acknowledged):
+    h = hub
+    owner, now, _, revision, probe, worker = trial(h)
+    with h.database.connect() as db, db.transaction():
+        iid = alert(db, h, revision, now)
+        oid = monitor.captures(db, owner, now=now)["operation_id"]
+    original, cuts = probe.apply, []
+
+    def submit(op, guard):
+        receipt = original(op, guard)
+        cuts.append(receipt["point_id"])
+        if not acknowledged:
+            raise TimeoutError("lost receipt")
+        return receipt
+
+    probe.apply = submit
+    assert worker.tick(oid)["status"] == ("completed" if acknowledged else "held")
+    with h.database.connect() as db, db.transaction():
+        enable(db, owner, "investigation", False, "maintenance")
+        enable(db, owner, "investigation", True, "restart")
+        plan = monitor.captures(db, owner, now=now + 1)
+        assert plan["capture"] is None
+        assert plan["pending"] == ([] if acknowledged else [oid])
+        assert plan["pins"][iid]["additional"] == (cuts if acknowledged else [])
+        assert db.execute("SELECT status FROM hub_outbox WHERE operation_id=%s", (oid,)).fetchone()[
+            "status"
+        ] == ("confirmed" if acknowledged else "dispatched")
+    assert worker.tick(oid) is None and len(cuts) == 1
 
 
 def attach_writer(db, h, lab):
