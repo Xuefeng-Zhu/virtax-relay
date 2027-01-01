@@ -64,9 +64,8 @@
 /* Editor panel */
 .fxEditor {
   background: #fff;
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
-  box-shadow: 0 1px 2px rgba(24, 31, 44, 0.05);
   padding: var(--rs-panel-pad);
   display: flex;
   flex-direction: column;
@@ -153,7 +152,7 @@
   background: var(--rui-ink);
   color: #e6e9ef;
   border-radius: var(--rui-radius-lg);
-  padding: 24px;
+  padding: var(--rs-panel-pad);
   min-width: 0;
 }
 .fxPlan h2 {
@@ -292,10 +291,9 @@
 /* Acceptance review panel */
 .fxReview {
   background: #fff;
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
-  box-shadow: 0 1px 2px rgba(24, 31, 44, 0.05);
-  padding: 24px;
+  padding: var(--rs-panel-pad);
   margin: 18px 0;
 }
 .fxReview h2 {
@@ -322,10 +320,6 @@
   color: var(--rui-muted);
   overflow-wrap: anywhere;
 }
-.fxScroll {
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-}
 .fxScroll table {
   table-layout: auto;
   min-width: 100%;
@@ -333,10 +327,11 @@
   border-collapse: separate;
   border-spacing: 0;
 }
-.fxScroll :is(th,td) {
-  font-family: var(--rui-mono);
-  padding: 8px 12px;
+.fxScroll :is(th, td) {
   white-space: nowrap;
+}
+.fxScroll td {
+  font-family: var(--rui-mono);
 }
 .fxScroll :is(th,td):first-child {
   position: sticky;
@@ -344,13 +339,13 @@
   border-right: 1px solid var(--rui-line);
 }
 .fxScroll td:first-child { background: var(--rui-white); }
+.fxScroll tr:hover td:first-child { background: var(--rui-soft); }
 .fxPan { display: none; }
 @media (max-width: 760px) {
   .fxPan { display:block; color:var(--rui-muted); margin-bottom:8px; }
-  .fxScroll :is(th,td) {font-size:12px;padding-inline:9px;}
 }
 .fxScroll td.fxOk {
-  color: #1e7a46;
+  color: var(--rui-positive);
   font-weight: 600;
 }
 .fxScroll td.fxMiss {
@@ -377,11 +372,6 @@
   }
   .fxProjects button {
     flex: 1;
-  }
-}
-@media (max-width: 390px) {
-  .fxReview {
-    padding: 16px;
   }
 }
 @media (max-width: 520px) {
@@ -446,14 +436,15 @@
   background: white;
   border: 1px solid var(--line);
   border-radius: var(--rui-radius-lg);
-  padding: 18px 22px 4px;
+  padding: var(--rs-panel-pad) var(--rs-panel-pad) var(--rui-space-1);
 }
 .fxPins h2 {
   margin: 0 0 14px;
 }
 .fxPins a {
   border-top: 1px solid var(--line);
-  padding: 14px 0;
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) 0;
   overflow-wrap: anywhere;
 }
 .fxPins a:hover strong {
@@ -461,6 +452,8 @@
 }
 .fxPins a strong {
   flex: 1 1 230px;
+  font-size: var(--rs-list-title);
+  font-weight: 550;
 }
 .fxPins span {
   color: var(--sub);

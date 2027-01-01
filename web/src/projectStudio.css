@@ -32,7 +32,7 @@
 }
 
 .rxStudio .rxStart {
-  border-bottom: 1px solid var(--rs-rule);
+  border-bottom: var(--rs-card-border);
   padding: var(--rs-panel-pad) 0;
 }
 .rxStart .rxSource,
@@ -48,10 +48,9 @@
 }
 .rxStart .rxSource,
 .rxStart .rxOutputs,
-.rxProjectRow code,
 .rxRecentTitle a {
   color: var(--rs-muted);
-  font-size: 13px;
+  font-size: var(--rs-list-meta);
 }
 .rxStart .rxSource {
   font-weight: 550;
@@ -62,7 +61,7 @@
 .rxStudio .rxStartLine,
 .rxStudio .rxRecentTitle {
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--rs-card-gap);
 }
 .rxStart .rxStartLine {
   margin: 16px 0;
@@ -87,10 +86,16 @@
 .rxStudio .rxRecentTitle h2 {
   margin: 0;
 }
-.rxStudio .rxProjectRow {
-  padding: 12px 4px;
-  border-bottom: 1px solid var(--rs-rule);
+.rxStudio :is(.rxProjectRow, .rxRow, .rxPinLink) {
+  padding: var(--rs-row-pad) var(--rui-space-1);
+  min-height: var(--rs-list-height);
+  border-bottom: var(--rs-card-border);
+  overflow-wrap: anywhere;
+}
+.rxStudio :is(.rxProjectRow, .rxRowLink, .rxRowBody strong, .rxPinRepo) {
+  font-size: var(--rs-list-title);
   font-weight: 550;
+  line-height: 1.4;
 }
 .rxStudio .rxProjectRow > span:first-child {
   flex: 1;
@@ -98,13 +103,12 @@
 }
 .rxStudio .rxProjectRow code {
   margin-left: 8px;
-  font:
-    12px Plex,
-    monospace;
+  color: var(--rui-muted);
+  font: var(--rs-list-meta) var(--rui-mono);
   white-space: nowrap;
 }
-.rxStudio .rxProjectRow:hover {
-  background: var(--rs-panel);
+.rxStudio :is(.rxProjectRow, .rxRow, a.rxPinLink):hover {
+  background: var(--rui-soft);
 }
 .rxStudio .rxSamples {
   padding: 0;
@@ -116,9 +120,6 @@
 .rxStudio .rxSamples summary::-webkit-details-marker {
   display: none;
 }
-.rxStudio .rxSamples summary strong {
-  font-weight: 600;
-}
 .rxStudio .rxSamples .rxRowText {
   display: block;
 }
@@ -126,15 +127,12 @@
   transform: rotate(90deg);
 }
 .rxStudio .rxSamplesBody {
-  padding-top: 14px;
+  padding-top: var(--rs-card-gap);
 }
 @media (max-width: 600px) {
   .rxStudio .rxProjectRow code {
     display: block;
     margin: 4px 0 0;
-  }
-  .rxStudio .rxProjectRow {
-    font-size: 14px;
   }
   .rxStudio .rxProjectRow > span:first-child {
     min-width: 0;
@@ -170,7 +168,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--rui-line);
+  border-top: var(--rs-card-border);
 }
 
 .rxStudio .rxRow {
@@ -178,13 +176,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  padding: 12px 4px;
-  border-bottom: 1px solid var(--rui-line);
-}
-
-.rxStudio .rxRow:hover {
-  background: var(--rui-soft);
+  gap: var(--rui-space-3);
 }
 
 .rxStudio .rxRowIcon {
@@ -204,8 +196,6 @@
 
 .rxStudio .rxRowLink {
   color: var(--rui-ink);
-  font-size: 15px;
-  font-weight: 600;
   text-decoration: none;
 }
 
@@ -222,9 +212,10 @@
 }
 
 .rxStudio .rxRowText {
-  margin: 3px 0 0;
+  margin: var(--rui-space-1) 0 0;
   color: var(--rui-muted);
-  font-size: 14px;
+  font-size: var(--rs-list-meta);
+  line-height: 1.4;
 }
 
 .rxStudio .rxMono {
@@ -247,28 +238,19 @@
   flex: none;
 }
 
-.rxStudio .rxPinRow {
-  border-bottom: 1px solid var(--rui-line);
-}
-
 .rxStudio .rxPinLink {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 14px;
-  padding: 11px 6px;
+  gap: var(--rui-space-2) var(--rui-space-3);
   color: var(--rui-ink);
   font-size: 14px;
   text-decoration: none;
 }
 
-.rxStudio a.rxPinLink:hover {
-  background: var(--rui-soft);
-}
-
 .rxStudio .rxPinRepo {
   color: var(--rui-ink);
-  font-size: 13px;
+  font-family: var(--rui-mono);
 }
 
 .rxStudio .rxPinBranch {
@@ -276,7 +258,7 @@
   align-items: center;
   gap: 6px;
   color: var(--rui-muted);
-  font-size: 13px;
+  font-size: var(--rs-list-meta);
   min-width: 0;
 }
 
@@ -408,7 +390,7 @@
 .rxStudio .fxPlan {
   min-width: 0;
   background: var(--rui-soft);
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
   padding: var(--rs-panel-pad);
   font-size: 14px;
@@ -485,16 +467,18 @@
   list-style: none;
   margin: 14px 0 0;
   padding: 0;
-  border-top: 1px solid var(--rui-line);
+  border-top: var(--rs-card-border);
 }
 
 .rxStudio .fxRecent li {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--rui-line);
-  font-size: 13px;
+  gap: var(--rui-space-3);
+  padding: var(--rs-row-pad) 0;
+  min-height: var(--rs-list-height);
+  border-bottom: var(--rs-card-border);
+  font-size: var(--rs-list-meta);
   color: var(--rui-muted);
 }
 
@@ -528,7 +512,7 @@
 @media (max-width: 400px) {
   .rxStudio .rxRow {
     gap: 10px;
-    padding: 12px 2px;
+    padding-inline: 2px;
   }
 
   .rxStudio .rxRowIcon {
@@ -539,10 +523,6 @@
   .rxStudio .rxTab {
     padding: 8px 10px;
     font-size: 13px;
-  }
-
-  .rxStudio .fxPlan {
-    padding: 16px;
   }
 }
 .rxStudio .fxPlan ol li,

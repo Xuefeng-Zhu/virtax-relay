@@ -162,9 +162,6 @@
   margin: 5px 0 0;
   font-size: 14px;
 }
-.catx .catx-panel {
-  border-radius: var(--rui-radius-lg);
-}
 .ghp .ghp-head {
   gap: 9px;
   overflow-wrap: anywhere;
@@ -256,14 +253,14 @@
   gap: 15px;
   width: 100%;
   height: auto;
-  min-height: 44px;
+  min-height: var(--rs-list-height);
   text-align: left;
-  padding: 11px 14px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
   border: 0;
   background: #fff;
   border-radius: 0;
-  font: inherit;
-  color: var(--ink);
+  font: 550 var(--rs-list-title)/1.45 var(--rui-sans);
+  color: var(--rui-ink);
   cursor: pointer;
   white-space: normal;
 }
@@ -277,11 +274,11 @@
   flex: none;
 }
 .ghp .ghp-repo + .ghp-repo {
-  border-top: 1px solid var(--line);
+  border-top: var(--rs-card-border);
 }
 .ghp .ghp-repo:hover,
 .ghp .ghp-repo:focus-visible {
-  background: #f5f7fa;
+  background: var(--rui-soft);
 }
 .ghp .ghp-repo:focus-visible {
   outline-offset: -3px;
@@ -293,7 +290,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 12px;
-  background: #f5f7fa;
+  background: var(--rui-soft);
   border-radius: var(--rui-radius);
   margin-bottom: 6px;
 }
@@ -340,9 +337,6 @@
   text-decoration: underline;
 }
 @media (max-width: 620px) {
-  .catx .catx-panel {
-    padding: 16px;
-  }
   .catx .catx-heading > a {
     display: none;
   }

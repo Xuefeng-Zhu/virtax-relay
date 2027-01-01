@@ -72,11 +72,9 @@
 }
 
 .prx-card {
-  background: #ffffff;
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius);
-  padding: 16px;
   min-width: 0;
+  padding: var(--rs-panel-pad);
+  color: var(--rui-ink);
 }
 
 .prx-card-head {
@@ -256,8 +254,10 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 0;
-  border-top: 1px solid #f0ede6;
+  justify-content: center;
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) 0;
+  border-top: var(--rs-card-border);
   text-decoration: none;
   color: inherit;
 }
@@ -266,17 +266,23 @@
   border-top: none;
 }
 
+.prx-run-row:hover,
+.prx-run-row:focus-visible {
+  background: var(--rui-soft);
+}
+
 .prx-run-row:hover .prx-run-id {
   color: var(--rui-accent-ink);
 }
 
 .prx-run-id {
-  word-break: break-all;
-  color: #3d3a35;
+  overflow-wrap: anywhere;
+  color: var(--rui-ink);
+  font-weight: 550;
 }
 
 .prx-run-date {
-  font-size: 11.5px;
+  font-size: var(--rs-list-meta);
   color: var(--rui-muted);
 }
 
@@ -415,40 +421,6 @@
   color: var(--rui-muted);
 }
 
-.prx-table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius);
-}
-
-.prx-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12.5px;
-}
-
-.prx-table th {
-  text-align: left;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--rui-muted);
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--rui-line);
-  background: var(--rui-soft);
-  white-space: nowrap;
-}
-
-.prx-table td {
-  padding: 7px 10px;
-  border-bottom: 1px solid #f0ede6;
-  vertical-align: top;
-}
-
-.prx-table tr:last-child td {
-  border-bottom: none;
-}
-
 .prx-null {
   color: #a39d93;
   font-style: italic;
@@ -527,15 +499,6 @@
 .prx-root .prx-profile {
   color: var(--rui-muted);
   font-size: 12px;
-}
-
-.prx-root .prx-card {
-  background: #ffffff;
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius);
-  padding: var(--rs-panel-pad);
-  min-width: 0;
-  color: var(--rui-ink);
 }
 
 .prx-root .prx-label {
@@ -683,47 +646,9 @@
   max-width: 100%;
 }
 
-/* Table: responsive within narrow pages */
-.prx-root .prx-table-wrap {
-  min-width: 0;
-  overflow-x: auto;
-  max-width: 100%;
-  border: 1px solid var(--rui-line);
-  border-radius: var(--rui-radius);
-  -webkit-overflow-scrolling: touch;
-}
-
-.prx-root .prx-table-wrap:focus-visible {
-  outline: 2px solid #ea580c;
-  outline-offset: 2px;
-}
-
-.prx-root .prx-table {
-  width: 100%;
-  table-layout: auto;
-  border-collapse: collapse;
-  font-size: 12.5px;
-  color: var(--rui-ink);
-}
-
-.prx-root .prx-table th {
-  color: var(--rui-muted);
-  background: var(--rui-soft);
-  border-bottom: 1px solid var(--rui-line);
-}
-
-.prx-root .prx-table td {
-  border-bottom: 1px solid #e8ecf2;
-}
-
-/* Keep the six test columns out of the Fleet table's sticky mobile split. */
-.prx-root .prx-table :is(th, td) {
-  position: static;
-  width: auto;
+/* Preserve comparable values on one line inside the scroll region. */
+.prx-table :is(th, td) {
   white-space: nowrap;
-  overflow: visible;
-  text-overflow: clip;
-  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 480px) {

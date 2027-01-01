@@ -34,13 +34,20 @@
   justify-content: space-between;
 }
 .tmEntry {
-  padding: var(--rs-panel-pad);
-  border-top: 1px solid var(--line);
-  gap: 16px;
+  padding: var(--rs-row-pad) var(--rs-panel-pad);
+  gap: var(--rs-card-gap);
 }
-.tmEntry .tmLine b {
-  font-size: 16px;
-  letter-spacing: -0.3px;
+.tmEntry + .tmEntry,
+.tmRun + .tmRun,
+.tmPrevious > .tmEntry:first-of-type {
+  border-top: var(--rs-card-border);
+}
+.tmEntry .tmLine b,
+.tmRun > b,
+.tmEvents b {
+  font-size: var(--rs-list-title);
+  font-weight: 550;
+  overflow-wrap: anywhere;
 }
 .tmEntry .tmLine code {
   background: var(--rui-soft);
@@ -50,7 +57,7 @@
 .tmEntry details,
 .tmPrevious {
   padding: 0;
-  font-size: 12px;
+  font-size: var(--rs-list-meta);
   color: var(--rui-muted);
 }
 .tmEntry summary,
@@ -61,18 +68,24 @@
 .tmEntry details code {
   display: block;
   margin-top: 6px;
+  overflow-wrap: anywhere;
 }
 .tmPrevious > summary {
   width: 100%;
-  padding: 16px var(--rs-panel-pad);
+  padding: var(--rs-row-pad) var(--rs-panel-pad);
   background: var(--rui-soft);
-  border-top: 1px solid var(--line);
+  border-top: var(--rs-card-border);
   font-weight: 550;
-  font-size: 13px;
+}
+.tmPrevious > summary:focus-visible {
+  outline-offset: -3px;
+}
+.tmPrevious[open] > summary {
+  background: var(--rui-peach);
 }
 .tmLimits {
   color: var(--rui-muted);
-  font-size: 13px;
+  font-size: var(--rs-list-meta);
   gap: 5px 16px;
   margin: 9px 0;
 }
@@ -130,8 +143,7 @@
   padding: 5px 0;
 }
 .tmEmpty {
-  padding: 30px 22px;
-  border-top: 1px solid var(--line);
+  padding: var(--rs-panel-pad);
   background: var(--rui-soft);
 }
 .tmEmpty h2 {
@@ -146,8 +158,8 @@
   grid-template-columns: minmax(0, 1fr) 108px 166px 102px 105px 18px;
   align-items: center;
   gap: 10px;
-  padding: 16px var(--rs-panel-pad);
-  border-top: 1px solid var(--line);
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) var(--rs-panel-pad);
 }
 .tmRun:hover {
   background: var(--rui-soft);
@@ -157,8 +169,11 @@
 }
 .tmRun time,
 .tmRun code,
+.tmRun small,
 .tmEvents time {
   color: var(--rui-muted);
+  font-size: var(--rs-list-meta);
+  overflow-wrap: anywhere;
 }
 .tmHash small,
 .tmHash code {
@@ -170,9 +185,9 @@
   color: #334057;
 }
 .tmProgress {
-  background: #191f2d;
-  color: #fff;
-  padding: 21px 24px;
+  background: var(--rui-ink);
+  color: var(--rui-white);
+  padding: var(--rs-panel-pad);
   border-radius: var(--rui-radius-lg);
 }
 .tmProgress progress {
@@ -204,19 +219,22 @@
 }
 .tmChecks,
 .tmEvents {
-  padding: 18px 22px;
   display: grid;
-  gap: 12px;
-  font-size: 13px;
+  gap: var(--rs-row-pad);
+  font-size: var(--rs-list-meta);
+}
+.tmChecks {
+  padding: var(--rs-panel-pad);
 }
 .tmEvents {
   padding: 0;
   list-style: none;
   margin: 0;
 }
-.tmEvents li {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
+.tmEvents li,
+.tmChecks .tmBetween + .tmBetween {
+  border-top: var(--rs-card-border);
+  padding-top: var(--rs-row-pad);
 }
 .tmEvents b {
   text-transform: capitalize;
@@ -232,14 +250,14 @@
 .tmStack [role='alert'] {
   color: var(--rui-danger);
 }
-.tm table {
-  table-layout: auto;
-}
-.tm table :is(td, th) {
-  width: auto;
+/* The inventory table sits directly inside its panel. Keep all five
+   columns accessible when a SKU or a quantity needs extra space. */
+.tm .box:has(> table) {
+  overflow-x: auto;
 }
 .tm table :is(td, th):not(:first-child) {
   text-align: right;
+  white-space: nowrap;
 }
 .tmScope {
   background: var(--rui-soft);
@@ -362,14 +380,6 @@
   .tm .ovTitle h1 {
     font-size: 24px;
   }
-  .tmRun,
-  .tmProgress,
-  .tmChecks,
-  .tmEntry,
-  .tmEmpty,
-  .tmPrevious > summary {
-    padding: var(--rs-panel-pad);
-  }
   .tmRun > time {
     grid-column: 1/3;
   }
@@ -380,14 +390,13 @@
     padding-inline: 11px;
   }
   .tm table :is(th, td) {
-    padding: 0 5px;
-    font-size: 11px;
+    padding-inline: var(--rui-space-1);
   }
   .tm table :is(th, td):first-child {
-    padding-left: 10px;
+    padding-left: var(--rs-cell-pad);
   }
   .tm table :is(th, td):last-child {
-    padding-right: 10px;
+    padding-right: var(--rs-cell-pad);
   }
   .tm .tmLimits {
     gap: 4px 10px;
@@ -424,10 +433,6 @@
   }
 }
 @media (max-width: 370px) {
-  .tm table :is(th, td) {
-    padding: 0 3px;
-    font-size: 10.5px;
-  }
   .tm .tmLine button {
     padding-inline: 9px;
   }

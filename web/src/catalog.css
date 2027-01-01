@@ -130,10 +130,6 @@
   margin: 0;
   padding: var(--rs-panel-pad);
   color: var(--catx-ink);
-  background: #fff;
-  border: 1px solid var(--catx-line);
-  border-radius: var(--rui-radius-lg);
-  box-shadow: 0 1px 2px rgb(25 31 42 / 4%);
 }
 .catx-panel > p:last-child,
 .catx-panel > div:last-child {
@@ -359,7 +355,8 @@
 .catx .catx-attempt {
   width: 100%;
   min-width: 0;
-  padding: 11px 13px;
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
   color: var(--catx-ink);
   background: #fff;
   border: 1px solid var(--catx-line);
@@ -369,9 +366,12 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+.catx .catx-attempt:hover {
+  background: var(--rui-soft);
+}
 .catx .catx-attempt[aria-pressed='true'] {
-  border-color: var(--catx-accent);
-  box-shadow: inset 3px 0 0 var(--catx-accent);
+  background: var(--rui-peach);
+  box-shadow: inset 3px 0 var(--rui-accent);
 }
 .catx-attempt-detail {
   margin-top: 20px;
@@ -379,23 +379,28 @@
   border-top: 1px solid var(--catx-line);
 }
 .catx-checks {
-  display: grid;
-  gap: 9px;
-  margin: 16px 0;
+  margin: var(--rs-card-gap) 0;
   padding: 0;
   list-style: none;
+  border: var(--rs-card-border);
+  border-radius: var(--rui-radius-lg);
+  overflow: hidden;
 }
 .catx-checks li {
   display: grid;
-  gap: 3px;
-  padding: 10px 12px;
-  background: var(--rui-soft);
-  border: 1px solid var(--catx-line);
-  border-radius: var(--rui-radius);
-  font-size: 0.8rem;
+  gap: var(--rui-space-1);
+  min-height: var(--rs-list-height);
+  align-content: center;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.catx-checks li + li {
+  border-top: var(--rs-card-border);
 }
 .catx-checks li.catx-failed {
-  border-left: 3px solid var(--catx-accent);
+  box-shadow: inset 3px 0 var(--rui-danger);
+  background: var(--rui-danger-bg);
 }
 .catx-checks li span {
   color: var(--catx-muted);
@@ -425,13 +430,19 @@
 .catx-run-list a {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(90px, 0.5fr) minmax(150px, 0.7fr);
-  gap: 14px;
+  gap: var(--rs-card-gap);
   align-items: center;
-  padding: 13px 4px;
-  font-size: 0.8rem;
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) var(--rui-space-1);
+  font-size: var(--rs-list-meta);
   text-decoration: none;
 }
-.catx-run-list a:hover {
+.catx-run-list strong {
+  font-size: var(--rs-list-title);
+  font-weight: 550;
+}
+.catx-run-list a:hover,
+.catx-run-list a:focus-visible {
   background: var(--rui-soft);
 }
 .catx-run-list strong,

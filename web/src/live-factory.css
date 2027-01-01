@@ -135,20 +135,19 @@
   align-items: start;
 }
 .lf section {
-  background: white;
-  padding: 23px 24px;
-  border: 1px solid var(--border);
-  box-shadow: 0 2px 3px #23365205;
+  background: var(--rui-white);
+  padding: var(--rs-panel-pad);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
 }
 .lf section + section {
-  margin-top: 17px;
+  margin-top: var(--rs-card-gap);
 }
 .lf h2 {
   font-size: 17px;
 }
 .lf section h2 svg {
-  color: #66768a;
+  color: var(--rui-muted);
 }
 .lf p {
   margin-top: 12px;
@@ -183,26 +182,8 @@
     500 13px/1.5 Plex,
     monospace;
 }
-.lf table {
-  width: 100%;
-  font-size: 14px;
-  border-collapse: collapse;
-  margin-top: 16px;
-}
-.lf td,
-.lf th {
-  padding: 10px 12px;
-  text-align: left;
-  border-top: 1px solid #e9edf1;
-}
-.lf th {
-  font-size: 12px;
-  color: #5a687c;
-  font-weight: 550;
-  background: #f7f9fb;
-}
-.lf td {
-  font-variant-numeric: tabular-nums;
+.lf section > table {
+  margin-top: var(--rs-card-gap);
 }
 .lf dl {
   margin: 18px 0 20px;
@@ -407,7 +388,6 @@
   }
   .lf section {
     overflow: auto;
-    padding: 16px;
   }
   .lf .lf-request {
     font-size: 15px;
@@ -433,9 +413,8 @@
   .lf section h2 {
     font-size: 16px;
   }
-  .lf td,
-  .lf th {
-    padding: 9px 5px;
+  .lf section > table :is(th, td) {
+    padding-inline: var(--rui-space-2);
   }
   .lf .lf-brief {
     align-items: flex-start;
