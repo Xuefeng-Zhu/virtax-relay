@@ -1,0 +1,182 @@
+"""Project-scoped controller that plans hub work and dispatches it without blocking."""
+
+import logging
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor, wait
+from contextlib import contextmanager
+from threading import RLock
+
+from . import monitor, operations, retention
+from .identity import grant
+from .worker import Worker
+
+log = logging.getLogger(__name__)
+
+URGENT_LANES = ("delivery", "recover")
+BACKGROUND_LANES = ("capture", "other")
+LANES = URGENT_LANES + BACKGROUND_LANES
+KIND_LANES = {"page": "delivery", "notify": "delivery", "recover": "recover", "capture": "capture"}
+
+
+class Controller:
+    """Each lane runs at most one operation and keeps no backlog.
+
+    An operation's kind fixes its lane, so one id never runs twice at once.
+    """
+
+    def __init__(self, database, actor_id, project_id, drivers, *, worker_id, telemetry):
+        self.database = database
+        self.actor_id = actor_id
+        self.project_id = project_id
+        self.telemetry = telemetry
+        self.errors = deque(maxlen=100)  # "stage:ExceptionType" labels, never payloads
+        drivers = dict(drivers)
+        self._kinds = sorted(drivers)
+        self._workers = {lane: Worker(database, worker_id, drivers) for lane in LANES}
+        self._pools = {
+            lane: ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"hub-{lane}") for lane in LANES
+        }
+        self._running = dict.fromkeys(LANES)
+        self._prefer = dict.fromkeys(LANES, "queued")
+        self._attempts = {}
+        self._sequence = 0
+        self._lock = RLock()
+        self._closed = False
+
+    def tick(self):
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("controller is closed")
+            self._observe()
+            self._respond()
+            # Send urgent work before capture or archive planning can delay it.
+            self._dispatch(URGENT_LANES)
+            self._capture()
+            self._archive()
+            self._dispatch(BACKGROUND_LANES)
+
+    def wait_idle(self, timeout=None):
+        """Return True once submitted jobs finish, or False on timeout."""
+        futures = [future for future in list(self._running.values()) if future]
+        return not wait(futures, timeout=timeout).not_done
+
+    def close(self):
+        """Stop accepting ticks and wait for jobs already running."""
+        with self._lock:
+            self._closed = True
+            for pool in self._pools.values():
+                pool.shutdown(wait=True, cancel_futures=True)
+
+    @contextmanager
+    def _guard(self, stage):
+        try:
+            yield
+        except Exception as error:
+            label = f"{stage}:{type(error).__name__}"
+            self.errors.append(label)
+            log.warning("hub controller failure %s", label)
+
+    @contextmanager
+    def _transaction(self):
+        with self.database.connect() as db, db.transaction():
+            access = grant(db, self.actor_id, self.project_id, "owner")
+            yield db, access
+
+    def _rows(self, query, params):
+        with self._transaction() as (db, _):
+            return db.execute(query, params).fetchall()
+
+    def _nodes(self):
+        # With no fresh node data, pass none so that response can still proceed.
+        with self._guard("nodes"):
+            return self.telemetry.nodes(self.project_id)
+        return []
+
+    def _observe(self):
+        with self._guard("signals"):
+            for signal in self.telemetry.signals(self.project_id):
+                with self._guard("observe"):
+                    nodes = self._nodes()
+                    with self._transaction() as (db, _):
+                        operations.observe(db, self.project_id, signal, nodes=nodes)
+
+    def _respond(self):
+        incidents = []
+        with self._guard("incidents"):
+            incidents = self._rows(
+                "SELECT id FROM hub_incident WHERE project_id = %s AND status <> 'closed' ORDER BY id",
+                (self.project_id,),
+            )
+        for incident in incidents:
+            with self._guard("respond"):
+                nodes = self._nodes()
+                with self._transaction() as (db, access):
+                    monitor.respond(db, access, incident["id"], nodes=nodes)
+
+    def _capture(self):
+        overloaded = True  # Unknown load is treated as overload.
+        with self._guard("overload"):
+            overloaded = self.telemetry.overloaded(self.project_id)
+        with self._guard("capture"):
+            with self._transaction() as (db, access):
+                monitor.captures(db, access, overloaded=overloaded)
+
+    def _archive(self):
+        requests = []
+        with self._guard("archive-requests"):
+            requests = self._rows(
+                "SELECT r.task_id FROM hub_archive_request r "
+                "JOIN hub_task t ON t.id = r.task_id "
+                "WHERE t.project_id = %s ORDER BY r.task_id",
+                (self.project_id,),
+            )
+        for request in requests:
+            with self._guard("archive"):
+                with self._transaction() as (db, access):
+                    retention.stage(db, access, request["task_id"])
+
+    def _dispatch(self, lanes):
+        if not self._kinds:
+            return
+        with self._guard("dispatch"):
+            rows = self._rows(
+                "SELECT id, status, kind, created_at FROM hub_operation "
+                "WHERE project_id = %s AND status IN ('queued', 'held') "
+                "AND kind = ANY(%s) ORDER BY created_at, id",
+                (self.project_id, self._kinds),
+            )
+            live = {row["id"] for row in rows}
+            self._attempts = {key: n for key, n in self._attempts.items() if key in live}
+            for lane in lanes:
+                self._submit(lane, rows)
+
+    def _submit(self, lane, rows):
+        running = self._running[lane]
+        if running and not running.done():
+            return
+        candidates = [row for row in rows if KIND_LANES.get(row["kind"], "other") == lane]
+        if not candidates:
+            return
+        # Alternate queued and held, then take the least recently attempted.
+        row = min(
+            candidates,
+            key=lambda item: (
+                item["status"] != self._prefer[lane],
+                self._attempts.get(item["id"], 0),
+                item["created_at"],
+                item["id"],
+            ),
+        )
+        self._sequence += 1
+        self._attempts[row["id"]] = self._sequence
+        self._prefer[lane] = "held" if row["status"] == "queued" else "queued"
+        self._running[lane] = self._pools[lane].submit(self._run, lane, row["id"], row["status"])
+
+    def _run(self, lane, operation_id, status):
+        with self._guard(f"worker-{lane}"):
+            worker = self._workers[lane]
+            if status == "held":
+                # The outcome is unknown, so reconcile and never replay.
+                worker.reconcile(self.project_id, operation_id)
+            else:
+                worker.tick(operation_id)
