@@ -114,8 +114,10 @@ def _candidate(db, pid, cid):
 
 
 def comment(db, access, cid, body):
+    from .hub.preview_power import context
+
     pid = access.project_id
-    c = _candidate(db, pid, cid)
+    c, _ = context(db, pid, cid, lock=False)
     require((c["version"], c["digest"]) == (body.version, body.digest), 409, "stale", "Build changed")
     oid = uid("comment")
     db.execute(
@@ -142,8 +144,9 @@ def resolve(db, access, mode, oid):
         task = require(
             db.execute(
                 """SELECT environment_id,branch_id FROM hub_task WHERE project_id=%s AND id=%s
-            AND live_preview IS NOT NULL AND status NOT IN ('archived','abandoned','suspended','suspending')
-            AND (expires_at IS NULL OR expires_at>clock_timestamp()) FOR SHARE""",
+            AND live_preview IS NOT NULL AND expires_at IS NULL
+            AND status NOT IN ('archived','abandoned','merged','suspended','suspending','syncing','resuming')
+            FOR SHARE""",
                 (pid, oid),
             ).fetchone()
         )

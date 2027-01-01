@@ -241,6 +241,27 @@ def test_queued_suspend_denial_does_not_orphan_preview(lab):
     suspend(h)
 
 
+@pytest.mark.parametrize("status", ["merged", "abandoned", "archived"])
+def test_closed_task_keeps_feedback_but_stops_both_previews(lab, status):
+    h = lab
+    fixed = open_preview(h)
+    live = open_preview(h, live=True)
+    path = h.path + "/preview/fixed/" + h.fixed["id"] + "/comments"
+    feedback = dict(message="Reviewed v2", version=h.fixed["version"], digest=h.fixed["digest"])
+    h.post(path, feedback)
+    with h.database.connect() as db:
+        db.execute("UPDATE hub_task SET status=%s WHERE id=%s", (status, h.tid))
+    task = h.get(h.task_path)
+    candidate = task["candidates"][0]
+    assert not task["live_preview"] and not candidate["preview"] and candidate["shared"]
+    assert [c["message"] for c in candidate["comments"]] == ["Reviewed v2"]
+    h.post(path, feedback, status=404)
+    ticket(h, status=404)
+    ticket(h, live=True, status=404)
+    assert fixed.get("/").status_code == live.get("/").status_code == 404
+    assert not h.accessed
+
+
 def test_explicit_archive_does_not_wake_sleeping_preview(lab):
     h = lab
     eid = suspend(h)

@@ -181,6 +181,11 @@ def detail(db, access, section, oid, *, previews=False):
         ).fetchall()
         # Links always point at the authenticated control page. The guest address is private.
         location = f"#/p/{access.project_id}/tasks/{oid}"
+        previews = (
+            previews
+            and not row["expires_at"]
+            and row["status"] not in ("archived", "abandoned", "merged")
+        )
         result["live_preview"] = None
         if previews and row.get("live_preview") and access.role != "viewer":
             result["live_preview"] = location
