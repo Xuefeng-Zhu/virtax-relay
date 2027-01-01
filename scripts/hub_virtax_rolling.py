@@ -8,7 +8,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from scripts.hub_performance import captures, compare, latency
+from scripts.hub_performance import captures, compare, fingerprint, latency
+from scripts.hub_performance import requests as first_attempts
 from scripts.hub_virtax import console, guest, locked
 from scripts.hub_virtax_boot import begin
 from scripts.hub_virtax_receiver import web
@@ -20,6 +21,11 @@ from server.native import _observe, _ready
 STEP = 10_000
 TIMEOUT = 3000
 SPEC = dict(disks=["boot", "postgres", "redis"], point_deadline_ms=30000)
+ROUTE = "GET /orders"
+HEALTHY = [[1105, "incompatible"], [1106, "incompatible"]]
+INCIDENT = [[1105, "incompatible"], [1106, "queued"]]
+MAX_USED = 12_500_000_000
+MIN_FREE = 3 << 30
 
 
 def pool(c):
@@ -46,37 +52,46 @@ def wait_until(start, target):
         time.sleep(left)
 
 
-def observe(t, start, rows, path, count, rate):
-    def request(index, scheduled):
-        now = time.monotonic_ns()
-        item = {
-            "id": "r" + str(index),
-            "attempt": 1,
-            "route": "GET /orders",
-            "scheduled_ms": scheduled,
-            "sent_ms": (now - start) // 1000000,
-            "reply_ms": None,
-        }
-        try:
-            result = web(t)
-            end = time.monotonic_ns()
-            require(
-                result["orders"] == [[1105, "incompatible"], [1106, "incompatible"]],
-                "Unexpected dataset",
-            )
-            item.update(
-                reply_ms=(end - start) // 1000000, elapsed_us=(end - now) // 1000, ticks=result["ticks"]
-            )
-        except Exception as exc:
-            item.update(error=type(exc).__name__)
-        return item
+def request(t, start, index, scheduled, expected):
+    now = time.monotonic_ns()
+    sent = (now - start) // 1_000_000
+    item = dict(
+        id=f"r{index}",
+        attempt=1,
+        route=ROUTE,
+        scheduled_ms=scheduled,
+        sent_ms=sent,
+        lag_ms=sent - scheduled,
+        reply_ms=None,
+    )
+    try:
+        result = web(t)
+    except Exception as exc:
+        end = time.monotonic_ns()
+        item.update(error=type(exc).__name__)
+    else:
+        end = time.monotonic_ns()
+        # Round the interval once. Subtracting two rounded clocks can turn 2999.9 ms
+        # into a timeout. A dataset mismatch is still an actual HTTP reply.
+        item.update(
+            reply_ms=sent + (end - now) // 1_000_000,
+            ticks=result["ticks"],
+            dataset_ok=result.get("orders") == expected,
+        )
+    item.update(
+        elapsed_us=(end - now) // 1000,
+        timeout=item["reply_ms"] is None or end - now >= TIMEOUT * 1_000_000,
+    )
+    return item
 
+
+def observe(t, start, rows, path, count, rate, expected=HEALTHY):
     with ThreadPoolExecutor(max_workers=12) as executor, path.open("x") as records:
         pending = []
         for i in range(count):
             scheduled = 1000 * i // rate
             wait_until(start, scheduled)
-            pending.append(executor.submit(request, i, scheduled))
+            pending.append(executor.submit(request, t, start, i, scheduled, expected))
             while pending and pending[0].done():
                 row = pending.pop(0).result()
                 rows.append(row)
@@ -88,20 +103,18 @@ def observe(t, start, rows, path, count, rate):
             records.write(json.dumps(row) + "\n")
 
 
-def sample_point(t, a, start, slot, kind="scheduled"):
+def sample_point(t, a, start, receipt):
     def elapsed():
         return (time.monotonic_ns() - start) // 1000000
 
+    slot = receipt["slot"]
     intent = t.intent(f"rolling-{slot}")
     p = a._admit(intent, "capture")
     vm, disks, _ = a._source(p)
     row = a._new(intent)
     row.update(machine_id=vm.id, host_id=p.source_host, disks=disks)
     a.state["points"][intent.operation_id] = row
-    receipt = dict(
-        kind=kind,
-        slot=slot,
-        status="pending",
+    receipt.update(
         start_ms=elapsed(),
         source=p.source_host,
         disks=sorted(disks),
@@ -119,9 +132,116 @@ def sample_point(t, a, start, slot, kind="scheduled"):
     _observe(point, t.client.point.get, _ready, timeout=60)
     point, _ = a._safe_point(p, row)
     receipt.update(ready_ms=elapsed(), storage_ok=True, status="ready", made=point.made.isoformat())
-    row.update(status="ready", measurement=receipt)
+    row.update(status="ready", measurement=receipt.copy())
     a.journal(intent, "rolling-ready", a.state)
     return receipt
+
+
+def plan(t, run_id, mode, seconds, rate, start, before, degraded=False):
+    count = seconds * rate
+    utc = time.time_ns() + (start - time.monotonic_ns())
+    spec = dict(
+        **SPEC,
+        timeout_ms=TIMEOUT,
+        critical_routes=[ROUTE],
+        hardware=fingerprint(t.layout["subjects"]),
+        dataset=fingerprint(INCIDENT if degraded else HEALTHY),
+        mix=f"{rate}/s {ROUTE}",
+        sync_policy="unverified" if degraded else "synchronous",
+    )
+    spec["degraded_requests" if degraded else "normal_requests"] = count
+    # Empty coverage explicitly leaves unobserved Q02 channels unverified.
+    return dict(
+        id=run_id,
+        load="degraded" if degraded else "normal",
+        mode=mode,
+        start_utc_ns=utc,
+        start_ms=utc // 1_000_000,
+        duration_ms=seconds * 1000,
+        spec=spec,
+        spec_digest=fingerprint(spec),
+        cadence_ms=STEP,
+        source=t.layout["subjects"][1],
+        observer=t.layout["subjects"][0],
+        planned_requests=count,
+        rate=rate,
+        storage_start_bytes=before["used"],
+        pool_before=before,
+        requests=[],
+        observation={},
+        probes=[],
+        writes=[],
+        alarms=[],
+        forks=[],
+        Q02="unverified",
+        snapshots=[
+            dict(kind="scheduled", slot=i, scheduled_ms=i * STEP, status="pending")
+            for i in range(seconds // 10 if mode != "baseline" else 0)
+        ],
+    )
+
+
+def schedule(t, a, start, run, path):
+    retained = []
+    slots = run["snapshots"]
+    for row in slots:
+        target = row["scheduled_ms"]
+        stage = "schedule"
+        try:
+            wait_until(start, target)
+            row["checked_ms"] = (time.monotonic_ns() - start) // 1_000_000
+            if row["checked_ms"] >= target + STEP:
+                row.update(status="skipped", reason="backlog")
+                continue
+            stage = "pool"
+            host = pool(t.client)["hosts"]["worker-0"]
+            free = host["limit"] - host["used"]
+            row.update(
+                used_bytes=host["used"],
+                free_bytes=free,
+                min_free_bytes=MIN_FREE,
+                max_used_bytes=MAX_USED,
+                pool_ms=(time.monotonic_ns() - start) // 1_000_000,
+            )
+            if row["pool_ms"] >= target + STEP:
+                row.update(status="skipped", reason="pool_delay")
+                continue
+            if free < MIN_FREE or host["used"] > MAX_USED:
+                row.update(status="skipped", reason="capacity")
+                continue
+            stage = "capture"
+            sample_point(t, a, start, row)
+            if row["start_ms"] >= target + STEP:
+                row["reason"] = "late_start"
+            elif row["ready_ms"] - row["start_ms"] > SPEC["point_deadline_ms"]:
+                row["reason"] = "late_ready"
+            retained.append(row["point_id"])
+            stage = "retire"
+            if run["load"] == "degraded" and len(retained) > 1:
+                require(retained[-1] != retained[0], "Duplicate incident Point")
+                a.retire(t.intent("temporary"), retained[-1])
+                retained.pop()
+            elif len(retained) > 3:
+                a.retire(t.intent("rolling-expiry"), retained[0])
+                retained.pop(0)
+        except Exception as exc:
+            # Leave ambiguous mutations to the journal. Never retry a missing reply.
+            if stage != "retire":
+                row["status"] = "failed"
+            row.update(reason=stage + "_error", error=type(exc).__name__)
+            for rest in slots[row["slot"] + 1 :]:
+                rest.update(status="skipped", reason="aborted")
+            raise
+        finally:
+            write(path, slots)
+    return retained
+
+
+def validate_reads(sample):
+    first, _ = first_attempts(sample["requests"], sample["duration_ms"], TIMEOUT)
+    require(len(first) == sample["planned_requests"], "Incomplete request plan")
+    require(all(row.get("dataset_ok", True) for row in first), "Dataset changed")
+    require(any(row["reply_ms"] is not None for row in first), "No source replies")
 
 
 def run(t, root, mode, seconds, rate, round_number):
@@ -130,9 +250,7 @@ def run(t, root, mode, seconds, rate, round_number):
     current = root / run_id
     current.mkdir()
     baseline = t.inventory()
-    require(
-        web(t)["orders"] == [[1105, "incompatible"], [1106, "incompatible"]], "Unknown initial orders"
-    )
+    require(web(t)["orders"] == HEALTHY, "Unknown initial orders")
     with locked(current) as (state, commit):
         a = HubVirtax(c, state=state, guard=t, journal=commit, guest=lambda *args: guest(c, *args))
         src = t.intent("source")
@@ -142,51 +260,17 @@ def run(t, root, mode, seconds, rate, round_number):
         initial = console(c, t.source_id, "replication", "")
         require(proof["sync"] and initial["sync"], "No active synchronous stream")
         first = pool(c)
-        rows = []
-        snaps = []
         start = time.monotonic_ns() + 1000 * 1000000
-        result = dict(
-            id=run_id,
-            load="normal",
-            mode=mode,
-            start_utc_ns=time.time_ns() + (start - time.monotonic_ns()),
-            duration_ms=seconds * 1000,
-            source=p.source_host,
-            observer=t.layout["subjects"][0],
-            planned_requests=seconds * rate,
-            rate=rate,
-            storage_start_bytes=first["used"],
-            pool_before=first,
-            snapshots=snaps,
-            requests=rows,
-            replication_before=initial,
-        )
+        result = plan(t, run_id, mode, seconds, rate, start, first)
+        require(result["source"] == p.source_host, "Source placement changed")
+        result["replication_before"] = initial
+        rows = result["requests"]
         write(current / "planned.json", result)
-        retain = []
         with ThreadPoolExecutor(max_workers=1) as requests:
             observer = requests.submit(
                 observe, t, start, rows, current / "http.jsonl", seconds * rate, rate
             )
-            if mode != "baseline":
-                for slot in range(seconds // 10):
-                    wait_until(start, slot * STEP)
-                    if time.monotonic_ns() >= start + (slot + 1) * STEP * 1000000:
-                        snaps.append(
-                            dict(kind="scheduled", slot=slot, status="skipped", reason="backlog")
-                        )
-                        continue
-                    available = pool(c)["hosts"]["worker-0"]
-                    if available["limit"] - available["used"] < 3 << 30:
-                        snaps.append(
-                            dict(kind="scheduled", slot=slot, status="skipped", reason="capacity")
-                        )
-                        continue
-                    snap = sample_point(t, a, start, slot)
-                    snaps.append(snap)
-                    retain.append(snap["point_id"])
-                    print(run_id, slot, "ready", snap["ready_ms"] - snap["start_ms"], flush=True)
-                    if len(retain) > 3:
-                        a.retire(t.intent("rolling-expiry"), retain.pop(0))
+            retain = schedule(t, a, start, result, current / "slots.json")
             wait_until(start, seconds * 1000)
             observer.result()
         after = pool(c)
@@ -201,11 +285,8 @@ def run(t, root, mode, seconds, rate, round_number):
         for retained in retain:
             a.retire(t.intent("rolling-expiry"), retained)
         require(t.inventory() == baseline, "Rolling inventory drift")
-        require(
-            len(rows) == seconds * rate and result["guest_stable"] and final["sync"],
-            "Incomplete external evidence",
-        )
-        require(any(r["reply_ms"] is not None for r in rows), "No source replies")
+        require(result["guest_stable"] and final["sync"], "Incomplete external evidence")
+        validate_reads(result)
         bounds = [
             0,
             *sorted(r["reply_ms"] for r in rows if r["reply_ms"] is not None),
@@ -214,6 +295,8 @@ def run(t, root, mode, seconds, rate, round_number):
         result = {
             "id": run_id,
             "mode": mode,
+            "spec": result["spec"],
+            "raw_run": f"{run_id}/run.json",
             "requests": latency(rows, TIMEOUT),
             "points": captures(result, SPEC, rows)[0],
             "max_response_gap_ms": max(b - a for a, b in zip(bounds, bounds[1:])),
@@ -225,86 +308,37 @@ def run(t, root, mode, seconds, rate, round_number):
 
 
 def incident(t, root):
-    expected = [[1105, "incompatible"], [1106, "queued"]]
     results = {}
-
-    def check():
-        require(bool(web(t)["orders"] == expected), "dataset")
-
-    def collect(start):
-        rows = []
-        for i in range(300):
-            wait_until(start, i * 200)
-            row = dict(
-                id=str(i),
-                attempt=1,
-                route="GET",
-                sent_ms=(time.monotonic_ns() - start) // 1_000_000,
-                reply_ms=None,
-            )
-            try:
-                response = web(t)
-                ticks = response["ticks"]
-                row["reply_ms"] = (time.monotonic_ns() - start) // 1_000_000
-                row["ticks"] = ticks
-            except Exception:
-                pass
-            rows.append(row)
-        return rows
-
     for mode in ("baseline", "rolling"):
-        check()
+        require(web(t)["orders"] == INCIDENT, "Unknown incident dataset")
         before = pool(t.client)
-        receipts = []
         start = time.monotonic_ns() + 1_000_000_000
-        utc = time.time() + 1
-
+        sample = plan(t, "incident-" + mode, mode, 60, 5, start, before, degraded=True)
+        sample.update(start=sample["start_utc_ns"] / 1e9, before=before)
+        write(root / f"{mode}-planned.json", sample)
+        rows = sample["requests"]
         with ThreadPoolExecutor(max_workers=1) as executor:
-            observer = executor.submit(collect, start)
+            observer = executor.submit(
+                observe, t, start, rows, root / f"{mode}-http.jsonl", 300, 5, INCIDENT
+            )
             if mode == "rolling":
                 with locked(root / "journal") as (state, commit):
                     a = HubVirtax(t.client, state=state, journal=commit, guard=t, guest=None)
-                    first = None
-                    for slot in range(6):
-                        target = slot * 10_000
-                        end = (target + 10_000) * 1_000_000
-                        if time.monotonic_ns() - start >= end:
-                            continue
-                        wait_until(start, target)
-                        used = pool(t.client)["hosts"]["worker-0"]["used"]
-                        if used > 12_500_000_000 or time.monotonic_ns() - start >= end:
-                            continue
-                        receipt = sample_point(t, a, start, slot)
-                        receipts.append(receipt)
-                        point = receipt.get("point_id") if receipt else None
-                        if not point:
-                            continue
-                        if first is None:
-                            first = point
-                        elif point != first:
-                            a.retire(t.intent("temporary"), point)
-            wait_until(start, 60_000)
-            rows = observer.result()
+                    schedule(t, a, start, sample, root / "rolling-slots.json")
+            wait_until(start, sample["duration_ms"])
+            observer.result()
 
-        check()
-        run = dict(
-            source=t.layout["subjects"][1],
-            load="degraded",
-            mode=mode,
-            duration_ms=60_000,
-            snapshots=receipts,
-            requests=rows,
-            start=utc,
-            before=before,
-            after=pool(t.client),
-            stats=latency(rows, 3000),
+        after = pool(t.client)
+        sample.update(
+            after=after, pool_after=after, storage_end_bytes=after["used"], stats=latency(rows, TIMEOUT)
         )
-        run["metrics"] = captures(run, SPEC, rows)[0]
+        sample["metrics"] = captures(sample, SPEC, rows)[0]
         if mode == "rolling":
-            compare(run["stats"], results["baseline"]["stats"])
-        write(root / (mode + ".json"), run)
-        results[mode] = run
-
+            compare(sample["stats"], results["baseline"]["stats"])
+        write(root / f"{mode}.json", sample)
+        validate_reads(sample)
+        require(web(t)["orders"] == INCIDENT, "Incident dataset changed")
+        results[mode] = sample
     return results
 
 
@@ -352,6 +386,7 @@ def main():
             )
             for i in range(args.rounds):
                 baseline = run(t, root, "baseline", args.seconds, args.rate, i)
+                report["spec"] = baseline["spec"]
                 report["runs"].append(baseline)
                 write(root / "report.json", report)
                 current = run(t, root, "rolling", args.seconds, args.rate, i)
