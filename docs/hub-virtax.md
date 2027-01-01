@@ -234,6 +234,16 @@ the pinned synthetic fixture. The v42/v43 branch selection was tested locally.
 They do not establish compatibility between different CPU models, a production
 fork, repository checkout or a seven-day restore.
 
+The third trial at `6e06b2a` used `resume`. The Hub captured the edited Task on
+worker-0 and released its VM before restoring a new VM on worker-1 from the
+sealed Point. The environment ID and plan review survived. A fresh read
+confirmed the same memory challenge response and the edited file, order row,
+probe row and Redis value. The Base stayed unchanged. The controller journal
+recorded 6.245 seconds from suspend dispatch to completion and 5.249 seconds
+from resume dispatch to completion. The independent readback finished another
+2.114 seconds later. These are individual observations. The trial did not
+measure a production latency distribution or synchronize a new Git revision.
+
 Cleanup checks the batch and operation labels against creation records and
 refuses to delete an original resource. If interrupted, inspect the batch ledger
 and compare it with the live inventory. Use the module's `cleanup BATCH` mode
