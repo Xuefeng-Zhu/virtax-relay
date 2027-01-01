@@ -25,7 +25,17 @@ def main():
         action="store_true",
         help="Local two-workspace BYOC simulator with explicit compute consent",
     )
+    parser.add_argument(
+        "--task-controller",
+        action="store_true",
+        help="Use --cloud with a dedicated shared ledger and separate task workers",
+    )
     args = parser.parse_args()
+    shared = os.environ.pop("RELAY_CONTROLLER_DSN", "").strip()
+    if args.task_controller and (
+        not args.cloud or not shared or os.environ.get("RELAY_OPERATORS_FILE") is not None
+    ):
+        parser.error("--task-controller requires --cloud, RELAY_CONTROLLER_DSN and sample profiles")
     if args.cloud:
         if args.fleet:
             parser.error("--cloud includes Fleet and uses its own ledger")
@@ -58,11 +68,22 @@ def main():
             / ".local"
             / ("cloud-scoped" if os.environ.get("RELAY_OPERATORS_FILE") is not None else "cloud")
         )
+    if args.task_controller:
+        from durable.worker import worker_dsn
+
+        # Keep the opt-in task cluster separate from the local demo and
+        # native provider modes. The HTTP listener remains loopback only.
+        home = ROOT / ".local" / "task-controller"
+        external = worker_dsn(shared)
     cluster = nullcontext(external) if external else postgres(home)
     with cluster as url:
         folder = Path(managed) if managed else None
         service = nullcontext()
-        if args.ci:
+        if args.task_controller:
+            # No synthetic CI deliveries are dispatched by a task controller.
+            # A local receiver would hold a machine-specific lock across restarts.
+            folder = home / "tasks"
+        elif args.ci:
             from .receiver import running
 
             folder = home / "receiver"
@@ -76,6 +97,7 @@ def main():
                 cloud=args.cloud,
                 adapter=adapter,
                 ci_folder=folder,
+                background=not args.task_controller,
             )
             uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, proxy_headers=False)
 

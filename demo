@@ -11,7 +11,7 @@ python="$venv/bin/python"
 
 # Keep controller credentials out of dependency and build subprocesses.
 (
-  unset VIRTAX_API_KEY RELAY_DATABASE_URL
+  unset VIRTAX_API_KEY RELAY_DATABASE_URL RELAY_CONTROLLER_DSN RELAY_WORKER_DSN DURABLE_DATABASE_URL
   if [ ! -x "$python" ]; then
     uv venv --managed-python --python 3.13 "$venv"
   fi

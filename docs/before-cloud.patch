@@ -1,6 +1,6 @@
 --- server/__main__.py
 +++ server/__main__.py
-@@ -20,16 +20,7 @@
+@@ -20,26 +20,7 @@
      parser.add_argument(
          "--fleet", action="store_true", help="Queue bounded local tasks with synthetic CI"
      )
@@ -9,7 +9,17 @@
 -        action="store_true",
 -        help="Local two-workspace BYOC simulator with explicit compute consent",
 -    )
+-    parser.add_argument(
+-        "--task-controller",
+-        action="store_true",
+-        help="Use --cloud with a dedicated shared ledger and separate task workers",
+-    )
      args = parser.parse_args()
+-    shared = os.environ.pop("RELAY_CONTROLLER_DSN", "").strip()
+-    if args.task_controller and (
+-        not args.cloud or not shared or os.environ.get("RELAY_OPERATORS_FILE") is not None
+-    ):
+-        parser.error("--task-controller requires --cloud, RELAY_CONTROLLER_DSN and sample profiles")
 -    if args.cloud:
 -        if args.fleet:
 -            parser.error("--cloud includes Fleet and uses its own ledger")
@@ -17,7 +27,7 @@
      if args.fleet and (args.ci or args.native or args.empty):
          parser.error("--fleet is a standalone local emulator mode")
      if args.fleet:
-@@ -52,12 +43,6 @@
+@@ -62,26 +43,9 @@
      home = ROOT / ".local" / ("fleet" if args.fleet else "ci" if args.ci else provider)
      if args.fleet and os.environ.get("RELAY_OPERATORS_FILE") is not None:
          home = ROOT / ".local" / "fleet-scoped"
@@ -27,17 +37,34 @@
 -            / ".local"
 -            / ("cloud-scoped" if os.environ.get("RELAY_OPERATORS_FILE") is not None else "cloud")
 -        )
+-    if args.task_controller:
+-        from durable.worker import worker_dsn
+-
+-        # Keep the opt-in task cluster separate from the local demo and
+-        # native provider modes. The HTTP listener remains loopback only.
+-        home = ROOT / ".local" / "task-controller"
+-        external = worker_dsn(shared)
      cluster = nullcontext(external) if external else postgres(home)
      with cluster as url:
          folder = Path(managed) if managed else None
-@@ -73,7 +58,6 @@
+         service = nullcontext()
+-        if args.task_controller:
+-            # No synthetic CI deliveries are dispatched by a task controller.
+-            # A local receiver would hold a machine-specific lock across restarts.
+-            folder = home / "tasks"
+-        elif args.ci:
++        if args.ci:
+             from .receiver import running
+@@ -94,9 +58,7 @@
                  provider,
                  preload=not (args.empty or args.fleet),
                  fleet=args.fleet,
 -                cloud=args.cloud,
                  adapter=adapter,
                  ci_folder=folder,
+-                background=not args.task_controller,
              )
+             uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, proxy_headers=False)
 --- server/app.py
 +++ server/app.py
 @@ -19,3 +19,2 @@
