@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
+import { setImmediate as flush } from 'node:timers/promises'
 import { createServer } from 'vite'
 
 const vite = await createServer({
@@ -7,7 +8,107 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true },
 })
 after(() => vite.close())
-const { route, reviewLink, link, query, api } = await vite.ssrLoadModule('/src/hubApi.ts')
+const { route, reviewLink, link, query, api, previewTicket, accessLost, errorMessage } =
+  await vite.ssrLoadModule('/src/hubApi.ts')
+
+const digest = 'a'.repeat(64)
+const ticket = { origin: 'https://' + 'b'.repeat(48) + '.example.test', ticket: 't'.repeat(43) }
+const waiting = { status: 'waking', retry_after_ms: 1000 }
+
+test('a sleeping fixed preview keeps the same ticket request and respects the wake interval', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push([url, options.method, options.body, options.headers])
+    if (calls.length === 3) return Response.json(ticket)
+    return Response.json(waiting, { status: 202 })
+  })
+  const waking = t.mock.fn()
+  const result = previewTicket('session', 'shop', 'b2', digest, new AbortController().signal, waking)
+  for (let n = 1; n <= 2; n++) {
+    await flush()
+    t.mock.timers.tick(999)
+    await flush()
+    assert.equal(waking.mock.callCount(), n)
+    assert.equal(calls.length, n)
+    t.mock.timers.tick(1)
+  }
+  assert.deepEqual(await result, ticket)
+  const key = calls[0][3]['Idempotency-Key']
+  assert(key)
+  assert.deepEqual(calls, Array(3).fill([
+    '/api/hub/projects/shop/preview/fixed/b2/ticket', 'POST', JSON.stringify({ digest }),
+    { Authorization: 'Bearer session', 'Content-Type': 'application/json', 'Idempotency-Key': key },
+  ]))
+})
+
+test('closing the preview or switching builds cancels a pending wake before the next POST', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const send = t.mock.method(globalThis, 'fetch', async () => Response.json(waiting, { status: 202 }))
+  const controller = new AbortController()
+  const result = previewTicket('session', 'shop', 'b2', digest, controller.signal, () => {})
+  await flush()
+  controller.abort()
+  await assert.rejects(result, { name: 'AbortError' })
+  t.mock.timers.tick(60_000)
+  assert.equal(send.mock.callCount(), 1)
+})
+
+test('a revocation or terminal error during startup stops all ticket retries', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const status of [401, 403, 404, 409, 503]) {
+    let attempts = 0
+    const send = t.mock.method(globalThis, 'fetch', async () => ++attempts === 1
+      ? Response.json(waiting, { status: 202 })
+      : Response.json({ error: { message: 'Preview unavailable.' } }, { status }))
+    const result = previewTicket('session', 'shop', 'b2', digest, new AbortController().signal, () => {})
+    await flush()
+    t.mock.timers.tick(1000)
+    await assert.rejects(result, e => {
+      assert.equal(accessLost(e), [401, 403].includes(status))
+      return errorMessage(e) === 'Preview unavailable.'
+    })
+    assert.equal(attempts, 2)
+    send.mock.restore()
+  }
+})
+
+test('live previews and malformed or ambiguous replies never enter the wake loop', async (t) => {
+  for (const [pin, status, body] of [
+    [undefined, 202, waiting], [digest, 200, waiting], [digest, 202, ticket],
+    [digest, 202, { ...waiting, status: 'failed' }],
+    [digest, 202, { ...waiting, retry_after_ms: 0 }], [digest, 202, { ...waiting, retry_after_ms: 2.5 }],
+  ]) {
+    const send = t.mock.method(globalThis, 'fetch', async () => Response.json(body, { status }))
+    const result = previewTicket('session', 'shop', 'build', pin, new AbortController().signal, assert.fail)
+    await assert.rejects(result, /Preview unavailable/)
+    assert.equal(send.mock.callCount(), 1)
+    send.mock.restore()
+  }
+  const send = t.mock.method(globalThis, 'fetch', async () => Response.json(ticket))
+  assert.deepEqual(await previewTicket('session', 'shop', 'task', undefined,
+    new AbortController().signal, assert.fail), ticket)
+  assert.equal(send.mock.calls[0].arguments[0], '/api/hub/projects/shop/preview/live/task/ticket')
+  assert.equal(send.mock.calls[0].arguments[1].body, '{}')
+})
+
+test('one deadline bounds the entire wake even across successful 202 responses', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  t.mock.method(AbortSignal, 'timeout', ms => {
+    const controller = new AbortController()
+    setTimeout(() => controller.abort(), ms)
+    return controller.signal
+  })
+  const send = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ ...waiting, retry_after_ms: 60_000 }, { status: 202 }))
+  const result = previewTicket('session', 'shop', 'b2', digest, new AbortController().signal, () => {})
+  await flush()
+  t.mock.timers.tick(60_000)
+  await flush()
+  t.mock.timers.tick(30_000)
+  await assert.rejects(result, /still starting/)
+  assert.equal(send.mock.callCount(), 2)
+})
 
 test('Historical task versions keep their original scope', () => {
   const old = 'ws_' + 'a'.repeat(32)

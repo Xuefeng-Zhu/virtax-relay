@@ -4,17 +4,17 @@ import { Button } from './components/ui/button'
 import { Textarea } from './components/ui/textarea'
 import { Submit } from './HubShared'
 import {
-  accessLost, errorMessage, request, useCreate, useHub, version, type Candidate, type Detail, type Project,
+  accessLost, errorMessage, previewTicket, useCreate, useHub, version, type Candidate, type Detail, type Project,
 } from './hubApi'
 
 function Launch({ project, id, digest, title }: {
   project: Project; id: string; digest?: string; title: string
 }) {
   const { online, token, signOut } = useHub()
-  const [pending, setPending] = useState(false)
+  const [pending, setPending] = useState<'checking' | 'waking' | null>(null)
   const [error, setError] = useState('')
   const running = useRef<AbortController | null>(null)
-  useEffect(() => () => running.current?.abort(), [])
+  useEffect(() => () => running.current?.abort(), [project.id, id, digest, token, online])
 
   async function launch() {
     if (running.current || !online) return
@@ -25,13 +25,18 @@ function Launch({ project, id, digest, title }: {
     doc.title = 'Opening preview · Relay'
     doc.body.textContent = 'Checking project access…'
     const controller = new AbortController()
+    let departed = false
+    const cancel = () => { departed = true; controller.abort() }
+    popup.addEventListener('pagehide', cancel, { once: true, signal: controller.signal })
     running.current = controller
-    setPending(true)
+    setPending('checking')
     setError('')
-    const path = '/projects/' + project.id + '/preview/' + (digest ? 'fixed/' : 'live/') + id + '/ticket'
     try {
-      const { origin, ticket } = await request<{ origin: string; ticket: string }>(token, path, controller.signal,
-        { key: crypto.randomUUID(), data: { digest } })
+      const { origin, ticket } = await previewTicket(token, project.id, id, digest, controller.signal, () => {
+        if (popup.closed) return cancel()
+        setPending('waking')
+        doc.body.textContent = 'Starting the shared preview… This tab will open it when ready.'
+      })
       if (popup.closed) return
       const host = new URL(origin)
       if (controller.signal.aborted || host.protocol !== 'https:' || host.origin !== origin ||
@@ -52,17 +57,21 @@ function Launch({ project, id, digest, title }: {
       doc.body.replaceChildren(form)
       form.submit()
     } catch (e) {
-      popup.close()
+      if (!departed) popup.close()
       if (controller.signal.aborted) return
       if (accessLost(e)) return signOut('Your access changed. Sign in again.')
       setError(errorMessage(e))
     } finally {
+      controller.abort()
       running.current = null
-      if (!controller.signal.aborted) setPending(false)
+      setPending(null)
     }
   }
   return <>
-    <Button disabled={pending || !online} onClick={() => void launch()}>{title}<ExternalLink size={14} /></Button>
+    <Button aria-busy={!!pending} disabled={!!pending || !online} onClick={() => void launch()}>
+      {title}<ExternalLink size={14} />
+    </Button>
+    {pending === 'waking' && <p role="status">Starting the shared preview…</p>}
     {error && <p role="alert">{error}</p>}
   </>
 }

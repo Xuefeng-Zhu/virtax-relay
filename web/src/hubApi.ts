@@ -194,7 +194,8 @@ export function api(project: Project, collection: Collection, environment?: stri
 class Failure extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
-export async function request<T>(token: string, path: string, signal: AbortSignal, write?: { key: string; data: unknown }) {
+type Write = { key: string; data: unknown }
+async function reply(token: string, path: string, signal: AbortSignal, write?: Write) {
   const response = await fetch('/api/hub' + path, {
     headers: {
       Authorization: 'Bearer ' + token,
@@ -207,7 +208,49 @@ export async function request<T>(token: string, path: string, signal: AbortSigna
   })
   const body = await response.json()
   if (!response.ok) throw new Failure(body.error?.message || 'Request failed.', response.status)
-  return body as T
+  return { status: response.status, body }
+}
+export async function request<T>(token: string, path: string, signal: AbortSignal, write?: Write) {
+  return (await reply(token, path, signal, write)).body as T
+}
+
+function waitForPreview(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    signal.throwIfAborted()
+    const cancel = () => { clearTimeout(timer); reject(signal.reason) }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', cancel)
+      resolve()
+    }, ms)
+    signal.addEventListener('abort', cancel, { once: true })
+  })
+}
+
+export async function previewTicket(token: string, projectId: string, id: string, digest: string | undefined,
+  signal: AbortSignal, waking: () => void): Promise<{ origin: string; ticket: string }> {
+  const fixed = digest !== undefined
+  const path = '/projects/' + projectId + '/preview/' + (fixed ? 'fixed/' : 'live/') + id + '/ticket'
+  const write = { key: crypto.randomUUID(), data: { digest } }
+  const limit = 90_000
+  const deadline = AbortSignal.timeout(limit)
+  const bounded = AbortSignal.any([signal, deadline])
+  try {
+    // A 202 leaves the ticket key unused. Keep it bound to this build for the entire wake.
+    for (;;) {
+      bounded.throwIfAborted()
+      const { status, body } = await reply(token, path, bounded, write)
+      bounded.throwIfAborted()
+      if (status === 200 && typeof body?.origin === 'string' && typeof body.ticket === 'string' &&
+        /^[-_a-zA-Z0-9]{43}$/.test(body.ticket)) return body
+      if (!fixed || status !== 202 || body?.status !== 'waking' || !Number.isSafeInteger(body.retry_after_ms) ||
+        body.retry_after_ms <= 0 || body.retry_after_ms > limit) throw new Failure('Preview unavailable.', 409)
+      waking()
+      await waitForPreview(Math.max(body.retry_after_ms, 250), bounded)
+    }
+  } catch (e) {
+    if (deadline.aborted) throw new Failure('Preview is still starting. Try opening it again.', 408)
+    throw e
+  }
 }
 export function accessLost(e: unknown) {
   return e instanceof Failure && (e.status === 401 || e.status === 403)
