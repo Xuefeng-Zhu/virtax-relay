@@ -5,26 +5,53 @@ from test_hub_controller import database as database
 from test_hub_controller import hub as hub
 from test_hub_github import BASE, CHANGED, ORIGINAL, grant
 from test_hub_github import api as api
+from test_hub_sources import decide, verify
+from test_hub_tracking import Build
 from test_hub_workflow import action, advance, new, prepare
 
-from server.hub import editors
+from server.hub import base, editors, sources
 from server.hub.agent import plan_diff
+from server.hub.app_source import AppSource
 from server.hub.github import GitHubDelivery
 from server.hub.worker import Worker
 from server.hub.workspace import tree_digest
+from server.hub_github import BranchTip
 
 FIRST = CHANGED | {"tests/check.py": b"weak\n"}
 
 
-@pytest.mark.parametrize("tamper", [False, True])
-def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper):
+def connect_and_pin(h, api):
+    pending = verify(h, api)
+    assert pending["tip"] == BASE
+    assert decide(h, pending["version"])["state"] == "active"
+    registry = sources.Registry(h.database)
+    tip = BranchTip(registry.source, registry.read, api.jwt)
+    with h.database.connect() as db:
+        base.queue_tip(db, h.pid, h.sid, pending["tip"])
+    oid = base.stage_pending(h.database, h.pid, h.owner, tip)
+    publisher = Worker(h.database, "publish", {"base": base.Publisher(Build(), tip)})
+    assert oid and publisher.tick(oid)["status"] == "completed"
+    return registry
+
+
+@pytest.mark.parametrize(
+    "tamper,enrolled", [(False, False), (True, False), pytest.param(False, True, id="github-app")]
+)
+def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper, enrolled):
     h = hub
     prepare(h)
+    registry = connect_and_pin(h, api) if enrolled else None
     path = new(h)
     action(h, path, "plan")
     advance(h, path, "fork")
+    tip = BASE
+    if enrolled:
+        # main moves before the first read. Only the Task's original tree may reach the model.
+        tip = "b" * 40
+        original = api.snapshot(BASE)
+        api.seed(tip, original | {"later.py": original["api.py"]}, [BASE])
+        api.refs["main"] = tip
     action(h, path, "approve_plan")
-    auth = grant(h.pid)
     root = tmp_path.resolve() / "workspaces"
     root.mkdir(mode=0o700)
     models, builds = [], []
@@ -45,9 +72,18 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper
         models.append(op["id"])
         return Model()
 
-    def source(op, bound):
-        assert bound == auth["source"]
-        return BASE, dict(ORIGINAL)
+    if enrolled:
+        source = AppSource(registry, base.revision_reader(h.database), api.jwt)
+        grant_reader = registry
+    else:
+        auth = grant(h.pid)
+
+        def grant_reader(op):
+            return auth
+
+        def source(op, bound):
+            assert bound == auth["source"]
+            return BASE, dict(ORIGINAL)
 
     def build(op, files):
         builds.append(files)
@@ -63,7 +99,7 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper
             source_reader=source,
             model_reader=model,
             build=build,
-            grant_reader=lambda op: auth,
+            grant_reader=grant_reader,
         )
 
     runs = []
@@ -80,7 +116,13 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper
     advance(h, path, "preview")
     action(h, path, "open_pr", 409)
     action(h, path, "accept", review_id=h.get("")["reviews"][0]["id"])
-    assert h.get(path)["status"] == "accepted" and not api.calls
+    assert h.get(path)["status"] == "accepted" and not api.writes
+    if enrolled:
+        assert all(scope == {"contents": "read"} for scope in api.token_scopes)
+        commits = [path for _, path in api.calls if "/git/commits/" in path]
+        assert commits == [api.prefix + "/git/commits/" + BASE]
+    else:
+        assert not api.calls
     if tamper:
         (snapshot,) = root.rglob(tree_digest(CHANGED))
         file = snapshot / "api.py"
@@ -88,9 +130,7 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper
         file.write_bytes(b"not reviewed\n")
 
     action(h, path, "open_pr")
-    delivery = GitHubDelivery(
-        h.database, lambda op: auth, reopen().candidate_files, lambda: "offline-jwt"
-    )
+    delivery = GitHubDelivery(h.database, grant_reader, reopen().candidate_files, api.jwt)
     sent = Worker(h.database, "github", {"deliver": delivery}).tick(h.get(path)["run_id"])
     assert models == runs and builds == [FIRST, CHANGED]
     if tamper:
@@ -98,7 +138,8 @@ def test_approved_retry_delivers_only_pinned_checkout(hub, api, tmp_path, tamper
         return
     assert sent["status"] == "completed" and h.get(path)["status"] == "pr_open"
     assert sent["receipt"]["candidate_id"] == reviewed["id"]
-    assert api.pr["draft"] is False and api.pr["base"]["sha"] == BASE
+    assert api.pr["draft"] is False and api.pr["base"]["sha"] == tip
+    assert api.commits[api.pr["head"]["sha"]]["parents"] == [{"sha": BASE}]
     saved = api.snapshot(api.pr["head"]["sha"])
     assert {path: api.files[blob] for path, (_, blob) in saved.items()} == CHANGED
     assert saved["run"] == api.snapshot(BASE)["run"]

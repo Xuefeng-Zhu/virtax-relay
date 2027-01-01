@@ -65,6 +65,10 @@ def manifest(auth, files, old):
 
 
 class Rest:
+    @staticmethod
+    def jwt():
+        return "offline-jwt"
+
     def __init__(self, directory="."):
         source = grant()["source"]
         self.repo = dict(id=source["repo_id"], full_name=source["repo"], private=True)
@@ -173,7 +177,16 @@ class Rest:
             return dict(
                 sha=obj,
                 truncated=False,
-                tree=[dict(path=k, mode=m, type="blob", sha=v) for k, (m, v) in self.trees[obj].items()],
+                tree=[
+                    dict(path=k, mode=m, type="blob", sha=v, size=len(self.files[v]))
+                    for k, (m, v) in self.trees[obj].items()
+                ],
+            )
+        if route.startswith("/git/blobs/"):
+            oid = route.split("/")[-1]
+            raw = self.files[oid]
+            return dict(
+                sha=oid, encoding="base64", size=len(raw), content=base64.b64encode(raw).decode()
             )
         if route.startswith("/contents/"):
             obj = self.snapshot(params["ref"])[route.removeprefix("/contents/")][1]
