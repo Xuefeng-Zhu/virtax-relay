@@ -12,9 +12,8 @@ import { Button } from './components/ui/button'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
+  Blocks,
   Code,
-  BookOpen,
-  Files,
   FolderOpen,
   House,
   Menu,
@@ -45,12 +44,12 @@ const primaryPages = [
   { key: 'fleet', icon: House },
   { key: 'projects', icon: FolderOpen },
   { key: 'runs', icon: SquareCheck },
+  { key: 'blueprints', icon: Blocks },
   { key: 'approvals', icon: Code },
   { key: 'compute', icon: Server },
 ] as const
 
 const settingsPage = { key: 'settings', icon: SettingsIcon } as const
-const secondaryPages = ['templates', 'evidence'] as const
 
 export function RelayRail({
   active,
@@ -81,10 +80,7 @@ export function RelayRail({
       return page ? [{ ...page, icon }] : []
     },
   )
-  const secondary = secondaryPages.flatMap((key) => {
-    const page = pages.find((item) => item.key === key)
-    return page ? [page] : []
-  })
+  const paletteOnly = pages.filter(({ key }) => key === 'templates' || key === 'evidence')
 
   useEffect(() => {
     const handleHashChange = () => setOpen(false)
@@ -143,10 +139,11 @@ export function RelayRail({
         scope={scope}
         onNavigate={closeMenu}
         items={[
-          ...[...primary, ...secondary].map((p) => ({
+          ...[...primary, ...paletteOnly].map((p) => ({
             id: p.key,
             label: p.label,
             href: settings && p.key === 'runs' ? '#/tasks' : '#/' + p.key,
+            searchOnly: primary.some((page) => page.key === p.key),
             keywords: [p.key],
             group: 'Go to' as const,
           })),
@@ -195,22 +192,6 @@ export function RelayRail({
       {action ? <div className="rxRailAction">{action}</div> : null}
 
       <SidebarFooter className="rxRailFooter" onClick={closeMenu}>
-        {secondary.length ? (
-          <div className="rxSecondary">
-            {secondary.map((page) => (
-              <Hint key={page.key} label={page.label} side="right" disabled={expanded}>
-                <SidebarMenuButton
-                  href={settings && page.key === 'runs' ? '#/tasks' : '#/' + page.key}
-                  aria-label={page.label}
-                  aria-current={active === page.key ? 'page' : undefined}
-                >
-                  {page.key === 'templates' ? <Files aria-hidden /> : <BookOpen aria-hidden />}
-                  <span>{page.label}</span>
-                </SidebarMenuButton>
-              </Hint>
-            ))}
-          </div>
-        ) : null}
         <div className="rxAccount">
           <Hint
             label={[accountLabel, role && modeLabel].filter(Boolean).join(' · ')}

@@ -1,8 +1,10 @@
 import { Hint } from './components/ui/tooltip'
 import { Button } from './components/ui/button'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { defaultFilter, useCommandState } from 'cmdk'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
+  Blocks,
   FileText,
   FolderOpen,
   House,
@@ -42,6 +44,7 @@ export interface CommandPaletteItem {
   group: 'Go to' | 'Tasks' | 'Other runs'
   href: string
   keywords?: string[]
+  searchOnly?: boolean
 }
 
 export interface CommandPaletteProps {
@@ -51,9 +54,7 @@ export interface CommandPaletteProps {
   onNavigate?: () => void
 }
 
-const GROUPS = ['Go to', 'Tasks', 'Other runs'] as const
-
-type CommandPaletteGroup = (typeof GROUPS)[number]
+const GROUPS = ['Tasks', 'Other runs', 'Go to'] as const
 
 const HREF_PATTERN = /^#\/[a-z0-9/_-]+$/i
 
@@ -67,6 +68,7 @@ const OPEN_OVERLAY_SELECTOR = [
 const HREF_ICONS: Record<string, LucideIcon> = {
   fleet: House,
   projects: FolderOpen,
+  blueprints: Blocks,
   runs: SquareCheck,
   tasks: SquareCheck,
   approvals: Code,
@@ -98,6 +100,32 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return (
     target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !==
     null
+  )
+}
+
+function PaletteInput({ query, setQuery }: { query: string; setQuery: (value: string) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const selected = useCommandState((state) => state.value)
+  // cmdk 1.1.1 records the previous option ID when it auto-selects the first result.
+  useLayoutEffect(() => {
+    const field = input.current
+    if (!field) return
+    const list = document.getElementById(field.getAttribute('aria-controls') ?? '')
+    if (!list) return
+    const option = list.querySelector('[aria-selected="true"]')
+    for (const element of [field, list]) {
+      if (option) element.setAttribute('aria-activedescendant', option.id)
+      else element.removeAttribute('aria-activedescendant')
+    }
+  }, [selected])
+  return (
+    <CommandInput
+      ref={input}
+      value={query}
+      onValueChange={setQuery}
+      placeholder="Search pages and work…"
+      aria-label="Search pages and work"
+    />
   )
 }
 
@@ -187,17 +215,23 @@ export function CommandPalette({
     [handleOpenChange, onNavigate],
   )
 
+  const search = query.trim()
   const groups = useMemo(() => {
-    const byGroup = new Map<CommandPaletteGroup, CommandPaletteItem[]>()
-    for (const group of GROUPS) byGroup.set(group, [])
-    for (const item of items) {
-      byGroup.get(item.group)?.push(item)
-    }
-    return GROUPS.filter((group) => (byGroup.get(group)?.length ?? 0) > 0).map((group) => ({
-      group,
-      items: byGroup.get(group) ?? [],
-    }))
-  }, [items])
+    // Let React restore the original order when a search is cleared.
+    const matches = items
+      .map((item) => ({
+        item,
+        score: search
+          ? defaultFilter(item.id, search, [item.label, ...(item.keywords ?? [])])
+          : Number(!item.searchOnly),
+      }))
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score)
+    return GROUPS.flatMap((group) => {
+      const rows = matches.filter(({ item }) => item.group === group)
+      return rows.length ? [{ group, items: rows.map(({ item }) => item), score: rows[0].score }] : []
+    }).sort((a, b) => b.score - a.score)
+  }, [items, search])
 
   const shortcutLabel = isApple ? '⌘ K' : 'Ctrl K'
   const ariaKeyshortcuts = isApple ? 'Meta+K' : 'Control+K'
@@ -232,15 +266,10 @@ export function CommandPalette({
           <DialogTitle className="relayPaletteSrOnly">Command palette</DialogTitle>
           <DialogDescription className="relayPaletteSrOnly">{scope}</DialogDescription>
         </DialogHeader>
-        <Command>
-          <CommandInput
-            value={query}
-            onValueChange={setQuery}
-            placeholder="Search pages and work…"
-            aria-label="Search pages and work"
-          />
+        <Command shouldFilter={false}>
+          <PaletteInput query={query} setQuery={setQuery} />
           <CommandList>
-            <CommandEmpty>No results found.</CommandEmpty>
+            <CommandEmpty>{search ? 'No results found.' : 'Type to find a page.'}</CommandEmpty>
             {groups.map(({ group, items: groupItems }) => (
               <CommandGroup key={group} heading={group}>
                 {groupItems.map((item) => {
@@ -249,7 +278,6 @@ export function CommandPalette({
                     <CommandItem
                       key={item.id}
                       value={item.id}
-                      keywords={[item.label, ...(item.keywords ?? [])]}
                       onSelect={() => handleSelect(item)}
                     >
                       <Icon size={15} aria-hidden="true" className="relayPaletteItemIcon" />
