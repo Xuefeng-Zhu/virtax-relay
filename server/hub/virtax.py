@@ -5,8 +5,8 @@ import time
 from dataclasses import asdict
 from datetime import datetime
 
-from ..hub_virtax import DISKS, HubVirtax, Intent, devices
-from ..native import _ready
+from ..hub_virtax import DISKS, HubVirtax, Intent, Placement, devices
+from ..native import _ready, _running
 from . import capacity
 from .catalog import environment
 from .identity import digest, require
@@ -177,6 +177,58 @@ class Virtax:
             **dict.fromkeys(STATES, Hibernate(self)),
         }
 
+    def hosting_inventory(self, op, machine_id):
+        """Resolve the production writer from independent SDK and placement reads."""
+        require(op["kind"] in ("deploy", "capture") and machine_id)
+        p = self.placement(op, machine_id, "hosting")
+        require(
+            isinstance(p, Placement)
+            and p.source_id == machine_id
+            and p.valid_until > time.time()
+            and p.trial_id
+            and p.source_worker
+            and capacity._host(p.source_host)
+        )
+        machine = _running(self.client.machine.get(machine_id))
+        owner = require(machine.labels.get("hub-op"))
+        labels = {
+            "relay-hub": p.trial_id,
+            "hub-op": owner,
+            "hub-project": op["project_id"],
+            "hub-environment": op["environment_id"],
+            "hub-generation": str(op["generation"]),
+        }
+        require(
+            machine.id == machine_id
+            and machine.on == p.source_worker
+            and machine.labels.get("hub-role") == "source"
+            and labels.items() <= machine.labels.items(),
+            409,
+            "ownership",
+            "Production machine identity changed",
+        )
+        disks, _ = devices(machine.shape)
+        for role, disk_id in disks.items():
+            disk = _ready(self.client.disk.get(disk_id))
+            require(
+                disk.id == disk_id
+                and disk.frozen is False
+                and disk.labels.get("hub-role") == role
+                and labels.items() <= disk.labels.items(),
+                409,
+                "ownership",
+                "Production disk identity changed",
+            )
+        require(p.valid_until > time.time())
+        return dict(
+            vm=machine_id,
+            disks=disks,
+            host=p.source_host,
+            worker=p.source_worker,
+            reservation=p.trial_id,
+            launch_id=owner,
+        )
+
     def _bind(self, op, guard):
         pid, eid = op["project_id"], op["environment_id"]
         journal = Journal(self.database, op, "virtax/" + op["id"], guard)
@@ -238,6 +290,13 @@ class Virtax:
                     "stale",
                     "Point origin changed",
                 )
+        if op["kind"] == "capture" and (allocation := source["observed"].get("allocation")):
+            require(
+                self.hosting_inventory(op, machine) == allocation,
+                409,
+                "ownership",
+                "Capture source changed",
+            )
         runtime, intent = self._runtime(op, machine, journal, guard)
         return runtime, intent, source
 

@@ -371,7 +371,7 @@ class ReceiptFixture:
         if step == "deploy":
             lease = self.runner.claim("test-hosting", ["deploy"])
             assert lease is not None
-            host = Hosting(self.database, lambda scope: self.route)
+            host = Hosting(self.database, lambda scope: self.route, local_lab=True)
             receipt = self.runner.execute(lease, host)
             assert len(self.route.switches) == len(self.route.drained) == 1
             return dict(step=step, type="in-memory route only", receipt=receipt)

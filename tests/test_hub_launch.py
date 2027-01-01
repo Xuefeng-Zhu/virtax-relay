@@ -101,6 +101,7 @@ class Route(Runtime):
         return dict(
             ready=True,
             tls=self.tls,
+            synthetic_only=True,
             target=self.current,
             services={
                 name: dict(ready=True, version="wrong" if self.wrong_version else digest(spec))
@@ -125,7 +126,9 @@ def approve(h, stage, *, version=1, **opts):
 def test_launch_and_normal_update_have_separate_gates(hub, invoke):
     h = hub
     route = Route(h)
-    worker = Worker(h.database, "launch", {"deploy": Hosting(h.database, lambda _: route)})
+    worker = Worker(
+        h.database, "launch", {"deploy": Hosting(h.database, lambda _: route, local_lab=True)}
+    )
     staged = invoke(plan(h))
     assert invoke(plan(h)) == staged
     assert len(h.get("")["reviews"]) == 1
@@ -203,7 +206,9 @@ def test_initial_scope_and_catalog_change(hub, invoke):
 def test_queued_launch_revoked_before_worker_can_be_reviewed_again(hub, invoke):
     h = hub
     route = Route(h)
-    worker = Worker(h.database, "launch", {"deploy": Hosting(h.database, lambda _: route)})
+    worker = Worker(
+        h.database, "launch", {"deploy": Hosting(h.database, lambda _: route, local_lab=True)}
+    )
     stage = invoke(plan(h))
     invoke(evidence(h, stage))
     approve(h, stage)
@@ -226,7 +231,9 @@ def test_reconciliation_rejects_wrong_service_version_tls_and_scope(hub, invoke)
     invoke(evidence(h, stage))
     approve(h, stage)
     route.wrong_version = True
-    worker = Worker(h.database, "launch", {"deploy": Hosting(h.database, lambda _: route)})
+    worker = Worker(
+        h.database, "launch", {"deploy": Hosting(h.database, lambda _: route, local_lab=True)}
+    )
     job = worker.tick()
     assert job["status"] == "held"
     assert worker.reconcile(h.pid, job["id"]) is None

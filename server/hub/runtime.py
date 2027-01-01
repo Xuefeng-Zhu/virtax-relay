@@ -126,21 +126,106 @@ class Journal:
             )
 
 
+def _resources(allocation):
+    return [("vm", allocation["vm"]), *(("disk", v) for v in allocation["disks"].values())]
+
+
+def _check_allocation(db, op, allocation):
+    env = environment(db, op["project_id"], op["environment_id"])
+    launch = "launch" in op["intent"]["binding"]
+    if launch:
+        require(
+            allocation["launch_id"] == op["id"], 409, "ownership", "Expected a new production allocation"
+        )
+    else:
+        require(
+            env["observed"].get("allocation") == allocation,
+            409,
+            "ownership",
+            "Production inventory changed",
+        )
+    for kind, rid in _resources(allocation):
+        row = db.execute(
+            """SELECT project_id,environment_id,generation,released_at FROM hub_resource
+            WHERE kind=%s AND external_id=%s ORDER BY released_at DESC NULLS FIRST LIMIT 1 FOR SHARE""",
+            (kind, rid),
+        ).fetchone()
+        require(
+            (launch and not row)
+            or (
+                not launch
+                and row
+                and row["released_at"] is None
+                and all(row[k] == op[k] for k in ("project_id", "environment_id", "generation"))
+            ),
+            409,
+            "ownership",
+            "Unexpected production resource history",
+        )
+
+
 class Hosting:
-    def __init__(self, database, runtime_for):
+    def __init__(self, database, runtime_for, *, inventory=None, local_lab=False):
         self.database, self.runtime_for = database, runtime_for
+        self.inventory, self.local_lab = inventory, local_lab
+
+    def _runtime(self, op):
+        scope = (op["project_id"], op["environment_id"], op["generation"])
+        if op["kind"] == "deploy" and not self.local_lab:
+            require(self.inventory, 409, "inventory", "A production inventory reader is required")
+            runtime = self.runtime_for(scope, op["id"])
+        else:
+            runtime = self.runtime_for(scope)
+        require(runtime.scope == scope, 409, "scope", "Runtime scope changed")
+        return runtime
+
+    def _allocation(self, op, runtime):
+        if op["kind"] != "deploy":
+            return None
+        if self.local_lab:
+            require(not getattr(runtime, "machine_id", None) and self.inventory is None)
+            with self.database.connect() as db:
+                env = environment(db, op["project_id"], op["environment_id"])
+                require(
+                    not env["observed"].get("allocation")
+                    and not db.execute(
+                        "SELECT 1 FROM hub_resource WHERE environment_id=%s AND released_at IS NULL",
+                        (env["id"],),
+                    ).fetchone(),
+                    409,
+                    "ownership",
+                    "Lab driver cannot manage a hosted machine",
+                )
+            return None
+        allocation = self.inventory(op, runtime.machine_id)
+        require(
+            allocation["vm"] == runtime.machine_id
+            and allocation["host"]
+            and allocation["reservation"]
+            and allocation["worker"]
+            and set(allocation["disks"]) == {"boot", "postgres", "redis"}
+            and len(set(allocation["disks"].values())) == 3
+            and all(allocation["disks"].values())
+        )
+        with self.database.connect() as db:
+            _check_allocation(db, op, allocation)
+        return allocation
 
     def apply(self, op, guard):
+        guard()
+        runtime = self._runtime(op)
+        allocation = self._allocation(op, runtime)
+
         def permitted():
             guard()
             if op["kind"] == "deploy":
                 with self.database.connect() as db, db.transaction():
                     assert_release(db, op)
+                require(self._allocation(op, runtime) == allocation)
             return True
 
         permitted()
         pid, eid, gen = op["project_id"], op["environment_id"], op["generation"]
-        scope = (pid, eid, gen)
         rid = (op["intent"]["binding"] if op["kind"] == "deploy" else op["intent"])["revision_id"]
         with self.database.connect() as db:
             manifest = require(
@@ -149,20 +234,21 @@ class Hosting:
                 ).fetchone()
             )["manifest"]
         journal = Journal(self.database, op, f"hosting/{eid}/{gen}", permitted)
-        host = HostManager(
-            self.runtime_for(scope), state=journal.state, journal=journal, guard=lambda *_: permitted()
-        )
+        if allocation:
+            require(journal.state.setdefault("allocation", allocation) == allocation)
+        host = HostManager(runtime, state=journal.state, journal=journal, guard=lambda *_: permitted())
         # The opaque lease itself never enters persistent provider state.
-        intent = HostIntent(op["id"], *scope, op["actor_id"], "guarded")
+        intent = HostIntent(op["id"], pid, eid, gen, op["actor_id"], "guarded")
         require(op["kind"] in ("provision", "deploy"))
         upgrade = op["kind"] == "deploy" and "launch" not in op["intent"]["binding"]
         actual = host.deploy(intent, manifest) if upgrade else host.ensure(intent, manifest)
         require(host.runtime.read_route() == actual["target"], 409, "route", "Unconfirmed release route")
-        return self.receipt(op, actual)
+        return self.receipt(op, actual, allocation)
 
     @staticmethod
-    def receipt(op, actual):
+    def receipt(op, actual, allocation):
         return {
+            **({"allocation": allocation} if allocation else {}),
             "operation_id": op["id"],
             "generation": op["generation"],
             "digest": op["digest"],
@@ -173,8 +259,8 @@ class Hosting:
     def lookup(self, op):
         # Inspection only. A switch with no committed receipt requires route and health checks.
         pid, eid, gen = op["project_id"], op["environment_id"], op["generation"]
-        runtime = self.runtime_for((pid, eid, gen))
-        require(runtime.scope == (pid, eid, gen), 409, "scope", "Runtime scope changed")
+        runtime = self._runtime(op)
+        allocation = self._allocation(op, runtime)
         rid = (op["intent"]["binding"] if op["kind"] == "deploy" else op["intent"])["revision_id"]
         with self.database.connect() as db:
             rev = require(
@@ -192,11 +278,12 @@ class Hosting:
         ):
             return None
         return self.receipt(
-            op, dict(actual, revision_id=rev["id"], generation=gen, environment_id=eid, project_id=pid)
+            op,
+            dict(actual, revision_id=rev["id"], generation=gen, environment_id=eid, project_id=pid),
+            allocation,
         )
 
-    @staticmethod
-    def project(db, op, receipt):
+    def project(self, db, op, receipt):
         actual = receipt["actual"]
         pid, eid = op["project_id"], op["environment_id"]
         env = environment(db, pid, eid, lock=True)
@@ -263,6 +350,24 @@ class Hosting:
         }
         require(set(actual["services"]) == set(services), 409, "missing", "Service inventory changed")
         observed = {k: env["observed"][k] for k in ("host",) if k in env["observed"]}
+        if op["kind"] == "deploy":
+            if self.local_lab:
+                require(
+                    not env["observed"].get("allocation")
+                    and (actual.get("synthetic_only") is True or actual.get("runtime") == "local-docker")
+                )
+            else:
+                allocation = require(receipt.get("allocation"))
+                require(allocation == journal.get("allocation"))
+                _check_allocation(db, op, allocation)
+                if "launch" in binding:
+                    for kind, rid_external in _resources(allocation):
+                        db.execute(
+                            """INSERT INTO hub_resource(kind,external_id,project_id,environment_id,generation)
+                            VALUES (%s,%s,%s,%s,%s)""",
+                            (kind, rid_external, pid, eid, op["generation"]),
+                        )
+                observed.update(allocation=allocation, host=allocation["host"])
         for name, status in actual["services"].items():
             require(status["ready"] is True)
             sid = services[name]

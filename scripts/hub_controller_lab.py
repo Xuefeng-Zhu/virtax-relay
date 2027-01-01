@@ -244,7 +244,7 @@ def exercise(db_url, built, private, stack):
     target = DockerHost((pid, prod, 1), home, built)
     stack.callback(target.close)
     release_worker = Worker(
-        database, "local-release", {"deploy": Hosting(database, lambda scope: target)}
+        database, "local-release", {"deploy": Hosting(database, lambda scope: target, local_lab=True)}
     )
 
     def operator(command, body):
