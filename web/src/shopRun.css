@@ -103,6 +103,8 @@
 }
 .srDecision form {
   flex-wrap: wrap;
+  gap: var(--rs-action-gap);
+  min-width: 0;
 }
 .srDecision input {
   max-width: 220px;

@@ -20,7 +20,7 @@
 .jRule {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--rs-field-gap);
 }
 .jQuestion {
   background: var(--rui-peach);
@@ -90,12 +90,14 @@
 .jScope,
 .jEvidence,
 .jInspect,
-.jTrail,
-.jSetup .gfPanel {
+.jTrail {
   display: grid;
   align-content: start;
   gap: 14px;
   grid-template-columns: minmax(0, 1fr);
+}
+.jSetup .gfPanel {
+  align-content: start;
 }
 .jPlan,
 .jNext,

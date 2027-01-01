@@ -6,13 +6,8 @@
   gap: 18px;
   min-width: 0;
 }
-.pfEditor > label {
-  display: grid;
-  gap: 7px;
-  font-weight: 550;
-}
-.pfEditor .gfPanel {
-  gap: 18px;
+.pfEditor {
+  gap: var(--rs-field-gap);
 }
 .pfChoice {
   border: 0;
@@ -21,9 +16,8 @@
   min-inline-size: 0;
 }
 .pfChoice legend {
-  font-weight: 600;
   padding: 0;
-  margin-bottom: 8px;
+  margin-bottom: var(--rs-label-gap);
 }
 .pfChoice > div,
 .pfTrials {
@@ -32,9 +26,9 @@
   gap: 6px;
 }
 .pfChoice > p {
-  margin-top: 7px;
+  margin-top: var(--rs-label-gap);
   color: var(--rui-muted);
-  font-size: 13px;
+  font-size: var(--rs-field-help);
 }
 .pfScope {
   display: grid;

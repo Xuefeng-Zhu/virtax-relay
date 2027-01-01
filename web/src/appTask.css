@@ -1,36 +1,29 @@
 .apRules {
   padding: 0;
   border: 0;
-  margin: 10px 0;
+  margin: var(--rs-field-gap) 0;
   display: grid;
-  gap: 10px;
+  gap: var(--rs-label-gap);
 }
 .apRules legend {
-  font-weight: 600;
-  padding: 0 0 6px;
+  padding: 0 0 var(--rs-label-gap);
 }
 .apRules label {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--rs-label-gap);
   padding-top: 12px;
   border-top: 1px solid var(--rui-line);
-  font-weight: 550;
   cursor: pointer;
 }
 .apRules input[type='checkbox'] {
-  appearance: auto;
-  width: 16px;
-  min-width: 16px;
-  height: 16px;
-  accent-color: var(--rui-ink);
-  margin: 2px 0 0;
+  margin: 3px 0 0;
 }
 .apRules small,
 .apChecklist small {
   display: block;
   color: var(--rui-muted);
-  font-size: 13px;
+  font-size: var(--rs-field-help);
   line-height: 1.5;
   font-weight: 400;
   margin-top: 3px;

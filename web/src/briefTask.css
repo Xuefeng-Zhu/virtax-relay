@@ -19,19 +19,19 @@
 .bt .srLayout > div p.gfError {
   color: var(--rui-danger);
 }
-.bt label,
-.bt legend {
+.bt label {
   display: block;
-  font-size: 14px;
-  font-weight: 600;
-  margin: 18px 0 8px;
+  margin: var(--rs-field-gap) 0 var(--rs-label-gap);
 }
 .bt fieldset {
   padding: 0;
   border: 0;
-  margin: 0 0 20px;
+  margin: 0 0 var(--rs-field-gap);
 }
-.bt legend,
+.bt legend {
+  padding: 0;
+  margin-bottom: var(--rs-label-gap);
+}
 .bt h2 {
   font-size: 17px;
   letter-spacing: -0.025em;
@@ -54,33 +54,38 @@
 .bt .btConsent,
 .bt .btOption {
   align-items: flex-start;
+  gap: var(--rs-label-gap);
   cursor: pointer;
   line-height: 1.5;
 }
 .bt .btConsent {
-  font-size: 13px;
-  font-weight: 450;
+  font-weight: 400;
+}
+.bt .srLayout > div form > label + p:not(.gfError),
+.bt .srLayout > div form > textarea + p:not(.gfError) {
+  font-size: var(--rs-field-help);
+  color: var(--rui-muted);
+  margin: var(--rs-label-gap) 0;
 }
 .bt input:is([type='radio'], [type='checkbox']) {
-  flex: none;
-  margin: 4px 0;
-  accent-color: var(--rui-accent-ink);
+  margin: 3px 0 0;
 }
 .bt .btOption {
   min-height: var(--rs-list-height);
   padding: var(--rs-row-pad) var(--rs-cell-pad);
   border: var(--rs-card-border);
   border-radius: var(--rui-radius);
-  margin: 9px 0;
+  margin: var(--rs-label-gap) 0;
 }
 .bt .btOption[data-checked='true'] {
   background: var(--rui-peach);
-  border-color: #db7043;
+  border-color: var(--rui-accent-ink);
 }
 .bt .btOption small,
 .btCoverage small {
   display: block;
-  font-size: 13px;
+  color: var(--rui-muted);
+  font-size: var(--rs-field-help);
   font-weight: 400;
   margin-bottom: 0;
 }
@@ -184,15 +189,6 @@
   .btRow [data-slot='native-select-wrapper'] {
     width: 100%;
   }
-}
-.gfPage.bt label.btOption input[type='radio'],
-.gfPage.bt label.btConsent input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  min-width: 16px;
-  max-width: 16px;
-  flex: 0 0 16px;
-  padding: 0;
 }
 .btOption > span,
 .btConsent > span {

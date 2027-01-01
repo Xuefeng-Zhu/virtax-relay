@@ -7,10 +7,14 @@
 }
 .nfBrief {
   grid-template-columns: minmax(230px, 36%) minmax(0, 1fr);
+  gap: var(--rs-field-gap);
   padding: 22px 0;
   border-top: 1px solid var(--rui-line);
 }
-.nfBrief label,
+.nfBrief label {
+  display: block;
+  margin-bottom: var(--rs-label-gap);
+}
 .nfReview strong {
   font-size: 14px;
   font-weight: 600;
@@ -23,17 +27,16 @@
   width: 100%;
   display: block;
 }
-.nfBrief textarea {
-  resize: vertical;
-  min-height: 102px;
-}
 .nfBrief p,
 .nfReview p,
 .nfReview small {
   color: var(--rui-muted);
-  font-size: 13px;
+  font-size: var(--rs-field-help);
   line-height: 1.55;
   margin: 6px 0;
+}
+.nfBrief p {
+  margin: var(--rs-label-gap) 0 0;
 }
 .nfReview h2 {
   font-size: 17px;

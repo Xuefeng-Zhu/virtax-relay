@@ -31,7 +31,7 @@
   margin-top: 10px;
 }
 .gfPage p {
-  font-size: 13px;
+  font-size: var(--rs-field-help);
   color: var(--rui-muted);
 }
 .gfPage code,
@@ -113,8 +113,6 @@
 }
 .gfPanel,
 .gfGrid aside,
-.gfPanel > label,
-.gfGrid aside label,
 .gfChange {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -122,6 +120,7 @@
 }
 .gfPanel,
 .gfGrid aside {
+  gap: var(--rs-field-gap);
   background: var(--rui-white);
   border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
@@ -129,16 +128,10 @@
 }
 .gfGrid aside {
   background: var(--rui-soft);
-  gap: 9px;
 }
-.gfPanel > label,
-.gfGrid aside label {
-  font-weight: 560;
-  gap: 6px;
-}
-.gfPage :is(textarea, input, select) {
-  font-weight: 400;
-  font-size: 14px;
+.gfPanel > label:not(.gfCheck),
+.gfGrid aside label:not(.gfCheck) {
+  grid-template-columns: minmax(0, 1fr);
 }
 .gfPage .gfBrief {
   color: #333d4d;
@@ -153,16 +146,15 @@
 }
 .gfRow {
   display: grid;
-  grid-template-columns: 1fr 100px 32px;
+  grid-template-columns: minmax(0, 1fr) 100px var(--rs-control-height);
   align-items: center;
-  gap: 8px;
+  gap: var(--rs-label-gap);
 }
 .gfRow input {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 13px;
+  font-family: var(--rui-mono);
 }
 .gfRow + .gfRow {
-  margin-top: -6px;
+  margin-top: calc(var(--rs-label-gap) - var(--rs-field-gap));
 }
 .gfBottom {
   justify-content: space-between;
@@ -172,16 +164,7 @@
 .gfCheck {
   max-width: 100%;
   flex-wrap: nowrap;
-  font-size: 13px;
-  gap: 8px;
-}
-.gfCheck input[type='checkbox'] {
-  flex: 0 0 16px;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  margin: 0;
-  accent-color: var(--rui-ink);
+  gap: var(--rs-label-gap);
 }
 .gfMatrix small {
   display: block;
@@ -240,8 +223,8 @@
     font-size: 23px;
   }
   .gfRow {
-    grid-template-columns: 1fr 90px 30px;
-    gap: 4px;
+    grid-template-columns: minmax(0, 1fr) 96px var(--rs-control-height);
+    gap: var(--rui-space-1);
   }
   .gfSource span:first-of-type {
     margin-left: 0;
@@ -263,12 +246,9 @@
   }
 }
 .gfTrial {
-  margin: 6px 0;
+  margin: var(--rs-label-gap) 0;
   display: grid;
-  gap: 7px;
-}
-.gfTrial input {
-  margin-top: 6px;
+  gap: var(--rs-label-gap);
 }
 .gfTrial output {
   display: flex;
@@ -336,9 +316,6 @@
     content: attr(data-title);
     font-size: 11px;
     font-weight: 450;
-  }
-  .gfPage textarea {
-    min-height: 112px;
   }
 }
 @media (max-width: 360px) {
