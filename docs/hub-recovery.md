@@ -56,6 +56,54 @@ a physical database replica or establish independent host placement. Direct clie
 with raw database access bypass the adapters. A deployment must isolate their access,
 protect writer identities and supply independent reservations and notification delivery.
 
+## Joint database and queue takeover
+
+Use the [worker trial](../scripts/hub_fence_worker.py) to connect the partition to a
+private Hub PostgreSQL ledger. Start with a local Docker engine and the same Python and
+PostgreSQL prerequisites as the [controller lab](hub-host.md). No previous receipts
+are required. Run the commands separately if local PostgreSQL slots are limited.
+
+```sh
+.venv-sqlite/bin/python -B -m scripts.hub_fence_lab --hub-recovery
+.venv-sqlite/bin/python -B -m pytest -q tests/test_hub_fence_worker.py tests/test_hub_fence_live.py tests/test_hub_response.py
+```
+
+The lab registers one synthetic approved service, pinned to the peer image, command
+and source archive digest. A simulated host-down observation at the control partition
+creates a real incident, recovery operation and production write reservation. The lab
+operator closes the channels and promotes the data services. The Hub worker verifies
+the fences again and decides whether to admit the replacement writer. To exercise
+just the coordinator and data path, use `--live-protection` instead.
+
+Check the following evidence in the printed directory.
+
+1. In `confirmed.jsonl` and `takeover.json`, match orders 101 and 103 to the original
+   acknowledgements and their contents on the promoted replica. The old primary loses
+   its synchronous peer. Operator probe 104 waits for replication and receives no
+   acknowledgement before the hard stop. It was absent after promotion. Probe 105
+   waits for the replacement receiver before its commit returns. The probes can share
+   a transaction number across timelines 1 and 2. Check their timeline and order ID.
+2. In the `verified` event, compare Redis replication offsets with the actual keys
+   and queue. An acknowledged diagnostic key written after the replica disconnects
+   disappears. The held queue and both orders survive promotion and a second hard stop
+   followed by AOF reload. The sampled offset difference does not bound the unobserved
+   tail. The operator probes never enter the business delivery queue.
+3. The destination verifies the promoted PostgreSQL identity, timeline, receiver,
+   row contents and held queue before activation. Health and capacity must still pass
+   when the route opens. A deliberately lost response leaves the Hub operation held
+   with its reservation. A replacement worker cannot reconcile while the controller
+   is disconnected from storage. After reconnection and restart the worker reads the
+   live writer, commits generation 2 and releases the reservation. The journal retains
+   both the data reconciliation report and the Hub receipt.
+4. In `summary.json`, expect two held ledger observations, one completed operation and
+   one activation. Reconnect and restart the old application peer. Check the four
+   business orders 101, 103, 106 and 109 in storage, the queue and the delivery ledger.
+   Storage also contains probe 105. The final event checks container and network cleanup.
+
+This experiment uses one Docker engine. The application peers are small private HTTP
+services. Database promotion is orchestrated by the lab. A full six-service recovery
+on different physical hosts with approved VM placement and live ingress remains open.
+
 ## Application recovery without a data restore
 
 Run the [controller lab](hub-host.md) to exercise the incident worker, real containers,
