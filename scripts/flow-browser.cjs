@@ -126,7 +126,64 @@ function observations() {
     const al=el.getAttribute('aria-label');
     return al?clean(al):'';
   }
+  // Keep visible item titles in their parent list for scoped order checks.
+  function orderedGroup(el) {
+    if (bad(el) || !/^(SECTION|DIV)$/.test(el.tagName)) return false;
+    const kids = [...el.children];
+    if (kids.length !== 2 || kids.some(c => bad(c))) return false;
+    if ([...el.childNodes].some(n => n.nodeType === 3 && clean(n.nodeValue))) return false;
+    if (el.querySelector('[role="region"],section')) return false;
+    const [head, list] = kids;
+    if (!/^(HEADER|DIV)$/.test(head.tagName)) return false;
+    const hk = [...head.children];
+    if (hk.length !== 2 || hk.some(c => bad(c))) return false;
+    if ([...head.childNodes].some(n => n.nodeType === 3 && clean(n.nodeValue))) return false;
+    const [h, cnt] = hk;
+    if (!/^H[1-5]$/.test(h.tagName) || h.children.length || h.getAttribute('role') === 'button') return false;
+    if (!/^(SPAN|OUTPUT|SMALL)$/.test(cnt.tagName) || cnt.children.length) return false;
+    const name = clean(visibleText(h)), num = clean(visibleText(cnt));
+    if (!name || !/^\d+$/.test(num)) return false;
+    if (!/^(DIV|UL|OL)$/.test(list.tagName)) return false;
+    if (list.getAttribute('aria-label') || list.getAttribute('aria-labelledby') || list.getAttribute('role') === 'region') return false;
+    if ([...list.childNodes].some(n => n.nodeType === 3 && clean(n.nodeValue))) return false;
+    const items = [...list.children];
+    if (items.length < 1 || items.length > 24 || items.some(c => bad(c))) return false;
+    const titles = [];
+    let bottom = -Infinity;
+    for (const it of items) {
+      if (!/^(DIV|ARTICLE|LI)$/.test(it.tagName)) return false;
+      const hs = [...it.children].filter(c => !bad(c) && /^H[1-6]$/.test(c.tagName));
+      if (hs.length !== 1 || hs[0].children.length || hs[0].getAttribute('role') === 'button') return false;
+      if (it.querySelectorAll('h1,h2,h3,h4,h5,h6').length !== 1) return false;
+      const pn = parseInt(h.tagName.slice(1), 10), cn = parseInt(hs[0].tagName.slice(1), 10);
+      if (cn !== pn + 1) return false;
+      const kids = Array.from(it.children).filter(k => !bad(k));
+      if (kids[0] !== hs[0]) return false;
+      if (it.hasAttribute('aria-label') || it.hasAttribute('aria-labelledby')) return false;
+      if (it.querySelector('[role="heading"], [role="region"]')) return false;
+      for (const n of it.childNodes) {
+        if (n.nodeType === 3 && clean(n.textContent)) return false;
+      }
+      const t = clean(visibleText(hs[0]));
+      if (!t || t === name || titles.includes(t)) return false;
+      const r = hs[0].getBoundingClientRect();
+      if (r.height <= 0 || r.top < bottom) return false;
+      bottom = r.bottom;
+      titles.push(t);
+    }
+    const hr = h.getBoundingClientRect(), lr = list.getBoundingClientRect();
+    if (hr.height <= 0 || lr.height <= 0 || hr.bottom > lr.top) return false;
+    if (R.length >= MAXR) { over = true; return true; }
+    const reg = { name, rows: [] };
+    add(reg, name + ' ' + num);
+    for (const t of titles) add(reg, t);
+    R.push(reg);
+    walk(list, reg);
+    return true;
+  }
+
   function enterRegion(el,reg){
+    if (orderedGroup(el)) return reg;
     const name=namedRegion(el);
     if(!name)return nextRegion(el,reg);
     if(R.length>=MAXR){over=true;return reg;}
