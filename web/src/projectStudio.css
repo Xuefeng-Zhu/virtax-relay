@@ -66,12 +66,6 @@
 .rxStart .rxSource {
   font-weight: 550;
 }
-.rxStart .rxSource code {
-  color: var(--rs-ink);
-  font:
-    500 13px Plex,
-    monospace;
-}
 .rxStart .rxSource [data-slot='badge'] {
   margin-left: auto;
 }
@@ -82,6 +76,12 @@
 }
 .rxStart .rxStartLine {
   margin: 16px 0;
+}
+.rxStudio .rxExample {
+  padding: 20px 0;
+}
+.rxExample .rxStartLine {
+  margin: 10px 0 0;
 }
 .rxStart .rxStartLine h2 {
   display: block;

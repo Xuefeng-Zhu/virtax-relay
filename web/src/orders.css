@@ -380,20 +380,6 @@
     padding: 3px;
   }
 }
-.relayAccounts.taskChooser {
-  width: min(295px, calc(100vw - 24px));
-}
-.taskChooser .relayAccounts__item span {
-  font-weight: 550;
-}
-.taskChooser .relayAccounts__item small {
-  display: block;
-  color: #5e6977;
-  margin-top: 3px;
-  font-size: 12px;
-  font-weight: 400;
-}
-
 .orderLead {
   margin: 19px 0 15px;
 }

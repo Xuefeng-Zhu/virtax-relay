@@ -14,6 +14,7 @@ import { Textarea } from './components/ui/textarea'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import { SectionTabs } from './SectionTabs'
+import { preferredPool } from './defaultCompute'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import './repository.css'
@@ -162,17 +163,16 @@ export function Repository(props: {
     }
   }, [pools, poolId, poolGen])
 
-  // Auto-select only the initial sole ready pool; never switch silently afterwards.
-  // Wait until pools first becomes nonempty, then decide once.
+  // Default a new form once. Later polls must never replace a changed grant.
   useEffect(() => {
-    if (autoPoolRef.current) return
-    if (!pools || pools.length === 0) return
+    if (rid || autoPoolRef.current || !pools.length) return
     autoPoolRef.current = true
-    if (readyPools.length === 1 && !poolId) {
-      setPoolId(readyPools[0].id)
-      setPoolGen(readyPools[0].generation)
+    const initialPool = preferredPool(profile, readyPools)
+    if (initialPool && !poolId) {
+      setPoolId(initialPool.id)
+      setPoolGen(initialPool.generation)
     }
-  }, [readyPools, pools, poolId])
+  }, [profile, rid, readyPools, pools, poolId])
 
   // Runs list: fetched even when the cloud preview is disabled; polls while active.
   useEffect(() => {

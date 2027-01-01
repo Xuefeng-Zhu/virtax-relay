@@ -1,4 +1,5 @@
 import { Badge } from './components/ui/badge'
+import { DefaultTaskPool } from './DefaultTaskPool'
 import { statusTone } from './status'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
@@ -689,6 +690,9 @@ export function Compute({
         }
         actions={canAdd && !empty && <AddButton busy={busy} add={add} secondary />}
       />
+      {ws.simulated && permitted && (
+        <DefaultTaskPool key={ws.profile} profile={ws.profile} ready={ready} busy={busy} />
+      )}
       <div className="clGrid">
         <div className="clStack">
           {canStart ? (

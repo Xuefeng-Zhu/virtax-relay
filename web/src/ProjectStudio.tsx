@@ -1,3 +1,4 @@
+import { sameTarget, TaskCompute } from './TaskCompute'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
 import { useState, type ReactNode } from 'react'
@@ -5,14 +6,12 @@ import { workTitle, taskHref, stageInfo, latestVersion, type useWorkIndex } from
 import { Loading } from './components/ui/skeleton'
 import {
   BookMarked,
-  GitFork,
   FolderGit2,
   GitBranch,
   ChevronRight,
   ExternalLink,
   Plus,
   FileCode2,
-  GitPullRequest,
 } from 'lucide-react'
 import './projectStudio.css'
 
@@ -40,6 +39,8 @@ type ProjectStudioProps = {
   presets: Preset[]
   current: string
   choose: (id: string) => void
+  samplesOpen: boolean
+  toggleSamples: (open: boolean) => void
   children: ReactNode
 }
 
@@ -53,6 +54,27 @@ function revisionUrl(pin: Pin): string | null {
   return `https://github.com/${pin.repo}/tree/${pin.revision}`
 }
 
+const examples = [
+  {
+    id: 'orders-start-title',
+    project: 'Northwind Orders',
+    title: 'Export filtered orders',
+    description: 'Describe your export and compare two CSV downloads in the browser.',
+    href: '#/tasks/new/orders',
+    action: 'Create order task',
+    view: 'View order tasks',
+  },
+  {
+    id: 'rx-start-title',
+    project: 'vercel/ms',
+    title: 'Support fortnight units',
+    description: 'Describe the change, compare two recorded fixes and export a local PR draft.',
+    href: '#/tasks/new',
+    action: 'New task',
+    view: 'View tasks',
+  },
+]
+
 export function ProjectStudio({
   pins,
   grants,
@@ -65,26 +87,45 @@ export function ProjectStudio({
   presets,
   current,
   choose,
+  samplesOpen,
+  toggleSamples,
   children,
 }: ProjectStudioProps) {
   const [showAll, setShowAll] = useState(false)
-  const sampleKey = 'relay-samples:' + profile
-  const [expanded, expand] = useState(() => {
-    try {
-      return sessionStorage.getItem(sampleKey) === 'open'
-    } catch {
-      return false
-    }
-  })
+  const brief = index.briefGate
+  const activeBrief = brief && (brief.started || brief.available) &&
+    sameTarget(brief.target?.pin ?? undefined, brief.target)
+  const githubFirst = owner && !index.error &&
+    (index.nextFlow?.available || index.shop?.available || (index.formAgent && imports) || activeBrief)
+  const localExamples = examples.map((example) => (
+    <section key={example.href} className="rxStart rxExample" aria-labelledby={example.id}>
+      <div className="rxSource">
+        <GitBranch aria-hidden size={16} /> {example.project}
+        <Badge>Local example</Badge>
+      </div>
+      <div className="rxStartLine">
+        <div>
+          <h2 id={example.id}>{example.title}</h2>
+          <p>{example.description}</p>
+        </div>
+        <Button asChild variant="outline" size="lg">
+          <a href={readOnly ? '#/tasks' : example.href}>
+            {!readOnly && <Plus aria-hidden size={16} />}
+            {readOnly ? example.view : example.action}
+          </a>
+        </Button>
+      </div>
+    </section>
+  ))
   const catalogHint = pinsUnavailable
     ? 'Open the catalog to retry.'
     : imports === undefined
       ? 'Checking import availability…'
       : !imports
-        ? 'Import is off in this workspace. Browse the local catalog and saved revisions.'
+        ? 'Preview the JSON file form and view saved revisions. Public import is off.'
         : owner
-          ? 'Pin a public revision for review. Importing does not run the code.'
-          : 'Browse saved revisions. Only owners can import a repository.'
+          ? 'Import one public JSON file to review a UI text change.'
+          : 'Browse saved revisions. Only owners can import a file.'
   return (
     <div className="fxPage rxStudio">
       <header className="rxHeader">
@@ -93,15 +134,18 @@ export function ProjectStudio({
           <p className="rxSubtle">
             {readOnly
               ? 'Inspect saved tasks and verified outputs. This workspace is read-only.'
-              : 'Choose a project and decide what a successful change looks like.'}
+              : githubFirst
+                ? 'Start with GitHub or try a local example.'
+                : 'Try a local example without a GitHub account or a Virtax worker.'}
           </p>
         </div>
+        <a className="fpSettings" href="#/settings/integrations">GitHub integration →</a>
       </header>
 
-      {index.briefGate && owner && <section className="rxStart" aria-labelledby="brief-title">
-      <div className="rxSource"><FolderGit2 size={16}/> GitHub <Badge>Next.js · Agent CLI</Badge></div><div className="rxStartLine"><div><h2 id="brief-title">Public Next.js project</h2><p>Choose a GitHub branch and describe what should change. Review the plan before agents build and verify a fix.</p></div>
-      {!index.briefGate.started && index.briefGate.available?<Button asChild variant="default" size="lg"><a href="#/projects/catalog"><Plus size={16}/>New GitHub task</a></Button>:<Button asChild><a href="#/tasks">Review tasks</a></Button>}</div>
-      <div className="rxOutputs"><span>Read-only GitHub</span><span>Local build · real Chrome</span><span>{index.briefGate.started?'One task bound':index.briefGate.available?'One task available':'Session expired'}</span></div></section>}
+      {!githubFirst && localExamples}
+      {!index.nextFlow && !index.shop && !index.formAgent && (
+        <TaskCompute owner={profile==='atlas-owner'} session={index.briefGate} error={index.error} />
+      )}
       {index.nextFlow && owner && <section className="rxStart" aria-labelledby="flow-start-title">
         <div className="rxSource"><FolderGit2 size={16}/> GitHub <Badge>Next.js · Agent CLI</Badge></div>
         <div className="rxStartLine">
@@ -164,66 +208,7 @@ export function ProjectStudio({
           </div>
         </section>
       )}
-      <section className="rxStart" aria-labelledby="orders-start-title">
-        <div className="rxSource">
-          <GitBranch aria-hidden size={16} /> Northwind Orders <span>/</span>{' '}
-          <code>exporter.py</code>
-          <Badge>Local web app</Badge>
-        </div>
-        <div className="rxStartLine">
-          <div>
-            <h2 id="orders-start-title">Export filtered orders</h2>
-            <p>
-              Choose which orders belong in a CSV. Try both apps and inspect the files a browser
-              actually downloaded.
-            </p>
-          </div>
-          <Button asChild variant={index.formAgent ? 'outline' : 'default'} size="lg">
-            <a href={readOnly ? '#/tasks' : '#/tasks/new/orders'}>
-              {!readOnly && <Plus aria-hidden size={16} />}
-              {readOnly ? 'View order tasks' : 'Create order task'}
-            </a>
-          </Button>
-        </div>
-        <div className="rxOutputs">
-          <span>
-            <GitFork aria-hidden size={15} /> Two previews
-          </span>
-          <span>
-            <GitPullRequest aria-hidden size={15} /> Runnable PR draft
-          </span>
-          <span>Northwind adaptation · 766fd0d</span>
-          <span>Synthetic data</span>
-        </div>
-      </section>
-      <section className="rxStart" aria-labelledby="rx-start-title">
-        <div className="rxSource">
-          <GitBranch aria-hidden size={16} /> vercel/ms <span>/</span> <code>index.js</code>{' '}
-          <Badge>Local replay</Badge>
-        </div>
-        <div className="rxStartLine">
-          <div>
-            <h2 id="rx-start-title">Support fortnight units</h2>
-            <p>Define acceptance checks, compare two recorded fixes and export a local PR draft.</p>
-          </div>
-          <Button asChild variant="outline" size="lg">
-            <a href={readOnly ? '#/tasks' : '#/tasks/new'}>
-              {!readOnly && <Plus aria-hidden size={16} />}
-              {readOnly ? 'View tasks' : 'New task'}
-            </a>
-          </Button>
-        </div>
-        <div className="rxOutputs">
-          <span>
-            <GitFork aria-hidden size={15} /> Two branches
-          </span>
-          <span>
-            <GitPullRequest aria-hidden size={15} /> PR draft ZIP
-          </span>
-          <span>Fortnight v1 · 1c6264b</span>
-          <span>No GitHub writes</span>
-        </div>
-      </section>
+      {githubFirst && localExamples}
       {index.error ? (
         <p role="alert" className="rxAlert">
           Saved tasks unavailable.{' '}
@@ -315,24 +300,20 @@ export function ProjectStudio({
             </span>
             <div className="rxRowBody">
               <a className="rxRowLink" href="#/projects/catalog">
-                {owner && imports ? 'Connect GitHub' : 'GitHub catalog'}
+                GitHub catalog
               </a>
-              <p className="rxRowText">{catalogHint}</p>
+              <p className="rxRowText">
+                {owner && (brief || index.nextFlow || index.shop || (index.formAgent && imports))
+                  ? 'Open the GitHub task workflow or switch to the UI text catalog.'
+                  : catalogHint}
+              </p>
             </div>
             <ChevronRight size={17} aria-hidden className="rxChevron" />
           </div>
           <details
             className="rxSamples"
-            open={expanded}
-            onToggle={(event) => {
-              const open = event.currentTarget.open
-              expand(open)
-              try {
-                sessionStorage.setItem(sampleKey, open ? 'open' : 'closed')
-              } catch {
-                /* optional preference */
-              }
-            }}
+            open={samplesOpen}
+            onToggle={(event) => toggleSamples(event.currentTarget.open)}
           >
             <summary className="rxRow">
               <span className="rxRowIcon">

@@ -14,6 +14,7 @@ import type { FormEvent } from 'react'
 import './factory.css'
 import type { useWorkIndex } from './WorkIndex'
 import { ProjectStudio } from './ProjectStudio'
+import { preferredPool } from './defaultCompute'
 import type { BookmarkRow } from './GitHubPicker'
 import type { Queue, FactoryRequest, Detail } from './jobs'
 import type { Pool, Profile } from './workspace'
@@ -213,6 +214,14 @@ export function Projects({ index, queue, profile, busy, link, send }: ProjectsPr
     'synthetic/timers': loadDraft(profile, 'synthetic/timers'),
     'synthetic/parking': loadDraft(profile, 'synthetic/parking'),
   }))
+  const sampleKey = 'relay-samples:' + profile
+  const [samplesOpen, setSamplesOpen] = useState(() => {
+    try {
+      return sessionStorage.getItem(sampleKey) === 'open'
+    } catch {
+      return false
+    }
+  })
   const [poolChoice, setPoolChoice] = useState<{ id: string; generation: number } | null>(() => {
     try {
       const raw = sessionStorage.getItem(`factory-pool:${profile}`)
@@ -232,6 +241,7 @@ export function Projects({ index, queue, profile, busy, link, send }: ProjectsPr
     }
   })
 
+  // Keep the draft tied to its original grant, even across a reload.
   useEffect(() => {
     if (poolChoice === null) return
     try {
@@ -250,10 +260,10 @@ export function Projects({ index, queue, profile, busy, link, send }: ProjectsPr
   )
 
   useEffect(() => {
-    if (poolChoice === null && readyPools.length === 1) {
-      setPoolChoice({ id: readyPools[0].id, generation: readyPools[0].generation })
-    }
-  }, [readyPools, poolChoice])
+    if (!samplesOpen || poolChoice !== null) return
+    const initialPool = preferredPool(profile, readyPools)
+    if (initialPool) setPoolChoice({ id: initialPool.id, generation: initialPool.generation })
+  }, [profile, readyPools, poolChoice, samplesOpen])
 
   const chosenPool = poolChoice
     ? workspace.pools.find((pool) => pool.id === poolChoice.id)
@@ -322,6 +332,15 @@ export function Projects({ index, queue, profile, busy, link, send }: ProjectsPr
   return (
     <ProjectStudio
       grants={readyPools}
+      samplesOpen={samplesOpen}
+      toggleSamples={(open) => {
+        setSamplesOpen(open)
+        try {
+          sessionStorage.setItem(sampleKey, open ? 'open' : 'closed')
+        } catch {
+          /* optional preference */
+        }
+      }}
       pins={pins}
       pinsUnavailable={pinsUnavailable}
       imports={imports}

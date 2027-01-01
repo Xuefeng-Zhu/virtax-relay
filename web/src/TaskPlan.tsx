@@ -27,7 +27,7 @@ export function TaskProgress({
       ? 0
       : reviewing || (v.stage === 'running' && v.spent > 0) || v.execution?.stage === 'verifying'
         ? 2
-        : ['running', 'queued', 'held', 'approved'].includes(v.stage)
+        : ['running', 'queued', 'held'].includes(v.stage)
           ? 1
           : 0
   const note =
@@ -147,6 +147,7 @@ export function PlanChanges({
     if (v.scope) compare('CSV scope', scope(previous), scope(v))
     const bytes = (ver: Version) => (ver.guidance?.consistent ? consistentText : undefined)
     compare('Check', bytes(previous), bytes(v))
+    compare('Requirement', previous.requirement ?? previous.request, v.requirement ?? v.request)
     compare('Request', previous.brief, v.brief)
     compare('Columns', previous.columns?.join(', '), v.columns?.join(', '))
     compare(

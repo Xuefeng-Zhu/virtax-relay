@@ -23,8 +23,7 @@
 .aoOptions,
 .aoGate > div,
 .aoImpact,
-.aoSequence li,
-.aoMode {
+.aoSequence li {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -76,19 +75,6 @@
 }
 .aoPlan p {
   overflow-wrap: anywhere;
-}
-.aoMode {
-  padding: 4px 0 17px;
-  gap: 6px;
-}
-.fleet .wsWorkspace .aoMode button[aria-pressed='true']:is(:hover, :focus-visible, :active),
-.fleet .wsWorkspace .aoMode button[aria-pressed='true'] {
-  background: #202732;
-  color: white;
-}
-.fleet .wsWorkspace .aoMode button:focus-visible {
-  outline: 2px solid #ad3b0b;
-  outline-offset: 3px;
 }
 .aoGate {
   padding: 16px 18px;

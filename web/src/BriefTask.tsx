@@ -1,3 +1,4 @@
+import { sameTarget, placement, type TargetPin, type TargetOffer } from './TaskCompute'
 import { useState, useRef, type ReactNode } from 'react'
 import { ArrowRight, GitBranch, GitPullRequest, ShieldCheck, LoaderCircle } from 'lucide-react'
 import { Button } from './components/ui/button'
@@ -8,6 +9,7 @@ import { Badge } from './components/ui/badge'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { AgentBinding, type AgentPair } from './AgentBinding'
 import type { Version } from './Workstream'
+import {PolicyPicker,fields,type Picked} from './FactoryPolicy'
 import './briefTask.css'
 
 type Question = {
@@ -18,6 +20,7 @@ type Question = {
 type Plan = { goal: string; checks: string[]; out_of_scope: string[]; question: Question | null }
 type Scope = Pick<Plan, 'goal' | 'checks' | 'out_of_scope'> & { replaced: number[] }
 export interface BriefFields {
+  target?: TargetPin
   design?: { plan: Plan; protocol?: string } | null
   scope_choices?: (Scope | { error: string })[]
   effective_scope?: Scope | null
@@ -27,7 +30,7 @@ export interface BriefFields {
   unsupported_checks?: number[]
   amendment?: string
 }
-export type BriefOffer = { started: boolean; available: boolean }
+export type BriefOffer = { target?: TargetOffer; started: boolean; available: boolean }
 type Repo = { repo: string; default_branch: string; branches: string[] }
 type Pin = {
   repo: string
@@ -40,6 +43,7 @@ type Pin = {
   root: string
 }
 type Props = {
+  profile?: string
   offer: BriefOffer
   currentPair?: AgentPair
   pools: readonly { id: string; generation: number; status: string }[]
@@ -99,7 +103,11 @@ export function clearBriefSession() {
   session = undefined
 }
 
-export function BriefCreate({ offer, currentPair, pools, link, onText, busy, api }: Props) {
+export function BriefCreate({ profile, offer, currentPair, pools, link, onText, busy, api }: Props) {
+  const [pick,choose]=useState<Picked>({})
+  const [launch] = useState(offer.target?.pin ?? undefined)
+  const current = sameTarget(launch,offer.target)
+  const native = launch?.kind === 'virtax'
   const pool = pools.find((p) => p.id === 'linux' && p.status.toLowerCase() !== 'unlinked')
   const ready = pool?.status.toLowerCase() === 'ready'
   const [repo, setRepo] = useState(''),
@@ -115,15 +123,16 @@ export function BriefCreate({ offer, currentPair, pools, link, onText, busy, api
   const request = useRef({ fingerprint: '', key: '' })
   const brief = normalized(text)
   const locked = busy || !!progress
-  const valid = entered && consent && brief.length >= 16 && brief.length <= 500
+  const valid = current && (!native || pick.rule?.mode === "browser") && entered && consent && brief.length >= 16 && brief.length <= 500
   function reset() {
+    choose({})
     setPin(undefined)
     setConsent(false)
     setEntered(false)
     setError('')
   }
   async function perform(stage: 'inspect' | 'check' | 'create') {
-    if (locked || !offer.available || offer.started) return
+    if (!current || locked || !offer.available || offer.started) return
     setError('')
     try {
       if (stage === 'inspect') {
@@ -152,7 +161,11 @@ export function BriefCreate({ offer, currentPair, pools, link, onText, busy, api
         setPin(checked)
       } else if (stage === 'create' && pin && pool && ready && valid && permit.current) {
         setProgress('QA is reading the approved excerpts and preparing your plan…')
-        const body = spec(brief, pin.source_ref, pool.generation)
+        if (!pick.issue && new URLSearchParams(location.hash.split('?')[1]).has('issue'))
+          throw new Error('Import an issue from the approved repository before saving a task from an issue.')
+        if (!pick.rule && new URLSearchParams(location.hash.split('?')[1]).has('factory'))
+          throw new Error('Choose a valid version before saving this blueprint task.')
+        const body = {...spec(brief, pin.source_ref, pool.generation),...fields(pick),target:launch}
         const fingerprint = JSON.stringify(body)
         if (request.current.fingerprint !== fingerprint)
           request.current = { fingerprint, key: key() }
@@ -206,13 +219,20 @@ export function BriefCreate({ offer, currentPair, pools, link, onText, busy, api
             <a href="#/tasks">Review tasks</a>
           </Button>
         </div>
+      ) : !current ? (
+        <div className="srDecision" role="alert">
+          <div><strong>Compute confirmation required</strong>
+          <p>The original pool is unavailable or its grant changed. Review the current binding and start a new task.</p></div>
+          <Button asChild><a href="#/compute">Review compute</a></Button>
+        </div>
       ) : !ready ? (
         <div className="srDecision">
           <div>
             <strong>{pool ? 'Reconnect Atlas Linux' : 'Connect Atlas Linux'}</strong>
             <p>
-              Use the simulated pool for scheduling. The local build, Chrome and both agent CLIs are
-              real.
+              Atlas Linux supplies a simulated scheduling slot. {native
+                ? 'Builds and browser checks use your separately authorized Virtax worker.'
+                : 'Builds and Chrome run on this computer.'}
             </p>
           </div>
           {pool ? (
@@ -317,6 +337,7 @@ export function BriefCreate({ offer, currentPair, pools, link, onText, busy, api
                     Describe a user journey and the visible outcome. Include anything that must stay
                     unchanged, even across pages.
                   </p>
+                  {profile && <PolicyPicker key={pin.source_ref} profile={profile} pick={pick} source={pin} browser required={native} change={p=>{choose(p);setConsent(false)}} onIssue={issue=>{setText([issue.title,issue.body].filter(Boolean).join(" ").slice(0,500));setConsent(false)}}/>}
                   <Textarea
                     id="bt-request"
                     rows={3}
@@ -330,6 +351,7 @@ export function BriefCreate({ offer, currentPair, pools, link, onText, busy, api
                     Public inputs only. Leave out personal data, credentials and URLs.{' '}
                     {brief.length} / 500 · minimum 16
                   </p>
+                  {native && <p><strong>{placement(launch)}</strong> · This run uses your compute. Your provider may charge for it. The controller never launches a host.</p>}
                   <label className="btConsent">
                     <input
                       type="checkbox"
@@ -338,7 +360,7 @@ export function BriefCreate({ offer, currentPair, pools, link, onText, busy, api
                       onChange={(e) => setConsent(e.target.checked)}
                     />
                     I reviewed this public revision and allow the assigned agents to read the brief,
-                    project source and browser observations.
+                    project source and browser observations. {native && 'I authorize this pool for the approved run.'}
                   </label>
                   <label htmlFor="bt-code">One-time approval code</label>
                   <Input
@@ -405,9 +427,9 @@ export function BriefCreate({ offer, currentPair, pools, link, onText, busy, api
             </details>
             <dl>
               <dt>Compute</dt>
-              <dd>Atlas Linux · simulated pool</dd>
+              <dd>{placement(launch)}</dd>
               <dt>Verification</dt>
-              <dd>Local Chrome · visible text and order</dd>
+              <dd>{native ? 'Guest Chrome' : 'Local Chrome'} · visible text and order</dd>
               <dt>Output</dt>
               <dd>Local PR draft for your review</dd>
             </dl>
@@ -456,6 +478,7 @@ export function checksFor(
 }
 
 export function BriefPlan({
+  profile,
   v,
   id,
   owner,
@@ -465,6 +488,7 @@ export function BriefPlan({
   history,
   notices,
 }: {
+  profile?: string
   v: Version
   id: string
   owner: boolean
@@ -474,6 +498,7 @@ export function BriefPlan({
   history: ReactNode
   notices: ReactNode
 }) {
+  const [policy, changePolicy] = useState<Picked>({rule: v.factory})
   const plan = v.design?.plan,
     q = plan?.question
   const [choice, choose] = useState(v.decision ?? null),
@@ -490,6 +515,7 @@ export function BriefPlan({
   const title = preview && 'goal' in preview ? preview.goal : picked?.goal || picked?.answer || plan?.goal
   const amendment = normalized(note),
     dirty =
+      v.factory?.digest !== policy.rule?.digest ||
       JSON.stringify(excluded) !== JSON.stringify(v.excluded ?? []) ||
       choice !== (v.decision ?? null) ||
       amendment !== (v.amendment ?? '')
@@ -538,6 +564,15 @@ export function BriefPlan({
         <>
           <div className="srLayout">
             <div>
+              {profile && owner && v.factory && (
+                <details>
+                  <summary>Change blueprint for a new plan version</summary>
+                  <fieldset disabled={disabled}>
+                    <PolicyPicker profile={profile} pick={policy} change={changePolicy} pinned={v} browser />
+                  </fieldset>
+                  <p>Save and approve the revised plan before starting. The repository and source stay pinned.</p>
+                </details>
+              )}
               {q && (
                 <fieldset disabled={disabled}>
                   <legend>{q.ask}</legend>
@@ -661,6 +696,7 @@ export function BriefPlan({
                 onClick={() =>
                   action('revise', {
                     ...spec(v.brief!, v.source_ref!, v.pool_generation),
+                    ...fields(policy),
                     decision: choice,
                     amendment,
                     excluded: excluded.filter((i) => !replaced.includes(i)),

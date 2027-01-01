@@ -564,7 +564,7 @@
     order: -1;
   }
   .taskBoard section:has(.taskVacant) {
-    padding: 4px;
+    display: none;
   }
   .taskBoard h3 {
     gap: 5px;

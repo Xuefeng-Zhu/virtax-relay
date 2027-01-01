@@ -543,9 +543,7 @@
   margin-left: -8px;
 }
 .wsRepair {
-  margin-top: 20px;
-  border-top: 1px solid var(--ws-border);
-  padding-top: 22px;
+  margin: 18px 0 24px;
 }
 .wsRepair .wsCheck {
   gap: 9px;
@@ -612,6 +610,17 @@
 }
 .wsLocal strong {
   font-weight: 580;
+}
+.wsContext .wsLocal details {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+.wsContext .wsLocal summary {
+  font-size: 13px;
+  color: var(--ws-muted);
+  cursor: pointer;
 }
 .wsSave {
   margin-top: 18px;
@@ -833,3 +842,17 @@
     margin: 6px 0 0;
   }
 }
+
+.wsWorkspace .wsIntro h1, .wsWorkspace .wsRequirement {
+  overflow-wrap: anywhere;
+}
+.wsWorkspace .wsRequirement {
+  white-space: pre-wrap;
+}
+.wsEditRequirement {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.wsEditRequirement label { font-weight: 600; }
+.wsEditRequirement textarea { width: 100%; resize: vertical; }

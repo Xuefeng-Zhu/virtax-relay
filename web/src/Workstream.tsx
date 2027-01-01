@@ -1,3 +1,6 @@
+import { NewTask, type TaskProject } from './NewTask'
+import { TargetHistory, sameTarget } from './TaskCompute'
+import { grantKey, preferredPool, savedCompute, saveCompute } from './defaultCompute'
 import {
   ChevronRight,
   GitBranch,
@@ -24,6 +27,7 @@ import {
   TableBody,
 } from './components/ui/table'
 import { Input } from './components/ui/input'
+import { Textarea } from './components/ui/textarea'
 import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { TaskProgress, PlanChanges, type Guidance, type Answer } from './TaskPlan'
@@ -40,6 +44,7 @@ import {
   type useWorkIndex,
 } from './WorkIndex'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { PolicyPicker, BoundRule, fields, useCatalog, type Pinned, type Picked } from './FactoryPolicy'
 import './workstream.css'
 import { JourneyReview, type JourneySource, type Decision } from './JourneyTask'
 import type { AppSource } from './AppTask'
@@ -50,6 +55,23 @@ import { PathView } from './PathView'
 
 type Example = { input: string; expected: number }
 type Pool = { id: string; name: string; status: string; generation: number }
+
+function TaskDefaultAction({ profile, pool }: { profile: string; pool: Pool }) {
+  const [saved, setSaved] = useState(() => savedCompute(profile))
+  if (saved === grantKey(pool)) return <p>Default for new tasks in this browser</p>
+  return (
+    <Button
+      size="sm"
+      variant="link"
+      onClick={() => {
+        if (saveCompute(profile, pool)) setSaved(grantKey(pool))
+        else notify('Browser storage is unavailable. Your task selection still applies.', true)
+      }}
+    >
+      Set as default for new tasks
+    </Button>
+  )
+}
 type Check = {
   group: string
   input: string
@@ -98,7 +120,8 @@ type Report = {
   }
   reason: string
 }
-export type Version = import('./BriefTask').BriefFields & {
+export type Version = Pinned & import('./BriefTask').BriefFields & {
+  requirement?: string
   agents?: AgentPair
   journey?: Decision
   question?: string
@@ -136,6 +159,8 @@ export type Version = import('./BriefTask').BriefFields & {
   selection: { branch: 'A' | 'B'; sha256: string } | null
   events: {
     kind: string
+    nonce?: string
+    screens?: string[]
     at: string
     branch?: string
     attempt?: number | Attempt
@@ -289,11 +314,12 @@ function ReportView({ report }: { report: Report }) {
 }
 
 // Tab memory only. No request text or notes in URLs or browser storage.
-const revisions = new Map<string, { answer: Answer; pool: string }>()
+const revisions = new Map<string, { answer: Answer; pool: string; requirement: string }>()
 
 export function Workstream({
   profile,
   pools,
+  sampleHost,
   link,
   busy,
   rid,
@@ -304,6 +330,7 @@ export function Workstream({
   jobReviews: ReturnType<typeof reviewLinks>
   profile: string
   pools: readonly Pool[]
+  sampleHost?: { name: string; node: string; link: () => Promise<Pool | void> }
   link: () => void
   busy: boolean
   rid?: string
@@ -321,18 +348,23 @@ export function Workstream({
   const [examples, setExamples] = useState<Example[]>(() =>
     defaults.map((example) => ({ ...example })),
   )
+  const [pick,choose] = useState<Picked>({})
   const [repair, setRepair] = useState(true)
   const [answer, setAnswer] = useState<Answer>({ answer: 'matching', consistent: false, note: '' })
   const scope = answer.answer ?? 'matching'
   const pinnedVersion = location.hash.match(/\?v=([1-9]\d*)$/)?.[1]
   const [agentAvailable, setAgentAvailable] = useState(false)
-  const [useAgent, setUseAgent] = useState(false)
+  const [orderEnvironment, setOrderEnvironment] = useState<Environment | null>(null)
   const [brief, setBrief] = useState(exampleBrief)
+  const [requirementDraft, setRequirementDraft] = useState('')
   const [columns, setColumns] = useState(initialFields)
-  const creatingOrder = !rid && location.hash === '#/tasks/new/orders'
+  const query = new URLSearchParams(location.hash.split('?')[1])
+  const issueImport = !rid && query.has('issue')
+  const blueprintId = !rid && !issueImport ? query.get('factory') : null
+  const catalog = useCatalog(blueprintId !== null ? profile : undefined)
   const [poolChoice, setPoolId] = useState(() => {
-    const available = pools.filter((pool) => ready(pool))
-    return available.length === 1 ? available[0].id + ':' + available[0].generation : ''
+    const pool = !rid && preferredPool(profile, readyPools)
+    return pool ? grantKey(pool) : ''
   })
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
@@ -344,20 +376,27 @@ export function Workstream({
   const poolTouched = useRef(false)
   const id = rid
   const latest = stream?.versions.find((v) => v.number === stream.version)
-  const selectedPool = pools.find((pool) => pool.id + ':' + pool.generation === poolChoice)
+  const requiredPool = pick.rule?.pool
+  const eligible = readyPools.filter((pool) => !requiredPool || pool.id === requiredPool)
+  const selectedPool = eligible.find((pool) => grantKey(pool) === poolChoice)
   const fixedRow = examples.findIndex(
     (item) => item.input === '2ftn' && item.expected === 2419200000,
   )
   const errors = examples.map((_, i) => exampleError(examples, i))
   const binding = editing || !latest ? index.profiles?.orders_live : latest.agents
-  const live = creatingOrder ? agentAvailable && useAgent : latest?.blueprint === 'orders_live'
-  const orders = creatingOrder || latest?.blueprint === 'orders' || live
+  const live = latest?.blueprint === 'orders_live'
+  const orders = latest?.blueprint === 'orders' || live
   const guardDecision = orders || !!latest?.journey || latest?.field_id === 'shopAuto' || latest?.field_id === 'publicNext' || latest?.field_id==='nextTask'
+  const visibleRule = (editing || !latest) ? pick.rule : latest.factory
   const baseLabel = orders ? 'Northwind · 766fd0d' : 'vercel/ms@1c6264b'
-  const validSpec = live
-    ? isOwner && brief.trim().length >= 12 && columns.length >= 3
-    : orders ||
-      (examples.length >= 2 && examples.length <= 5 && fixedRow >= 0 && !errors.some(Boolean))
+  const validRequirement = latest?.requirement
+    ? !!requirementDraft.trim() && Array.from(requirementDraft.trim()).length <= 500
+    : !latest?.request || !!latest.github || !!pick.request?.trim()
+  const validSpec = validRequirement && (
+    live
+      ? isOwner && brief.trim().length >= 12 && columns.length >= 3
+      : orders || (examples.length >= 2 && examples.length <= 5 && fixedRow >= 0 && !errors.some(Boolean))
+  )
 
   const request = useCallback(
     async <T,>(path: string, method = 'GET', body?: unknown, permit?: string): Promise<T> => {
@@ -403,14 +442,11 @@ export function Workstream({
         if (version !== readVersion.current) return
         setItems(result.items)
         setAgentAvailable(result.order_agent === true)
-        setEnvironment(
-          creatingOrder
-            ? (result.order_environment ?? {
-                ready: false,
-                reason: 'The order app is unavailable on this server.',
-              })
-            : result.environment,
-        )
+        setEnvironment(result.environment)
+        setOrderEnvironment(result.order_environment ?? {
+          ready: false,
+          reason: 'The order app is unavailable on this server.',
+        })
         setStream(null)
       }
       setError('')
@@ -420,7 +456,7 @@ export function Workstream({
         setError(errorText(cause))
       }
     }
-  }, [id, request, creatingOrder])
+  }, [id, request])
 
   useEffect(() => {
     setLoading(true)
@@ -430,10 +466,13 @@ export function Workstream({
     }
   }, [reload])
   useEffect(() => {
-    const available = pools.filter((pool) => ready(pool))
-    if (!poolTouched.current && !poolChoice && available.length === 1)
-      setPoolId(available[0].id + ':' + available[0].generation)
-  }, [pools, poolChoice])
+    if (id || poolTouched.current || poolChoice) return
+    const available = pools.filter(ready)
+    const pool = requiredPool
+      ? available.find((p) => p.id === requiredPool)
+      : preferredPool(profile, available)
+    if (pool) setPoolId(grantKey(pool))
+  }, [pools, poolChoice, profile, id, requiredPool])
   useEffect(() => {
     if (conflict || pending) return
     if (
@@ -592,6 +631,7 @@ export function Workstream({
   }
   const grantMatches = (version: Version) => {
     const pool = pools.find((candidate) => candidate.id === version.pool_id)
+    if (version.field_id === 'nextTask' && (index.error || !sameTarget(version.target, index.briefGate?.target))) return false
     return ready(pool) && pool.generation === version.pool_generation
   }
   const revisionKey =
@@ -601,6 +641,7 @@ export function Workstream({
   const unchanged = !!(
     editing &&
     latest?.guidance &&
+    requirementDraft.trim() === (latest.requirement ?? '') &&
     answer.answer === latest.guidance.answer &&
     answer.consistent === latest.guidance.consistent &&
     answer.note.trim() === latest.guidance.note.trim() &&
@@ -612,14 +653,16 @@ export function Workstream({
     revisions.delete(revisionKey)
     if (!unchanged) {
       if (revisions.size >= 12) revisions.delete(revisions.keys().next().value!)
-      revisions.set(revisionKey, { answer, pool: poolChoice })
+      revisions.set(revisionKey, { answer, pool: poolChoice, requirement: requirementDraft })
     }
-  }, [editing, revisionKey, answer, poolChoice, unchanged])
+  }, [editing, revisionKey, answer, poolChoice, requirementDraft, unchanged])
   const startRevision = () => {
     window.scrollTo(0, 0)
     if (!latest) return
     setExamples(latest.examples.map((example) => ({ ...example })))
+    choose({rule:latest.factory,request:latest.request})
     setRepair(latest.repair)
+    setRequirementDraft(saved ? saved.requirement : latest.requirement ?? '')
     if (latest.scope)
       setAnswer({
         answer: latest.guidance ? latest.guidance.answer : latest.scope,
@@ -633,7 +676,7 @@ export function Workstream({
       : readyPools.length === 1
         ? readyPools[0]
         : undefined
-    setPoolId(grant ? grant.id + ':' + grant.generation : '')
+    setPoolId(grant ? grantKey(grant) : '')
     if (saved) {
       setAnswer(saved.answer)
       setPoolId(saved.pool)
@@ -657,7 +700,14 @@ export function Workstream({
       )
       return
     }
+    if (issueImport && !pick.issue) {
+      setError('Import an issue before saving, or open a new task without an issue.')
+      return
+    }
+    if (!orders && pick.rule && pick.rule.pool !== selectedPool.id) {setError('Choose the authorized pool for this blueprint.');return}
     const body = {
+      ...(!orders ? fields(pick) : {}),
+      ...(latest?.requirement ? { requirement: requirementDraft.trim() } : {}),
       ...(live
         ? {
             blueprint: 'orders_live',
@@ -695,6 +745,62 @@ export function Workstream({
     } else if (next) window.location.hash = taskHref(next)
   }
   const [requested, setRequested] = useState('')
+  if (!id && !issueImport) {
+    const rule = catalog.data?.blueprints.find((r) => r.mode === 'replay' && r.digest === blueprintId)
+    if (blueprintId !== null && !rule) {
+      if (!catalog.data && !catalog.error) return <Loading rows={2}>Loading blueprint…</Loading>
+      return (
+        <div className="taskCreate">
+          <p role="alert">{catalog.error || 'This blueprint version is unavailable.'}</p>
+          <a href="#/blueprints">View blueprints</a>
+        </div>
+      )
+    }
+    const pool = rule
+      ? readyPools.find((p) => p.id === rule.pool)
+      : preferredPool(profile, readyPools)
+    const sample = !savedCompute(profile) && (!rule || rule.pool === 'linux') ? sampleHost : undefined
+    async function createTask(project: TaskProject, requirement: string) {
+      const href = location.href
+      const revision = readVersion.current
+      const grant = pool ?? (await sample?.link())
+      // Only the acknowledged grant may be used. Leaving the form cancels this second step.
+      if (location.href !== href || revision !== readVersion.current) return
+      if (!grant) {
+        setError('Compute was not confirmed. Check Compute before trying again.')
+        return
+      }
+      const settings = rule
+        ? { ...fields({ rule, request: requirement }), examples: defaults, repair: rule.repairs === 1 }
+        : project === 'orders_live'
+          ? { blueprint: project, brief: requirement, columns: initialFields, scope: 'matching', examples: [], repair: true }
+          : project === 'orders'
+            ? { blueprint: project, requirement, scope: 'matching', examples: [], repair: false, guidance: answer }
+            : { requirement, examples: defaults, repair: true }
+      const next = await post('/api/workstreams', {
+        ...settings,
+        pool_id: grant.id,
+        pool_generation: grant.generation,
+      })
+      if (next && location.href === href) location.hash = taskHref(next)
+    }
+    return (
+      <NewTask
+        initialProject={!rule && location.hash.split('?')[0] === '#/tasks/new/orders' ? 'orders' : 'ms'}
+        blueprint={rule}
+        agent={isOwner && agentAvailable ? agentLabel(binding) : undefined}
+        environments={{ ms: environment, orders: orderEnvironment }}
+        owner={isOwner}
+        canEdit={canEdit}
+        compute={pool?.name}
+        sample={sample?.name}
+        busy={busy || pending || loading}
+        error={error}
+        reload={reload}
+        create={createTask}
+      />
+    )
+  }
   const download = async (version = latest) => {
     if (!stream || !version || version.stage !== 'selected') return
     setPending(true)
@@ -740,38 +846,95 @@ export function Workstream({
     setExamples((current) =>
       current.map((example, at) => (at === index ? { ...example, ...patch } : example)),
     )
+  const quickSetup = !id && isOwner && sampleHost && (!requiredPool || requiredPool === 'linux')
   const connect =
     isOwner &&
-    !readyPools.length &&
-    (pools.some((p) => p.status !== 'unlinked') ? (
+    !eligible.length &&
+    (pools.some((p) => (!requiredPool || p.id === requiredPool) && p.status !== 'unlinked') ? (
       <Button asChild variant="outline">
         <a href="#/compute">Check compute</a>
       </Button>
     ) : (
-      <Button variant="default" onClick={link} disabled={busy || pending}>
+      <Button variant={quickSetup ? 'outline' : 'default'} onClick={link} disabled={busy || pending}>
         Connect compute
       </Button>
     ))
+  const policy = (
+    <>
+      {!latest?.requirement && (
+        <PolicyPicker
+          profile={profile}
+          pick={pick}
+          pinned={latest}
+          change={(next) => {
+            choose(next)
+            if (next.rule) setRepair(next.rule.repairs === 1)
+            if (next.rule?.pool !== requiredPool) {
+              const grant = next.rule
+                ? readyPools.find((g) => g.id === next.rule?.pool)
+                : preferredPool(profile, readyPools)
+              setPoolId(grant ? grantKey(grant) : '')
+              poolTouched.current = false
+            }
+          }}
+        />
+      )}
+      <div className="wsRepair">
+        <h2>Repair policy</h2>
+        <label className="wsCheck">
+          <Input
+            type="checkbox"
+            checked={repair}
+            disabled={!!pick.rule}
+            onChange={(event) => setRepair(event.target.checked)}
+          />
+          <span>Allow one repair on branch B</span>
+        </label>
+        <p>
+          The locked case <code>2ftn</code> tests a missing alias. The recorded repair runs
+          only if the failures match its original feedback.
+        </p>
+      </div>
+    </>
+  )
   const specForm = (
     <form
       className="wsComposer"
       onSubmit={submitSpec}
       aria-label={editing ? 'Revise specification' : 'Create task'}
     >
+      {quickSetup && (
+        <div className="wsQuickSetup">
+          <div>
+            <strong>Choose your default computer</strong>
+            <p>Allow simulated tasks on {sampleHost.node}. No cloud charges. Nothing starts yet.</p>
+          </div>
+          <div>
+            <Button variant="default" disabled={busy || pending || !!conflict} onClick={sampleHost.link}>
+              Use {sampleHost.name}
+            </Button>
+            {connect}
+          </div>
+        </div>
+      )}
       <fieldset className="wsFields" disabled={!canEdit || busy || pending || !!conflict}>
         <div className="wsDraft">
+          {latest?.requirement && (
+            <div className="wsEditRequirement">
+              <label htmlFor="ws-requirement">Requirement</label>
+              <Textarea
+                id="ws-requirement"
+                value={requirementDraft}
+                onChange={(e) => setRequirementDraft(e.target.value)}
+                required
+                rows={3}
+                aria-invalid={!validRequirement}
+              />
+              {!validRequirement && <p role="alert">Enter 1 to 500 characters.</p>}
+            </div>
+          )}
           {orders ? (
             <>
-              {creatingOrder && agentAvailable && (
-                <div className="aoMode" role="group" aria-label="Execution mode">
-                  <Button aria-pressed={!live} size="sm" onClick={() => setUseAgent(false)}>
-                    Compare fixed options
-                  </Button>
-                  <Button aria-pressed={live} size="sm" onClick={() => setUseAgent(true)}>
-                    {agentLabel(binding)}
-                  </Button>
-                </div>
-              )}
               {live ? (
                 <AgentPlan
                   brief={brief}
@@ -785,6 +948,7 @@ export function Workstream({
             </>
           ) : (
             <>
+              {policy}
               <h2>Acceptance examples</h2>
               <p>Enter 2–5 cases for the duration parser. One fortnight equals 14 days.</p>
               <div className="wsLabels" aria-hidden>
@@ -858,21 +1022,6 @@ export function Workstream({
               >
                 <Plus size={15} aria-hidden /> Add example
               </Button>
-              <div className="wsRepair">
-                <h2>Repair policy</h2>
-                <label className="wsCheck">
-                  <Input
-                    type="checkbox"
-                    checked={repair}
-                    onChange={(event) => setRepair(event.target.checked)}
-                  />
-                  <span>Allow one repair on branch B</span>
-                </label>
-                <p>
-                  The locked case <code>2ftn</code> tests a missing alias. The recorded repair runs
-                  only if the failures match its original feedback.
-                </p>
-              </div>
             </>
           )}
         </div>
@@ -920,57 +1069,68 @@ export function Workstream({
                       : 'Unknown'}
                 </Badge>
               </div>
-              {environment && (
-                <p>
-                  {orders && environment.ready
-                    ? 'Local browser detected. Each candidate will be tested on launch.'
-                    : environment.reason}
-                </p>
+              {environment && !environment.ready && <p>{environment.reason}</p>}
+              {environment?.ready && (
+                <details>
+                  <summary>Tool checks</summary>
+                  <p>{orders ? 'Each candidate will run in a local browser.' : environment.reason}</p>
+                </details>
               )}
             </div>
           )}
-          <label htmlFor="ws-pool">Compute grant</label>
-          <NativeSelect
-            id="ws-pool"
-            value={selectedPool ? poolChoice : ''}
-            disabled={!readyPools.length}
-            onChange={(event) => {
-              poolTouched.current = true
-              setPoolId(event.target.value)
-            }}
-            required
-          >
-            <NativeSelectOption value="">
-              {readyPools.length ? 'Select a ready pool' : 'No ready pool'}
-            </NativeSelectOption>
-            {pools.map((pool) => (
-              <NativeSelectOption
-                key={pool.id}
-                value={pool.id + ':' + pool.generation}
-                disabled={!ready(pool)}
+          {!quickSetup && (
+            <>
+              <label htmlFor="ws-pool">Task compute</label>
+              <NativeSelect
+                id="ws-pool"
+                value={selectedPool ? poolChoice : ''}
+                disabled={!eligible.length}
+                onChange={(event) => {
+                  poolTouched.current = true
+                  setPoolId(event.target.value)
+                }}
+                required
               >
-                {pool.name} · {pool.status} · generation {pool.generation}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <p role="status">
-            {!canEdit
-              ? 'Read-only access. Ask an owner or operator to save a spec.'
-              : !readyPools.length
-                ? isOwner
-                  ? 'Link a sample pool to save this spec. The grant is simulated.'
-                  : 'Ask an owner to link a sample pool.'
-                : poolChoice && !ready(selectedPool)
-                  ? 'This grant changed. Confirm a current pool before saving.'
-                  : 'Simulated grant. Saving a spec does not start a run.'}
-          </p>
+                <NativeSelectOption value="">
+                  {eligible.length ? 'Select a ready pool' : 'No ready pool'}
+                </NativeSelectOption>
+                {pools.map((pool) => (
+                  <NativeSelectOption
+                    key={pool.id}
+                    value={grantKey(pool)}
+                    disabled={!ready(pool) || (!!requiredPool && pool.id !== requiredPool)}
+                  >
+                    {pool.name} · {pool.status}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              <p role="status">
+                {!canEdit
+                  ? 'Read-only access. Ask an owner or operator to save a spec.'
+                  : !eligible.length
+                    ? requiredPool
+                      ? `This blueprint requires the ${requiredPool} pool. ${isOwner ? 'Connect it before saving.' : 'Ask an owner to connect it.'}`
+                      : isOwner
+                        ? 'Connect simulated compute before saving.'
+                        : 'Ask an owner to link a sample pool.'
+                    : !selectedPool && (poolChoice || (!editing && savedCompute(profile)))
+                      ? 'The grant changed. Choose a current pool before saving.'
+                      : requiredPool
+                        ? 'This blueprint sets the compute pool.'
+                        : 'Simulated compute. Saving does not start a run.'}
+              </p>
+              {!editing && !requiredPool && canEdit && selectedPool && (
+                <TaskDefaultAction profile={profile} pool={selectedPool} />
+              )}
+            </>
+          )}
           {unchanged && (
             <p role="status">
-              Change the answer, file rule, note or compute grant to save a new version.
+              Make a change before saving a new version.
             </p>
           )}
           <div className="wsSave">
-            {connect}
+            {!quickSetup && connect}
             <Button
               variant={connect ? 'outline' : 'default'}
               type="submit"
@@ -1095,6 +1255,10 @@ export function Workstream({
   const activeRun = latest && ['queued', 'running', 'held'].includes(latest.stage)
   const previous = stream?.versions.find((v) => v.number === (latest?.number ?? 0) - 1)
   const unanswered = latest?.guidance?.answer === null
+  const requirement = latest?.requirement ?? latest?.request
+  const [firstLine, ...remaining] = requirement?.split('\n') ?? []
+  const details = requirement === stream?.title ? ''
+    : firstLine?.trimEnd() === stream?.title ? remaining.join('\n') : requirement
   const readback = latest && (
     <div className="wsReadback">
       <section>
@@ -1155,7 +1319,7 @@ export function Workstream({
         <h2>Spec v{latest.number}</h2>
         <div className="wsFacts">
           <span>Blueprint</span>
-          <strong>{live ? 'Agent review v1' : orders ? 'Order export v1' : 'Fortnight v1'}</strong>
+          <strong>{latest.factory ? latest.factory.name+' v'+latest.factory.version : live ? 'Agent review v1' : orders ? 'Order export v1' : 'Fortnight v1'}</strong>
           <span>Base</span>
           <code>{baseLabel}</code>
           <span>Spec SHA-256</span>
@@ -1203,7 +1367,8 @@ export function Workstream({
     latest.snapshot &&
     latest.source_ref
   ) {
-    if (latest.field_id === 'publicNext' || latest.field_id==='nextTask') return <NextRun key={latest.digest} v={latest} owner={isOwner && stream.task?.state!=='unknown'} busy={busy || pending || !!conflict} grant={grantOkay} ready={downloadReady} error={error} id={stream.id} conflict={conflictNotice} history={<><ExecutionDetails execution={latest.execution} />{history}</>} download={()=>void download()} action={(op,extra,permit)=>void post('/api/workstreams/'+stream.id+'/'+op,{version:latest.number,digest:latest.digest,...extra},permit).then(next=>{if(next&&op==='revise'&&pinnedVersion)location.hash=taskHref(next)+'?v='+next.version})}/>
+    if (latest.field_id === 'publicNext' || latest.field_id==='nextTask') return <><BoundRule v={latest} sid={stream.id} profile={profile} current={grantOkay}/><TargetHistory v={latest} current={index.error?undefined:index.briefGate?.target}/><NextRun profile={profile} key={latest.digest} v={latest} owner={isOwner && stream.task?.state!=='unknown'} busy={busy || pending || !!conflict} grant={grantOkay} ready={downloadReady} error={error} id={stream.id} conflict={conflictNotice} history={<><ExecutionDetails execution={latest.execution} />{history}</>} download={()=>void download()} action={(op,extra,permit)=>void post('/api/workstreams/'+stream.id+'/'+op,{version:latest.number,digest:latest.digest,...extra},permit).then(next=>{if(next&&op==='revise'&&pinnedVersion)location.hash=taskHref(next)+'?v='+next.version})}/>
+    </>
     if (latest.field_id === 'shopAuto') return <ShopRun key={latest.digest} v={latest} owner={isOwner && stream.task?.state!=='unknown'} busy={busy || pending || !!conflict} grant={grantOkay} ready={downloadReady} error={error} id={stream.id} conflict={conflictNotice} history={<><ExecutionDetails execution={latest.execution} />{history}</>} download={()=>void download()} action={(op,extra,permit)=>void post('/api/workstreams/'+stream.id+'/'+op,{version:latest.number,digest:latest.digest,...extra},permit)}/>
     if (latest.journey)
       return (
@@ -1317,7 +1482,7 @@ export function Workstream({
         title={title}
         repo="vercel/ms"
         file="index.js"
-        description="Parse fortnight, fortnights, fn and ftn as 14 days. Keep existing units and formatting."
+        description={details || 'Parse fortnight, fortnights, fn and ftn as 14 days. Keep existing units and formatting.'}
         mode="Local replay"
         version={latest.number}
         taskPanels={[
@@ -1381,7 +1546,8 @@ export function Workstream({
             ),
           },
         ]}
-        progress={<TaskProgress v={latest} compact />}
+        workflow={latest.factory && <BoundRule v={latest} sid={stream.id} profile={profile} />}
+        progress={!latest.factory && <TaskProgress v={latest} compact />}
         branches={latest.report.branches}
         examples={latest.examples}
         selected={downloadReady ? selection?.branch : undefined}
@@ -1451,7 +1617,7 @@ export function Workstream({
                     sha256: candidate.attempt.sha256,
                   })
                 }
-                aria-label={`Select branch ${candidate.branch} candidate ${candidate.attempt.sha256}`}
+                aria-description={`Candidate SHA-256 ${candidate.attempt.sha256}`}
               >
                 Select {candidate.branch} for export
               </Button>
@@ -1588,13 +1754,17 @@ export function Workstream({
             <span className="taskBlueprint">SQLite · 766fd0d</span>
           </div>
           <h1 ref={heading} tabIndex={-1}>
-            {live ? 'Reconcile filtered shipments' : 'Export filtered orders'}
+            {latest?.requirement ? stream?.title : live ? 'Reconcile filtered shipments' : 'Export filtered orders'}
           </h1>
-          <p>
-            {live
-              ? 'Repair the export, verify its contents in Chrome and review the patch before delivery.'
-              : 'Let admins export the orders they need as CSV. Keep the list available to viewers.'}
-          </p>
+          {requirement ? (
+            details && !editing && <p className="wsRequirement">{details}</p>
+          ) : (
+            <p>
+              {live
+                ? 'Repair the export, verify its contents in Chrome and review the patch before delivery.'
+                : 'Let admins export the orders they need as CSV. Keep the list available to viewers.'}
+            </p>
+          )}
         </header>
       ) : (
         (!rid || stream) && (
@@ -1602,15 +1772,18 @@ export function Workstream({
             <div className="wsOrigin">
               <GitBranch size={16} aria-hidden /> vercel/ms <span>/</span> <code>index.js</code>{' '}
               <Badge>Local replay</Badge>
-              <span className="taskBlueprint">Fortnight v1</span>
+              <span className="taskBlueprint">
+                {visibleRule ? visibleRule.name + ' v' + visibleRule.version : 'Fortnight v1'}
+              </span>
             </div>
             <h1 ref={heading} tabIndex={-1}>
-              Support fortnight units
+              {latest?.factory || latest?.requirement ? stream?.title : pick.issue?.title || 'Support fortnight units'}
             </h1>
-            <p>
-              Parse fortnight, fortnights, fn and ftn as 14 days. Keep existing units and
-              formatting.
-            </p>
+            {requirement ? (
+              details && !editing && <p className="wsRequirement">{details}</p>
+            ) : (
+              <p>Parse fortnight, fortnights, fn and ftn as 14 days. Keep existing units and formatting.</p>
+            )}
           </header>
         )
       )}
@@ -1619,7 +1792,7 @@ export function Workstream({
           {error}
         </p>
       )}
-      {(!id || latest) && <TaskProgress v={latest} editing={editing} />}
+      {latest?.factory&&id&&!editing?<BoundRule v={latest} sid={id} profile={profile}/>:(!id||latest)&&<TaskProgress v={latest} editing={editing}/>}
       {id && !stream ? (
         loading ? (
           <Loading>Loading task…</Loading>
@@ -1707,7 +1880,7 @@ export function Workstream({
                     return (
                       <a key={item.id} href={taskHref(item)}>
                         <strong>
-                          {item.task?.blueprint?.startsWith('orders')
+                          {version?.requirement || item.task?.blueprint?.startsWith('orders')
                             ? item.title
                             : 'Support fortnight units'}
                         </strong>

@@ -21,6 +21,7 @@ import type { Version } from './Workstream'
 import { AgentBinding, type AgentPair } from './AgentBinding'
 import { TerminalGate } from './AgentOrders'
 import { TaskProgress } from './TaskPlan'
+import { preferredPool } from './defaultCompute'
 import './journeyTask.css'
 
 type Field = {
@@ -153,10 +154,10 @@ export function JourneyEditor({
     version ? version.pool_id + ':' + version.pool_generation : '',
   )
   const ready = pools.filter((p) => p.status === 'ready')
-  const only = ready.length === 1 ? ready[0].id + ':' + ready[0].generation : ''
+  const initialPool = !version && !choice ? preferredPool(tenant + '-owner', ready) : undefined
   useEffect(() => {
-    if (only && !choice) setChoice(only)
-  }, [only, choice])
+    if (initialPool) setChoice(initialPool.id + ':' + initialPool.generation)
+  }, [initialPool])
   const pool = ready.find((p) => p.id + ':' + p.generation === choice)
   const clear = () => {
     setSuggestion(undefined)

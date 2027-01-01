@@ -1,3 +1,5 @@
+import { TaskCompute } from './TaskCompute'
+import { firstSampleHost, saveCompute } from './defaultCompute'
 import { Loading } from './components/ui/skeleton'
 import { Hint } from './components/ui/tooltip'
 import { Trail } from './components/ui/breadcrumb'
@@ -25,8 +27,9 @@ import {
   rememberInterruption,
 } from './nativeGrant'
 import {clearBriefSession} from './BriefTask'
+import { Blueprints, Integration } from './FactoryPolicy'
 import { Workstream } from './Workstream'
-import { useWorkIndex, WorkIndex, workTitle, isReview, taskHref } from './WorkIndex'
+import { useWorkIndex, WorkIndex, workTitle, isReview, latestVersion, taskHref } from './WorkIndex'
 import { RelayRail } from './RelayRail'
 import { Catalog } from './Catalog'
 import { Repository } from './Repository'
@@ -408,7 +411,8 @@ export function QueueForm({
 export function route(hash: string, cloud = false, native = false) {
   const machine = cloud && /^#\/compute\/(run_[a-f0-9]{32})$/.exec(hash)
   if (machine) return { page: 'compute', id: machine[1], receipt: false }
-  if (cloud && hash === '#/compute') return { page: 'compute', id: '', receipt: false }
+  if (cloud && (hash === '#/compute' || (!native && hash === '#/compute/virtax')))
+    return { page: 'compute', id: '', receipt: false }
   if (hash === '#/runs' || (cloud && !native && hash === '#/tasks'))
     return { page: 'runs', id: '', receipt: false }
   const match = /^#\/(fleet|runs|approvals)\/(run_[0-9a-f]{32})(\/receipt)?$/.exec(hash)
@@ -442,6 +446,7 @@ const samplePages = [
   overview,
   projects,
   runs,
+  {key:'blueprints',label:'Blueprints'},
   templates,
   compute,
   ...reviews,
@@ -449,7 +454,7 @@ const samplePages = [
 ]
 const nativePages = [overview, runs, compute]
 const pageTitles: Record<string, string> = {
-  projects: 'Projects',
+  projects: 'Projects', blueprints:'Blueprints',
   approvals: 'Approval inbox',
   evidence: 'Evidence',
   compute: 'Compute',
@@ -479,12 +484,12 @@ function Dashboard({
     const line =
       profile && !native
         ? (location.hash.match(/^#\/tasks\/(ws_[0-9a-f]{32})(?:\?v=[1-9]\d*)?$/) ??
-          location.hash.match(/^#\/tasks\/new(?:\/orders)?$/) ??
+          location.hash.match(/^#\/tasks\/new(?:\/orders|\?(?:issue=1|factory=[a-f0-9]{64}))?$/) ??
           location.hash.match(/^#\/projects\/workstreams(?:\/(ws_[0-9a-f]{32}))?$/))
         : null
     const catalog =
       profile && !native
-        ? location.hash.match(/^#\/projects\/catalog(?:\/(ra_[0-9a-f]{32}))?$/)
+        ? location.hash.match(/^#\/projects\/catalog(?:\/(ra_[0-9a-f]{32})|\?(?:issue=1|factory=[a-f0-9]{64}))?$/)
         : null
     const repo =
       profile && !native ? location.hash.match(/^#\/projects\/repo(?:\/(ra_[0-9a-f]{32}))?$/) : null
@@ -496,7 +501,7 @@ function Dashboard({
       ...screen,
       page: template
         ? 'templates'
-        : profile && !native && location.hash === '#/settings'
+        : profile && !native && location.hash === '#/blueprints' ? 'blueprints' : profile && !native && ['#/settings','#/settings/integrations'].includes(location.hash)
           ? 'settings'
           : profile && !native && (line || catalog || repo || location.hash === '#/projects')
             ? 'projects'
@@ -551,12 +556,13 @@ function Dashboard({
   const [error, report] = useState('')
   const [sending, submit] = useState(false)
   const [settling, settle] = useState(false)
-  const [unknown, retry] = useState<Intent>()
+  const [unknown, retry] = useState<Intent & { makeDefault?: boolean }>()
   const inflight = useRef(false)
   const controller = useRef<AbortController | null>(null)
   const busy = sending || settling || !!unknown || !!offline || checking
   const selected = id && loaded === id ? observations[id] : undefined
   const ws = profile && queue?.workspace
+  const sampleHost = ws && !native ? firstSampleHost(ws) : undefined
   const interruptedGrant = ws?.pools.some((p) => p.status === 'interrupted')
   const hasCompute = (!ws || ws.pools.some(readyPool)) && (!native || queue?.jobs.length === 0)
   function add() {
@@ -634,6 +640,7 @@ function Dashboard({
         screen.repoId ||
         (screen.line ? 'workstreams' : screen.catalog ? 'catalog' : screen.repo ? 'repo' : '')) +
       (screen.templateId || '') +
+      (location.hash === '#/compute/virtax' ? 'virtax' : '') +
       receipt +
       (panel?.target || '') +
       (panel?.run || '')
@@ -769,7 +776,7 @@ function Dashboard({
     // A new pool observation does not change the identity of the reader.
   }, [showLibrary, ws?.profile, ws?.simulated, token, lock, offline, page])
 
-  async function dispatch(intent: Intent) {
+  async function dispatch(intent: Intent & { makeDefault?: boolean }) {
     if (inflight.current) return
     inflight.current = true
     const request = new AbortController()
@@ -785,9 +792,17 @@ function Dashboard({
         const ack = await jobsAPI<Workspace>('', token, intent, request.signal, profile, native)
         if (!matchesProfile(profile, ack, native))
           throw new Error('Unknown workspace acknowledgement')
+        let linked: Pool | undefined
+        if (intent.makeDefault && ack.simulated && intent.resource === 'compute') {
+          linked = ack.pools.find((p) =>
+            p.id === intent.body.pool_id && p.generation === intent.body.generation + 1 && readyPool(p),
+          )
+          if (linked && !saveCompute(profile, linked))
+            report('Compute linked. Browser storage is unavailable for the default.')
+        }
         showAdd(false)
         if (page !== 'projects') location.hash = '/compute'
-        return
+        return linked
       }
       const ack = await jobsAPI<{ id: string }>(
         intent.path,
@@ -843,9 +858,9 @@ function Dashboard({
     void dispatch({ key: workspaceKey(queue) + crypto.randomUUID(), path, body })
   }
 
-  function change(request: Change) {
+  async function change(request: Change, makeDefault = false) {
     if (busy || !queue || ws?.role !== 'owner') return
-    void dispatch({ key: workspaceKey(queue) + crypto.randomUUID(), path: '', ...request })
+    return dispatch({ key: workspaceKey(queue) + crypto.randomUUID(), path: '', ...request, makeDefault })
   }
 
   async function download() {
@@ -879,19 +894,22 @@ function Dashboard({
         index={index}
         view={view}
         canCreate={!!queue && !readOnly(queue.role)}
-        computeAction={
-          !hasCompute ? (ws.role === 'owner' ? 'Connect compute' : 'Check compute') : undefined
-        }
         grants={offline ? [] : ws.pools.filter(readyPool)}
         profile={profile}
       />
     ) : null
   const awaitingHistory = showLibrary && library === undefined && !offline
   const machines = !!id && page === 'compute'
+  const setupFirst = location.hash === '#/compute/virtax'
+  const githubCompute = ws?.simulated && !native && !index.shop && !index.nextFlow && !index.formAgent && (
+    <TaskCompute owner={profile === 'atlas-owner'} detail session={index.briefGate}
+      error={index.error} retry={index.reload} />
+  )
   const activeLine = index.items.find((item) => item.id === screen.lineId)
+  const reviewingResult = activeLine && ['tested', 'selected'].includes(latestVersion(activeLine)?.stage ?? '')
   const activePage =
     screen.line && location.hash.startsWith('#/tasks/')
-      ? 'runs'
+      ? reviewingResult ? 'approvals' : 'runs'
       : activeLine
         ? isReview(activeLine)
           ? 'approvals'
@@ -988,8 +1006,10 @@ function Dashboard({
         }
         action={
           page !== 'templates' &&
-          page !== 'settings' &&
+          page !== 'settings' && page !== 'blueprints' &&
           page !== 'projects' &&
+          !(ws?.simulated && !id && (page === 'runs' || page === 'approvals' ||
+            (page === 'fleet' && !queue?.jobs.length))) &&
           queue &&
           !readOnly(queue.role) &&
           (!native || !queue.jobs.length) &&
@@ -1181,10 +1201,15 @@ function Dashboard({
                 <Loading>Loading run…</Loading>
               )}
             </>
-          ) : page === 'settings' && ws?.simulated && !native ? (
+          ) : page === 'blueprints' && profile && ws?.simulated && !native ? (
+            <Blueprints key={profile} profile={profile} />
+          ) : page === 'settings' && profile && ws?.simulated && !native ? (
+            location.hash==='#/settings/integrations'?<Integration key={profile} profile={profile}/>:<>
             <WorkspaceSettings ws={ws} busy={busy} change={change} />
+            <div className="fpLine fpIntegrations"><b>Integrations</b><a href="#/settings/integrations">GitHub · repository access →</a></div></>
           ) : page === 'compute' && ws ? (
             <>
+              {setupFirst && githubCompute}
               <Compute
                 ws={ws}
                 jobs={queue.jobs}
@@ -1206,6 +1231,7 @@ function Dashboard({
                 }
               />
               {work('compute')}
+              {!setupFirst && githubCompute}
             </>
           ) : page === 'projects' && ws?.simulated && profile && !native ? (
             screen.line ? (
@@ -1224,6 +1250,13 @@ function Dashboard({
                   }))}
                 profile={profile}
                 link={add}
+                sampleHost={sampleHost && {
+                  ...sampleHost,
+                  link: () => change({
+                    resource: 'compute',
+                    body: { action: 'link', pool_id: 'linux', generation: 0, nodes: [sampleHost.node] },
+                  }, true),
+                }}
                 pools={ws.pools}
                 busy={busy}
               />

@@ -13,6 +13,7 @@ import {
 import { Directory, ComputeSteps } from './Cloud'
 import { Connection, extension, usePrivateLinks } from './FleetLinks'
 import { NativeRecords } from './NativeRecords'
+import { firstSampleHost, preferredPool, savedCompute } from './defaultCompute'
 import { operates, readyPool, tenantName, type Workspace } from './workspace'
 import type { Target } from './links'
 import { LandingPage } from './LandingPage'
@@ -173,10 +174,71 @@ export function WorkspaceStart({
   const ready = ws.pools.filter(readyPool)
   const paused = ws.pools.filter((p) => p.status !== 'unlinked' && !readyPool(p))
   const linked = ready.length > 0
-  const canRun = operates(ws.role)
+  const canRun = operates(ws.role) && (ws.role !== 'operator' || ws.operator_enabled)
   const owner = ws.role === 'owner'
   const target = ready.length === 1 ? ready[0] : undefined
   const name = ws.simulated ? tenantName[ws.tenant] : 'Private Virtax'
+  if (ws.simulated && !offline && canRun && (linked || (owner && !ws.pools.length))) {
+    const preferred = preferredPool(ws.profile, ready)
+    const sample = !savedCompute(ws.profile) && firstSampleHost(ws)
+    const hint = preferred
+      ? `${preferred.name} is your default compute. You can change it in Compute.`
+      : sample
+        ? `Creating your first task links ${sample.name} for simulated runs.`
+        : linked
+          ? 'Set a new default in Compute before creating a task.'
+          : 'Connect a simulated compute pool before saving your task.'
+    return (
+      <section className="fuStart">
+        <div className="ovTitle">
+          <h1>Start your first task</h1>
+          <p>{name} · Local simulation · No cloud charges</p>
+        </div>
+        <div className="box fuTask fuExample">
+          <div>
+            <h2>Describe a change</h2>
+            <p>Choose a project and enter your requirement. Review the plan before running it.</p>
+          </div>
+          <div className="fuActions">
+            {busy ? (
+              <Button variant="default" size="lg" disabled>New task</Button>
+            ) : (
+              <Button asChild variant="default" size="lg">
+                <a href="#/tasks/new">New task <ArrowRight /></a>
+              </Button>
+            )}
+            <Button asChild size="lg">
+              <a href="#/projects">Open projects</a>
+            </Button>
+          </div>
+          <div className="fuCompute">
+            <Server size={16} aria-hidden />
+            <p>{hint}</p>
+            {linked ? (
+              <Button asChild variant="link">
+                <a href="#/compute">View compute</a>
+              </Button>
+            ) : (
+              <Button variant="outline" disabled={busy} onClick={add}>Add compute</Button>
+            )}
+          </div>
+        </div>
+        {linked ? (
+          <div className="fuActions fuSampleJobs">
+            <span>Sample job · Duration parser</span>
+            <Button disabled={busy} onClick={start}>Run first job</Button>
+            <Button asChild variant="link">
+              <a href="#/templates">Run a reviewed inventory template</a>
+            </Button>
+          </div>
+        ) : (
+          <div className="fuNextUp">
+            <a href="/#/compute/single">Have your own VM? Open the setup guide <ArrowRight /></a>
+          </div>
+        )}
+      </section>
+    )
+  }
   const next = offline
     ? 'Check the connection'
     : linked

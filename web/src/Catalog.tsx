@@ -7,6 +7,7 @@ import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { ConfirmScope } from './RelayDialog'
+import { preferredPool } from './defaultCompute'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import './catalog.css'
@@ -277,20 +278,18 @@ export function Catalog({
   }, [rid, api, detailNonce])
 
   useEffect(() => {
+    const initial = !autoPool.current && pools.length
+      ? preferredPool(profile, pools.filter((pool) => pool.status === 'ready'))
+      : undefined
+    if (pools.length) autoPool.current = true
     setGrant((current) => {
       if (current) {
         const match = pools.find((pool) => pool.id === current.id)
         return match && match.generation === current.generation ? current : null
       }
-      if (!autoPool.current && pools.length > 0) {
-        autoPool.current = true
-        const ready = pools.filter((pool) => pool.status === 'ready')
-        const only = ready[0]
-        if (ready.length === 1 && only) return { id: only.id, generation: only.generation }
-      }
-      return null
+      return initial ? { id: initial.id, generation: initial.generation } : null
     })
-  }, [pools])
+  }, [pools, profile])
 
   const selected = sources.find((source) => sourceKey(source) === selectedSha) ?? sources[0]
   const selectedKey = selected ? sourceKey(selected) : ''
@@ -351,7 +350,7 @@ export function Catalog({
     prepareReason =
       'Start a fresh controller with RELAY_PUBLIC_AGENT=confirm in a terminal. Each session allows one run.'
   else if (!owner) prepareReason = 'Only the owner role can prepare a run.'
-  else if (!selected) prepareReason = 'Connect and select a repository source first.'
+  else if (!selected) prepareReason = 'Import and select a UI text file first.'
   else if (!currentValue || !originalValid)
     prepareReason = 'The selected field must contain 1–320 characters of safe plain ASCII text.'
   else if (!REQUEST.test(request))
@@ -363,7 +362,7 @@ export function Catalog({
   else if (locked) prepareReason = 'Wait for the current operator action to finish.'
   let importReason = ''
   if (!enabled) importReason = 'Public import is not enabled.'
-  else if (!owner) importReason = 'Only the owner role can import a repository.'
+  else if (!owner) importReason = 'Only the workspace owner can import a file.'
   else if (!repo || !revision || !path) importReason = 'Repository, commit, and file are required.'
   else if (!importConsent) importReason = 'Confirm reading this public file and its MIT notice.'
   else if (locked) importReason = 'Wait for the current operator action to finish.'
@@ -506,8 +505,6 @@ export function Catalog({
     titleRef.current.focus({ preventScroll: true })
     window.scrollTo({ top: 0 })
   }, [importVisible])
-  const title =
-    sources.length === 0 && runs.length === 0 ? 'Connect a repository' : 'Repository changes'
 
   if (rid)
     return (
@@ -749,7 +746,17 @@ export function Catalog({
       </section>
     )
 
-  if (briefGate && owner && !textOnly) return <BriefCreate offer={briefGate} {...{currentPair, pools, busy, link, api}} onText={()=>setTextOnly(true)}/>
+  if (briefGate && owner && !textOnly) return <BriefCreate profile={profile} offer={briefGate} {...{currentPair, pools, busy, link, api}} onText={()=>setTextOnly(true)}/>
+  if (!textOnly && /[?](factory=|issue=)/.test(location.hash))
+    return (
+      <section className="fpPage">
+        <Trail items={[{ label: 'Projects', href: '#/projects' }, { label: 'Browser QA' }]} />
+        <h1>Private session required</h1>
+        <p>This workflow needs the owner's Next.js launcher, a reviewed public revision and a coding and QA pair. A sample workspace cannot authorize it.</p>
+        <p>See docs/brief.md for the one-task setup. No repository has been connected.</p>
+        <a href="#/blueprints">Choose a local replay instead →</a>
+      </section>
+    )
   if (nextFlow && owner && !textOnly) return <NextCreate offer={nextFlow} {...{currentPair, pools, busy, link, api}} onText={()=>setTextOnly(true)}/>
   if (shop && owner && !textOnly) return <ShopCreate offer={shop} {...{currentPair, pools, busy, link, api}} onText={()=>setTextOnly(true)}/>
   if (forms && enabled && owner && !textOnly)
@@ -781,13 +788,13 @@ export function Catalog({
       <div className="catx-heading">
         <div>
           <h1 tabIndex={-1} ref={titleRef}>
-            {importVisible ? 'Connect a repository' : title}
+            {importVisible ? 'GitHub UI text files' : 'Review UI text changes'}
           </h1>
           <p className="catx-subtitle">
             {importVisible
               ? enabled
-                ? 'Choose a GitHub branch and save its current revision to this workspace.'
-                : 'Public GitHub access is off. You can inspect the sample form below.'
+                ? 'Import a single JSON file from a public repository to review a wording change.'
+                : 'Public import is off. Try the VS Code example to preview the form offline.'
               : 'Review the pinned file before requesting a change.'}
           </p>
         </div>
@@ -809,7 +816,7 @@ export function Catalog({
           ) : importVisible && enabled && !owner ? (
             <section className="catx-panel">
               <h2>Owner access required</h2>
-              <p>Ask the workspace owner to select a repository and pin a public revision.</p>
+              <p>Ask the workspace owner to import a public UI text file.</p>
               <Button asChild>
                 <a className="catx-button catx-secondary" href="#/projects">
                   Return to projects
@@ -831,7 +838,7 @@ export function Catalog({
                 />
               ) : (
                 <>
-                  <h2>Pin a public UI text file</h2>
+                  <h2>{enabled ? 'Choose a file by commit' : 'Preview a file import'}</h2>
                   <p>
                     Use a public GitHub repository with an MIT license at its root. Choose a flat
                     JSON file up to 32 KiB ending in a newline. Supported names include en.json,
@@ -861,18 +868,18 @@ export function Catalog({
                       />
                     </label>
                     <label htmlFor="catx-revision">
-                      Commit
+                      Commit SHA
                       <Input
                         id="catx-revision"
                         value={revision}
                         onChange={(event) => setRevision(event.target.value)}
-                        placeholder="40 lowercase git hex"
+                        placeholder="40 lowercase hexadecimal characters"
                         autoComplete="off"
                         required
                       />
                     </label>
                     <label htmlFor="catx-path">
-                      File
+                      File path
                       <Input
                         id="catx-path"
                         value={path}
@@ -908,7 +915,7 @@ export function Catalog({
                     type="submit"
                     disabled={Boolean(importReason)}
                   >
-                    {pending ? 'Connecting…' : browse ? 'Import file' : 'Connect repository'}
+                    {pending ? 'Importing…' : 'Import file'}
                   </Button>
                   {importReason && <p className="catx-reason">{importReason}</p>}
                 </>
@@ -969,7 +976,7 @@ export function Catalog({
               </div>
               <div className="catx-form-grid">
                 <label htmlFor="catx-source">
-                  Connected source
+                  Imported file
                   <NativeSelect
                     id="catx-source"
                     value={sourceKey(selected)}
@@ -1207,8 +1214,8 @@ export function Catalog({
             <p>
               {enabled
                 ? owner
-                  ? 'Save a public commit for review. This does not clone code, start a VM or write to GitHub.'
-                  : 'Ask a workspace owner to connect a repository.'
+                  ? 'Relay reads the file and license at the selected commit. No code runs and GitHub stays unchanged.'
+                  : 'Ask a workspace owner to import a file.'
                 : 'Public import is disabled. An owner must opt in on the trusted machine.'}
             </p>
             <details>

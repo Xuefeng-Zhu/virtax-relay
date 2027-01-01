@@ -4,9 +4,6 @@
   flex: none;
   color: var(--rui-muted);
 }
-.rxRail .rxSecondary svg {
-  display: none;
-}
 .rxRail .rxActionHint {
   display: inline-flex;
   min-width: 0;
@@ -92,7 +89,6 @@
     & .rxNewJob span,
     & .rxAccountCopy,
     & .rxAccountFooter span,
-    & .rxSecondary span,
     & .clSwitch > :not(.clMonogram),
     & .relayQuick > :not(.relayQuickIcon) {
       display: none;
@@ -117,15 +113,13 @@
       margin: 8px 0 0;
     }
     & .rxPrimary,
-    & .rxSecondary,
     & .rxAccount {
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 4px;
     }
-    & .rxNavLink,
-    & .rxSecondary a {
+    & .rxNavLink {
       display: flex;
       align-items: center;
       justify-content: center;
@@ -143,21 +137,6 @@
       min-width: 16px;
       height: 16px;
       font-size: 10px;
-    }
-    & .rxSecondary {
-      margin: 0;
-      padding: 0 0 10px;
-    }
-    & .rxSecondary a:hover {
-      background: var(--rui-line);
-    }
-    & .rxSecondary a[aria-current='page'] {
-      background: var(--rui-peach);
-    }
-    & .rxSecondary svg {
-      display: block;
-      width: 19px;
-      height: 19px;
     }
     & .rxRailAction {
       margin: 12px 0 0;

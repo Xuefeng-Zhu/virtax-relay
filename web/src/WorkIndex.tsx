@@ -5,12 +5,6 @@ import { Loading } from './components/ui/skeleton'
 import { Badge } from './components/ui/badge'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from './components/ui/dropdown-menu'
 import './workIndex.css'
 import { StatusTag } from './ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -33,6 +27,7 @@ import {
 
 import type { BriefFields, BriefOffer } from './BriefTask'
 export interface EntryVersion extends BriefFields {
+  requirement?: string
   guidance?: { answer: 'matching' | 'page' | null; question: string }
   scope?: 'matching' | 'page'
   brief?: string
@@ -113,6 +108,7 @@ function contextFor(v: EntryVersion, decision?: Decision) {
   if(v.design && decision==='Review result') return 'Review the local PR draft · '+(v.effective_scope?.goal || v.design.plan.goal)
   if(v.design) return v.effective_scope?.goal || v.design.plan.goal
   if (decision === 'Review result' && v.scope && 'report' in v) return orderImpact(v as Version)
+  if (v.requirement?.includes('\n')) return v.requirement.slice(v.requirement.indexOf('\n') + 1)
   if (v.brief) return v.brief
   if (v.scope)
     return v.scope === 'matching'
@@ -135,6 +131,7 @@ function shortId(id: string): string {
 
 export function workTitle(item: Entry) {
   const latest = latestVersion(item)
+  if (latest?.requirement) return item.title
   if (latest?.design?.plan.goal && latest.brief) return latest.effective_scope?.goal || latest.design.plan.goal
   return item.title === 'Parse fortnight durations' ? 'Support fortnight units' : item.title
 }
@@ -301,6 +298,17 @@ export function useWorkIndex(profile: string | undefined, routeKey: string, gran
     const timer = window.setTimeout(reload, 1500)
     return () => window.clearTimeout(timer)
   }, [loading, items, reload])
+  const nativeOffer = match && result.briefGate?.target?.state
+  useEffect(() => {
+    if (!nativeOffer || nativeOffer === 'local' || nativeOffer === 'unconfigured') return
+    const recheck = () => { if (!document.hidden) reload() }
+    const timer = window.setInterval(recheck, 15000)
+    document.addEventListener('visibilitychange', recheck)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', recheck)
+    }
+  }, [nativeOffer, reload])
   const pending = countDecisions(items, grants)
 
   return {
@@ -385,7 +393,6 @@ const ROW_ICONS: Record<IconKind, typeof ClipboardList> = {
 
 export interface WorkIndexProps {
   grants?: { id: string; generation: number }[]
-  computeAction?: string
   canCreate?: boolean
   profile?: string
   index: ReturnType<typeof useWorkIndex>
@@ -440,7 +447,6 @@ export function WorkIndex({
   view,
   profile,
   canCreate,
-  computeAction,
   grants,
 }: WorkIndexProps) {
   const displayKey = 'relay.taskView.' + profile
@@ -655,38 +661,11 @@ export function WorkIndex({
               </div>
             )}
             {canCreate && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="default">
-                    <Plus aria-hidden />
-                    New task
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  sideOffset={8}
-                  collisionPadding={12}
-                  className="relayAccounts taskChooser"
-                  aria-label="Choose a task"
-                >
-                  <DropdownMenuItem asChild>
-                    <a href="#/tasks/new/orders" className="relayAccounts__item">
-                      <FlaskConical aria-hidden size={16} />
-                      <span>
-                        Export filtered orders<small>Northwind Orders · Browser review</small>
-                      </span>
-                    </a>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <a href="#/tasks/new" className="relayAccounts__item">
-                      <GitBranch aria-hidden size={16} />
-                      <span>
-                        Support fortnight units<small>vercel/ms · Recorded repair</small>
-                      </span>
-                    </a>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Button asChild variant="default">
+                <a href="#/tasks/new">
+                  <Plus aria-hidden /> New task
+                </a>
+              </Button>
             )}
           </div>
         )}
@@ -698,16 +677,10 @@ export function WorkIndex({
             <h3>No project tasks yet</h3>
             <p>
               {canCreate
-                ? 'Choose a project to test a web app or compare two local library patches.'
+                ? 'Select a project and describe what you want to change.'
                 : 'A workspace owner or operator can create a task.'}
             </p>
           </div>
-          {computeAction && (
-            <a href="#/compute">
-              {computeAction}
-              <ArrowRight size={14} aria-hidden />
-            </a>
-          )}
           <a href="#/projects">
             View projects <ArrowRight size={14} aria-hidden />
           </a>

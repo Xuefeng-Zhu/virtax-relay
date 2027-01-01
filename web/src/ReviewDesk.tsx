@@ -60,6 +60,7 @@ type ReviewDeskProps = {
   mode: string
   version?: number
   taskPanels?: { id: string; label: string; content: ReactNode }[]
+  workflow?: ReactNode
   progress?: ReactNode
   branches: Branch[]
   examples: Example[]
@@ -225,6 +226,7 @@ export function ReviewDesk({
   mode,
   version,
   taskPanels,
+  workflow,
   progress,
   branches,
   examples,
@@ -324,6 +326,7 @@ export function ReviewDesk({
 
   if (selectedPassing)
     verdictSubline =
+      workflow ? 'Selecting a result or downloading a ZIP never authorizes a repository write.' :
       'Local ZIP with PR.md, patch, source, license and test evidence. Nothing is published.'
   const attempt = winner?.attempt
   const exampleRows: CompareRow[] = examples.map((example, index) => ({
@@ -506,6 +509,7 @@ export function ReviewDesk({
         <p className="rdDescription">{description}</p>
         {notice !== undefined && notice !== null && <div className="rdNotice">{notice}</div>}
 
+        {workflow}
         <ViewTabs
           label="Review views"
           listClass="rdTabs"

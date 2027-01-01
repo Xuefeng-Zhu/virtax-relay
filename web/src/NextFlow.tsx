@@ -1,3 +1,4 @@
+import { placement } from './TaskCompute'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
@@ -49,12 +50,12 @@ type CreateProps = {
 type RunProps = Pick<
   ReviewProps,
   'v' | 'owner' | 'grant' | 'busy' | 'ready' | 'error' | 'id' | 'history' | 'download'
-> & { conflict: ReactNode; action: (op: string, extra?: object, permit?: string) => void }
+> & { profile?: string; conflict: ReactNode; action: (op: string, extra?: object, permit?: string) => void }
 const steps = [
   [
     'baseline',
     'Build the original app',
-    'Compile the pinned source in a local sandbox with a locked Next.js toolchain.',
+    'Compile the pinned source in the assigned environment with a locked Next.js toolchain.',
   ],
   [
     'explore',
@@ -239,8 +240,8 @@ function Context({
         <AgentBinding pair={pair} pinned />
       </details>
       <p>
-        The brief, public code and browser observations go to the assigned CLIs. Local builds use a
-        normalized Next.js runtime and system fonts. No GitHub writes.
+        The brief, public code and browser observations go to the assigned CLIs. Builds use a
+        normalized Next.js runtime and system fonts. A run cannot publish changes.
       </p>
     </aside>
   )
@@ -409,6 +410,7 @@ export function NextCreate({ offer, currentPair, pools, link, busy, api, onText 
   )
 }
 export function NextRun({
+  profile,
   v,
   owner,
   grant,
@@ -452,6 +454,7 @@ export function NextRun({
   if (v.field_id === 'nextTask' && (v.stage === 'review' || waiting))
     return (
       <BriefPlan
+        profile={profile}
         {...{ v, id, owner, action, history }}
         disabled={blocked}
         context={
@@ -459,7 +462,7 @@ export function NextRun({
             planned
             src={src}
             pair={v.agents}
-            pool={'Atlas Linux · simulated · generation ' + v.pool_generation}
+            pool={v.target?placement(v.target):'Atlas Linux · simulated · generation ' + v.pool_generation}
           />
         }
         notices={
@@ -576,7 +579,7 @@ export function NextRun({
           planned={v.field_id === 'nextTask'}
           src={src}
           pair={v.agents}
-          pool={'Atlas Linux · generation ' + v.pool_generation}
+          pool={v.target?placement(v.target):'Atlas Linux · generation ' + v.pool_generation}
         />
       </div>
       <details>
@@ -1062,9 +1065,8 @@ function NextReview({
       <details>
         <summary>Execution history · {Object.keys(report.turns).length} CLI calls</summary>
         <p>
-          Local Next.js builds ·{' '}
-          {report.builds.map((b) => (b.elapsed_ms / 1000).toFixed(1) + 's').join(' → ')} · Simulated
-          allocation
+          {v.target?.kind==='virtax'?'Virtax guest builds':'Local Next.js builds'} ·{' '}
+          {report.builds.map((b) => (b.elapsed_ms / 1000).toFixed(1) + 's').join(' → ')} · Simulated scheduling slot
         </p>
         <div className="srLayout">
           <div>{history}</div>
@@ -1072,7 +1074,7 @@ function NextReview({
             planned={v.field_id === 'nextTask'}
             src={src}
             pair={v.agents}
-            pool={'Atlas Linux · generation ' + v.pool_generation}
+            pool={v.target?placement(v.target):'Atlas Linux · generation ' + v.pool_generation}
           />
         </div>
       </details>

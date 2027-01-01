@@ -25,6 +25,7 @@ import type { Version } from './Workstream'
 import { PagePlan, PageEvidence, pageBrief, pageExamples, validPages } from './PageFlow'
 import { AppIntro, AppRules, AppEvidence, appBrief, switches, type AppSource } from './AppTask'
 import { TaskProgress } from './TaskPlan'
+import { preferredPool } from './defaultCompute'
 import './formTask.css'
 import { JourneyEditor, type JourneySource } from './JourneyTask'
 
@@ -180,6 +181,7 @@ export function FormImport({
           ) : (
             <Editor
               {...{ src, pools, link, currentPair, pages }}
+              profile={tenant + '-owner'}
               busy={locked}
               save={(body) => void submit('/api/workstreams', body)}
             />
@@ -314,6 +316,7 @@ function starter(kind: string): [string, Example[]] {
 }
 function Editor({
   pages = false,
+  profile,
   currentPair,
   src,
   version,
@@ -321,7 +324,13 @@ function Editor({
   link,
   busy,
   save,
-}: Compute & { pages?: boolean; src: Import; version?: Version; save: (body: object) => void }) {
+}: Compute & {
+  pages?: boolean
+  profile?: string
+  src: Import
+  version?: Version
+  save: (body: object) => void
+}) {
   const fields = 'fields' in src ? src.fields : []
   const app = 'adapter' in src
   const offerPages = app && src.adapter === 'next' && pages && !version
@@ -346,10 +355,10 @@ function Editor({
   const [choice, setChoice] = useState(
     version ? version.pool_id + ':' + version.pool_generation : '',
   )
-  const only = ready.length === 1 ? ready[0].id + ':' + ready[0].generation : ''
+  const initialPool = profile && !version && !choice ? preferredPool(profile, ready) : undefined
   useEffect(() => {
-    if (only && !choice) setChoice(only)
-  }, [only, choice])
+    if (initialPool) setChoice(initialPool.id + ':' + initialPool.generation)
+  }, [initialPool])
   const pool = ready.find((p) => p.id + ':' + p.generation === choice)
   const target = fields.find((f) => f.id === field)
   const issue =

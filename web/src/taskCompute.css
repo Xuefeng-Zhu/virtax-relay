@@ -1,0 +1,124 @@
+.tcPanel,
+.tcRecord {
+  margin: 20px 0;
+  padding: 20px 22px;
+  border: 1px solid #dce1e7;
+  border-radius: 12px;
+  background: #fff;
+  color: #181e29;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.tcTop,
+.tcLead,
+.tcBody,
+.tcButtons,
+.tcRecord > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tcTop,
+.tcBody,
+.tcRecord > div {
+  justify-content: space-between;
+}
+.tcLead {
+  font-size: 13px;
+  font-weight: 600;
+}
+.tcLead svg {
+  color: #c84c12;
+}
+.tcLead span {
+  color: #959da9;
+}
+.tcBody {
+  margin: 16px 0;
+  gap: 18px;
+}
+.tcBody > div:first-child {
+  flex: 1 1 420px;
+  max-width: 720px;
+}
+.tcPanel h2 {
+  font-size: 21px;
+  font-weight: 640;
+  line-height: 1.28;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+.tcPanel p,
+.tcRecord p {
+  margin: 5px 0 0;
+  color: #505d6e;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.tcPanel .tcPin {
+  color: #232e3f;
+}
+.tcGuide {
+  margin: 18px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  list-style: none;
+}
+.tcGuide li,
+.tcFoot,
+.tcRecord span {
+  color: #566275;
+  font-size: 13px;
+}
+.tcGuide b {
+  display: block;
+  color: #222935;
+  margin-bottom: 4px;
+}
+.tcGuide a,
+.tcRecord a {
+  color: #1a4f9d;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tcFoot,
+.tcRecord details {
+  border-top: 1px solid #e5e8ec;
+  padding-top: 12px;
+}
+.tcRecord details {
+  margin-top: 12px;
+}
+.tcRecord summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.tcRecord code {
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .tcPanel,
+  .tcRecord {
+    padding: 16px;
+    margin: 14px 0;
+  }
+  .tcGuide {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .tcButtons:empty {
+    display: none;
+  }
+  .tcBody {
+    gap: 12px;
+  }
+  .tcLead {
+    gap: 6px;
+  }
+}
