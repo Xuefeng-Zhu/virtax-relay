@@ -144,6 +144,11 @@ and delivery receipts. These checks do not establish physical VM isolation, publ
 
 The Q04 journey starts a fresh private database and Northwind project at each
 width. It uses taps at 320 and 390 CSS pixels and clicks at 1440 pixels.
+An additional disposable Chrome profile sets the browser's own page zoom
+to 200%. The 1440 × 940 window then measures 720 × 470 CSS pixels. It checks
+the confirmation title, description and focused buttons before any automated
+click can scroll them into view. Keyboard scrolling must leave the actions
+reachable and preserve focus.
 It follows a Task through
 review and checks a fixed preview in a separate browser window. A synthetic P1
 then links recovery, business compensation, repair, release and closure. The

@@ -82,6 +82,65 @@ counts remain zero and the status is missing. Project members can read the
 latest 20 sanitized records for the current writer via
 `GET /api/hub/projects/{pid}/services/{sid}/telemetry`.
 
+### Run the collectors
+
+The [collector](../server/hub/collect.py) uses an existing migrated Hub
+ledger. Set `RELAY_DATABASE_URL` in the trusted worker environment. Run each
+feed as its own process so a slow backup check cannot delay request samples.
+For one poll add `--once` before the feed name. The worker reports state
+changes and batch sizes. An empty poll reports `idle`. An unavailable provider
+produces a nonzero exit in one-shot mode. Count changes in the service view
+reflect unique observations. A retry never advances their timestamps.
+
+```sh
+python -m server.hub.collect --project "$PROJECT" --actor "$OWNER" \
+  --environment "$PROD" --generation "$GEN" gateway --name "$RUNTIME"
+```
+
+The [gateway reader](../server/hub/gateway_evidence.py) requires the local
+Docker socket and the deployed Northwind runtime name `relay-h-<16 hex digits>`.
+It checks the deployed gateway, Web and API container identities and active
+route before and after sampling. Give Docker access only to trusted operators.
+The reader does not load service passwords. Replace the reader on a generation
+change. New containers require a matching deployment receipt.
+
+This profile samples up to 49 recent HTTP log and span pairs per poll.
+Web and API requests each have their own trace ID. The pinned Web application
+does not propagate trace context across its upstream request. Queue overflow
+and high traffic can discard samples. Do not use these samples as the request
+denominator for performance or billing.
+
+```sh
+python -m server.hub.collect --project "$PROJECT" --actor "$OWNER" \
+  --environment "$PROD" --generation "$GEN" backup --root "$ARCHIVE" \
+  --pg-bin "$PG_BIN" --revision "$REVISION" --service "$PG_SERVICE" \
+  --system-id "$SYSTEM_ID" --timeline "$TIMELINE" --segment-bytes "$SEGMENT_BYTES"
+```
+
+The [backup reader](../server/hub/backup_evidence.py) takes absolute paths
+to a protected archive and trusted matching 64-bit PostgreSQL utilities.
+Bind it to one service, deployment and database cluster. Start a new reader
+when the binding changes. The backup provider supplies a plain physical
+backup in `base/` with a version 2 manifest and SHA256 checksums, plus complete
+segments in `wal/`. Keep the files stable during verification. Symlinks and
+external tablespaces are unsupported.
+
+Publish `evidence.json` atomically after the files are ready. Include
+`project_id`, `environment_id`, integer `generation`, `revision_id`,
+`service_id`, decimal string `system_id`, integer `timeline` and `segment_bytes`.
+Set `observed_at` to the provider observation time in Unix seconds, `target`
+to the recovery LSN, `backup_sha256` to the SHA256 of the original
+`base/backup_manifest` bytes and `expected` to the map of required segment
+names to original SHA256 values. Keep these receipts independent of the
+copy being checked. See the [physical backup drill](../tests/hub_backup_oci.py).
+
+The reader checks each required file and WAL header, runs `pg_verifybackup`
+and uses `pg_waldump` through the target. The default verification budget is
+30 seconds. Observations must still be within the 60-second ingestion window
+at completion. A stale receipt leaves the last accepted timestamp unchanged.
+Only the compact recovery index reaches Hub. Schedule actual recovery drills
+separately.
+
 ## Connect a Virtax worker
 
 Use [Virtax](../server/hub/virtax.py) in the trusted worker process. Supply a client bound to the operator's reservation, a fresh physical placement reader, a restricted guest probe and read-only workload receipts. The API process does not receive these capabilities.

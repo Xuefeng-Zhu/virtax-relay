@@ -13,6 +13,12 @@ incident requests a Point. The Point records the state when the capture occurred
 An overwritten value or an expired queue item can disappear before detection.
 Use [routine diagnostics](hub.md#routine-diagnostics) to investigate the lead-up.
 
+If a claim is rejected before dispatch, Relay releases the unsent request
+and keeps its operation ID for the next attempt. Reopening investigation
+allows one fresh request under current authorization. An active lease,
+an unknown result or a confirmed capture cannot take this path. Reconcile
+ambiguous work with the provider before any retry.
+
 The separate `rolling_snapshots` project gate opts into scheduled whole-VM
 captures. It starts disabled for both new installations and upgrades. Existing
 investigation grants, historical Points and pins are preserved. Disabling and

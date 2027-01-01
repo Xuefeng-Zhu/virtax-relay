@@ -24,6 +24,32 @@ It then uses [the operator CLI](hub.md#release-a-project) and HTTP approvals to 
 local target and change just the API. The first gate must reject an upgrade. Check the generated
 `summary.json` for `provision_recovery`, `local_releases`, the two order lists and the two sets of
 service versions. The local TLS certificates use a disposable CA with certificate-signing key usage.
+The drill starts the [diagnostics reader](hub.md#run-the-collectors) separately after
+each release. It checks paired Web and API logs and spans, a new route epoch,
+and zero VM captures from routine collection.
+
+## Managed Development Base
+
+Use [ManagedBase](../server/hub/managed_base.py) as the runtime for
+[ProjectBuilder](hub-github.md#connect-an-isolated-base-builder). Supply a
+trusted Virtax platform, provider and expected development seed ID. The
+provider implements `allocate`, `attach`, `seed` and `read_development`.
+Apply `ownership(op)` to the VM, private network and each writable disk in
+addition to the placement and disk role labels. Allocation and seeding use
+the current lease. Attach and inspection must be read-only.
+
+Before checkpointing, Relay checks the service images and versions, the
+placement reservation, exclusive disk and network attachments, memory and
+disk identity, private routing, seed and absence of production or controller
+access. An ambiguous allocation stays held. After a lost checkpoint reply,
+lookup requires the verified journal and rechecks that same VM and release.
+Only the Base publisher may request the Point.
+
+The [six-service test](../tests/hub_base_oci.py) uses live Docker containers
+and PostgreSQL with an offline Virtax inventory. It checks a lost checkpoint
+reply, a broken API commit that leaves the previous Base in place, and a
+successful correction without rebuilding Web. A single live Virtax trial
+joining this exact compiler, guest admission and checkpoint path is still open.
 
 ## Calling the manager
 

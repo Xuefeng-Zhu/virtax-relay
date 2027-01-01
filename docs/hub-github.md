@@ -100,7 +100,8 @@ The [project builder](../server/hub/base_build.py) requires three operator integ
    accepts the flat Northwind API and Web layouts and audited recipes. Use a single
    writer per OCI layout. Each input is relative to the selected service directory.
    Supply a compiler and artifact store for other workloads. This local compiler
-   does not upload images.
+   does not upload images. The optional [registry adapter](hub-build.md#verify-images-through-a-registry)
+   verifies the distributed artifacts in a separate runtime cache.
 2. Supply `service_profile(catalog, images)` to turn approved service declarations
    and immutable digests into a complete [service revision](../server/hub_build.py).
    Include commands, migrations, dependencies and development-only configuration
@@ -112,7 +113,8 @@ The [project builder](../server/hub/base_build.py) requires three operator integ
    guard before mutations, create one isolated VM, apply the migrations and seed
    synthetic data. Report the operation, environment, generation, machine, verified
    isolation, synthetic data policy and lack of production access. Include TLS and
-   health observations with the version digest for every running service. The
+   health observations with the version and the actual image digest for every
+   running service. See the [managed runtime](hub-host.md#managed-development-base). The
    platform captures the Point after these checks.
 
 If the compiler fails before runtime dispatch, the old Base stays recommended.
@@ -328,5 +330,5 @@ merged image. The gateway loses its reply after committing the switch. The test 
 one switch, a drained old API, the actual running image ID, unchanged non-API containers
 and volumes, and one successful shipment after duplicate submission. The existing
 incompatible order and Redis dead letter remain for separate compensation review.
-Both modes simulate GitHub and use isolated local data. Neither contacts a production
-environment or publishes an image.
+Both modes simulate GitHub and use isolated local data. They publish no image
+unless the local `RELAY_HUB_TEST_REGISTRY=1` drill is explicitly selected.
