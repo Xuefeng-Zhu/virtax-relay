@@ -91,7 +91,7 @@ def test_delayed_capture_never_runs_as_a_catchup(hub):
         assert old in result["gaps"] and not result["covered"]
 
 
-@pytest.mark.parametrize("timing", ["queue", "last_check", "after_send"])
+@pytest.mark.parametrize("timing", ["queue", "last_check", "after_send", "lost_reply"])
 def test_pressure_at_each_side_of_sdk_dispatch(hub, timing):
     h = hub
     owner, _, _, rid, *_ = trial(h)
@@ -134,25 +134,33 @@ def test_pressure_at_each_side_of_sdk_dispatch(hub, timing):
 
     if timing == "queue":
         pause()
-    if timing == "after_send":
+    if timing in ("after_send", "lost_reply"):
         original = lab.client.machine.capture
 
         def slow(*args, **kwargs):
             response = original(*args, **kwargs)
             pause()
+            if timing == "lost_reply":
+                raise TimeoutError("capture acknowledgement lost")
             return response
 
         lab.client.machine.capture = slow
     platform = Virtax(h.database, lab.client, placement, lab.guest)
     worker = Worker(h.database, "capture", {"capture": Points(h.database, platform, None)})
     result = worker.tick(op)
-    if timing == "after_send":
+    if timing == "lost_reply":
+        assert result["status"] == "held" and len(lab.cuts) == 1
+        assert worker.tick(op) is None
+    elif timing == "after_send":
         assert result["status"] == "completed" and len(lab.cuts) == 1
     else:
         assert result == dict(id=op, status="skipped", reason="paused") and not lab.cuts
     with h.database.connect() as db, db.transaction():
         now = monitor._seconds(db)
         next_plan = monitor.captures(db, owner, now=now, health=sample(h, now))
+    if timing == "lost_reply":
+        assert not next_plan["capture"] and op in next_plan["pending"]
+        return
     if timing == "after_send":
         assert next_plan["pins"][iid]["additional"] == [result["receipt"]["point_id"]]
         return
