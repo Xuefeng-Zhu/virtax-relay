@@ -57,11 +57,11 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | G05 | G04 | partial | Offline inventory covered task and preview freeze, release, detached restoration, expiry and a lost deletion reply. Real seven-day verification remains open under Q01. |
 | U09 | U07, G05 | local | Current-candidate approval, pending receipt and merged/closed presentation with controlled PR outcomes. |
 | L01 | I05, R02, R03, C09 | local | Independent CLI staging and owner approvals bind first launch to the full inventory and upgrades to one service. Tested revocation and stale scope rejection. |
-| L02 | L01 | partial | CLI and HTTP approvals launched a clean local Docker target, then upgraded only the API with persistent volumes and network unchanged. No approved external deployment target. |
+| L02 | L01 | partial | Local Docker upgraded only the API after approval. A lost gateway reply led to one switch. Container identity, retained orders, volumes and network were checked. Controlled failures exercised fallback and an uncertain route. No external deployment target. |
 | L03 | I05, R02, R03 | partial | Independent dispatch and approved-revision rollback verified with a local runtime and controlled backend. |
 | U10 | L02, L03, U08 | local | Release and recovery details with stale target rejection. |
 | O01 | U09, U10 | partial | Reproduction gaps, missing source, budget, repeated edits, changed approvals and plan drift tested. Automatic repair stopped at review. Live Kiro retry exercised separately. Physical investigation handoff pending. |
-| O02 | O01 | partial | Compatibility failure and repair verified in Docker. [Merge build checks](hub-github.md#build-a-merged-revision) cover the confirmed commit, isolated regression and independent release review with simulated GitHub. Live merge, image publication and deployment remain unverified. |
+| O02 | O01 | partial | [Merge build checks](hub-github.md#build-a-merged-revision) exercised a local two-parent Git merge, isolated regression, independent approval and verified Docker cutover. GitHub was simulated. Live PR merge, registry publication and external deployment remain unverified. |
 | O03 | U09, U10 | local | 16 simulated compensations, stale scopes, lost response and idempotent continuation. |
 | U11 | O02, O03 | local | Independent decisions and closure checks driven through API and browser fixtures. |
 | Q01 | G05 | pending | Two incident snapshots are held separately. They cannot prove seven-day development and preview recovery or expiry. |

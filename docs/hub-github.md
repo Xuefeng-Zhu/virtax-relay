@@ -291,3 +291,19 @@ for the merged image and zero deployments. No image is published.
 ```sh
 .venv-sqlite/bin/python -B -m pytest -q -s tests/hub_merge_oci.py
 ```
+
+To exercise approval and live traffic on a disposable local Docker network, run
+
+```sh
+RELAY_HUB_TEST_CUTOVER=1 .venv-sqlite/bin/python -B -m pytest -q -s tests/hub_merge_oci.py
+```
+
+The extended check launches the faulty API, records one compatible order and one
+incompatible order, and exercises the Hub approval endpoint with local test identities.
+It verifies that a developer cannot approve the release. A test owner approves the
+merged image. The gateway loses its reply after committing the switch. The test checks
+one switch, a drained old API, the actual running image ID, unchanged non-API containers
+and volumes, and one successful shipment after duplicate submission. The existing
+incompatible order and Redis dead letter remain for separate compensation review.
+Both modes simulate GitHub and use isolated local data. Neither contacts a production
+environment or publishes an image.

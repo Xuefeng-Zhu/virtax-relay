@@ -129,6 +129,21 @@ on each disk. The operator still supplies the provisioning process and guest ser
 Only the disposable Docker and browser fixtures set `local_lab=True`. That mode cannot register
 a VM or manage a production allocation.
 
+For a deployment, `inspect(revision)` must verify the actual image of every running
+container and include its immutable reference in `services[name]["image"]`. Return
+`version` as the service specification digest. The hosting worker compares both fields,
+TLS, readiness and route before draining the old target. A failed health check triggers
+a return to the approved baseline. If the route or fallback cannot be confirmed, the
+worker keeps the operation held for reconciliation. After a lost switch reply, it
+continues only when the gateway confirms the expected target under the same lease.
+
+Runtimes that need a local import may supply `Hosting(..., materialize=import_build)`.
+After a merged upgrade is approved the worker calls
+`import_build(runtime, artifact, commit_sha)` under the release guard. Verify the build
+key, source tree, commit and manifest digest against the compiler store. The
+[Northwind example](../scripts/hub_host_oci.py) imports into a local Docker socket
+and verifies the loaded image. Reconciliation only reads existing inventory.
+
 1. Prepare a JSON manifest containing only `project_id`, `environment_id`, `generation`, `service_id`,
    `from_version` and `services`. Use the current production generation and ledger revision ID,
    or JSON null for the first launch. Select an app as the launch service. Supply the complete
