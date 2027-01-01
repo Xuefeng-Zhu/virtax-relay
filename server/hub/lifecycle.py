@@ -10,6 +10,7 @@ from .identity import audit, digest, require
 
 FEATURES = {"tasks", "previews", "pr", "release", "recovery", "investigation", "compensation"}
 GATED = {
+    "base": "tasks",
     "fork": "tasks",
     "qa": "tasks",
     "agent": "tasks",

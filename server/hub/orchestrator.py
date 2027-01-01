@@ -34,6 +34,7 @@ class Controller:
         self.repair_policy = repair_policy
         self.errors = deque(maxlen=100)  # "stage:ExceptionType" labels, never payloads
         drivers = dict(drivers)
+        self._publisher = drivers.get("base")
         self._kinds = sorted(drivers)
         self._workers = {lane: Worker(database, worker_id, drivers) for lane in LANES}
         self._pools = {
@@ -56,6 +57,17 @@ class Controller:
             self._dispatch(URGENT_LANES)
             self._capture()
             self._archive()
+            if self._publisher is not None:
+                from .base import stage
+
+                with self._guard("base"):
+                    with self._transaction() as (db, access):
+                        if db.execute(
+                            """SELECT 1 FROM hub_feature WHERE project_id=%s
+                            AND feature='tasks' AND enabled""",
+                            (self.project_id,),
+                        ).fetchone():
+                            stage(db, access, self._publisher.tip)
             self._dispatch(BACKGROUND_LANES)
             if self.repair_policy is not None:
                 self._repairs()

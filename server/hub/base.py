@@ -1,0 +1,195 @@
+"""Post-merge Development Base publisher. The caller owns every database transaction."""
+
+import re
+from datetime import datetime
+
+from ..db import uid
+from ..hub_build import revision
+from .identity import grant
+from .jobs import enqueue
+from .lifecycle import recommend, retain, save_revision
+
+FIELDS = (
+    "operation_id",
+    "machine_id",
+    "commit_sha",
+    "services",
+    "point_id",
+    "captured_at",
+    "memory",
+    "disks",
+    "synthetic_only",
+    "production_access",
+    "ready",
+    "isolated",
+)
+
+
+def _check(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def _tip(tip, pid, sid):
+    sha = tip(pid, sid)
+    _check(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha), "invalid branch tip")
+    return sha
+
+
+def _lock_project(db, pid):
+    row = db.execute("SELECT id FROM hub_project WHERE id=%s FOR UPDATE", (pid,)).fetchone()
+    _check(row, "project not found")
+
+
+def _next_version(db, pid):
+    return db.execute(
+        "SELECT COALESCE(MAX(version),0)+1 AS version FROM hub_base WHERE project_id=%s", (pid,)
+    ).fetchone()["version"]
+
+
+def _verify(op, result):
+    _check(isinstance(result, dict) and all(k in result for k in FIELDS), "incomplete build")
+    _check(result["operation_id"] == op["id"], "wrong operation")
+    _check(result["commit_sha"] == op["intent"]["commit_sha"], "wrong commit")
+    _check(all(result[k] is True for k in ("synthetic_only", "ready", "isolated")), "unsafe build")
+    _check(result["production_access"] is False, "production access is forbidden")
+    _check(
+        all(isinstance(result[k], str) and result[k] for k in ("machine_id", "point_id")),
+        "missing machine or recovery point",
+    )
+    _check(isinstance(result["services"], dict) and result["services"], "missing services")
+    _check(result["memory"] is not None and result["disks"] is not None, "missing capture")
+    captured = datetime.fromisoformat(result["captured_at"])
+    _check(captured.utcoffset() is not None and captured >= op["created_at"], "stale or undated capture")
+    return captured
+
+
+def _receipt(op, result):
+    _verify(op, result)
+    return {k: result[k] for k in FIELDS} | {
+        "operation_id": op["id"],
+        "generation": op["generation"],
+        "digest": op["digest"],
+        "external_id": result["machine_id"],
+    }
+
+
+def stage(db, access, tip):
+    pid = access.project_id
+    if grant(db, access.actor_id, pid, "owner") != access:
+        raise PermissionError("project owner access required")
+    _lock_project(db, pid)
+    if db.execute(
+        "SELECT 1 FROM hub_base_refresh WHERE project_id=%s AND status='dispatched'", (pid,)
+    ).fetchone():
+        return None
+    request = db.execute(
+        "SELECT service_id,commit_sha FROM hub_base_refresh WHERE project_id=%s "
+        "AND status='queued' ORDER BY created_at,service_id,commit_sha LIMIT 1 FOR UPDATE",
+        (pid,),
+    ).fetchone()
+    if not request:
+        return None
+    sid, sha = request["service_id"], request["commit_sha"]
+    where = " WHERE project_id=%s AND service_id=%s AND commit_sha=%s"
+    current = _tip(tip, pid, sid)
+    if current != sha:
+        db.execute("UPDATE hub_base_refresh SET status='superseded'" + where, (pid, sid, sha))
+        db.execute(
+            "INSERT INTO hub_base_refresh(project_id,service_id,commit_sha,created_at) "
+            "VALUES(%s,%s,%s,now()) ON CONFLICT DO NOTHING",
+            (pid, sid, current),
+        )
+        return None
+    version, eid = _next_version(db, pid), uid("env")
+    db.execute(
+        "INSERT INTO hub_environment(id,project_id,name,kind,status) "
+        "VALUES(%s,%s,%s,'development_base','queued')",
+        (eid, pid, f"development-base-v{version}-{eid}"),
+    )
+    oid = enqueue(
+        db,
+        access,
+        f"base:{pid}:{sid}:{sha}",
+        "base",
+        eid,
+        dict(commit_sha=sha, version=version),
+        sid=sid,
+    )
+    db.execute(
+        "UPDATE hub_base_refresh SET status='dispatched',operation_id=%s" + where, (oid, pid, sid, sha)
+    )
+    return oid
+
+
+class Publisher:
+    def __init__(self, builder, tip):
+        self.builder, self.tip = builder, tip
+
+    def apply(self, op, guard):
+        current = _tip(self.tip, op["project_id"], op["service_id"])
+        _check(current == op["intent"]["commit_sha"], "branch tip moved")
+        guard()
+        return _receipt(op, self.builder.build(op, guard))
+
+    def lookup(self, op):
+        result = self.builder.lookup(op)
+        return None if result is None else _receipt(op, result)
+
+    def project(self, db, op, receipt):
+        # A rejected publication stays 'dispatched' and blocks this project's queue
+        # until the job owner resolves it.
+        pid, eid, sid = op["project_id"], op["environment_id"], op["service_id"]
+        sha, version = op["intent"]["commit_sha"], op["intent"]["version"]
+        captured = _verify(op, receipt)
+        _check(all(receipt.get(k) == op[k] for k in ("generation", "digest")), "stale receipt")
+        _check(receipt.get("external_id") == receipt["machine_id"], "machine mismatch")
+        _lock_project(db, pid)
+        # The queued job is represented by its dispatched request and queued environment.
+        job = db.execute(
+            "SELECT 1 FROM hub_base_refresh WHERE project_id=%s AND service_id=%s "
+            "AND commit_sha=%s AND operation_id=%s AND status='dispatched' FOR UPDATE",
+            (pid, sid, sha, op["id"]),
+        ).fetchone()
+        env = db.execute(
+            "SELECT 1 FROM hub_environment WHERE id=%s AND project_id=%s AND generation=%s "
+            "AND kind='development_base' AND status='queued' FOR UPDATE",
+            (eid, pid, op["generation"]),
+        ).fetchone()
+        _check(job and env, "job is no longer publishable")
+        _check(version == _next_version(db, pid), "base version moved")
+        current = _tip(self.tip, pid, sid)
+        rid = save_revision(db, pid, revision(receipt["services"]))
+        db.execute(
+            "INSERT INTO hub_resource(kind,external_id,project_id,environment_id,generation) "
+            "VALUES('vm',%s,%s,%s,%s)",
+            (receipt["external_id"], pid, eid, op["generation"]),
+        )
+        db.execute("UPDATE hub_environment SET status='ready',revision_id=%s WHERE id=%s", (rid, eid))
+        manifest = dict(
+            environment_id=eid,
+            revision_id=rid,
+            generation=op["generation"],
+            memory=receipt["memory"],
+            disks=receipt["disks"],
+            ready=True,
+            synthetic_only=True,
+            production_access=False,
+            commit_sha=sha,
+        )
+        retain(db, pid, eid, receipt["point_id"], manifest, captured)
+        if current != sha:
+            # Keep the known allocation available for explicit cleanup. Never
+            # promote a stale build or stall a newer commit behind it.
+            db.execute("UPDATE hub_environment SET status='superseded' WHERE id=%s", (eid,))
+            db.execute(
+                "UPDATE hub_base_refresh SET status='superseded' WHERE operation_id=%s", (op["id"],)
+            )
+            db.execute(
+                """INSERT INTO hub_base_refresh(project_id,service_id,commit_sha)
+                VALUES (%s,%s,%s) ON CONFLICT DO NOTHING""",
+                (pid, sid, current),
+            )
+            return
+        recommend(db, pid, version, receipt["point_id"])
+        db.execute("UPDATE hub_base_refresh SET status='published' WHERE operation_id=%s", (op["id"],))
