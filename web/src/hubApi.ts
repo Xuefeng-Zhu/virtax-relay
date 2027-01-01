@@ -91,6 +91,12 @@ export interface Logs {
   environment_id: string
 }
 
+export interface CandidateQA {
+  state: 'pending' | 'passed' | 'failed' | 'unverified'
+  source_point: string
+  service_version: number | null
+  checks: Partial<Record<'original_reproduced' | 'postgres' | 'redis' | 'worker' | 'page' | 'migration' | 'tests', boolean>>
+}
 export interface Candidate {
   id: string
   version: number
@@ -101,6 +107,7 @@ export interface Candidate {
   shared?: boolean
   comments?: { name: string; timestamp: string; message: string }[]
   tests?: string[]
+  qa?: CandidateQA
   diff?: string
 }
 export interface Detail extends Item {

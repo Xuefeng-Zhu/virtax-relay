@@ -9,7 +9,7 @@ import { Head, Facts, Read, Refresh, Status } from './HubShared'
 import { HubPreview } from './HubPreview'
 import {
   api, label, link, query, useCreate, useHub, useRead, version,
-  type Candidate, type Detail, type Project, type Item,
+  type Candidate, type CandidateQA, type Detail, type Project, type Item,
 } from './hubApi'
 
 type RecordType = 'tasks' | 'incidents' | 'deployments'
@@ -206,6 +206,9 @@ function Actions({ actions, record, project, section, path, candidate, reviewId,
         ['Version', version(revision)], ['Service', record.service_name || record.service_id],
         ['Environment', environment?.name || record.environment_name || environment_id || 'Not allocated'],
         ...(candidate ? [['Candidate', version(candidate.version)], ['Build', candidate.digest]] as [string, string][] : []),
+        ...(candidate?.qa && action && candidateActions.includes(action) ? [
+          ['QA results', qaSummary(candidate.qa)], ['Source point', candidate.qa.source_point],
+        ] as [string, string][] : []),
         ...(action === 'approve_compensation' ? [['Affected records', String(record.compensation_count ?? 'Unknown')]] as [string, string][] : []),
         ...(section === 'deployments' ? [['Target revision', record.revision_id ?? 'Unknown']] as [string, string][] : []),
       ]} />
@@ -272,6 +275,48 @@ function Archive({ project, record }: { project: Project; record: Detail }) {
   </section>
 }
 
+const checks = [
+  ['original_reproduced', 'Original issue reproduced'],
+  ['postgres', 'PostgreSQL'],
+  ['redis', 'Redis'],
+  ['worker', 'Worker'],
+  ['page', 'Page'],
+  ['migration', 'Migration'],
+  ['tests', 'Regression tests'],
+] as const
+
+function qaSummary(qa: CandidateQA) {
+  if (qa.state === 'pending' || qa.state === 'unverified') return label(qa.state)
+  const count = checks.filter(([key]) => qa.checks[key] === true).length
+  return count + ' of ' + checks.length + ' passed'
+}
+
+function CandidateChecks({ qa, tests }: Pick<Candidate, 'qa' | 'tests'>) {
+  return <>
+    <section aria-label="QA results">
+      <h3>QA results{qa && ' · ' + qaSummary(qa)}</h3>
+      {!qa || qa.state === 'pending' ? <p className="hubNote">No results recorded yet.</p> :
+        qa.state === 'unverified' ? <p className="hubNote">Relay could not verify this build against the original QA run.
+          Test a new candidate before approval.</p> : <>
+          <ul className="hubChecks">
+            {checks.map(([key, name]) => {
+              const result = qa.checks[key]
+              return <li key={key}><span>{name}</span>
+                {typeof result === 'boolean' ? <Status value={result ? 'passed' : 'failed'} /> : <small>No result</small>}
+              </li>
+            })}
+          </ul>
+          <Facts data={[['Service version', version(qa.service_version ?? undefined)], ['Source point', qa.source_point]]} />
+        </>}
+    </section>
+    <section aria-label="Planned tests">
+      <h3>Planned tests</h3>
+      {tests?.length ? <ul>{tests.map((t, i) => <li key={i}>{t}</li>)}</ul> :
+        <p className="hubNote">No tests listed for this build.</p>}
+    </section>
+  </>
+}
+
 type Pane = 'Agent' | 'Preview' | 'Changes' | 'Tests'
 function TaskDesk({ project, record, details, controls, timeline, candidate, historical, changed, current, select }: {
   project: Project; record: Detail; details: ReactNode; timeline: ReactNode; controls: ReactNode
@@ -332,8 +377,7 @@ function TaskDesk({ project, record, details, controls, timeline, candidate, his
         </> : <EmptyState compact title={current ? 'Candidate unavailable' : 'No candidate yet'} />}
         {pane === 'Preview' && <HubPreview {...{ project, record, candidate }} />}
         {pane === 'Changes' && <pre tabIndex={0}>{candidate?.diff || 'No diff available for this build.'}</pre>}
-        {pane === 'Tests' && (candidate?.tests?.length ? <ul>{candidate.tests.map((t, i) => <li key={i}>{t}</li>)}</ul> :
-          <p className="hubNote">No test evidence for this build.</p>)}
+        {pane === 'Tests' && candidate && <CandidateChecks qa={candidate.qa} tests={candidate.tests} />}
       </section>
     </div>
   </>
