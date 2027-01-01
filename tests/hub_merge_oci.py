@@ -10,14 +10,20 @@ import tempfile
 from contextlib import ExitStack
 from pathlib import Path
 
+import pytest
 from test_hub_controller import database as database
 from test_hub_controller import hub as hub
 from test_hub_github import BASE
 from test_hub_github import api as api
+from test_hub_launch import approve, evidence, plan
+from test_hub_launch import invoke as invoke
 from test_hub_merge_build import dispatch, merge, report
 
 from scripts.hub_build import PINS, lab_sources
-from scripts.hub_host_oci import load
+from scripts.hub_controller_lab import inventory
+from scripts.hub_host import seed
+from scripts.hub_host_docker import wait
+from scripts.hub_host_oci import BuiltHost, load
 from scripts.hub_orders import CONTROL, ORDERS, PROJECT, Stack, build, run, source_repo
 from scripts.hub_repair_lab import (
     check_internal,
@@ -32,9 +38,12 @@ from scripts.hub_repair_lab import (
 from server.hub import lifecycle, merge_build, sources
 from server.hub.app_source import AppSource
 from server.hub.identity import digest
+from server.hub.runtime import Hosting
+from server.hub.worker import Worker
 from server.hub_build import northwind_services, revision, tree_digest
 from server.hub_build_local import FILES, Builder
 from server.hub_github import blob_id
+from server.hub_host import HostingError
 
 
 def history(root):
@@ -93,7 +102,123 @@ def seed_git(api, sha, files, parents=()):
     api.seed(sha, entries, parents)
 
 
-def drill(h, api, root, cleanup):
+def launch(h, invoke, root, cleanup, compiler, images, baseline, fault_id):
+    """Launch the faulty release with a separate operator gate in a disposable project."""
+    for name, spec in baseline["services"].items():
+        if name == "api":
+            continue
+        kind = {"pg": "postgres", "redis": "redis"}.get(name, "app")
+        if kind == "app":
+            source = dict(type="image", image="lab/" + name + "@" + spec["image"])
+        else:
+            source = dict(type="managed", mode="persistent" if name == "redis" else "strict")
+        h.post(h.path + "/services", dict(name=name, kind=kind, source=source))
+    private = root / "release"
+    private.mkdir(mode=0o700)
+    host = BuiltHost((h.pid, h.eid, 1), private, images, ids={images["api"]: fault_id})
+    # Imported tags must outlive every running container, including a later upgrade.
+    artifacts = cleanup.enter_context(ExitStack())
+    cleanup.callback(host.close)
+    imports = []
+
+    def materialize(runtime, proof, commit):
+        assert runtime is host
+        docker_id = runtime.allow_api(compiler, proof, commit, artifacts)
+        imports.append(dict(commit=commit, proof=proof, docker_id=docker_id))
+
+    driver = Hosting(h.database, lambda _: host, local_lab=True, materialize=materialize)
+    worker = Worker(h.database, "local-approval", {"deploy": driver})
+    stage = invoke(plan(h, services=baseline["services"]))
+    proof = evidence(h, stage)
+    invoke(proof)
+    assert worker.tick() is None and not host.inventory()
+    approve(h, stage)
+    assert worker.tick()["status"] == "completed"
+    # The one-off launch evidence is ineligible for a subsequent upgrade.
+    assert invoke({key: value for key, value in proof.items() if key != "launch_digest"})["enabled"]
+    seed(host)
+    assert host.tls(ORDERS[0])["created"]
+    wait(lambda: [ORDERS[0]["id"], "incompatible"] in host.tls()["orders"])
+    wait(lambda: host._exec("redis", "redis-cli", "LLEN", "dead") == "1")
+    before = inventory(host)
+    assert before["redis"] == "shipped" and not imports
+    source = host.read_route()
+    assert source == host.target(baseline)
+    return host, worker, imports, source, before, stage
+
+
+def cutover(h, running, review, compiler, cleanup):
+    host, worker, imports, source, before, initial = running
+    merged = review["binding"]["merge"]
+    stage = dict(deployment_id=review["id"])
+    assert review["from_version"] == initial["revision_id"]
+    assert not imports and worker.tick() is None and inventory(host) == before
+    approve(h, stage, token=h.dev, status=409)
+    assert not imports and worker.tick() is None and host.read_route() == source
+    with pytest.raises(HostingError):
+        host.allow_api(compiler, merged["artifact"], "0" * 40, cleanup)
+    changes = []
+    switch = host.switch
+
+    def lost(old, new):
+        changes.append([old, new])
+        switch(old, new)
+        raise TimeoutError("Injected loss after gateway commit")
+
+    host.switch = lost
+    approve(h, stage)
+    approve_path = h.path + "/deployments/" + review["id"]
+    assert h.get(approve_path)["status"] == "queued" and host.read_route() == source
+    release = worker.tick()
+    assert release["status"] == "completed"
+    actual = release["receipt"]["actual"]
+    target = host.read_route()
+    assert source != target and changes == [[source, target]]
+    assert worker.tick() is None and worker.reconcile(h.pid, release["id"]) == release["receipt"]
+    assert h.get(approve_path)["status"] == "deployed"
+    (loaded,) = imports
+    assert loaded["commit"] == merged["commit_sha"] and loaded["proof"] == merged["artifact"]
+    assert actual["services"]["api"]["image"] == merged["artifact"]["image"]
+    after = inventory(host)
+    assert source not in after["containers"]
+    assert target in after["containers"] and after["containers"][target] != before["containers"][source]
+    assert host.docker("inspect", "-f", "{{.Image}}", after["containers"][target]) == loaded["docker_id"]
+    assert {k: v for k, v in before["containers"].items() if k != source} == {
+        k: v for k, v in after["containers"].items() if k != target
+    }
+    for key in ("orders", "redis", "volumes", "network"):
+        assert before[key] == after[key]
+    order = ORDERS[1]
+    assert host.tls(order)["created"] and not host.tls(order)["created"]
+    wait(lambda: [order["id"], "shipped"] in host.tls()["orders"])
+    assert host._exec("redis", "redis-cli", "--raw", "HGET", "status", str(order["id"])) == "shipped"
+    assert host._exec("redis", "redis-cli", "LLEN", "dead") == "1"
+    assert host._sql("SELECT id FROM relay_migrations") == "orders-v1"
+    with h.database.connect() as db:
+        active = db.execute(
+            "SELECT revision_id,observed FROM hub_environment WHERE id=%s", (h.eid,)
+        ).fetchone()
+        assert active["revision_id"] == review["revision_id"]
+        assert active["observed"][h.sid]["image"] == merged["artifact"]["image"]
+        assert not db.execute(
+            "SELECT 1 FROM hub_production_write WHERE environment_id=%s", (h.eid,)
+        ).fetchone()
+    return dict(
+        before=before,
+        after=after,
+        release=release["id"],
+        switches=changes,
+        loaded=loaded,
+        orders=host.tls()["orders"],
+        dead=1,
+        lost_switch_reply=True,
+        approval="synthetic owner via Hub HTTP",
+        revision=review["revision_id"],
+    )
+
+
+def drill(h, api, root, cleanup, invoke=None):
+    artifacts = cleanup.enter_context(ExitStack())
     commits = history(root)
     compiler = Builder(root / "oci-build")
     configs = {}
@@ -116,7 +241,7 @@ def drill(h, api, root, cleanup):
         sha, files = commits[label]
         assert record["inputs"]["commit"] == sha
         assert record["inputs"]["tree_sha256"] == tree_digest(files)
-        image = load(compiler.layout, record["image"], cleanup)
+        image = load(compiler.layout, record["image"], artifacts)
         saved[label] = image
         stack = IsolatedOrders("relay-merge-" + secrets.token_hex(10), configs | {"api": image}, root)
         with ExitStack() as stop:
@@ -155,6 +280,18 @@ def drill(h, api, root, cleanup):
     seed_git(api, BASE, prior)
     service_images = dict(api=result["fault"]["image"], web=configs["web"], worker=configs["worker"])
     live = revision(northwind_services(service_images, 42))
+    running = None
+    if invoke:
+        running = launch(
+            h,
+            invoke,
+            root,
+            cleanup,
+            compiler,
+            service_images | {"observer": configs["observer"]},
+            live,
+            saved["fault"],
+        )
 
     def transition():
         # A local merge and a newer tip are served through the GitHub REST fixture.
@@ -163,9 +300,10 @@ def drill(h, api, root, cleanup):
         api.pr["merge_commit_sha"] = sha
         seed_git(api, *commits["later"], [sha])
         api.refs["main"] = commits["later"][0]
-        with h.database.connect() as db, db.transaction():
-            rid = lifecycle.save_revision(db, h.pid, live)
-            db.execute("UPDATE hub_environment SET revision_id=%s WHERE id=%s", (rid, h.eid))
+        if not running:
+            with h.database.connect() as db, db.transaction():
+                rid = lifecycle.save_revision(db, h.pid, live)
+                db.execute("UPDATE hub_environment SET revision_id=%s WHERE id=%s", (rid, h.eid))
 
     job, sha = merge(h, api, files=commits["candidate"][1], prior=prior, transition=transition)
     assert sha == commits["merged"][0]
@@ -201,32 +339,40 @@ def drill(h, api, root, cleanup):
     assert len(api.writes) == reads and api.token_scopes[-1] == {"contents": "read"}
     assert len({case["image"] for case in result.values()}) == 4
     with h.database.connect() as db:
-        (review,) = db.execute("SELECT * FROM hub_deployment WHERE project_id=%s", (h.pid,)).fetchall()
+        (review,) = db.execute(
+            "SELECT * FROM hub_deployment WHERE project_id=%s AND status='review'", (h.pid,)
+        ).fetchall()
         assert review["status"] == "review" and review["approval"] is None
         assert review["binding"]["merge"]["commit_sha"] == sha
         assert review["binding"]["merge"]["evidence"] == digest(result)
         assert review["binding"]["image"] == result["merged"]["image"]
         assert not db.execute(
-            "SELECT 1 FROM hub_operation WHERE project_id=%s AND kind='deploy'", (h.pid,)
+            "SELECT 1 FROM hub_operation WHERE project_id=%s AND kind='deploy' AND intent->>'target'=%s",
+            (h.pid, review["id"]),
         ).fetchone()
-    print(
-        json.dumps(
-            dict(
-                head=run("git", "rev-parse", "HEAD"),
-                changes=run("git", "status", "--porcelain").splitlines(),
-                scope="local Git and Docker, simulated PR and App",
-                api_version=42,
-                worker=lock,
-                later_tip=commits["later"][0],
-                checks=result,
-                review=review["binding"]["merge"],
-                deployments_started=0,
-            ),
-            sort_keys=True,
-        )
+    return dict(
+        head=run("git", "rev-parse", "HEAD"),
+        changes=run("git", "status", "--porcelain").splitlines(),
+        scope="local Git and Docker, simulated PR and App",
+        api_version=42,
+        worker=lock,
+        later_tip=commits["later"][0],
+        checks=result,
+        review=review["binding"]["merge"],
+        deployments_before_approval=0,
+        deployments_started=int(bool(running)),
+        cutover=cutover(h, running, review, compiler, cleanup) if running else None,
     )
 
 
-def test_local_merge(hub, api, tmp_path):
+def test_local_merge(hub, api, tmp_path, invoke, capsys):
     with tempfile.TemporaryDirectory(dir=tmp_path) as path, ExitStack() as cleanup:
-        drill(hub, api, Path(path).resolve(), cleanup)
+        result = drill(
+            hub,
+            api,
+            Path(path).resolve(),
+            cleanup,
+            invoke if os.getenv("RELAY_HUB_TEST_CUTOVER") == "1" else None,
+        )
+    with capsys.disabled():
+        print(json.dumps(result, sort_keys=True))

@@ -31,6 +31,7 @@ def build_request(h, task_id, *, actor=None, retry=None):
 def merge(
     h, api, *, closed=False, auto=True, files=FILES, prior=ORIGINAL, transition=None, disabled=False
 ):
+    before = h.get(h.path + "/deployments")["items"]
     approve(h, h.sid, "api", BASE)
     auth = grant(h.pid)
     path = approved_task(h, auth, files, prior)
@@ -66,7 +67,7 @@ def merge(
     result = worker.tick(h.get(path)["run_id"])
     assert result["status"] == "completed"
     assert h.get(path)["status"] == ("pr_closed" if closed else "merged")
-    assert h.get(h.path + "/deployments")["items"] == []
+    assert h.get(h.path + "/deployments")["items"] == before
     with h.database.connect() as db:
         builds = db.execute(
             "SELECT * FROM hub_operation WHERE project_id=%s AND kind='build'", (h.pid,)

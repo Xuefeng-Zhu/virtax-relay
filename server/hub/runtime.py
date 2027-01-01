@@ -238,9 +238,10 @@ def recover_allocation(db, op, env, receipt):
 
 
 class Hosting:
-    def __init__(self, database, runtime_for, *, inventory=None, local_lab=False):
+    def __init__(self, database, runtime_for, *, inventory=None, local_lab=False, materialize=None):
         self.database, self.runtime_for = database, runtime_for
         self.inventory, self.local_lab = inventory, local_lab
+        self.materialize = materialize
 
     def _runtime(self, op):
         scope = (op["project_id"], op["environment_id"], op["generation"])
@@ -303,6 +304,12 @@ class Hosting:
                 )
         if allocation:
             require(journal.state.setdefault("allocation", allocation) == allocation)
+        if upgrade and self.materialize and (merged := op["intent"]["binding"].get("merge")):
+            # Direct-pull runtimes use the pinned digest in the manifest. Local
+            # OCI stores need the exact reviewed build, never a fresh checkout.
+            permitted()
+            self.materialize(runtime, dict(merged["artifact"]), merged["commit_sha"])
+            permitted()
         host = HostManager(
             runtime,
             state=journal.state,

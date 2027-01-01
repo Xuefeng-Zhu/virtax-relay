@@ -76,9 +76,17 @@ def prepare(h, version=42, synthetic=True):
                 "investigation",
                 "compensation",
             ):
+                if (
+                    feature == "release"
+                    and db.execute(
+                        "SELECT 1 FROM hub_feature WHERE project_id=%s AND feature='release'", (h.pid,)
+                    ).fetchone()
+                ):
+                    continue
                 enable(db, access, feature, True, "isolated-test")
             db.execute(
-                "UPDATE hub_environment SET status='ready',revision_id=%s WHERE id=%s",
+                """UPDATE hub_environment SET status='ready',revision_id=%s
+                WHERE id=%s AND status='unconfigured'""",
                 (release(db, h, 41), h.eid),
             )
     return point
