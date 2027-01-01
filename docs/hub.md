@@ -53,6 +53,13 @@ controller = Controller(database, actor_id, project_id, drivers, worker_id=worke
 
 This registers base publication, capture, task creation, QA, preview, investigation, suspension, archive and restore. Register the editor, deployment, notifications, recovery and business-specific drivers separately. The operator must supply these integrations. A missing worker leaves the operation pending.
 
+For a newly built Northwind lab image the worker can use `runtime_guest(client)` from
+[`scripts.hub_virtax`](../scripts/hub_virtax.py) as the guest callback. It requests a
+memory challenge, three disk markers and the PostgreSQL sync setting independently of
+order state and Web health. The PostgreSQL and Redis mounts and data services must
+still pass their checks. Missing attestation on a [legacy image](hub-virtax.md#restoring-the-retained-docker-cuts)
+blocks verification. Business evidence and isolation checks remain mandatory for investigation.
+
 * The builder provisions a synthetic isolated machine labeled with the reservation's `relay-hub`, the `hub-op` operation ID and a supported `hub-role`. Its build and readback supply machine ID, operation ID, exact commit, service manifest, readiness and isolation evidence. The platform captures the immutable base. The task worker captures again before invoking read-only exploration. A workload cannot select that checkpoint. QA and preview each fork the recorded task Point.
 * The placement reader must resolve the historical machine ID, worker, host and reservation even after a VM is released. Authorize the destination against fresh physical inventory. For a resumed task, archived workspace or incident after takeover, the worker checks the original hardware, frozen disk sizes, disk markers and response to a controller-held memory challenge. A legacy Point without the required journal cannot be restored this way. Live-source verification still applies to ordinary forks.
 * The [hibernation driver](../server/hub/hibernate.py) checks ownership of every allocation before removing a workspace. Restore requests are checked at dispatch, before writes and when saving receipts. If a worker dies, the controller waits for lease expiry and looks for independent receipts. Unconfirmed writes remain held. Keep the original reservation and its journals available for reconciliation.

@@ -196,7 +196,7 @@ cannot distinguish the guest, storage or the observer path. See the
 
 The retained state comprises two cuts of **one incident**. Development Task and shared
 preview retention (Q01) remain unverified. The first cut predates the unconfirmed 1106
-and the second preserves the queued order after storage pressure. Each Point includes
+and the second was captured while the source reported 1106 queued after storage pressure. Each Point includes
 memory and three separately frozen disks. Verification checks the local journal against
 the provider inventory. It cannot prove a successful guest-level restore.
 
@@ -215,9 +215,9 @@ Keep both output lines and the exit status. At the first deadline expect
 expired. Either expiry fails the command. Missing lines indicate incomplete checks
 and cannot establish expiry. The [boundary tests](../tests/test_hub_incident_retention.py)
 use a simulated clock. The check does not erase either Point. Review outstanding
-references and authorize disposal separately. A genuine restore or expiry cleanup is
-outside the current read-only review. The initial operational lease ends
-**2027-01-01 11:18:32 UTC** and is independent of these deadlines.
+references and authorize disposal separately. No future run or cleanup is scheduled.
+The first operational lease ended at 11:18:32 UTC on January 1. The later short
+reservation left the Point deadlines unchanged.
 
 The stop journal and provider inventory agreed on both Points, all six frozen disks,
 zero running guests and zero public ports. The independent WAL receiver exited with
@@ -233,6 +233,73 @@ inode, identifiers and all 42,949,672,960 bytes. The SHA-256 was
 `e42aa881ae2cc19edb5ef80f1928a93c07e9ea813edaab48cfa3fbe8890923eb`.
 See `shutdown.txt`. The remount test read the file with no application writes. It did
 not enforce hardware write protection or exercise a VM reboot.
+
+## Restoring the retained Docker cuts
+
+The second Azure reservation on January 1 used the same three hosts across three
+zones. The fourth host stayed deallocated. All times are UTC. Local evidence is in
+`output/hub-azure-resume-vsUnyZ2g/`. The original two guest IDs, disk identities and
+private network were verified before restarting them. The console reported all seven
+services running with synchronous WAL streaming. The client still saw 1105 incompatible
+and 1106 queued. The earlier timeout remains unconfirmed.
+
+* [Two independent copies](../scripts/hub_virtax_pair.py) restored the first cut in
+  13.478 and 7.756 seconds. They matched on two fresh memory challenges. Each kept
+  order 1105, the dead letter and the stale Redis value `pending`. Both copies
+  detached from synchronous replication after comparison. The writer remained
+  protected. Six probes from the copies produced zero witness deliveries and the
+  writer's three control deliveries succeeded. Peak concurrency was four guests.
+* The [pressure measurements](hub-performance.md#retained-incident-diagnostics) left
+  both cuts intact. The writer and witness then stopped. The receiver exited with
+  code 0 and an incomplete WAL segment. No backup recovery claim follows.
+* [Quarantine](../scripts/hub_virtax_quarantine.py) restored the two cuts separately
+  while the original guests were stopped. It issued only status, health and read
+  requests to a copy. On the second trial, the first copy reported ready after
+  8.465 seconds, returned healthy and showed one order. The later cut reported ready
+  after 9.006 seconds but returned neither health nor a sample. Health also failed
+  on its first trial. The order count on that copy is **unknown**. No data was repaired.
+* Neither legacy journal included the original memory challenge. Agreement between two
+  copies cannot prove equality to the original process. Neither quarantine result
+  authorized investigation. TTL and clock changes were unverified. The new
+  [runtime probe](../scripts/hub_virtax_guest.py) was tested locally after the trial.
+  An old captured image cannot acquire that capability from the controller.
+
+The final inventory matched the initial three stopped machines, 14 disks, two
+Points, one private network and zero public ports. Both worker stacks and the
+controller were disabled before detaching storage. The updated full-disk digest is
+in `storage-stop.log`. By 17:05:38 all four hosts were deallocated. The provider
+confirmed this again at 17:05:50. The live run did not exercise the later changes
+to reservation-specific journals.
+
+## Request isolation across workers
+
+The [three-stage drill](../scripts/hub_virtax_phases.py) used a fresh private OCI
+source and a separate witness. The source established a connection before sending
+the request. The witness held its reply until the waiting cut was complete. A periodic
+thread was already running at each capture. Every copy resumed on an empty private
+network with outbound access disabled. Each copy attempted delivery on the inherited
+socket, a fresh retry and a scheduled tick. Only one copy existed at a time.
+
+| Cut | Capture to readable state | Cumulative witness requests | Copy deliveries |
+| --- | ---: | ---: | ---: |
+| Before sending | 2.898 s | 0 | 0 |
+| Waiting for reply | 1.477 s | 1 | 0 |
+| After reading reply | 1.659 s | 1 | 0 |
+
+All three copies returned the same process marker as the source. The source then
+made three successful control deliveries. The initial private witness request and
+the controls accounted for all four receipts. See `forward.log` and `phase-audit.log`.
+The [carrier replay tests](hub-incidents.md#using-the-tools-from-a-trusted-repair-policy)
+used a separate local fixture.
+
+Placement was directional. The first attempt from worker-1 (Xeon Platinum 8370C)
+to worker-0 (8573C) failed before the copy ran. The worker rejected MSR 0x48.
+The retry used worker-0 as source and worker-1 as target, matching the successful EFI
+direction. Both batches restored the original inventory. Check a disposable Point in
+each intended direction after host reallocation. These two observations cannot
+establish compatibility for a CPU family, VM SKU or future allocation. The small
+idle-lab drill requires 6 GiB of headroom on each worker. The rolling EFI sampler
+retains its own high-water mark.
 
 ## Resuming the retained private lab
 
@@ -268,13 +335,21 @@ access separate. No secret or host address belongs in a report or source control
    rolling journals, checks all six frozen disks, and does not start any machine.
    The separate `hold` and `restore` paths require a successful A/B development trial.
    Never use those commands to convert these incident cuts into Task evidence.
-4. If still running during initial shutdown use
+4. For a separately authorized cold restart, run `scripts.hub_virtax_wake check` with
+   the lab Python module runner. Its `start --temporary-exclude-worker-1` action
+   briefly excludes the second worker from scheduling and restores its prior placement.
+   Confirm the private WAL receiver and source controls before a pair exercise. A
+   completed prior reservation must have expired. Interrupted starts require review.
+   For an idle cluster use `scripts.hub_virtax_quarantine exercise` or
+   `scripts.hub_virtax_phases exercise` independently. Each verifies original
+   inventory and records its own allocations. Review uncertain receipts before cleanup.
+5. If guests are still running during shutdown use
    `.env/bin/python -m scripts.hub_virtax_resume incident-stop` from the Docker trial
    directory. Ensure the receiver has exited, then run the incident check again.
    Stop and disable the worker and storage services on both workers, followed by the
    controller services. Disable automatic startup to prevent a restart against an absent
    NVMe target. Confirm there are no active target connections.
-5. From the controller lab root run `sudo -n python3 -m scripts.hub_virtax_quiesce quiesce`.
+6. From the controller lab root run `sudo -n python3 -m scripts.hub_virtax_quiesce quiesce`.
    Confirm the working link and loop mapping are absent and the new receipt is durable.
    Only then may the operator deallocate the assigned VMs. Retain the backing file, original
    labels and journal until the retention owner approves disposal. An immediate remount test

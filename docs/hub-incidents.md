@@ -121,9 +121,10 @@ unmatched request before dispatch. No tool can send an external request.
 The [joint drill](hub-repair.md#joint-local-drill) submits 24 diagnostic calls for
 two captured orders using three supplied phases and four origins. It compares the
 simulated carrier log before and after the calls. These labels exercise controller
-decisions on one controlled copy. A separate live trial must capture and restore
-three distinct VM states during real request transitions.
+decisions on one controlled copy. The [Azure isolation trial](hub-virtax.md#request-isolation-across-workers)
+captured and restored three separate VM states during real request transitions.
+It exercised private TCP delivery. The carrier recordings and tool decisions were verified separately.
 
 Run `.venv-sqlite/bin/python -m pytest -q tests/test_hub_incidents.py`. The tests cover synthetic
-observations and trap outbound socket operations. Physical isolation, inherited live sockets,
-external receiver audits and native capture cadence require the separate production-like lab.
+observations and trap outbound socket operations. A complete production trial still needs
+independent receiver audits, a joined replay workflow and verified native capture cadence.

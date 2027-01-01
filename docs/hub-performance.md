@@ -69,6 +69,31 @@ clock uncertainty before comparing events. The extra load, observer scheduling a
 shared hardware can affect both paths. These timings alone cannot identify guest
 pause duration or establish a physical cause.
 
+## Retained incident diagnostics
+
+On January 1 the resumed Docker writer still showed 1105 incompatible and 1106 queued.
+Two comparisons ran with `--retained-incident`. Each comparison used a 60-second baseline
+and a 60-second rolling period at five GETs per second per channel. The paired comparison
+also used `--peer-http`. P99 below uses nearest rank on the raw per-request timings.
+
+| Channel | Baseline P99 | Rolling P99 | First attempts across both periods |
+| --- | ---: | ---: | ---: |
+| Single tunnel | 25.137 ms | 25.231 ms | 600 |
+| Paired tunnel | 29.119 ms | 25.581 ms | 600 |
+| Paired direct HTTP | 18.719 ms | 18.442 ms | 600 |
+
+All 1,800 replies matched the dataset with zero timeouts. All **12 scheduled captures
+were skipped**. Each recorded 13,086,228,480 bytes used against the worker limit of
+12,500,000,000 for this sampler. Both original Points and all six frozen disks stayed in
+place. These observations validate pressure reporting and give no estimate of capture
+overhead. The earlier degraded miss still stands. The paired comparison doubles the load
+and is excluded from Q02. The single-channel run also lacks healthy-load evidence.
+
+The retained mode locks both original journals and records a new run separately. It
+retires only a confirmed, disjoint Point allocated by that run. Review any missing
+provider receipt before retrying. The initial `--incident-only` procedure retains a new
+cut and must not be repeated against the two existing Points.
+
 ## Evaluate a complete trial
 
 [The offline evaluator](../scripts/hub_performance.py) reads a trial and a separate placement and

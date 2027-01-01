@@ -6,7 +6,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 |---|---|---|---|
 | C01 | — | local | Old and empty ledgers matched both snapshots. Two cases reran individually because of the macOS shared-memory limit. |
 | C02 | — | local | Disposable Northwind orders, independent sink and observer. The EFI container image checks the corrected post-commit producer against the prior guest trial. W1 stays frozen. |
-| C03 | — | partial | Dedicated Azure zones and observed worker identities. The laboratory shares some control, observation and protection functions. |
+| C03 | — | partial | Dedicated Azure zones and observed worker identities. [Directional CPU compatibility](hub-virtax.md#request-isolation-across-workers) mattered after reallocation. The lab shares control, observation and protection functions. |
 | U00 | — | local | Rebuilt the original web client and compared 43 browser observations. |
 | C04 | C01 | local | Dedicated and explicit Cloud migrations, repeat startup, mode mismatch rejection. |
 | C05 | C04 | local | Real PostgreSQL identities, scoped access, revocation and rejected retries. |
@@ -17,8 +17,8 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | U01 | U00, C05 | local | Existing navigation, session changes and browser history exercised with a local API. |
 | U02 | U01, C09 | local | Overview sections and scoped review navigation. |
 | V01 | C02, C03 | lab | Captured a live EFI guest with volatile memory and three writable disks. |
-| V02 | C03, C06 | partial | Preflight guards and isolated clone networks tested. Full external request phase coverage remains open. |
-| V03 | V01, V02, C07 | lab | Source advanced past order 1105, three copies stayed at 1105 and a cold control failed the memory check. |
+| V02 | C03, C06 | partial | Preflight guards, isolated clone networks and three live request phases tested. Independent production credential and routing checks remain open. |
+| V03 | V01, V02, C07 | lab | Source advanced past order 1105, three copies stayed at 1105 and a cold control failed the memory check. Two later Docker restores matched each other on two challenges. The old source challenge was unavailable. |
 | V04 | V03 | lab | Isolated A/B writes, C unchanged, inventory reconciliation and lost delete receipt. |
 | P01 | C02, C03 | lab | Cross-zone PostgreSQL sync blocking and backup recovery, including a missing-WAL rejection. |
 | P02 | P01 | lab | Abrupt Azure VM stop, 103 acknowledged orders reconciled, first new acknowledgement waited for the replacement receiver. |
@@ -41,11 +41,11 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | D06 | D02, D05 | partial | Two members shared B2 and completed separate orders. The app rejected a duplicate refund. The gateway blocked the revoked member. Separate TLS and detached restore checks. Physical allocation and wake pending. |
 | U06 | D04, U05 | local | Task workspace, steering, service links and controlled browser actions. |
 | U07 | U06, D06 | local | Fixed candidate links, comments and rejection of stale decisions. |
-| I01 | H04 | partial | Verified pressure and dispatch checks with an offline SDK inventory, including queued expiry, pre-send refusal, post-send completion and reclamation. Desktop and mobile show gaps. The degraded guest achieved 4/6. Healthy-load coverage is open. |
+| I01 | H04 | partial | SDK pressure, dispatch and reclamation checks. Desktop and mobile show gaps. A first degraded trial covered 4/6 slots. Two new runs skipped all 12 slots under recorded storage pressure. Healthy-load coverage is open. |
 | I02 | H04 | local | Runtime, HTTP and business probes, duplicate suppression and escalation. |
 | I03 | I01, I02 | partial | Separate urgent and recovery lanes, capacity reservations and a real loopback HTTPS delivery with lost-reply reconciliation. External on-call delivery unverified. |
-| I04 | I03 | partial | Offline SDK tests cover post-takeover investigation, stale placement refusal and reassignment. Physical memory and disk probes ran separately. |
-| I05 | I04 | partial | [Scoped tools](hub-incidents.md#using-the-tools-from-a-trusted-repair-policy) check owner, pinned Point, placement and receipts. Local tests cover unique, ambiguous and missing matches, inherited connections, retries and Cron. Separate physical captures in three request phases remain open. |
+| I04 | I03 | partial | Both [legacy Docker cuts](hub-virtax.md#restoring-the-retained-docker-cuts) started in quarantine. The first kept 1105, its backlog and stale Redis. The later cut twice failed health checks. No admission, original memory challenge or verified TTL comparison. |
+| I05 | I04 | lab | Three distinct [cross-worker restores](hub-virtax.md#request-isolation-across-workers) covered before, waiting and after. No inherited, retry or scheduled delivery reached the private witness. [Scoped replay decisions](hub-incidents.md#using-the-tools-from-a-trusted-repair-policy) were tested separately with local recordings. |
 | U08 | I05, U05 | local | Incident and production versions rendered separately with investigation state. |
 | R01 | P02, P03, H04 | partial | Fences and revival policy tested with a controlled backend. No live partition proof for all four channels. |
 | R02 | R01 | partial | Abrupt VM stop and cross-zone PostgreSQL promotion verified. Offline SDK takeover transferred resource ownership and captured the successor. Full live writer, route and queue takeover still pending. |
@@ -65,7 +65,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | O03 | U09, U10 | local | [Order drill](hub-repair.md#joint-local-drill) with PostgreSQL, Redis and a simulated carrier. Changed scope blocked stale approval. Lost fourth reply reconciled before the remaining 12 of 16 requeues. Revoked queued approvals tested separately. |
 | U11 | O02, O03 | local | Independent release and compensation decisions through the Hub API. Browser fixtures cover review navigation. Closure requires current incident checks, receipts and an empty verified result for automatic scopes. |
 | Q01 | G05 | pending | Two incident snapshots are held separately. They cannot prove seven-day development and preview recovery or expiry. |
-| Q02 | L02, L03 | failed | Degraded sample failed. P99 rose from 27 to 520 ms, 4/6 slots covered. Four seconds also had different arrival counts. The separate paired observer has offline tests only. Full healthy-load comparison remains unverified. |
+| Q02 | L02, L03 | failed | P99 rose from 27 to 520 ms, 4/6 slots covered and four seconds had different arrival counts. [Two more degraded runs](hub-performance.md#retained-incident-diagnostics) returned 1,800 reads but took zero scheduled captures. Healthy-load comparison remains unverified. |
 | Q03 | U11 | pending | Local incident, linked Task, Git merge, Docker switch, order compensation and closure joined. Live identity, physical failover and investigation, GitHub delivery and real approvals remain unverified together. |
 | Q04 | U11 | partial | Browser observations, API actions and old UI checks available. Full production-connected scenario set unverified. |
 | Q05 | Q01, Q02, Q03, Q04 | partial | Per-project gate and stale-epoch tests passed. External release authorization remains closed. |
