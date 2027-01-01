@@ -9,7 +9,7 @@ import {
 } from './components/ui/table'
 import type { ReactNode } from 'react'
 import { Badge } from './components/ui/badge'
-import { CheckCircle2, XCircle } from 'lucide-react'
+import { CheckCircle2, CircleAlert, Inbox, XCircle } from 'lucide-react'
 import './ui.css'
 
 export interface StatusTagProps {
@@ -132,19 +132,50 @@ export function CheckMark({ passed, failure, label }: CheckMarkProps) {
 }
 
 export interface EmptyStateProps {
-  title: string
+  title: ReactNode
   description?: ReactNode
   icon?: ReactNode
   action?: ReactNode
+  className?: string
+  compact?: boolean
+  page?: boolean
 }
 
-export function EmptyState({ title, description, icon, action }: EmptyStateProps) {
+function StateMessage({
+  title,
+  description,
+  icon,
+  action,
+  className = '',
+  compact,
+  page,
+  error,
+}: EmptyStateProps & { error?: boolean }) {
+  const Container = compact ? 'div' : 'section'
+  const Title = compact ? 'strong' : page ? 'h1' : 'h2'
   return (
-    <section className="ruiEmpty">
-      {icon ? <div className="ruiEmpty__icon">{icon}</div> : null}
-      <h2>{title}</h2>
-      {description ? <p>{description}</p> : null}
-      {action ? <div className="ruiEmpty__action">{action}</div> : null}
-    </section>
+    <Container
+      className={('ruiState ' + className).trim()}
+      data-slot={error ? 'error-state' : 'empty-state'}
+      data-compact={compact || undefined}
+      role={error ? 'alert' : undefined}
+    >
+      <span className="ruiState__icon" aria-hidden="true">
+        {icon ?? (error ? <CircleAlert /> : <Inbox />)}
+      </span>
+      <div className="ruiState__body">
+        <Title className="ruiState__title">{title}</Title>
+        {description && <p className="ruiState__description">{description}</p>}
+      </div>
+      {action && <div className="ruiState__action">{action}</div>}
+    </Container>
   )
+}
+
+export function EmptyState(props: EmptyStateProps) {
+  return <StateMessage {...props} />
+}
+
+export function ErrorState(props: EmptyStateProps) {
+  return <StateMessage {...props} error />
 }

@@ -1,4 +1,5 @@
 import { Loading } from './components/ui/skeleton'
+import { ErrorState } from './ui'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
 import { SectionTabs } from './SectionTabs'
@@ -158,9 +159,11 @@ export function NativeRecords({ target }: { target: Target }) {
         </div>
       </div>
       {error ? (
-        <div role="alert" className="banner fail">
-          The recorded observations could not be loaded. Check the evidence bundle.
-        </div>
+        <ErrorState
+          page
+          title="The recorded observations could not be loaded."
+          description="Check the evidence bundle."
+        />
       ) : !data ? (
         <Loading>Loading record…</Loading>
       ) : data.kind === 'single' ? (

@@ -6,7 +6,7 @@ import { Badge } from './components/ui/badge'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import './workIndex.css'
-import { StatusTag } from './ui'
+import { EmptyState, ErrorState, StatusTag } from './ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Columns3,
@@ -670,34 +670,33 @@ export function WorkIndex({
           </div>
         )}
       </div>
-      {taskView && !loading && !error && !rows.length && (
-        <div className="taskStart">
-          <GitBranch size={18} aria-hidden />
-          <div>
-            <h3>No project tasks yet</h3>
-            <p>
-              {canCreate
+      {error ? (
+        <ErrorState
+          title="Could not load project tasks."
+          action={<Button onClick={reload}>Retry</Button>}
+        />
+      ) : loading && !items.length ? (
+        <Loading rows={2}>Loading tasks…</Loading>
+      ) : (
+        taskView && !loading && !rows.length && (
+          <EmptyState
+            icon={<GitBranch />}
+            title="No project tasks yet"
+            description={
+              canCreate
                 ? 'Select a project and describe what you want to change.'
-                : 'A workspace owner or operator can create a task.'}
-            </p>
-          </div>
-          <a href="#/projects">
-            View projects <ArrowRight size={14} aria-hidden />
-          </a>
-        </div>
+                : 'A workspace owner or operator can create a task.'
+            }
+            action={
+              <Button asChild>
+                <a href="#/projects">
+                  View projects <ArrowRight aria-hidden />
+                </a>
+              </Button>
+            }
+          />
+        )
       )}
-
-      {error && (
-        <div className="wi-error" role="alert">
-          <AlertTriangle width={15} height={15} aria-hidden="true" />
-          <span>Could not load project tasks.</span>
-          <Button variant="plain" type="button" className="wi-retry" onClick={reload}>
-            Retry
-          </Button>
-        </div>
-      )}
-
-      {loading && !items.length && <Loading rows={2}>Loading…</Loading>}
 
       {showSearch && !error && (
         <div className="wi-search">
@@ -793,8 +792,8 @@ export function WorkIndex({
         </>
       )}
 
-      {showSearch && trimmed && filtered.length === 0 && (
-        <p className="wi-no-results">No matching tasks.</p>
+      {showSearch && !error && trimmed && filtered.length === 0 && (
+        <EmptyState compact icon={<Search />} title="No matching tasks." />
       )}
 
       {view === 'fleet' && !error && items.length > 0 && (

@@ -4,7 +4,7 @@ import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { CheckTable, CheckMark, StatusTag } from './ui'
+import { CheckTable, CheckMark, EmptyState, StatusTag } from './ui'
 import { ViewTabs } from './ViewTabs'
 import {
   Check,
@@ -475,7 +475,7 @@ export function ReviewDesk({
           {renderGroup('Needs review', needsReview)}
           {renderGroup('Completed', completed)}
           {filteredItems.length === 0 && normalizedQuery && (
-            <p className="rdEmpty">No matching reviews.</p>
+            <EmptyState compact className="rdEmpty" icon={<Search />} title="No matching reviews." />
           )}
           {inboxFooter}
         </div>
@@ -661,7 +661,7 @@ export function ReviewDesk({
                           </code>
                         </div>
                       ) : (
-                        <p className="rdCodeEmpty">No patch excerpt available.</p>
+                        <EmptyState compact className="rdCodeEmpty" title="No patch excerpt available." />
                       )}
                     </div>
                   </section>
@@ -732,16 +732,16 @@ export function ReviewDesk({
                               </code>
                             </pre>
                           ) : (
-                            <p className="rdEmpty">No diff supplied.</p>
+                            <EmptyState compact title="No diff supplied." />
                           )}
                         </article>
                       ))}
                       {branch.attempts.length === 0 && (
-                        <p className="rdEmpty">No attempts supplied.</p>
+                        <EmptyState compact title="No attempts supplied." />
                       )}
                     </section>
                   ))}
-                  {branches.length === 0 && <p className="rdEmpty">No attempts supplied.</p>}
+                  {branches.length === 0 && <EmptyState compact title="No attempts supplied." />}
                 </div>
               ),
             },

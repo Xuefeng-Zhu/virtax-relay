@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
+import { ErrorState } from './ui'
+import { Loading } from './components/ui/skeleton'
 import { Trail } from './components/ui/breadcrumb'
 import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
@@ -122,11 +124,13 @@ export function NewTask({
             {multiline && <p role="alert">Use one line for an agent request.</p>}
             {length > limit && <p role="alert">Shorten the requirement to {limit} characters.</p>}
           </div>
-          {error && (
-            <p role="alert">{error}{' '}
-              {!environment && <Button variant="link" onClick={reload}>Retry</Button>}
-            </p>
-          )}
+          {!environment && error ? (
+            <ErrorState compact title={error} action={<Button onClick={reload}>Retry</Button>} />
+          ) : error ? (
+            <p role="alert">{error}</p>
+          ) : !environment && busy ? (
+            <Loading rows={0}>Checking project…</Loading>
+          ) : null}
           <div className="taskCreateActions">
             <p>{status()}</p>
             <Button type="submit" variant="default" disabled={disabled}>

@@ -1,3 +1,4 @@
+import { EmptyState } from './ui'
 import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { useState, type ReactNode } from 'react'
@@ -421,11 +422,12 @@ export default function Invoice({ data, busy, send, children, policy, renderRece
           </div>
         </section>
       ) : (
-        <div className="flWaiting">
-          <Cpu />
-          <h2>No worker calculation yet</h2>
-          <p>Synthetic invoice · No live model calls or payments</p>
-        </div>
+        <EmptyState
+          className="box"
+          icon={<Cpu />}
+          title="No worker calculation yet"
+          description="Synthetic invoice · No live model calls or payments"
+        />
       )}
       <div className="flSplit invLayout">
         <div className="flColumn">

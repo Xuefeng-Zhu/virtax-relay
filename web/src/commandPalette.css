@@ -260,10 +260,7 @@
 }
 
 .relayPalette [data-slot='command-empty'] {
-  padding: 28px 16px;
-  color: var(--rui-muted);
-  font-size: 13px;
-  text-align: center;
+  padding: var(--rui-space-2) var(--rui-space-3);
 }
 
 .relayPaletteFooter {

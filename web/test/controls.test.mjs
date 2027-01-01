@@ -16,7 +16,7 @@ const { Input } = await ui('input')
 const { Textarea } = await ui('textarea')
 const { Badge } = await ui('badge')
 const { statusTone } = await server.ssrLoadModule('/src/status.ts')
-const { CheckTable } = await server.ssrLoadModule('/src/ui.tsx')
+const { CheckTable, EmptyState, ErrorState } = await server.ssrLoadModule('/src/ui.tsx')
 const { SectionTabs } = await server.ssrLoadModule('/src/SectionTabs.tsx')
 
 const { Trail } = await ui('breadcrumb')
@@ -148,6 +148,28 @@ test('trails link to ancestors only, with one inert current page', () => {
   assert.match(html, /href="#\/projects"/)
   assert.match(html, /A&amp;B/)
 })
+test('state messages keep heading levels, decorative icons and recovery actions accessible', () => {
+  const empty = render(h(EmptyState, { title: 'No tasks yet' }))
+  assert.match(empty, /<h2[^>]*>No tasks yet<\/h2>/)
+  assert.doesNotMatch(empty, /role="alert"|<button/)
+  const inline = render(h(EmptyState, { compact: true, title: 'No matches' }))
+  assert.match(inline, /data-compact="true"/)
+  assert.doesNotMatch(inline, /<h[1-6]/)
+  const error = render(h(ErrorState, {
+    page: true,
+    title: 'Tasks unavailable',
+    description: 'Please try again.',
+    action: h(Button, null, 'Retry'),
+  }))
+  assert.equal(error.match(/role="alert"/g)?.length, 1)
+  assert.match(error, /<h1[^>]*>Tasks unavailable<\/h1>/)
+  assert.match(error, /Please try again\./)
+  assert.match(error, /<button[^>]*type="button"[^>]*>Retry<\/button>/)
+  for (const message of [empty, inline, error]) {
+    assert.match(message, /aria-hidden="true"><svg/)
+  }
+})
+
 test('one loading announcement, decorative bounded skeletons, no spurious actions', () => {
   const html = render(h(Loading, { rows: 99 }, 'Loading reviews'))
   assert.equal(html.match(/role="status"/g)?.length, 1)

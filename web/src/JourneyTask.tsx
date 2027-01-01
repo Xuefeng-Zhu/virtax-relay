@@ -1,3 +1,4 @@
+import { ErrorState } from './ui'
 import { useEffect, useRef, useState, type ReactNode, type ComponentProps } from 'react'
 import {
   ArrowRight,
@@ -603,7 +604,7 @@ function JourneyEvidence({ proof }: { proof: Proof }) {
               </details>
             </>
           ) : (
-            <p role="alert">Browser evidence is unavailable.</p>
+            <ErrorState compact title="Browser evidence is unavailable." />
           )}
         </aside>
       </div>

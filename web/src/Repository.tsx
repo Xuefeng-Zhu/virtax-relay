@@ -1,5 +1,6 @@
 import { Trail } from './components/ui/breadcrumb'
 import { Loading } from './components/ui/skeleton'
+import { EmptyState, ErrorState } from './ui'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import {
@@ -375,9 +376,13 @@ export function Repository(props: {
           </Badge>
         )}
       </div>
-      {listError && <p className="prx-error">{listError}</p>}
-      {!list && !listError && <Loading>Loading…</Loading>}
-      {list && list.runs.length === 0 && <p className="prx-hint">No runs yet.</p>}
+      {listError ? (
+        <ErrorState compact title={listError} />
+      ) : !list ? (
+        <Loading>Loading runs…</Loading>
+      ) : list.runs.length === 0 ? (
+        <EmptyState compact title="No runs yet." />
+      ) : null}
       {list && list.runs.length > 0 && (
         <ul className="prx-runs">
           {list.runs.map((r) => (
@@ -442,7 +447,7 @@ export function Repository(props: {
           <span className="prx-profile prx-mono">{profile}</span>
         </header>
 
-        {detailError && <p className="prx-error">{detailError}</p>}
+        {detailError && <ErrorState compact={!!r} title={detailError} />}
         {!r && !detailError && <Loading>Loading run…</Loading>}
 
         {r && (
@@ -473,11 +478,14 @@ export function Repository(props: {
                     </p>
                   )}
                   {attempts.length === 0 ? (
-                    <p className="prx-hint">
-                      {r.status === 'awaiting_agent' || r.status === 'running'
-                        ? 'Drafts will appear here as the run produces them.'
-                        : 'No drafts were recorded for this run.'}
-                    </p>
+                    <EmptyState
+                      compact
+                      title={
+                        r.status === 'awaiting_agent' || r.status === 'running'
+                          ? 'Drafts will appear here as the run produces them.'
+                          : 'No drafts were recorded for this run.'
+                      }
+                    />
                   ) : (
                     <>
                       <div className="prx-repair-list" role="group" aria-label="Draft selector">
@@ -933,7 +941,7 @@ export function Repository(props: {
               <p className="prx-hint">Disclosure unlocks once a ready pool grant is selected.</p>
             )}
 
-            {formError && <p className="prx-error">{formError}</p>}
+            {formError && <p className="prx-error" role="alert">{formError}</p>}
 
             <div className="prx-actions">
               <Button

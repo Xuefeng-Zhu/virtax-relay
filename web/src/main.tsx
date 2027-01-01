@@ -1,3 +1,4 @@
+import { EmptyState, ErrorState } from './ui'
 import { Spinner } from './components/ui/spinner'
 import { Loading } from './components/ui/skeleton'
 import { TooltipProvider } from './components/ui/tooltip'
@@ -408,7 +409,15 @@ function App() {
                 </Button>
               </div>
             ))}
-        {failure && (
+        {failure && !run ? (
+          <ErrorState
+            page
+            className="box"
+            title="Runs unavailable"
+            description={failure}
+            action={<Button disabled={submitting} onClick={load}>Reconnect</Button>}
+          />
+        ) : failure && (
           <div className="banner fail" role="alert">
             {failure}
             <Button className="outline" disabled={submitting} onClick={load}>
@@ -516,26 +525,25 @@ function App() {
             </footer>
           </>
         ) : listing?.role && !failure ? (
-          <div className="box empty">
-            <h1>No runs yet</h1>
-            <p>Refresh after a run starts in this workspace.</p>
-            <Button className="outline" disabled={submitting} onClick={load}>
-              Refresh runs
-            </Button>
-          </div>
+          <EmptyState
+            page
+            className="box"
+            title="No runs yet"
+            description="Refresh after a run starts in this workspace."
+            action={<Button disabled={submitting} onClick={load}>Refresh runs</Button>}
+          />
         ) : listing && !failure ? (
-          <div className="box empty">
-            <h1>Fix the duration parser</h1>
-            <p>Start the synthetic coding task to create a branch.</p>
-            <Button
-              variant="default"
-              className="dark"
-              disabled={submitting}
-              onClick={() => open('start')}
-            >
-              New run
-            </Button>
-          </div>
+          <EmptyState
+            page
+            className="box"
+            title="Fix the duration parser"
+            description="Start the synthetic coding task to create a branch."
+            action={
+              <Button variant="default" disabled={submitting} onClick={() => open('start')}>
+                New run
+              </Button>
+            }
+          />
         ) : (
           !failure && <Loading>Loading runs…</Loading>
         )}

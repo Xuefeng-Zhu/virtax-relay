@@ -89,6 +89,9 @@
   gap: 5px 16px;
   margin: 9px 0;
 }
+.tm .box > .ruiState[data-compact] {
+  padding-inline: var(--rs-panel-pad);
+}
 .tmText {
   width: fit-content;
   font-weight: 560;
@@ -119,8 +122,7 @@
 .tmHash {
   overflow-wrap: anywhere;
 }
-.tmStack p,
-.tmEmpty {
+.tmStack p {
   font-size: 13px;
   line-height: 1.6;
   color: var(--rui-muted);
@@ -145,17 +147,6 @@
   display: block;
   border-bottom: 1px solid var(--line);
   padding: 5px 0;
-}
-.tmEmpty {
-  padding: var(--rs-panel-pad);
-  background: var(--rui-soft);
-}
-.tmEmpty h2 {
-  margin-bottom: 6px;
-  color: var(--ink);
-}
-.tmEmpty p {
-  max-width: 55ch;
 }
 .tmRun {
   display: grid;

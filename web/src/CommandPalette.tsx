@@ -1,3 +1,4 @@
+import { EmptyState } from './ui'
 import { Hint } from './components/ui/tooltip'
 import { Button } from './components/ui/button'
 import { defaultFilter, useCommandState } from 'cmdk'
@@ -269,7 +270,13 @@ export function CommandPalette({
         <Command shouldFilter={false}>
           <PaletteInput query={query} setQuery={setQuery} />
           <CommandList>
-            <CommandEmpty>{search ? 'No results found.' : 'Type to find a page.'}</CommandEmpty>
+            <CommandEmpty>
+              <EmptyState
+                compact
+                icon={<Search />}
+                title={search ? 'No results found.' : 'Type to find a page.'}
+              />
+            </CommandEmpty>
             {groups.map(({ group, items: groupItems }) => (
               <CommandGroup key={group} heading={group}>
                 {groupItems.map((item) => {

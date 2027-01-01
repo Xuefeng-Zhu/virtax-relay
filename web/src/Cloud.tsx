@@ -2,10 +2,11 @@ import { Badge } from './components/ui/badge'
 import { DefaultTaskPool } from './DefaultTaskPool'
 import { statusTone } from './status'
 import { Input } from './components/ui/input'
+import { Loading } from './components/ui/skeleton'
 import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
 import { WorkspaceMenu } from './WorkspaceMenu'
-import { PageHeading } from './ui'
+import { EmptyState, ErrorState, PageHeading } from './ui'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -68,10 +69,11 @@ export function Directory({
         {!current && (compact ? <h2>Choose a workspace</h2> : <h1>Choose a workspace</h1>)}
         <p>Local simulation · Test profiles have no access to private workers.</p>
         {denied && (
-          <p className="fail" role="alert">
-            This profile is unavailable. Ask the workspace owner to restore access or choose another
-            profile.
-          </p>
+          <ErrorState
+            compact
+            title="This profile is unavailable."
+            description="Ask the workspace owner to restore access or choose another profile."
+          />
         )}
       </div>
       <div className="clProfiles">
@@ -338,12 +340,14 @@ function PoolCard({
   change,
   jobs,
   templates,
+  historyIncomplete,
 }: Controls & {
   pool: Pool
   manage: boolean
   jobs: Job[]
   native: boolean
   templates: TemplateRun[]
+  historyIncomplete: boolean
 }) {
   const { status, id, generation } = pool
   const unavailable =
@@ -454,9 +458,9 @@ function PoolCard({
                     )}
                   </div>
                 ))
-              ) : (
-                <small>No matching placements in the available records.</small>
-              )}
+              ) : !historyIncomplete ? (
+                <EmptyState compact title="No matching placements in the available records." />
+              ) : null}
               {reports.map((r) => (
                 <a key={r.id} href={'#/templates/' + r.id}>
                   <span>
@@ -675,6 +679,7 @@ export function Compute({
   const idle = ready.reduce((sum, p) => sum + p.capacity - p.used, 0)
   const empty = !ws.pools.some((p) => p.status !== 'unlinked')
   const canAdd = owner && (ws.simulated || (empty && !jobs.length))
+  const emptyTitle = ws.pools.length ? 'Compute unlinked' : 'No linked compute'
   return (
     <>
       <PageHeading
@@ -724,25 +729,31 @@ export function Compute({
                 </Button>
               </div>
             </section>
-          ) : empty ? (
+          ) : empty && canAdd ? (
             <section className="box clFirst">
-              {canAdd && <ComputeSteps step={1} />}
+              <ComputeSteps step={1} />
               <div className="clNextAction">
                 <div>
-                  <h2>{ws.pools.length ? 'Compute unlinked' : 'No linked compute'}</h2>
+                  <h2>{emptyTitle}</h2>
                   <p>
-                    {canAdd
-                      ? ws.simulated
-                        ? 'Choose a sample cluster or Linux host. Review its checks before granting access.'
-                        : 'Verify the private worker and grant dispatch for one task.'
-                      : owner
-                        ? 'The single job for this installation is retained in Fleet.'
-                        : 'Ask the workspace owner to link a pool.'}
+                    {ws.simulated
+                      ? 'Choose a sample cluster or Linux host. Review its checks before granting access.'
+                      : 'Verify the private worker and grant dispatch for one task.'}
                   </p>
                 </div>
-                {canAdd && <AddButton busy={busy} add={add} />}
+                <AddButton busy={busy} add={add} />
               </div>
             </section>
+          ) : empty ? (
+            <EmptyState
+              icon={<Server />}
+              title={emptyTitle}
+              description={
+                owner
+                  ? 'The single job for this installation is retained in Fleet.'
+                  : 'Ask the workspace owner to link a pool.'
+              }
+            />
           ) : (
             <div className="clMeter">
               <Server />
@@ -758,13 +769,15 @@ export function Compute({
             </div>
           )}
           {ws.simulated && !empty && (
-            <p className="clHint" role="status">
-              {historyLoading
-                ? 'Loading inventory history…'
-                : historyUnavailable
+            historyLoading ? (
+              <Loading rows={0}>Loading inventory history…</Loading>
+            ) : (
+              <p className="clHint" role="status">
+                {historyUnavailable
                   ? 'Inventory history unavailable. Only built-in placements are shown.'
                   : 'Placement history includes the latest 50 inventory runs. Slot counts show current built-in dispatches.'}
-            </p>
+              </p>
+            )
           )}
           {ws.pools.map((p) => (
             <PoolCard
@@ -773,6 +786,7 @@ export function Compute({
               native={!ws.simulated}
               jobs={jobs}
               templates={templates}
+              historyIncomplete={!!historyLoading || !!historyUnavailable}
               manage={owner}
               busy={busy}
               change={change}

@@ -19,7 +19,12 @@ function Loading({
   const rowCount = Number.isFinite(rows) ? Math.min(4, Math.max(0, Math.floor(rows))) : 0
 
   return (
-    <div className={className} data-slot="loading" role="status">
+    <div
+      className={className}
+      data-slot="loading"
+      data-compact={!rowCount || undefined}
+      role="status"
+    >
       <span data-slot="loading-label">
         <Spinner />
         {children}

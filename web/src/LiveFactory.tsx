@@ -14,7 +14,7 @@ import {
 } from './components/ui/table'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
-import { CheckTable, CheckMark } from './ui'
+import { CheckTable, CheckMark, ErrorState } from './ui'
 import { useState, useEffect, useRef } from 'react'
 import {
   Check,
@@ -497,17 +497,25 @@ export default function LiveFactory() {
   if (!s)
     return (
       <main className="wrap lf">
-        {error || <Loading>Opening task…</Loading>}
-        {error && (
-          <Button
-            className="outline"
-            onClick={() => {
-              sessionStorage.removeItem('relay.operator')
-              location.reload()
-            }}
-          >
-            Sign in again
-          </Button>
+        {error ? (
+          <ErrorState
+            page
+            title="Could not open task."
+            description={error}
+            action={
+              <Button
+                className="outline"
+                onClick={() => {
+                  sessionStorage.removeItem('relay.operator')
+                  location.reload()
+                }}
+              >
+                Sign in again
+              </Button>
+            }
+          />
+        ) : (
+          <Loading>Opening task…</Loading>
         )}
       </main>
     )
@@ -620,12 +628,15 @@ export default function LiveFactory() {
           ))}
         </div>
         {error && (
-          <p role="alert" className="lf-no">
-            {error}{' '}
-            <Button variant="plain" onClick={() => location.reload()}>
-              Refresh
-            </Button>
-          </p>
+          <ErrorState
+            compact
+            title={error}
+            action={
+              <Button variant="plain" onClick={() => location.reload()}>
+                Refresh
+              </Button>
+            }
+          />
         )}
         <div className="lf-grid">
           <div className="lf-body">

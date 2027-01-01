@@ -178,11 +178,7 @@
 }
 
 .rdEmpty {
-  margin: var(--rs-section-gap) var(--rd-inbox-pad, 0px);
-  color: var(--rui-muted);
-  font-size: 15px;
-  line-height: 22px;
-  overflow-wrap: anywhere;
+  margin-inline: var(--rd-inbox-pad);
 }
 
 .rdDetail {
@@ -466,10 +462,7 @@
 }
 
 .rdCodeEmpty {
-  margin: 0;
-  padding: var(--rs-row-pad) var(--rs-cell-pad);
-  color: var(--rui-muted);
-  font-size: 14px;
+  margin-inline: var(--rs-cell-pad);
 }
 
 .rdHistory {

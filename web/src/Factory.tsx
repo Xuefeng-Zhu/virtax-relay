@@ -9,6 +9,8 @@ import {
 import { Textarea } from './components/ui/textarea'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
+import { EmptyState } from './ui'
+import { Clock3 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import './factory.css'
@@ -455,7 +457,7 @@ export function Projects({ index, queue, profile, busy, link, send }: ProjectsPr
           <p>10 min deadline · 1 simulated CI unit</p>
           <fieldset>
             <legend>Compute pool</legend>
-            {readyPools.length === 0 && <p>No ready pool.</p>}
+            {readyPools.length === 0 && !poolStale && <EmptyState compact title="No ready pool." />}
             {readyPools.map((pool) => (
               <label key={pool.id}>
                 <Input
@@ -498,7 +500,7 @@ export function Projects({ index, queue, profile, busy, link, send }: ProjectsPr
           <div className="fxRecent">
             <h2>Recent runs</h2>
             {recent.length === 0 ? (
-              <p>No runs for this project yet.</p>
+              <EmptyState compact title="No runs for this project yet." />
             ) : (
               <ul>
                 {recent.map((job) => (
@@ -594,9 +596,9 @@ export function AcceptanceReview({ data }: { data: Detail }) {
         </p>
       ) : null}
       {!acceptance ? (
-        <p>Acceptance results pending.</p>
+        <EmptyState compact icon={<Clock3 />} title="Acceptance results pending." />
       ) : brief.examples.length === 0 ? (
-        <p>No examples defined.</p>
+        <EmptyState compact title="No examples defined." />
       ) : (
         <>
           <small className="fxPan">Scroll across to compare branches →</small>

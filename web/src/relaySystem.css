@@ -77,19 +77,18 @@
 }
 
 /* Page hierarchy shared by the workspace, setup guides and recorded runs. */
-.fleet,
-.lf {
+:root {
   --rs-title-size: 28px;
   --rs-section-size: 20px;
 }
 @media (max-width: 740px) {
-  .fleet,
-  .lf {
+  :root {
     --rs-title-size: 24px;
     --rs-section-size: 18px;
   }
 }
 .fleet > main.flWrap h1,
+.ruiState h1.ruiState__title,
 .fuHome #profiles .clIntro h2,
 .lf h1 {
   font-size: var(--rs-title-size);
@@ -100,7 +99,7 @@
 
 /* Some h2s label metrics, code panes or form fields. Size only section headings. */
 .fleet > main.flWrap :is(
-  .fuStart, .ovInbox, .ovEmpty, .ruiEmpty, .taskBar,
+  .fuStart, .ovInbox, .ovEmpty, .ruiState, .taskBar,
   .rxStartLine, .rxRecentTitle, .fxEditor, .catx, .fpPage,
   .clPool, .clFirst, .clAccess, .wkIdentity, .tcPanel,
   .tm, .recStory, .recToolbar, .vmPanel, .flPanel,

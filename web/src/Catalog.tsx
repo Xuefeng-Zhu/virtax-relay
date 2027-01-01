@@ -1,5 +1,6 @@
 import { Trail } from './components/ui/breadcrumb'
 import { Loading } from './components/ui/skeleton'
+import { EmptyState, ErrorState } from './ui'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import { Textarea } from './components/ui/textarea'
@@ -137,6 +138,7 @@ export function Catalog({
   const tenant = profile.replace(/-[a-z]+$/, '') || 'local'
   const [sources, setSources] = useState<ImportedSource[]>([])
   const [runs, setRuns] = useState<RunRow[]>([])
+  const [runsError, setRunsError] = useState('')
   const [enabled, setEnabled] = useState(false)
   const [textOnly, setTextOnly] = useState(false)
   const [account, setAccount] = useState(false)
@@ -209,6 +211,7 @@ export function Catalog({
 
   const reload = useCallback(async () => {
     setError('')
+    setRunsError('')
     const [imported, listed] = await Promise.allSettled([
       api<{
         enabled: boolean
@@ -232,7 +235,7 @@ export function Catalog({
       setRuns(listed.value.runs.filter((run) => run.body.kind === 'catalog').slice(0, 20))
       setCanRun(listed.value.enabled)
     } else {
-      setError(message(listed.reason))
+      setRunsError(message(listed.reason))
       setEnabled(false)
       setCanRun(false)
     }
@@ -537,12 +540,11 @@ export function Catalog({
             </Button>
           </div>
         </div>
-        {error && (
-          <p className="catx-notice" role="alert">
-            {error}
-          </p>
-        )}
-        {loading && !row && <Loading>Loading run…</Loading>}
+        {error ? (
+          <ErrorState compact={!!row} title={error} />
+        ) : loading && !row ? (
+          <Loading>Loading run…</Loading>
+        ) : null}
         {row && (
           <>
             <section className="catx-panel catx-status" aria-live="polite">
@@ -613,7 +615,7 @@ export function Catalog({
                 <section className="catx-panel">
                   <h2>Attempts</h2>
                   {attempts.length === 0 ? (
-                    <p>No model attempt has returned.</p>
+                    <EmptyState compact title="No model attempt has returned." />
                   ) : (
                     <div className="catx-attempts" role="group" aria-label="Model attempts">
                       {attempts.map((item) => {
@@ -1291,11 +1293,14 @@ export function Catalog({
             Reload
           </Button>
         </div>
-        {loading && runs.length === 0 ? (
+        {runsError ? (
+          <ErrorState compact title="Could not load recent runs." description={runsError} />
+        ) : loading && runs.length === 0 ? (
           <Loading>Loading runs…</Loading>
         ) : runs.length === 0 ? (
-          <p>No runs yet. Your first review will appear here.</p>
-        ) : (
+          <EmptyState compact title="No runs yet." description="Your first review will appear here." />
+        ) : null}
+        {runs.length > 0 && (
           <ul className="catx-run-list">
             {runs.map((run) => (
               <li key={run.id}>

@@ -145,7 +145,7 @@
 /* Full message boxes share spacing. Field validation stays inline. */
 :is(
   .banner, .tmError, .wsConflict, .proofNotice, .catx-notice, .ghp-error, .prx-error,
-  .rxAlert, .wi-error, .wsError, .gfError, .gfProgress, .invWarning,
+  .rxAlert, .wsError, .gfError, .gfProgress, .invWarning,
   .srDecision[role='alert'], .btReplacement, .rdNotice > p[role='alert']
 ) {
   padding: var(--rs-notice-pad);

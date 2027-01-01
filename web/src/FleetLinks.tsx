@@ -1,5 +1,6 @@
 import { Trail } from './components/ui/breadcrumb'
 import { Loading } from './components/ui/skeleton'
+import { ErrorState } from './ui'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import { Input } from './components/ui/input'
@@ -388,9 +389,9 @@ function Setup({ target }: { target: Target }) {
               cold-start comparison arm, with an interruption at 96 MiB.
             </p>
           ) : failed ? (
-            <p role="alert">Archived checks unavailable.</p>
+            <ErrorState compact title="Archived checks unavailable." />
           ) : !sample ? (
-            <Loading>Reading host checks…</Loading>
+            <Loading rows={0}>Reading host checks…</Loading>
           ) : (
             <>
               <p>
@@ -566,6 +567,11 @@ export function Connection({ target, links, run }: { target: Target; links: Link
   const s = peer?.snapshot
   const rid = s?.run_id
   const busy = !peer || peer.busy || !!peer.pending || peer.offline
+  const retry = peer?.offline && (
+    <Button className="outline" onClick={peer.reload}>
+      Retry read
+    </Button>
+  )
   return (
     <>
       <Back
@@ -579,13 +585,10 @@ export function Connection({ target, links, run }: { target: Target; links: Link
         <Setup target={target} />
       ) : (
         <>
-          {peer.offline && (
+          {peer.offline && s && (
             <div role="alert" className="banner fail">
-              Private link offline. Actions paused.{' '}
-              {s ? 'Showing the last observation.' : 'Check the owner’s tunnel.'}
-              <Button className="outline" onClick={peer.reload}>
-                Retry read
-              </Button>
+              Private link offline. Actions paused. Showing the last observation.
+              {retry}
             </div>
           )}
           {peer.pending && (
@@ -600,11 +603,24 @@ export function Connection({ target, links, run }: { target: Target; links: Link
             </p>
           )}
           {!s ? (
-            !peer.offline && <Loading>Checking private link…</Loading>
+            peer.offline ? (
+              <ErrorState
+                page
+                title="Private link offline."
+                description="Actions paused. Check the owner’s tunnel."
+                action={retry}
+              />
+            ) : (
+              <Loading>Checking private link…</Loading>
+            )
           ) : run && run !== rid ? (
-            <p className="banner fail">This run does not belong to the current link.</p>
+            <ErrorState page title="This run does not belong to the current link." />
           ) : s.stage === 'blocked' && !rid ? (
-            <p className="banner fail">The host requires manual review. No new jobs can start.</p>
+            <ErrorState
+              page
+              title="The host requires manual review."
+              description="No new jobs can start."
+            />
           ) : !rid ? (
             <Consent key={s.stage} target={target} peer={peer} />
           ) : 'nodes' in s ? (

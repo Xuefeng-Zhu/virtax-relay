@@ -1,3 +1,4 @@
+import { ErrorState } from './ui'
 import { useState } from 'react'
 import { ArrowUpRight, CheckCircle2, CircleX, FileDiff, MousePointer2 } from 'lucide-react'
 import { Button } from './components/ui/button'
@@ -205,7 +206,7 @@ export function PageEvidence({
       </>
     )
   if (!t?.frames?.length || !t?.checks?.length)
-    return <p role="alert">Missing browser evidence. Approval is unavailable.</p>
+    return <ErrorState compact title="Missing browser evidence. Approval is unavailable." />
   const failure = t.checks.findIndex((c) => !c.passed)
   const focus = selected ?? (failure >= 0 ? failure : t.frames.length - 1)
   const frame = t.frames[focus],

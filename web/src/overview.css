@@ -32,7 +32,6 @@
 .ovControls,
 .ovControls > div:first-child,
 .ovName,
-.ovLoading,
 .ovLimits {
   display: flex;
   align-items: center;
@@ -469,23 +468,8 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
 }
-.ovNone {
-  padding: 52px 16px;
-  display: grid;
-  justify-items: center;
-  gap: 15px;
-  line-height: 1.5;
-  text-align: center;
-}
-.ovNone > .lucide {
-  width: 29px;
-  height: 29px;
-  color: var(--sub);
-}
-.ovLoading {
-  justify-content: center;
-  color: var(--sub);
-  padding: 48px 0;
+.ovList > .ruiState[data-compact] {
+  padding-inline: var(--rs-panel-pad);
 }
 @media (max-width: 1120px) {
   .flWrap {

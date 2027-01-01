@@ -14,6 +14,8 @@ import { Input } from './components/ui/input'
 import { Textarea } from './components/ui/textarea'
 import { NativeSelect } from './components/ui/native-select'
 import { Trail } from './components/ui/breadcrumb'
+import { Loading } from './components/ui/skeleton'
+import { EmptyState, ErrorState } from './ui'
 import './factoryPolicy.css'
 
 type Ref = { code: string; version: number; digest: string }
@@ -212,14 +214,11 @@ export function Blueprints({ profile }: { profile: string }) {
         <p>Choose how a task runs. A new version only applies when you select it.</p>
       </div>
       {error ? (
-        <p role="alert">
-          {error} <Button onClick={reload}>Try again</Button>
-        </p>
+        <ErrorState title={error} action={<Button onClick={reload}>Try again</Button>} />
       ) : !data ? (
-        <p role="status">Loading versions…</p>
+        <Loading>Loading versions…</Loading>
       ) : (
-        view &&
-        latest && (
+        view && latest ? (
           <div className="fpLayout">
             <nav aria-label="Factory blueprints">
               {data.blueprints
@@ -301,6 +300,8 @@ export function Blueprints({ profile }: { profile: string }) {
               </footer>
             </div>
           </div>
+        ) : (
+          <EmptyState title="No blueprint versions available." />
         )
       )}
     </section>
@@ -420,9 +421,9 @@ export function Integration({ profile }: { profile: string }) {
           </Button>
         </header>
         {error ? (
-          <p role="alert">{error}</p>
+          <ErrorState compact title={error} />
         ) : !data ? (
-          'Checking installation…'
+          <Loading rows={0}>Checking installation…</Loading>
         ) : (
           <>
             <b>
@@ -502,6 +503,9 @@ export function PolicyPicker({
   const query = new URLSearchParams(location.hash.split('?')[1])
   const requested = query.get('factory')
   const rules = data?.blueprints.filter((r) => r.mode === (browser ? 'browser' : 'replay')) ?? []
+  const setupHint = browser && !rules.length && (
+    <>Save a Next.js version in <a href="#/blueprints">Blueprints</a> before using Virtax.</>
+  )
   const c = data?.connection
   const compatible =
     c &&
@@ -556,15 +560,18 @@ export function PolicyPicker({
           </option>
         ))}
       </NativeSelect>
-      {error && <p role="alert">{error}</p>}
-      {!target && data && requested && (
-        <p role="alert">
-          This version is unavailable in this workspace. Check the blueprint before proceeding.
-        </p>
-      )}
-      {!target && browser && data && !rules.length && (
-        <p>Save a Next.js version in <a href="#/blueprints">Blueprints</a> before using Virtax.</p>
-      )}
+      {error ? (
+        <ErrorState compact title={error} />
+      ) : !data ? (
+        <Loading rows={0}>Loading versions…</Loading>
+      ) : null}
+      {!target && data && (requested ? (
+        <ErrorState
+          compact
+          title="This version is unavailable in this workspace. Check the blueprint before proceeding."
+          description={setupHint}
+        />
+      ) : setupHint && <EmptyState compact title={setupHint} />)}
       {target && (
         <>
           <Summary rule={target} />

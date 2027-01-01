@@ -1,3 +1,4 @@
+import { EmptyState } from './ui'
 import { Hint } from './components/ui/tooltip'
 import { ExecutionDetails } from './ExecutionDetails'
 import { Badge } from './components/ui/badge'
@@ -202,7 +203,7 @@ function History({ data, inspect }: { data: Detail; inspect: Inspect }) {
           </Button>
         )
       })}
-      {!requests.length && <p>No checkpoint requested.</p>}
+      {!requests.length && <EmptyState compact title="No checkpoint requested." />}
       <JobEvents events={data.events} />
     </div>
   )
@@ -1029,7 +1030,7 @@ export function RunAudit({ data, native }: { data: JobResponse; native: boolean 
       <h2>
         Operations <small>Newest first</small>
       </h2>
-      {!run.operations.length && <p>No operations recorded yet.</p>}
+      {!run.operations.length && <EmptyState compact title="No operations recorded yet." />}
       {run.operations
         .slice()
         .reverse()
@@ -1368,15 +1369,12 @@ function CodingJob({
           }}
         />
       ) : (
-        <div className="flWaiting">
-          <Layers />
-          <h2>
-            {job.queue_position == null ? 'No branch yet' : 'Queue position ' + job.queue_position}
-          </h2>
-          <p>
-            {taskName[manifest.task]} · {manifest.oracle}
-          </p>
-        </div>
+        <EmptyState
+          className="box"
+          icon={<Layers />}
+          title={job.queue_position == null ? 'No branch yet' : 'Queue position ' + job.queue_position}
+          description={taskName[manifest.task] + ' · ' + manifest.oracle}
+        />
       )}
       {manifest.brief && <AcceptanceReview data={data} />}
       {recovery && (

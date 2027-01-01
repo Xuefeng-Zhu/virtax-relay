@@ -106,23 +106,6 @@
   outline-offset: 1px;
 }
 
-.ghp-spin {
-  flex: none;
-  animation: ghp-spin 0.9s linear infinite;
-}
-
-@keyframes ghp-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ghp-spin {
-    animation: none;
-  }
-}
-
 .catx {
   background: transparent;
   padding: 24px 0;
@@ -162,7 +145,8 @@
   font-size: 13px;
   justify-content: center;
 }
-.ghp-status:empty {
+.ghp-status:empty,
+.ghp-list:empty {
   display: none;
 }
 .ghp-modes {
@@ -210,8 +194,8 @@
   border: 1px solid var(--line);
   border-radius: var(--rui-radius);
 }
-.ghp-list .ghp-note {
-  padding: 12px;
+.ghp-list > .ruiState[data-compact] {
+  padding-inline: var(--rs-cell-pad);
 }
 .ghp .ghp-repo {
   display: flex;

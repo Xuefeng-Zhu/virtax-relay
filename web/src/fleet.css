@@ -93,32 +93,6 @@
 .flLead code {
   color: var(--rui-muted);
 }
-.flWaiting {
-  min-height: 206px;
-  display: grid;
-  padding: 34px;
-  gap: 10px;
-  text-align: center;
-  place-items: center;
-  align-content: center;
-  border-radius: var(--rui-radius-lg);
-  color: white;
-  background:
-    radial-gradient(#a1b7e01a 0.85px, transparent 0.9px) 4px 3px / 15px 15px,
-    #151d2b;
-}
-.flWaiting svg {
-  color: var(--rui-accent-on-dark);
-  width: 30px;
-  height: 30px;
-}
-.flWaiting h2 {
-  font-size: 21px;
-}
-.flWaiting p {
-  color: #c7d2e7;
-  line-height: 1.6;
-}
 .flNotice {
   padding: 12px 16px;
   border-radius: var(--rui-radius);

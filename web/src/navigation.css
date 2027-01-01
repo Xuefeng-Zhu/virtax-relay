@@ -292,21 +292,26 @@ li.toast[data-removed='true'] {
 [data-slot='loading'] {
   max-width: 560px;
   min-width: 0;
-  padding: 20px 0;
+  padding: var(--rs-panel-pad) 0;
   color: var(--rui-muted);
-  font: 500 13px/1.5 var(--rui-sans);
+  font: 500 14px/1.5 var(--rui-sans);
+}
+[data-slot='loading'][data-compact] {
+  padding-block: var(--rs-row-pad);
 }
 [data-slot='loading-label'] {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: var(--rui-space-2);
+}
+[data-slot='loading-label']:not(:last-child) {
+  margin-bottom: var(--rui-space-4);
 }
 [data-slot='skeleton'] {
   height: 10px;
   background: var(--rui-line);
-  border-radius: 4px;
-  margin-top: 10px;
+  border-radius: var(--rui-radius-sm);
+  margin-top: var(--rui-space-3);
   animation: relayPulse 1.6s ease-in-out infinite;
 }
 [data-slot='skeleton']:last-child {

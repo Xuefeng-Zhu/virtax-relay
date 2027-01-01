@@ -33,7 +33,6 @@
   color: var(--rui-muted);
   line-height: 1.55;
 }
-.clIntro .fail,
 .clWizard .fail {
   margin-top: 8px;
   color: var(--rui-danger);

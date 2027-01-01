@@ -1,3 +1,4 @@
+import { EmptyState } from './ui'
 import { Hint } from './components/ui/tooltip'
 import { Badge } from './components/ui/badge'
 import {
@@ -462,7 +463,7 @@ export function Inspector({ run, active: b, open, send, busy, focus, role }: Pro
               (compact
                 ? s.passed === s.total
                 : run.branches.every((a) => a.state.passed === a.state.total)) && (
-                <p className="empty">All tests pass.</p>
+                <EmptyState compact icon={<CircleCheck />} title="All tests pass." />
               )}
           </div>
         ) : tab === 'Patch' ? (

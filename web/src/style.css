@@ -776,14 +776,6 @@ footer .lucide {
   height: 1px;
   clip-path: inset(50%);
 }
-.empty {
-  padding: 50px;
-  text-align: center;
-  margin: 30px 0;
-}
-.empty p {
-  margin: 15px 0;
-}
 .relayDialog .events {
   padding: 0;
 }
@@ -1104,9 +1096,6 @@ summary {
   }
   .status {
     font-size: 11px;
-  }
-  .empty {
-    padding: 20px;
   }
 }
 @media (max-width: 510px) {

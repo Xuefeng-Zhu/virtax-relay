@@ -279,6 +279,27 @@ function desk(items, view = 'runs', canCreate = false) {
     }),
   )
 }
+test('Only confirmed empty task lists show the first-task prompt', () => {
+  const drawList = (state) => renderToStaticMarkup(
+    createElement(WorkIndex, {
+      index: { items: [], pending: 0, ...state },
+      view: 'runs',
+      canCreate: true,
+    }),
+  )
+  const loading = drawList({ loading: true })
+  assert.match(loading, /role="status"/)
+  assert.doesNotMatch(loading, /No project tasks yet|Retry/)
+  const failed = drawList({ error: true })
+  assert.match(failed, /role="alert"/)
+  assert.match(failed, />Retry</)
+  assert.doesNotMatch(failed, /No project tasks yet|data-slot="loading"/)
+  const empty = drawList({})
+  assert.match(empty, /No project tasks yet/)
+  assert.match(empty, /href="#\/projects"/)
+  assert.doesNotMatch(empty, /role="alert"|data-slot="loading"/)
+})
+
 test('Only local sample routing resolves the project task board', () => {
   assert.equal(route('#/tasks', true, false).page, 'runs')
   assert.equal(route('#/tasks', true, true).page, 'fleet')

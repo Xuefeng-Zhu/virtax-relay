@@ -17,6 +17,7 @@ import { ExecutionDetails, type Execution } from './ExecutionDetails'
 import { Trail } from './components/ui/breadcrumb'
 import { notify, toast } from './components/ui/sonner'
 import { Loading } from './components/ui/skeleton'
+import { EmptyState, ErrorState } from './ui'
 import {
   Table,
   TableCell,
@@ -751,8 +752,15 @@ export function Workstream({
       if (!catalog.data && !catalog.error) return <Loading rows={2}>Loading blueprint…</Loading>
       return (
         <div className="taskCreate">
-          <p role="alert">{catalog.error || 'This blueprint version is unavailable.'}</p>
-          <a href="#/blueprints">View blueprints</a>
+          <ErrorState
+            page
+            title={catalog.error || 'This blueprint version is unavailable.'}
+            action={
+              <Button asChild>
+                <a href="#/blueprints">View blueprints</a>
+              </Button>
+            }
+          />
         </div>
       )
     }
@@ -1172,7 +1180,7 @@ export function Workstream({
           ))}
         </ol>
       ) : (
-        <p>No events recorded.</p>
+        <EmptyState compact title="No events recorded." />
       )}
     </section>
   )
@@ -1346,17 +1354,25 @@ export function Workstream({
   )
   if (pinnedVersion && stream && latest && String(latest.number) !== pinnedVersion) {
     const archived = stream.versions.find((v) => String(v.number) === pinnedVersion)
+    const currentPlan = <a href={taskHref(stream)}>Open current plan · v{latest.number}</a>
     return (
       <section className="wsPage wsWorkspace">
         <h1>{stream.title}</h1>
-        <p role="status">
-          {archived
-            ? 'Version ' + pinnedVersion + ' is read-only.'
-            : 'This version is unavailable.'}{' '}
-          No decisions can be made from this link.
-        </p>
-        {archived && <PlanChanges v={archived} />}
-        <a href={taskHref(stream)}>Open current plan · v{latest.number}</a>
+        {archived ? (
+          <>
+            <p role="status">
+              Version {pinnedVersion} is read-only. No decisions can be made from this link.
+            </p>
+            <PlanChanges v={archived} />
+            {currentPlan}
+          </>
+        ) : (
+          <ErrorState
+            title="This version is unavailable."
+            description="No decisions can be made from this link."
+            action={<Button asChild>{currentPlan}</Button>}
+          />
+        )}
         {history}
       </section>
     )
@@ -1785,7 +1801,7 @@ export function Workstream({
           </header>
         )
       )}
-      {error && (
+      {error && (!id || latest) && (
         <p className="wsError" role="alert">
           {error}
         </p>
@@ -1795,10 +1811,10 @@ export function Workstream({
         loading ? (
           <Loading>Loading task…</Loading>
         ) : (
-          <p>Task unavailable.</p>
+          <ErrorState page title="Task unavailable." description={error} />
         )
       ) : id && !latest ? (
-        <p>Spec unavailable. Reload this task.</p>
+        <ErrorState title="Spec unavailable. Reload this task." description={error} />
       ) : orders && stream && latest?.report && !editing ? (
         <OrderReview
           key={latest.digest}

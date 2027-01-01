@@ -444,7 +444,7 @@ function Summary({
                     (decisions === 1 ? ' needs' : 's need') +
                     ' review'
                   : workUnavailable
-                    ? 'Checking task decisions'
+                    ? 'Review queue'
                     : 'No pending decisions'}
               </h2>
               <p>
@@ -506,42 +506,48 @@ export function FirstRun({
   start: (task: FleetTask) => void
   busy: boolean
 }) {
+  if (readOnly(queue.role)) {
+    return (
+      <EmptyState
+        icon={<Layers />}
+        title="No runs yet"
+        description="Runs in this workspace will appear here."
+      />
+    )
+  }
   const native = queue.workspace?.simulated === false
   return (
     <section className="ovEmpty box">
-      <h2>{readOnly(queue.role) ? 'No runs yet' : 'Choose a first job'}</h2>
+      <h2>Choose a first job</h2>
       <p>
-        {readOnly(queue.role)
-          ? 'Runs in this workspace will appear here.'
-          : native
-            ? 'One synthetic task on Private Virtax. No model requests or external writes.'
-            : 'Synthetic inputs only. No model requests, external writes or payments.'}
+        {native
+          ? 'One synthetic task on Private Virtax. No model requests or external writes.'
+          : 'Synthetic inputs only. No model requests, external writes or payments.'}
       </p>
-      {!readOnly(queue.role) &&
-        (Object.keys(templates) as FleetTask[])
-          .filter((k) => (native ? k === 'duration' : queue.role !== 'agent' || k === 'fee'))
-          .map((k) => (
-            <Button variant="plain" key={k} disabled={busy} onClick={() => start(k)}>
-              <span className="ovIcon">{k === 'invoice' ? <FileText /> : <FileCode2 />}</span>
-              <span>
-                <b>
+      {(Object.keys(templates) as FleetTask[])
+        .filter((k) => (native ? k === 'duration' : queue.role !== 'agent' || k === 'fee'))
+        .map((k) => (
+          <Button variant="plain" key={k} disabled={busy} onClick={() => start(k)}>
+            <span className="ovIcon">{k === 'invoice' ? <FileText /> : <FileCode2 />}</span>
+            <span>
+              <b>
+                {
                   {
-                    {
-                      fee: 'Parking fee',
-                      invoice: 'Invoice reconciliation',
-                      duration: 'Duration parser',
-                    }[k]
-                  }
-                </b>
-                <small>
-                  {native
-                    ? 'Compare two timeout fixes on the dedicated worker and keep a tested file.'
-                    : templates[k]}
-                </small>
-              </span>
-              <ChevronRight />
-            </Button>
-          ))}
+                    fee: 'Parking fee',
+                    invoice: 'Invoice reconciliation',
+                    duration: 'Duration parser',
+                  }[k]
+                }
+              </b>
+              <small>
+                {native
+                  ? 'Compare two timeout fixes on the dedicated worker and keep a tested file.'
+                  : templates[k]}
+              </small>
+            </span>
+            <ChevronRight />
+          </Button>
+        ))}
     </section>
   )
 }
@@ -735,27 +741,29 @@ export function Overview({
           </a>
         </p>
       )}
-      {!entries.length && hasWork ? null : !entries.length ? (
-        !overview ? (
-          <section className="box ovNone">
-            <Layers />
-            <h2>{missing ? 'No built-in runs yet' : 'No runs yet'}</h2>
-            {ws && !ws.pools.some(readyPool) ? (
-              <Button asChild>
-                <a href="#/compute" className="button outline">
-                  {ws.role === 'owner' ? 'Connect compute' : 'Check compute'} <ArrowRight />
-                </a>
-              </Button>
-            ) : (
-              <Button asChild>
-                <a href="#/fleet" className="button outline">
-                  Back to fleet <ArrowRight />
-                </a>
-              </Button>
-            )}
-          </section>
-        ) : (
-          (!ws || ws.pools.some(readyPool)) && <FirstRun queue={queue} start={start} busy={busy} />
+      {!entries.length ? (
+        !hasWork && !workUnavailable && !missing && (
+          overview ? (
+            (!ws || ws.pools.some(readyPool)) && <FirstRun queue={queue} start={start} busy={busy} />
+          ) : (
+            <EmptyState
+              icon={<Layers />}
+              title="No runs yet"
+              action={
+                <Button asChild>
+                  {ws && !ws.pools.some(readyPool) ? (
+                    <a href="#/compute" className="button outline">
+                      {ws.role === 'owner' ? 'Connect compute' : 'Check compute'} <ArrowRight />
+                    </a>
+                  ) : (
+                    <a href="#/fleet" className="button outline">
+                      Back to fleet <ArrowRight />
+                    </a>
+                  )}
+                </Button>
+              }
+            />
+          )
         )
       ) : (
         <section className="box ovList" aria-label="Runs">
@@ -828,12 +836,16 @@ export function Overview({
               ))}
             </div>
           ) : (
-            <div className="ovNone">
-              <h2>No matching runs</h2>
-              <Button className="outline" onClick={() => filter({ key: 'all', query: '' })}>
-                Clear filters
-              </Button>
-            </div>
+            <EmptyState
+              compact
+              icon={<Search />}
+              title="No matching runs"
+              action={
+                <Button className="outline" onClick={() => filter({ key: 'all', query: '' })}>
+                  Clear filters
+                </Button>
+              }
+            />
           )}
           <div className="ovFoot">
             <span role="status">
@@ -908,7 +920,6 @@ export function InboxView({ queue, observations, open, work, hasWork }: SummaryP
       {work}
       {!hasWork && pending.length === 0 && (
         <EmptyState
-          icon={<Inbox />}
           title="Nothing waiting for review"
           action={
             <Button asChild>

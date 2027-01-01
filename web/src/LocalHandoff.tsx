@@ -1,3 +1,4 @@
+import { ErrorState } from './ui'
 import { Loading } from './components/ui/skeleton'
 import { Button } from './components/ui/button'
 import { useEffect, useRef, useState } from 'react'
@@ -214,16 +215,17 @@ function Review({ binding, branch, busy }: { binding: Binding; branch: string; b
         </small>
       )}
       {error ? (
-        <>
-          <p className="fail" role="alert">
-            {error}
-          </p>
-          <Button className="outline" disabled={busy || !!pending} onClick={() => perform('check')}>
-            Check handoff status
-          </Button>
-        </>
+        <ErrorState
+          compact
+          title={error}
+          action={
+            <Button disabled={busy || !!pending} onClick={() => perform('check')}>
+              Check handoff status
+            </Button>
+          }
+        />
       ) : approval === undefined ? (
-        <Loading>Checking approval…</Loading>
+        <Loading rows={0}>Checking approval…</Loading>
       ) : approval ? (
         <Button
           variant="default"

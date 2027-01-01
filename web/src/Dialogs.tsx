@@ -1,3 +1,4 @@
+import { EmptyState } from './ui'
 import { Textarea } from './components/ui/textarea'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
@@ -199,7 +200,7 @@ export function Dialogs({ kind, run, active: b, listing, op, close, open, send, 
         return (
           <>
             <p>These local mock deliveries remain on the run after restoring a branch.</p>
-            {!run.receipts.length && <p>No reports delivered yet.</p>}
+            {!run.receipts.length && <EmptyState compact title="No reports delivered yet." />}
             {run.receipts.map((r) => (
               <div className="item" key={r.id}>
                 <span>

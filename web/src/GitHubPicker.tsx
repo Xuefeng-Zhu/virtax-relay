@@ -1,4 +1,5 @@
-import { Spinner } from './components/ui/spinner'
+import { Loading } from './components/ui/skeleton'
+import { EmptyState } from './ui'
 import { Input } from './components/ui/input'
 import { Button } from './components/ui/button'
 import { NativeSelect, NativeSelectOption } from './components/ui/native-select'
@@ -341,11 +342,13 @@ export function GitHubPicker({
                       <ArrowRight size={15} aria-hidden />
                     </Button>
                   ))}
-                  {!results.length && (
-                    <p className="ghp-note">
-                      No matches in this list. Only public repositories owned by @{inventory.login}{' '}
-                      appear here.
-                    </p>
+                  {!results.length && !pending && (
+                    <EmptyState
+                      compact
+                      icon={<Search />}
+                      title="No matches in this list."
+                      description={`Only public repositories owned by @${inventory.login} appear here.`}
+                    />
                   )}
                 </div>
                 {inventory.more && (
@@ -581,11 +584,17 @@ export function GitHubPicker({
             </div>
           )}
           {journey && files.reason ? null : !files.paths.length ? (
-            <p className="ghp-note">
-              You can save this revision for review. This branch has no supported{' '}
-              {app ? 'reviewed entry points' : html ? 'HTML pages' : 'UI text files'} in the
-              returned tree.
-            </p>
+            <EmptyState
+              compact
+              title="You can save this revision for review."
+              description={
+                <>
+                  This branch has no supported{' '}
+                  {app ? 'reviewed entry points' : html ? 'HTML pages' : 'UI text files'} in the
+                  returned tree.
+                </>
+              }
+            />
           ) : (
             <>
               {files.paths.length > 10 && (
@@ -675,10 +684,11 @@ export function GitHubPicker({
           {error}
         </p>
       )}
-      <p className="ghp-status" role="status">
-        {pending && <Spinner />}
-        {status}
-      </p>
+      {pending ? (
+        <Loading rows={0}>{status}</Loading>
+      ) : (
+        <p className="ghp-status" role="status">{status}</p>
+      )}
     </section>
   )
 }

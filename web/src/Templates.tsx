@@ -1,5 +1,6 @@
 import { Trail } from './components/ui/breadcrumb'
 import { Loading } from './components/ui/skeleton'
+import { EmptyState, ErrorState } from './ui'
 import { Badge } from './components/ui/badge'
 import { statusTone } from './status'
 import {
@@ -497,14 +498,15 @@ function Catalog({
             </h2>
           </div>
           {current.length === 0 && (
-            <div className="tmEmpty">
-              <h2>No templates yet</h2>
-              <p>
-                {owner
+            <EmptyState
+              compact
+              title="No templates yet"
+              description={
+                owner
                   ? 'Set limits for shortages, surplus or mismatched items. Review the saved draft before activating it.'
-                  : 'Ask a workspace owner to create and activate a template.'}
-              </p>
-            </div>
+                  : 'Ask a workspace owner to create and activate a template.'
+              }
+            />
           )}
           {current.map(entry)}
           {previous.length > 0 && (
@@ -540,9 +542,11 @@ function Catalog({
           <small>Latest 50</small>
         </div>
         {data.runs.length === 0 && (
-          <p className="tmEmpty">
-            Runs appear here after launch. Open a paused run to continue from its local checkpoint.
-          </p>
+          <EmptyState
+            compact
+            title="Runs appear here after launch."
+            description="Open a paused run to continue from its local checkpoint."
+          />
         )}
         {data.runs.map((r) => (
           <a key={r.id} className="tmRun" href={'#/templates/' + r.id}>
@@ -1100,23 +1104,26 @@ function WorkspaceTemplates({ ws, offline, runId, token, lock }: Page) {
       </Modal>
     )
   }
+  const blocked = !run && !library && (offline || !!loadError)
+  const message = offline ? 'Workspace offline. Wait for reconnection.' : loadError || error
+  const refreshButton = loadError && (
+    <Button className="outline" onClick={() => reload((i) => i + 1)}>
+      <RefreshCw /> Refresh
+    </Button>
+  )
   const alerts = (
     <>
-      {(offline || loadError || error) && (
+      {message && (
         <p className="tmError" role="alert">
-          {offline ? 'Workspace offline. Wait for reconnection.' : loadError || error}
+          {message}
         </p>
       )}
-      {loadError && (
-        <Button className="outline" onClick={() => reload((i) => i + 1)}>
-          <RefreshCw /> Refresh
-        </Button>
-      )}
+      {refreshButton}
     </>
   )
   return (
     <div className="tm flColumn" aria-busy={pending}>
-      {!dialog && alerts}
+      {!dialog && !blocked && alerts}
       {uncertain && (
         <div className="tmError" role="alert">
           Outcome unknown. Check the version or run history before submitting another request. Relay
@@ -1141,12 +1148,22 @@ function WorkspaceTemplates({ ws, offline, runId, token, lock }: Page) {
         />
       ) : library ? (
         <Catalog ws={ws} data={library} disabled={disabled} show={open} />
-      ) : loadError || offline ? (
-        <a className="tmText" href={runId ? '#/templates' : '#/compute'}>
-          <ArrowLeft /> {runId ? 'Back to templates' : 'Check compute'}
-        </a>
+      ) : blocked ? (
+        <ErrorState
+          page
+          title={runId ? 'Could not load this run' : 'Could not load templates'}
+          description={message}
+          action={
+            <>
+              {refreshButton}
+              <a className="tmText" href={runId ? '#/templates' : '#/compute'}>
+                <ArrowLeft /> {runId ? 'Back to templates' : 'Check compute'}
+              </a>
+            </>
+          }
+        />
       ) : (
-        <Loading>Loading templates…</Loading>
+        <Loading>{runId ? 'Loading template run…' : 'Loading templates…'}</Loading>
       )}
       {dialog && renderDialog(dialog)}
     </div>
@@ -1156,6 +1173,6 @@ function WorkspaceTemplates({ ws, offline, runId, token, lock }: Page) {
 export default function Templates(props: Page) {
   const { ws, runId } = props
   if (!matchesProfile(ws.profile, ws) || (runId !== undefined && !runPattern.test(runId)))
-    return <p role="alert">Open Templates from a local sample workspace.</p>
+    return <ErrorState page title="Open Templates from a local sample workspace." />
   return <WorkspaceTemplates key={ws.profile + ':' + (runId ?? '')} {...props} />
 }

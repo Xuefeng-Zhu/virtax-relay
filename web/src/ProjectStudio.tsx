@@ -4,6 +4,7 @@ import { Button } from './components/ui/button'
 import { useState, type ReactNode } from 'react'
 import { workTitle, taskHref, stageInfo, latestVersion, type useWorkIndex } from './WorkIndex'
 import { Loading } from './components/ui/skeleton'
+import { ErrorState } from './ui'
 import {
   BookMarked,
   FolderGit2,
@@ -210,12 +211,10 @@ export function ProjectStudio({
       )}
       {githubFirst && localExamples}
       {index.error ? (
-        <p role="alert" className="rxAlert">
-          Saved tasks unavailable.{' '}
-          <Button size="sm" onClick={index.reload}>
-            Retry
-          </Button>
-        </p>
+        <ErrorState
+          title="Saved tasks unavailable."
+          action={<Button onClick={index.reload}>Retry</Button>}
+        />
       ) : index.loading && !index.items.length ? (
         <Loading rows={1}>Loading tasks…</Loading>
       ) : (

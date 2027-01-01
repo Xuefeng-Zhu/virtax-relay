@@ -1,3 +1,4 @@
+import { ErrorState } from './ui'
 import { TaskCompute } from './TaskCompute'
 import { firstSampleHost, saveCompute } from './defaultCompute'
 import { Loading } from './components/ui/skeleton'
@@ -560,6 +561,7 @@ function Dashboard({
   const inflight = useRef(false)
   const controller = useRef<AbortController | null>(null)
   const busy = sending || settling || !!unknown || !!offline || checking
+  const needsQueue = !panel && !recording && (page !== 'compute' || !!profile)
   const selected = id && loaded === id ? observations[id] : undefined
   const ws = profile && queue?.workspace
   const sampleHost = ws && !native ? firstSampleHost(ws) : undefined
@@ -1043,7 +1045,14 @@ function Dashboard({
         }
       />
       <main className={screen.lineId ? 'flWrap rxLine' : 'flWrap'} ref={main} tabIndex={-1}>
-        {offline && (
+        {offline && needsQueue && (!queue || loaded !== (id || page)) ? (
+          <ErrorState
+            page
+            title={native ? 'Worker link offline' : 'Queue unavailable'}
+            description={native ? 'Check the private link while Relay retries.' : offline}
+            action={<Button onClick={() => reload((x) => x + 1)}>Retry</Button>}
+          />
+        ) : offline && (
           <div role="alert" className="banner fail">
             {offline}
             <Button className="outline" onClick={() => reload((x) => x + 1)}>
@@ -1188,17 +1197,20 @@ function Dashboard({
                   }
                 />
               ) : !visible && !settling ? (
-                <div className="ovNone box">
-                  <h1>Run unavailable</h1>
-                  <p>This run is missing or outside this workspace.</p>
-                  <Button asChild>
-                    <a href="#/runs" className="button outline">
-                      View all runs
-                    </a>
-                  </Button>
-                </div>
+                <ErrorState
+                  page
+                  title="Run unavailable"
+                  description="This run is missing or outside this workspace."
+                  action={
+                    <Button asChild>
+                      <a href="#/runs" className="button outline">
+                        View all runs
+                      </a>
+                    </Button>
+                  }
+                />
               ) : (
-                <Loading>Loading run…</Loading>
+                !offline && <Loading>Loading run…</Loading>
               )}
             </>
           ) : page === 'blueprints' && profile && ws?.simulated && !native ? (
@@ -1436,10 +1448,11 @@ export default function Fleet({
     if (native)
       return token === null ? (
         <main className="flWrap clLanding">
-          <h1>Worker access unavailable</h1>
-          <p role="alert">
-            Relay could not confirm this workspace. Check the private link and reload.
-          </p>
+          <ErrorState
+            page
+            title="Worker access unavailable"
+            description="Relay could not confirm this workspace. Check the private link and reload."
+          />
         </main>
       ) : (
         <Dashboard token="" lock={lock} profile="atlas-owner" native />
