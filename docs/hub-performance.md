@@ -89,6 +89,66 @@ place. These observations validate pressure reporting and give no estimate of ca
 overhead. The earlier degraded miss still stands. The paired comparison doubles the load
 and is excluded from Q02. The single-channel run also lacks healthy-load evidence.
 
+## Protected Northwind measurements
+
+On January 1 a fresh source on worker-1 served Northwind v42. Orders 1105 and 1106
+both reached the expected incompatible state. The guest preserved its memory proof,
+three disk markers, stale cache and dead-letter queue across each period. A separate
+controller received PostgreSQL WAL through the private observer. The guest reported
+synchronous replication and an advancing flush position across the second order.
+This verifies the test stream. It does not test failover or establish a complete backup.
+
+Each row below compares 60 seconds without snapshots to 60 seconds with a ten-second
+schedule. There were 300 first attempts per channel per period, with a three-second
+deadline. Values use nearest rank on microseconds. The paired trial sends ten GETs per
+second in total and serves only to diagnose the observer path.
+
+| Trial and channel | Baseline P99 | Rolling P99 | Baseline / rolling timeouts |
+| --- | ---: | ---: | ---: |
+| Single tunnel | 25.535 ms | 853.989 ms | 0 / 0 |
+| Paired tunnel | 34.721 ms | 2,089.417 ms | 0 / 3 |
+| Paired direct HTTP | 25.767 ms | 2,077.079 ms | 0 / 3 |
+
+In the single trial, every second had five sends and all six slots produced verified
+three-disk Points. The longest gap between capture starts was 18.563 s. The first
+Point took 18.532 s to become ready. Storage grew by 4,630,511,616 bytes before
+cleanup. The largest gap between replies rose from 213 ms to 1,560 ms. The SDK capture
+calls took 33–38 ms, but 110 requests started between a call returning and its Point
+becoming ready. P99 for those requests was 1,221 ms at integer millisecond resolution.
+The WAL tunnel closed before the receiver during teardown, after the final successful
+replication check. The paired run verified a clean receiver exit after reversing that order.
+
+Both paired channels exceeded their own baseline P99 on 46 matching request IDs.
+Both timed out on r3, r7 and r8. The direct requests stalled once waiting for the
+first byte and twice connecting. The tunnel eventually received all three replies.
+The direct measurements include 297 responses within the deadline, enough to locate
+the 297th observation even when the three missing responses are censored. Shared
+timing does not identify whether the guest, transport, or storage caused the delays.
+
+**Q02 remains failed.** The single trial exceeded the 5% latency limit. These short
+samples cannot establish repeated hourly coverage, alert and concurrent fork performance,
+peak behavior, or the independent isolation and recovery gates. A local replay of all
+600 single-channel requests through the Hub controller and PostgreSQL selected
+`pause` with reason `latency_regression` and scheduled zero captures. The replay used
+controlled platform inventory and segment availability.
+
+### Reproducing the short comparison
+
+Use [the protected drill](../scripts/hub_virtax_protected.py) only in the reserved,
+stopped Docker EFI lab. Run `python -m scripts.hub_virtax_protected sample` or use
+`paired` for the additional direct observer. Both require the original incident
+journals and the pinned template. A temporary NIC-less helper configures only the new
+detached boot copy for an unused subnet, then retires before the two test guests start.
+The configuration is specific to the checked image and its 50-byte LAN file. A fresh
+WAL directory is private to each batch. Preserve the journal if an allocation is
+ambiguous. Only use `cleanup BATCH` for the corresponding verified open batch.
+
+The [single-channel timing report](../scripts/hub_capture_timing.py) takes a batch
+directory with `baseline/run.json` and `rolling/run.json`. Run
+`python -m scripts.hub_capture_timing BATCH_DIRECTORY`. The report keeps the original
+scheduled denominator and compares the same request IDs across phases. It cannot
+certify Q02. Capture windows are observer times, not measurements of guest pause.
+
 The retained mode locks both original journals and records a new run separately. It
 retires only a confirmed, disjoint Point allocated by that run. Review any missing
 provider receipt before retrying. The initial `--incident-only` procedure retains a new

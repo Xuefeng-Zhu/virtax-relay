@@ -158,8 +158,9 @@ actual lab deployment and local scripts, the original events and test results ar
   writable headroom. The WAL receiver was reconnected during diagnosis. After the
   previous test's unused storage was released, the external client observed 1106 queued.
   The full guest health check still failed. The original timeout remains unconfirmed.
-  See `storage-pressure.txt` and `ledger-pressure.json`. No replacement source was
-  started after this failure.
+  See `storage-pressure.txt` and `ledger-pressure.json`. This batch ended with the
+  original source retained. A [later protected trial](hub-performance.md#protected-northwind-measurements)
+  used a separate template copy on the other worker.
 
 The remaining measurement used the existing degraded source. A client on the controller
 read the private Web endpoint via the witness, at five planned requests per second.
