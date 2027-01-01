@@ -10,13 +10,13 @@
 }
 .fuNav .brand {
   padding-right: 22px;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--rui-line);
 }
 .fuNav > span,
 .fuNote,
 .fuStart p,
 .fuWelcome p {
-  color: #556178;
+  color: var(--rui-muted);
   line-height: 1.55;
 }
 .fuNav > a:last-child,
@@ -48,12 +48,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  border-radius: 14px;
+  border-radius: var(--rui-radius-lg);
   padding: 28px;
 }
 .fuOwn {
-  background: #191f2d;
-  color: #fff;
+  background: var(--rui-ink);
+  color: var(--rui-white);
 }
 .fuOwn h2,
 .fuAlternatives h2 {
@@ -61,7 +61,7 @@
   letter-spacing: -0.6px;
 }
 .fuOwn h2 svg {
-  color: #ff8156;
+  color: var(--rui-accent-on-dark);
 }
 .fuOwn p,
 .fuAlternatives p {
@@ -72,12 +72,12 @@
   color: #d0d7e6;
 }
 .fuOwn .button {
-  color: #161b26;
-  background: white;
+  color: var(--rui-ink);
+  background: var(--rui-white);
   margin-bottom: 24px;
 }
 .fuOwn .button:hover {
-  background: #f2f3fa;
+  background: var(--rui-soft);
 }
 .fuPair,
 .fuArchive {
@@ -100,11 +100,11 @@
   margin-bottom: 21px;
 }
 .fuArchive {
-  border-color: var(--line);
+  border-color: var(--rui-line);
 }
 .fuArchive span {
   display: block;
-  color: #53617b;
+  color: var(--rui-muted);
   margin-top: 3px;
   font-size: 13px;
 }
@@ -130,14 +130,14 @@
 }
 .fuTask,
 .fuNextUp {
-  padding: 24px;
+  padding: var(--rs-panel-pad);
 }
 .fuTask {
   display: grid;
-  gap: 24px;
+  gap: var(--rs-section-gap);
 }
 .fuExample {
-  gap: 18px;
+  gap: 16px;
   grid-template-columns: minmax(0, 1fr);
 }
 .fuExample h2 {
@@ -150,46 +150,46 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--rs-action-gap);
 }
 .fuCompute {
   padding-top: 16px;
-  border-top: 1px solid var(--line);
-  color: #556178;
+  border-top: 1px solid var(--rui-line);
+  color: var(--rui-muted);
   font-size: 14px;
 }
 .fuCompute p {
   flex: 1 1 260px;
 }
 .fuSampleJobs {
-  margin-top: 20px;
-  gap: 10px 16px;
+  margin-top: var(--rs-section-gap);
+  gap: var(--rs-action-gap);
   font-size: 14px;
 }
 .fuNext {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: #f4f6fa;
-  border-radius: 10px;
-  padding: 23px;
+  background: var(--rui-soft);
+  border-radius: var(--rui-radius-lg);
+  padding: var(--rs-panel-pad);
 }
 .fuNext h2,
 .fuNextUp h2 {
   margin-bottom: 5px;
 }
 .fuNext > svg {
-  height: 24px;
-  width: 24px;
+  height: var(--rui-icon-feature);
+  width: var(--rui-icon-feature);
   flex-shrink: 0;
-  color: #4f5b72;
+  color: var(--rui-muted);
 }
 .fuNext > :last-child {
   margin-left: auto;
   flex-shrink: 0;
 }
 .fuNextUp a {
-  color: #344bbb;
+  color: var(--rui-link);
   margin-top: 12px;
   width: fit-content;
 }
@@ -225,9 +225,7 @@
     gap: 14px;
   }
   .fuOwn,
-  .fuAlternatives,
-  .fuTask,
-  .fuNextUp {
+  .fuAlternatives {
     padding: 18px;
   }
   .fuOwn p,

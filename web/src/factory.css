@@ -23,14 +23,14 @@
 }
 .fxHeader p {
   margin: 0;
-  color: #5b6472;
+  color: var(--rui-muted);
   font-size: 14px;
 }
 .fxProjects {
   display: inline-flex;
   background: #eceef2;
-  border: 1px solid #dfe3ea;
-  border-radius: 10px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
   padding: 3px;
   gap: 2px;
 }
@@ -42,14 +42,14 @@
   padding: 0 16px;
   border: none;
   background: none;
-  border-radius: 8px;
+  border-radius: var(--rui-radius);
   font: inherit;
-  color: #5b6472;
+  color: var(--rui-muted);
   white-space: nowrap;
   cursor: pointer;
 }
 .fxProjects button[aria-pressed='true'] {
-  background: #181f2c;
+  background: var(--rui-ink);
   color: #fff;
 }
 
@@ -64,10 +64,10 @@
 /* Editor panel */
 .fxEditor {
   background: #fff;
-  border: 1px solid #dfe3ea;
-  border-radius: 14px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg);
   box-shadow: 0 1px 2px rgba(24, 31, 44, 0.05);
-  padding: 24px;
+  padding: var(--rs-panel-pad);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -75,29 +75,29 @@
 .fxEditor h2 {
   font-size: 15px;
   font-weight: 600;
-  border-top: 1px solid #e3e5ea;
-  padding-top: 18px;
-  margin: 0 0 -9px;
+  border-top: 1px solid var(--rui-line);
+  padding-top: 16px;
+  margin: 0 0 4px;
 }
 .fxEditor label {
   display: block;
   font-size: 13px;
   font-weight: 500;
-  color: #3d4654;
+  color: var(--rui-muted);
   margin-bottom: 6px;
 }
 .fxEditor input,
 .fxEditor textarea {
   width: 100%;
   min-width: 0;
-  height: 40px;
+  height: var(--rs-control-height);
   padding: 0 12px;
   border: 1px solid #d3d8e0;
-  border-radius: 8px;
+  border-radius: var(--rui-radius);
   font: inherit;
   font-size: 14px;
   background: #fff;
-  color: #181f2c;
+  color: var(--rui-ink);
   box-sizing: border-box;
 }
 .fxEditor textarea {
@@ -114,7 +114,7 @@
 }
 .fxEditor > p {
   margin: 0;
-  color: #5b6472;
+  color: var(--rui-muted);
   font-size: 13px;
 }
 
@@ -122,9 +122,7 @@
 .fxExamples {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  border-top: 1px solid #edf0f4;
-  padding-top: 16px;
+  gap: 16px;
 }
 .fxRow {
   display: grid;
@@ -136,54 +134,12 @@
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 13px;
 }
-.fxRow > button {
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 4px;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  color: #8a93a1;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.fxRow > button:hover:not(:disabled) {
-  color: #181f2c;
-  text-decoration: underline;
-}
-.fxRow > button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
 .fxEditor > button[type='button'] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   align-self: flex-start;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid #d3d8e0;
-  border-radius: 8px;
-  background: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  color: #181f2c;
-  cursor: pointer;
-}
-.fxEditor > button[type='button']:hover:not(:disabled) {
-  background: #f6f7f9;
-  border-color: #b9c0cc;
-}
-.fxEditor > button[type='button']:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .fxError {
-  color: #a33a2a;
+  color: var(--rui-danger);
   font-size: 13px;
 }
 .fxError ul {
@@ -194,9 +150,9 @@
 /* Dark plan panel */
 .fxPlan {
   display: block;
-  background: #181f2c;
+  background: var(--rui-ink);
   color: #e6e9ef;
-  border-radius: 14px;
+  border-radius: var(--rui-radius-lg);
   padding: 24px;
   min-width: 0;
 }
@@ -228,7 +184,7 @@
   font-size: 12px;
   background: rgba(255, 255, 255, 0.08);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--rui-radius-sm);
   overflow-wrap: anywhere;
 }
 .fxPlan > p {
@@ -238,7 +194,7 @@
 }
 .fxPlan fieldset {
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
+  border-radius: var(--rui-radius);
   padding: 12px 14px;
   margin: 0 0 16px;
   min-width: 0;
@@ -284,41 +240,8 @@
   gap: 10px;
   margin-bottom: 16px;
 }
-.fxActions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 40px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 8px;
-  background: none;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-.fxActions .fxPrimary {
-  background: #fff;
-  color: #181f2c;
-}
-.fxActions .fxPrimary:hover:not(:disabled) {
-  background: #e6e9ef;
-}
 .fxActions button:not(.fxPrimary) {
-  background: #fff;
-  color: #181f2c;
   order: -1;
-}
-.fxActions button:not(.fxPrimary):hover:not(:disabled) {
-  background: #e6e9ef;
-}
-.fxActions button:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 .fxActions button:focus-visible,
 .fxProjects button:focus-visible,
@@ -369,8 +292,8 @@
 /* Acceptance review panel */
 .fxReview {
   background: #fff;
-  border: 1px solid #dfe3ea;
-  border-radius: 14px;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg);
   box-shadow: 0 1px 2px rgba(24, 31, 44, 0.05);
   padding: 24px;
   margin: 18px 0;
@@ -383,7 +306,7 @@
 .fxReview > p {
   margin: 0 0 12px;
   font-size: 14px;
-  color: #3d4654;
+  color: var(--rui-muted);
 }
 .fxReview details {
   margin-bottom: 14px;
@@ -396,7 +319,7 @@
 .fxHash {
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 12px;
-  color: #5b6472;
+  color: var(--rui-muted);
   overflow-wrap: anywhere;
 }
 .fxScroll {
@@ -431,7 +354,7 @@
   font-weight: 600;
 }
 .fxScroll td.fxMiss {
-  color: #a33a2a;
+  color: var(--rui-danger);
   font-weight: 600;
 }
 
@@ -457,19 +380,18 @@
   }
 }
 @media (max-width: 390px) {
-  .fxEditor,
-  .fxPlan,
   .fxReview {
     padding: 16px;
   }
+}
+@media (max-width: 520px) {
   .fxRow {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
   }
   .fxRow > button {
     grid-column: 1 / -1;
-    height: 28px;
-    justify-content: flex-end;
+    justify-self: end;
   }
 }
 
@@ -479,7 +401,7 @@
   gap: 8px;
   padding: 0 15px;
   min-height: 40px;
-  border-radius: 8px;
+  border-radius: var(--rui-radius);
   color: white;
   background: var(--ink);
 }
@@ -523,7 +445,7 @@
 .fxPins {
   background: white;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--rui-radius-lg);
   padding: 18px 22px 4px;
 }
 .fxPins h2 {

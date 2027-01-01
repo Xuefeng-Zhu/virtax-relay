@@ -473,8 +473,8 @@ function Catalog({
   }
   return (
     <>
-      <div className="tmBetween">
-        <div className="ovTitle">
+      <div className="tmBetween ovTitle">
+        <div>
           <h1>Templates</h1>
           <p>Review a rule once. Each inventory run keeps the exact version and input you chose.</p>
         </div>
@@ -704,8 +704,8 @@ function Detail({
           All runs <ArrowRight />
         </a>
       </div>
-      <div className="tmBetween">
-        <div className="ovTitle">
+      <div className="tmBetween ovTitle">
+        <div>
           <div className="tmLine">
             <h1>{run.name}</h1>
             <b>v{run.version}</b>

@@ -81,7 +81,7 @@
   width: 40px;
   height: 40px;
   padding: 10px;
-  border-radius: 11px;
+  border-radius: var(--rui-radius);
   color: #39465d;
 }
 .lnPool h3 {
@@ -99,7 +99,7 @@
 .lnConsent p {
   margin-top: 4px;
   font-size: 13px;
-  color: #536077;
+  color: var(--rui-muted);
 }
 .lnPool .button {
   justify-content: center;
@@ -115,7 +115,7 @@
 .lnDestination a {
   font-size: 13px;
   font-weight: 550;
-  color: #354cbe;
+  color: var(--rui-link);
 }
 .lnRecord:is(:hover, :focus-visible),
 .lnReturn:hover,
@@ -161,12 +161,12 @@
 }
 .lnConsent summary {
   cursor: pointer;
-  color: #314aba;
+  color: var(--rui-link);
   font-weight: 520;
 }
 .lnConsent .lnAgree {
   background: #f3f5fa;
-  border-radius: 9px;
+  border-radius: var(--rui-radius);
   padding: 15px;
   margin-bottom: 16px;
 }
@@ -175,10 +175,10 @@
 }
 .lnCommand {
   white-space: pre-wrap;
-  background: #f1f4f8;
+  background: var(--rui-soft);
   padding: 15px;
-  border-radius: 9px;
-  color: #252e3c;
+  border-radius: var(--rui-radius);
+  color: var(--rui-ink);
   font-size: 13px;
 }
 .lnStep {
@@ -193,7 +193,7 @@
 }
 .lnBar {
   flex-wrap: wrap;
-  margin: 22px 0;
+  margin: var(--rs-section-gap) 0;
 }
 .lnBar .ovBack {
   margin: 0;
@@ -201,35 +201,39 @@
 }
 .lnChoices {
   gap: 4px;
-  border-radius: 10px;
-  background: #e9ecf2;
+  border-radius: var(--rui-radius);
+  background: var(--rui-soft);
   padding: 3px;
 }
 .lnChoices a {
-  padding: 7px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--rs-compact-height);
+  padding: 6px 12px;
   font-size: 13px;
   font-weight: 520;
-  color: #4f5971;
-  border-radius: 8px;
+  color: var(--rui-muted);
+  border-radius: var(--rui-radius);
 }
 .lnChoices a[aria-current],
 .lnPhases button[aria-pressed='true'] {
   background: white;
-  color: #1b202c;
+  color: var(--rui-ink);
   box-shadow: 0 1px 3px #2c395420;
 }
 .lnChoices a:hover {
-  color: #161e2c;
+  color: var(--rui-ink);
 }
 .lnPhases {
   flex-wrap: wrap;
-  margin: 0 0 22px;
+  margin: 0 0 var(--rs-section-gap);
 }
 .lnPhases button {
-  color: #46546a;
+  color: var(--rui-muted);
   font-size: 13px;
   padding: 6px 12px;
-  min-height: 30px;
+  min-height: var(--rs-compact-height);
 }
 .lnPhases button:first-of-type {
   margin-left: 5px;
@@ -459,14 +463,14 @@
 .lnGuide {
   display: grid;
   grid-template-columns: 1fr 1.12fr;
-  gap: 20px;
+  gap: var(--rs-section-gap);
   align-items: start;
 }
 .lnGuide p,
 .lnGuide small {
   font-size: 13px;
   line-height: 1.55;
-  color: #536077;
+  color: var(--rui-muted);
 }
 .lnGuide ol {
   margin: 6px 0 0;
@@ -488,7 +492,7 @@
   font-size: 12px;
   font-weight: 600;
   background: #edf0ff;
-  color: #3749a6;
+  color: var(--rui-link);
   border-radius: 50%;
   width: 25px;
   line-height: 25px;
@@ -508,16 +512,16 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #f3f5f9;
+  background: var(--rui-soft);
   padding: 14px;
-  border-radius: 9px;
+  border-radius: var(--rui-radius);
   font-size: 13px;
   flex-wrap: wrap;
 }
 .lnMachine span {
   margin-left: auto;
   font-size: 12px;
-  color: #536077;
+  color: var(--rui-muted);
 }
 .lnSummary button.outline {
   justify-self: end;

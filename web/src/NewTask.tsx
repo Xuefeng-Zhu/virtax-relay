@@ -129,7 +129,7 @@ export function NewTask({
           )}
           <div className="taskCreateActions">
             <p>{status()}</p>
-            <Button type="submit" variant="default" size="lg" disabled={disabled}>
+            <Button type="submit" variant="default" disabled={disabled}>
               {saving ? 'Creating…' : 'Create task'} <ArrowRight aria-hidden />
             </Button>
           </div>

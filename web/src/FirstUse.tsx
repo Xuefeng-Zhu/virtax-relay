@@ -201,13 +201,13 @@ export function WorkspaceStart({
           </div>
           <div className="fuActions">
             {busy ? (
-              <Button variant="default" size="lg" disabled>New task</Button>
+              <Button variant="default" disabled>New task</Button>
             ) : (
-              <Button asChild variant="default" size="lg">
+              <Button asChild variant="default">
                 <a href="#/tasks/new">New task <ArrowRight /></a>
               </Button>
             )}
-            <Button asChild size="lg">
+            <Button asChild>
               <a href="#/projects">Open projects</a>
             </Button>
           </div>

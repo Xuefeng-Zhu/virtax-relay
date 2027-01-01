@@ -382,8 +382,10 @@ export function Projects({ index, queue, profile, busy, link, send }: ProjectsPr
               onChange={(e) => updateDraft({ ...draft, goal: e.target.value })}
             />
           </div>
-          <h2>Acceptance examples</h2>
-          <p>{preset.units}</p>
+          <div>
+            <h2>Acceptance examples</h2>
+            <p>{preset.units}</p>
+          </div>
           <div className="fxExamples">
             {draft.examples.map((example, index) => (
               <div className="fxRow" key={index}>
@@ -408,7 +410,7 @@ export function Projects({ index, queue, profile, busy, link, send }: ProjectsPr
                   />
                 </div>
                 <Button
-                  variant="plain"
+                  variant="outline"
                   type="button"
                   aria-label={`Remove example ${index + 1}`}
                   disabled={!canWrite || draft.examples.length <= 1}
@@ -420,7 +422,7 @@ export function Projects({ index, queue, profile, busy, link, send }: ProjectsPr
             ))}
           </div>
           <Button
-            variant="plain"
+            variant="outline"
             type="button"
             onClick={addExample}
             disabled={!canWrite || draft.examples.length >= MAX_EXAMPLES}
@@ -484,7 +486,7 @@ export function Projects({ index, queue, profile, busy, link, send }: ProjectsPr
               Start run
             </Button>
             {readyPools.length === 0 && role === 'owner' && (
-              <Button variant="plain" type="button" onClick={link} disabled={busy}>
+              <Button variant="outline" type="button" onClick={link} disabled={busy}>
                 Link sample compute
               </Button>
             )}

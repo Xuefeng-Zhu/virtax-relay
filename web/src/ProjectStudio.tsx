@@ -108,7 +108,7 @@ export function ProjectStudio({
           <h2 id={example.id}>{example.title}</h2>
           <p>{example.description}</p>
         </div>
-        <Button asChild variant="outline" size="lg">
+        <Button asChild variant="outline">
           <a href={readOnly ? '#/tasks' : example.href}>
             {!readOnly && <Plus aria-hidden size={16} />}
             {readOnly ? example.view : example.action}
@@ -151,7 +151,7 @@ export function ProjectStudio({
         <div className="rxStartLine">
           <div><h2 id="flow-start-title">Fix a user journey</h2>
           <p>Describe the behavior you expect. QA explores the running app, then checks a proposed fix before it reaches you.</p></div>
-          {index.nextFlow.available ? <Button asChild variant="default" size="lg"><a href="#/projects/catalog"><Plus size={16}/>New GitHub task</a></Button> : <Button asChild><a href="#/tasks">Review tasks</a></Button>}
+          {index.nextFlow.available ? <Button asChild variant="default"><a href="#/projects/catalog"><Plus size={16}/>New GitHub task</a></Button> : <Button asChild><a href="#/tasks">Review tasks</a></Button>}
         </div>
         <div className="rxOutputs"><span>{index.nextFlow.projects.length} reviewed public revisions</span><span>Local build · real Chrome</span><span>{index.nextFlow.available?'One launch available':'Launch permit unavailable'}</span></div>
       </section>}
@@ -164,7 +164,7 @@ export function ProjectStudio({
             <h2 id="shop-start-title">Check and repair the shopping cart</h2>
             <p>Let QA investigate a repeat purchase in Chrome. Relay checks the proposed code, rebuilds the store and hands you the evidence for approval.</p>
           </div>
-          {index.shop.available ? <Button asChild variant="default" size="lg"><a href="#/projects/catalog"><Plus size={16}/>New GitHub task</a></Button> : <Badge>Run permit unavailable</Badge>}
+          {index.shop.available ? <Button asChild variant="default"><a href="#/projects/catalog"><Plus size={16}/>New GitHub task</a></Button> : <Badge>Run permit unavailable</Badge>}
         </div>
         <div className="rxOutputs"><span>Public revision · {index.shop.snapshot.revision.slice(0,10)}</span><span>Local build</span><span>No publishing</span></div>
       </section>}
@@ -194,7 +194,7 @@ export function ProjectStudio({
                       : 'Choose a public HTML page, describe a validation rule and check it in Chrome before approving a patch.'}
               </p>
             </div>
-            <Button asChild variant="default" size="lg">
+            <Button asChild variant="default">
               <a href="#/projects/catalog">
                 <Plus size={16} />
                 New GitHub task

@@ -1,10 +1,10 @@
 .fleet .fxPage.rxStudio,
 .fxPage.rxStudio {
-  max-width: 1160px;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 28px 0 48px;
-  background: #ffffff;
-  color: #191e28;
+  padding: 0 0 48px;
+  background: var(--rui-white);
+  color: var(--rui-ink);
   font-size: 15px;
   line-height: 1.5;
   overflow-wrap: break-word;
@@ -15,35 +15,25 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px 24px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid #e2e6ed;
+  gap: 12px var(--rs-section-gap);
 }
 
 .rxStudio .rxHeaderText {
   min-width: 0;
 }
 
-.rxStudio .rxHeader h1 {
-  display: block;
-  margin: 0;
-  font-size: 35px;
-  font-weight: 680;
-  letter-spacing: -0.025em;
-  line-height: 1.12;
-  text-align: left;
-  color: #191e28;
+.rxStudio .rxSubtle {
+  margin: 4px 0 0;
+  color: var(--rui-muted);
 }
 
-.rxStudio .rxSubtle {
-  margin: 6px 0 0;
-  color: #606a7b;
-  font-size: 15px;
+.rxStudio :is(.rxStartLine, .rxSection) h2 {
+  display: block;
 }
 
 .rxStudio .rxStart {
   border-bottom: 1px solid var(--rs-rule);
-  padding: 26px 0;
+  padding: var(--rs-panel-pad) 0;
 }
 .rxStart .rxSource,
 .rxStart .rxOutputs,
@@ -77,18 +67,11 @@
 .rxStart .rxStartLine {
   margin: 16px 0;
 }
-.rxStudio .rxExample {
-  padding: 20px 0;
-}
 .rxExample .rxStartLine {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
 }
 .rxStart .rxStartLine h2 {
-  display: block;
-  margin: 0 0 5px;
-  font-size: clamp(22px, 2vw, 28px);
-  letter-spacing: -0.035em;
-  line-height: 1.25;
+  margin: 0 0 4px;
 }
 .rxStart .rxStartLine p {
   color: var(--rs-muted);
@@ -105,7 +88,7 @@
   margin: 0;
 }
 .rxStudio .rxProjectRow {
-  padding: 13px 6px;
+  padding: 12px 4px;
   border-bottom: 1px solid var(--rs-rule);
   font-weight: 550;
 }
@@ -167,34 +150,27 @@
 .rxStudio .rxAlert {
   margin: 18px 0 0;
   padding: 11px 14px;
-  background: #fff3ee;
-  border: 1px solid #e2e6ed;
-  border-left: 3px solid #ff5729;
-  border-radius: 8px;
-  color: #191e28;
+  background: var(--rui-peach);
+  border: 1px solid var(--rui-line);
+  border-left: 3px solid var(--rui-accent);
+  border-radius: var(--rui-radius);
+  color: var(--rui-ink);
   font-size: 14px;
 }
 
 .rxStudio .rxSection {
-  margin-top: 26px;
+  margin-top: var(--rs-section-gap);
 }
 
-.rxStudio .rxSection h2 {
-  display: block;
+.rxStudio .rxSection > h2 {
   margin: 0 0 10px;
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-  text-align: left;
-  color: #191e28;
 }
 
 .rxStudio .rxList {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid #e2e6ed;
+  border-top: 1px solid var(--rui-line);
 }
 
 .rxStudio .rxRow {
@@ -203,12 +179,12 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
-  padding: 13px 6px;
-  border-bottom: 1px solid #e2e6ed;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--rui-line);
 }
 
 .rxStudio .rxRow:hover {
-  background: #fafbfd;
+  background: var(--rui-soft);
 }
 
 .rxStudio .rxRowIcon {
@@ -217,7 +193,7 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: var(--rui-radius);
   background: var(--rs-panel);
   color: var(--rs-muted);
 }
@@ -227,7 +203,7 @@
 }
 
 .rxStudio .rxRowLink {
-  color: #191e28;
+  color: var(--rui-ink);
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
@@ -237,7 +213,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 8px;
+  border-radius: var(--rui-radius);
 }
 
 .rxStudio .rxRowLink:hover {
@@ -247,24 +223,32 @@
 
 .rxStudio .rxRowText {
   margin: 3px 0 0;
-  color: #606a7b;
+  color: var(--rui-muted);
   font-size: 14px;
 }
 
 .rxStudio .rxMono {
   font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
-  color: #606a7b;
+  color: var(--rui-muted);
   overflow-wrap: anywhere;
 }
 
-.rxStudio .rxChevron {
-  color: #606a7b;
+.rxStudio .rxRowIcon .lucide {
+  width: var(--rui-icon-lg);
+  height: var(--rui-icon-lg);
+}
+
+.rxStudio .rxChevron,
+.rxStudio .rxProjectRow > .lucide-chevron-right {
+  width: var(--rui-icon-sm);
+  height: var(--rui-icon-sm);
+  color: var(--rui-muted);
   flex: none;
 }
 
 .rxStudio .rxPinRow {
-  border-bottom: 1px solid #e2e6ed;
+  border-bottom: 1px solid var(--rui-line);
 }
 
 .rxStudio .rxPinLink {
@@ -273,17 +257,17 @@
   flex-wrap: wrap;
   gap: 8px 14px;
   padding: 11px 6px;
-  color: #191e28;
+  color: var(--rui-ink);
   font-size: 14px;
   text-decoration: none;
 }
 
 .rxStudio a.rxPinLink:hover {
-  background: #fafbfd;
+  background: var(--rui-soft);
 }
 
 .rxStudio .rxPinRepo {
-  color: #191e28;
+  color: var(--rui-ink);
   font-size: 13px;
 }
 
@@ -291,7 +275,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #606a7b;
+  color: var(--rui-muted);
   font-size: 13px;
   min-width: 0;
 }
@@ -299,15 +283,15 @@
 .rxStudio .rxPinHash {
   font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
-  color: #191e28;
-  background: #f7f9fb;
-  border: 1px solid #e2e6ed;
-  border-radius: 6px;
+  color: var(--rui-ink);
+  background: var(--rui-soft);
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-sm);
   padding: 1px 7px;
 }
 
 .rxStudio .rxPinExternal {
-  color: #606a7b;
+  color: var(--rui-muted);
   margin-left: auto;
   flex: none;
 }
@@ -320,7 +304,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
-  border-bottom: 1px solid #e2e6ed;
+  border-bottom: 1px solid var(--rui-line);
 }
 
 .rxStudio .rxTab {
@@ -329,38 +313,38 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: var(--rs-control-height);
   padding: 8px 14px;
   margin-bottom: -1px;
   background: none;
   border: none;
   border-bottom: 3px solid transparent;
-  border-radius: 8px 8px 0 0;
-  color: #606a7b;
+  border-radius: var(--rui-radius) var(--rui-radius) 0 0;
+  color: var(--rui-muted);
   font-size: 14px;
   font-weight: 550;
   cursor: pointer;
 }
 
 .rxStudio .rxTab:hover {
-  color: #191e28;
-  background: #f7f9fb;
+  color: var(--rui-ink);
+  background: var(--rui-soft);
 }
 
 .rxStudio .rxTab[aria-pressed='true'] {
-  color: #191e28;
-  border-bottom-color: #ff5729;
+  color: var(--rui-ink);
+  border-bottom-color: var(--rui-accent);
   background: transparent;
 }
 
 .rxStudio .rxEditorRegion {
-  margin-top: 28px;
+  margin-top: var(--rs-section-gap);
 }
 
 .rxStudio .fxGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(270px, 32%);
-  gap: 36px;
+  gap: var(--rs-section-gap);
   align-items: start;
 }
 
@@ -368,30 +352,23 @@
   min-width: 0;
 }
 
-.rxStudio .fxEditor form > div {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-
 .rxStudio .fxEditor label {
   font-size: 13px;
   font-weight: 550;
-  color: #191e28;
+  color: var(--rui-ink);
 }
 
 .rxStudio .fxEditor input,
 .rxStudio .fxEditor textarea {
   font: inherit;
   font-size: 14px;
-  color: #191e28;
+  color: var(--rui-ink);
   width: 100%;
-  min-height: 38px;
-  padding: 8px 11px;
-  background: #ffffff;
-  border: 1px solid #e2e6ed;
-  border-radius: 8px;
+  min-height: var(--rs-control-height);
+  padding: 8px 12px;
+  background: var(--rui-white);
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
 }
 
 .rxStudio .fxEditor textarea {
@@ -402,79 +379,38 @@
 
 .rxStudio .fxEditor h2 {
   display: block;
-  margin: 0 0 8px;
   font-size: 20px;
   font-weight: 650;
   letter-spacing: -0.01em;
   text-align: left;
-  color: #191e28;
+  color: var(--rui-ink);
 }
 
 .rxStudio .fxEditor p {
-  margin: 0 0 14px;
-  color: #606a7b;
+  margin: 0;
+  color: var(--rui-muted);
   font-size: 14px;
-}
-
-.rxStudio .fxExamples {
-  margin-top: 18px;
-}
-
-.rxStudio .fxExamples > .fxRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
 }
 
 .rxStudio .fxExamples .fxRow label {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  flex: 1 1 130px;
-  min-width: 0;
   font-size: 12px;
   font-weight: 500;
-  color: #606a7b;
-}
-
-.rxStudio .fxExamples .fxRow input {
-  min-height: 36px;
-}
-
-.rxStudio .fxEditor button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1px solid #e2e6ed;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #191e28;
-  font-size: 14px;
-  font-weight: 550;
-  cursor: pointer;
-}
-
-.rxStudio .fxEditor button:hover {
-  background: #f7f9fb;
+  color: var(--rui-muted);
 }
 
 .rxStudio .fxError {
   margin: 10px 0 0;
-  color: #b42318;
+  color: var(--rui-danger);
   font-size: 13px;
   font-weight: 500;
 }
 
 .rxStudio .fxPlan {
   min-width: 0;
-  background: #f6f8fb;
-  border: 1px solid #e2e6ed;
-  border-radius: 12px;
-  padding: 20px;
+  background: var(--rui-soft);
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius-lg);
+  padding: var(--rs-panel-pad);
   font-size: 14px;
 }
 
@@ -485,19 +421,19 @@
   font-weight: 650;
   letter-spacing: -0.01em;
   text-align: left;
-  color: #191e28;
+  color: var(--rui-ink);
 }
 
 .rxStudio .fxPlan p {
   margin: 0 0 12px;
-  color: #606a7b;
+  color: var(--rui-muted);
   font-size: 13px;
 }
 
 .rxStudio .fxPlan ol {
   margin: 0 0 14px;
   padding-left: 20px;
-  color: #606a7b;
+  color: var(--rui-muted);
   font-size: 13px;
 }
 
@@ -508,16 +444,16 @@
 .rxStudio .fxPlan fieldset {
   margin: 0 0 14px;
   padding: 10px 12px 12px;
-  border: 1px solid #e2e6ed;
-  border-radius: 8px;
-  background: #ffffff;
+  border: 1px solid var(--rui-line);
+  border-radius: var(--rui-radius);
+  background: var(--rui-white);
 }
 
 .rxStudio .fxPlan legend {
   padding: 0 6px;
   font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
-  color: #606a7b;
+  color: var(--rui-muted);
 }
 
 .rxStudio .fxPlan fieldset label {
@@ -526,12 +462,12 @@
   gap: 8px;
   padding: 6px 0;
   font-size: 14px;
-  color: #191e28;
+  color: var(--rui-ink);
   cursor: pointer;
 }
 
 .rxStudio .fxPlan input[type='radio'] {
-  accent-color: #ff5729;
+  accent-color: var(--rui-accent);
   width: 16px;
   height: 16px;
   margin: 0;
@@ -541,47 +477,15 @@
 .rxStudio .fxActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--rs-action-gap);
   margin-top: 16px;
-}
-
-.rxStudio .fxActions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 16px;
-  border: 1px solid #e2e6ed;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #191e28;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.rxStudio .fxActions button:hover {
-  background: #eef1f6;
-}
-
-.rxStudio .fxActions .fxPrimary {
-  background: #191e28;
-  border-color: #191e28;
-  color: #ffffff;
-}
-
-.rxStudio .fxActions .fxPrimary:hover {
-  background: #2b3240;
-  border-color: #2b3240;
-  color: #ffffff;
 }
 
 .rxStudio .fxRecent {
   list-style: none;
   margin: 14px 0 0;
   padding: 0;
-  border-top: 1px solid #e2e6ed;
+  border-top: 1px solid var(--rui-line);
 }
 
 .rxStudio .fxRecent li {
@@ -589,9 +493,9 @@
   justify-content: space-between;
   gap: 10px;
   padding: 8px 0;
-  border-bottom: 1px solid #e2e6ed;
+  border-bottom: 1px solid var(--rui-line);
   font-size: 13px;
-  color: #606a7b;
+  color: var(--rui-muted);
 }
 
 .rxStudio a:focus-visible,
@@ -599,42 +503,29 @@
 .rxStudio input:focus-visible,
 .rxStudio textarea:focus-visible,
 .rxStudio select:focus-visible {
-  outline: 2px solid #ff5729;
+  outline: 2px solid var(--rui-accent);
   outline-offset: 2px;
 }
 
 @media (max-width: 940px) {
   .rxStudio .fxGrid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
   }
 }
 
 @media (max-width: 640px) {
   .fleet .fxPage.rxStudio,
   .fxPage.rxStudio {
-    padding: 20px 0 36px;
+    padding-bottom: 36px;
   }
 
   .rxStudio .rxHeader {
     flex-direction: column;
     align-items: stretch;
   }
-
-  .rxStudio .rxHeader h1 {
-    font-size: 28px;
-  }
-
-  .rxStudio .rxSection h2 {
-    font-size: 18px;
-  }
 }
 
 @media (max-width: 400px) {
-  .rxStudio .rxHeader h1 {
-    font-size: 24px;
-  }
-
   .rxStudio .rxRow {
     gap: 10px;
     padding: 12px 2px;
@@ -660,7 +551,7 @@
   color: #455367;
 }
 .rxStudio .fxPlan li::marker {
-  color: #b4411c;
+  color: var(--rui-accent-ink);
 }
 .rxStudio .fxPlan code {
   font-family: Plex, monospace;

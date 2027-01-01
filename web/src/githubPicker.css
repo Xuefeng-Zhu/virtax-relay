@@ -1,13 +1,13 @@
 .ghp {
   --ghp-ink: var(--ink);
-  --ghp-muted: #57606a;
-  --ghp-line: #d0d7de;
-  --ghp-soft: #f6f8fa;
+  --ghp-muted: var(--rui-muted);
+  --ghp-line: var(--rui-line);
+  --ghp-soft: var(--rui-soft);
   --ghp-accent: var(--ink);
   --ghp-accent-hover: #303849;
-  --ghp-danger: #b42318;
-  --ghp-danger-soft: #fef3f2;
-  --ghp-danger-line: #fecdca;
+  --ghp-danger: var(--rui-danger);
+  --ghp-danger-soft: var(--rui-danger-bg);
+  --ghp-danger-line: var(--rui-danger-line);
   display: flex;
   flex-direction: column;
   gap: 15px;
@@ -53,7 +53,7 @@
   color: var(--ghp-ink);
   background: #ffffff;
   border: 1px solid var(--ghp-line);
-  border-radius: 6px;
+  border-radius: var(--rui-radius);
 }
 
 .ghp-select {
@@ -61,7 +61,7 @@
 }
 
 .ghp-input::placeholder {
-  color: #687384;
+  color: var(--rui-muted);
 }
 
 .ghp-input:disabled,
@@ -107,7 +107,7 @@
   color: var(--ghp-danger);
   background: var(--ghp-danger-soft);
   border: 1px solid var(--ghp-danger-line);
-  border-radius: 6px;
+  border-radius: var(--rui-radius);
 }
 
 .ghp-status {
@@ -163,7 +163,7 @@
   font-size: 14px;
 }
 .catx .catx-panel {
-  border-radius: 13px;
+  border-radius: var(--rui-radius-lg);
 }
 .ghp .ghp-head {
   gap: 9px;
@@ -245,7 +245,7 @@
   max-height: 320px;
   overflow-y: auto;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--rui-radius);
 }
 .ghp-list .ghp-note {
   padding: 12px;
@@ -294,7 +294,7 @@
   gap: 8px;
   padding: 12px;
   background: #f5f7fa;
-  border-radius: 8px;
+  border-radius: var(--rui-radius);
   margin-bottom: 6px;
 }
 .ghp-revision > div {
@@ -320,7 +320,7 @@
 }
 .ghp-info p {
   margin: 8px 0;
-  color: #525e6b;
+  color: var(--rui-muted);
   font-size: 14px;
 }
 .ghp-info .catx-note {

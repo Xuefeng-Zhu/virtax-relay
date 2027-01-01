@@ -1,6 +1,6 @@
 /* The sample workspace shares Fleet's navigation, panels and dialogs. */
-.tm {
-  padding-top: 32px;
+.tm.flColumn {
+  gap: var(--rs-section-gap);
 }
 .tm .ovTitle,
 .tm .ovBack {
@@ -26,7 +26,7 @@
 .tmProgress a {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--rs-action-gap);
   flex-wrap: wrap;
 }
 .tmBetween,
@@ -34,7 +34,7 @@
   justify-content: space-between;
 }
 .tmEntry {
-  padding: 20px 22px;
+  padding: var(--rs-panel-pad);
   border-top: 1px solid var(--line);
   gap: 16px;
 }
@@ -43,15 +43,15 @@
   letter-spacing: -0.3px;
 }
 .tmEntry .tmLine code {
-  background: #eff2f6;
+  background: var(--rui-soft);
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--rui-radius-sm);
 }
 .tmEntry details,
 .tmPrevious {
   padding: 0;
   font-size: 12px;
-  color: #555f70;
+  color: var(--rui-muted);
 }
 .tmEntry summary,
 .tmPrevious summary {
@@ -64,14 +64,14 @@
 }
 .tmPrevious > summary {
   width: 100%;
-  padding: 16px 22px;
-  background: #f8f9fb;
+  padding: 16px var(--rs-panel-pad);
+  background: var(--rui-soft);
   border-top: 1px solid var(--line);
   font-weight: 550;
   font-size: 13px;
 }
 .tmLimits {
-  color: #4e5d70;
+  color: var(--rui-muted);
   font-size: 13px;
   gap: 5px 16px;
   margin: 9px 0;
@@ -79,7 +79,7 @@
 .tmText {
   width: fit-content;
   font-weight: 560;
-  color: #3549b4;
+  color: var(--rui-link);
   font-size: 13px;
   gap: 6px;
   white-space: normal;
@@ -93,13 +93,13 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 29%);
   align-items: start;
-  gap: var(--gutter);
+  gap: var(--rs-section-gap);
 }
 .tmStack,
 .tmForm fieldset {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 15px;
+  gap: 16px;
 }
 .tmStack,
 .tmForm,
@@ -112,7 +112,7 @@
 .tmError {
   font-size: 13px;
   line-height: 1.6;
-  color: #505c70;
+  color: var(--rui-muted);
 }
 .tmStack h2,
 .tm .tmLine h1 {
@@ -132,7 +132,7 @@
 .tmEmpty {
   padding: 30px 22px;
   border-top: 1px solid var(--line);
-  background: #fbfcfd;
+  background: var(--rui-soft);
 }
 .tmEmpty h2 {
   margin-bottom: 6px;
@@ -146,11 +146,11 @@
   grid-template-columns: minmax(0, 1fr) 108px 166px 102px 105px 18px;
   align-items: center;
   gap: 10px;
-  padding: 16px 22px;
+  padding: 16px var(--rs-panel-pad);
   border-top: 1px solid var(--line);
 }
 .tmRun:hover {
-  background: #f8f9fb;
+  background: var(--rui-soft);
 }
 .tmRun:focus-visible {
   outline-offset: -3px;
@@ -158,7 +158,7 @@
 .tmRun time,
 .tmRun code,
 .tmEvents time {
-  color: #5c687d;
+  color: var(--rui-muted);
 }
 .tmHash small,
 .tmHash code {
@@ -173,7 +173,7 @@
   background: #191f2d;
   color: #fff;
   padding: 21px 24px;
-  border-radius: 14px;
+  border-radius: var(--rui-radius-lg);
 }
 .tmProgress progress {
   display: block;
@@ -183,7 +183,7 @@
   accent-color: #b4abff;
   border: 0;
   background: #454c61;
-  border-radius: 5px;
+  border-radius: var(--rui-radius-sm);
   overflow: hidden;
 }
 .tmProgress progress::-webkit-progress-bar {
@@ -230,7 +230,7 @@
 .tmFail,
 .tmForm [role='alert'],
 .tmStack [role='alert'] {
-  color: #aa3819;
+  color: var(--rui-danger);
 }
 .tm table {
   table-layout: auto;
@@ -242,9 +242,9 @@
   text-align: right;
 }
 .tmScope {
-  background: #f3f5f9;
+  background: var(--rui-soft);
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--rui-radius);
 }
 .tmForm fieldset {
   gap: 9px;
@@ -287,7 +287,7 @@
 }
 .tmRule input:disabled {
   background: #f4f6f9;
-  color: #667084;
+  color: var(--rui-muted);
 }
 .tmInputs {
   display: grid;
@@ -301,7 +301,7 @@
 .tmInputs .icon {
   width: 28px;
   height: 36px;
-  color: #526074;
+  color: var(--rui-muted);
 }
 .tmError {
   display: flex;
@@ -311,8 +311,8 @@
   gap: 8px;
   padding: 12px 14px;
   background: #fff0ea;
-  color: #9b3318;
-  border-radius: 8px;
+  color: var(--rui-danger);
+  border-radius: var(--rui-radius);
 }
 .relayDialog .tmError {
   margin-top: 14px;
@@ -351,11 +351,8 @@
   }
 }
 @media (max-width: 540px) {
-  .tm {
-    padding-top: 22px;
-  }
   .tm .panelHead {
-    padding: 14px;
+    padding: var(--rs-panel-pad);
     height: auto;
     flex-wrap: wrap;
   }
@@ -371,7 +368,7 @@
   .tmEntry,
   .tmEmpty,
   .tmPrevious > summary {
-    padding: 15px 14px;
+    padding: var(--rs-panel-pad);
   }
   .tmRun > time {
     grid-column: 1/3;
@@ -381,11 +378,6 @@
   }
   .tm .tmLine button {
     padding-inline: 11px;
-  }
-  .tm .tmLine button,
-  .tmForm button,
-  .tmStack button {
-    height: 41px;
   }
   .tm table :is(th, td) {
     padding: 0 5px;
@@ -428,7 +420,7 @@
   }
   .tmRule input[type='number'],
   .tmInputs :is(input, select) {
-    height: 40px;
+    height: var(--rs-control-height);
   }
 }
 @media (max-width: 370px) {
