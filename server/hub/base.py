@@ -191,20 +191,30 @@ def initialize(db, access, sid, sha):
     return _dispatch(db, access, sid, sha, "base_init")
 
 
+def _current_base(db, pid):
+    row = db.execute(
+        """SELECT p.manifest FROM hub_base b JOIN hub_point p
+        ON p.project_id=b.project_id AND p.id=b.point_id WHERE b.project_id=%s""",
+        (pid,),
+    ).fetchone()
+    return row["manifest"] if row else {}
+
+
 def queue_tip(db, pid, sid, sha):
     """Coalesce PR receipts and fresh branch observations, including shared repositories."""
     _check(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha), "invalid branch tip")
     _lock_project(db, pid)
     source = service(db, pid, sid)["source"]
     require(source["type"] == "github")
-    related = [
-        r["id"]
+    siblings = {
+        r["id"]: r["source"]
         for r in db.execute(
-            """SELECT id FROM hub_trackable_source WHERE project_id=%s
+            """SELECT id,source FROM hub_trackable_source WHERE project_id=%s
         AND source->>'repo'=%s AND source->>'branch'=%s ORDER BY id""",
             (pid, source["repo"], source["branch"]),
         )
-    ]
+    }
+    related = list(siblings)
     require(sid in related, 409, "source", "Repository access required")
     pending = db.execute(
         """SELECT 1 FROM hub_base_refresh WHERE project_id=%s AND service_id=ANY(%s)
@@ -213,13 +223,20 @@ def queue_tip(db, pid, sid, sha):
     ).fetchone()
     if pending:
         return False
-    latest = db.execute(
-        """SELECT commit_sha FROM hub_base_refresh WHERE project_id=%s AND service_id=ANY(%s)
-        AND status='published' ORDER BY created_at DESC LIMIT 1""",
-        (pid, related),
-    ).fetchone()
-    if latest and latest["commit_sha"] == sha:
-        return False
+    # One published job can already cover multiple independent branches.
+    current = _current_base(db, pid)
+    pins = current.get("sources", {})
+    if siblings.keys() <= pins.keys():
+        if all(pins[key] == {"sha": sha, "source": src} for key, src in siblings.items()):
+            return False
+    elif not current.get("bound_sources"):
+        latest = db.execute(
+            """SELECT commit_sha FROM hub_base_refresh WHERE project_id=%s AND service_id=ANY(%s)
+            AND status='published' ORDER BY created_at DESC LIMIT 1""",
+            (pid, related),
+        ).fetchone()
+        if latest and latest["commit_sha"] == sha:
+            return False
     # A branch can return to an older commit. Preserve the original operation and its
     # evidence, but allow a fresh request for that revision after an intervening tip.
     return bool(
@@ -329,15 +346,9 @@ def stage(db, access, tip, *, expected_service=None):
     return _dispatch(db, access, sid, sha, "base")
 
 
-def _inputs(db, pid, sid, sha):
+def _inputs(db, pid, sid, sha, pins):
     """Pin independent repositories to the last published Base or their first verified tip."""
     catalog = sources.base_catalog(db, pid)
-    prior = db.execute(
-        """SELECT p.manifest->'sources' AS pins FROM hub_base b JOIN hub_point p
-        ON p.project_id=b.project_id AND p.id=b.point_id WHERE b.project_id=%s""",
-        (pid,),
-    ).fetchone()
-    pins = (prior and prior["pins"]) or {}
 
     def branch(svc):
         return (svc["source"]["repo"], svc["source"]["branch"])
@@ -374,8 +385,17 @@ def _dispatch(db, access, sid, sha, kind):
         (eid, pid, f"development-base-v{version}-{eid}"),
     )
     intent = dict(commit_sha=sha, version=version)
-    if sources.generation(db, pid, sid) is not None:
-        intent["base_inputs"] = _inputs(db, pid, sid, sha)
+    prior = _current_base(db, pid)
+    # Never let the choice of primary service switch a bound project to a legacy provider.
+    if (
+        prior.get("bound_sources")
+        or db.execute(
+            """SELECT 1 FROM hub_source_access WHERE project_id=%s
+        AND (%s OR state='active' OR service_id=%s) LIMIT 1""",
+            (pid, kind == "base_init", sid),
+        ).fetchone()
+    ):
+        intent["base_inputs"] = _inputs(db, pid, sid, sha, prior.get("sources", {}))
     oid = enqueue(
         db,
         access,
@@ -499,6 +519,8 @@ class Publisher:
             commit_sha=sha,
             sources=source_pins(db, pid, sid, sha, receipt.get("source_commits", {})),
         )
+        if "base_inputs" in op["intent"]:
+            manifest["bound_sources"] = True
         if self.platform is not None:
             _check(receipt["capture_id"] == op["id"], "capture changed")
             manifest.update({k: receipt[k] for k in ("capture_id", "host", "frozen")})

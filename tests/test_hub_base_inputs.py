@@ -48,6 +48,8 @@ def test_no_partial_or_ambiguous_checkout(hub):
     web = add(h, "web", "web")
     with pytest.raises(Problem, match="Approve every"):
         init(h)
+    with pytest.raises(Problem, match="Approve every"), h.database.connect() as db, db.transaction():
+        base.initialize(db, grant(db, h.owner, h.pid), web, PIN)
     approve(h, web, "web", PIN)
     second = add(h, "docs", "web")
     approve(h, second, "web", TIP)
@@ -145,6 +147,7 @@ def test_refresh_pins_prior_web_and_rejects_a_different_build(hub):
     result = run(TIP, PIN)
     assert result["status"] == "completed"
     with h.database.connect() as db:
+        assert not base.queue_tip(db, h.pid, web, PIN)
         db.execute("UPDATE hub_source_access SET tip=%s WHERE service_id=%s", (TIP, web))
     assert run("d" * 40, TIP)["status"] == "held"
     assert builder.inputs[web]["sha"] == PIN
