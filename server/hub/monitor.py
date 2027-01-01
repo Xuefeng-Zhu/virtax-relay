@@ -238,6 +238,11 @@ def respond(db, access, iid, *, nodes=(), now=None):
                     severity=inc["severity"],
                     kind=internal["kind"],
                     revision_id=env["revision_id"],
+                    **(
+                        {"allocation": env["observed"]["allocation"]}
+                        if action == "recover" and env["observed"].get("allocation")
+                        else {}
+                    ),
                 ),
             )
             if action == "recover":
@@ -354,6 +359,10 @@ def project(db, op, receipt):
             observed = {}
             if receipt.get("host_id"):
                 observed["host"] = receipt["host_id"]
+            if env["observed"].get("allocation"):
+                from .runtime import recover_allocation
+
+                observed["allocation"] = recover_allocation(db, op, env, receipt)
             db.execute(
                 "UPDATE hub_environment SET generation=%s,revision_id=%s,observed=%s,updated_at=now() WHERE id=%s",
                 (generation, rid, Jsonb(observed), eid),
@@ -367,7 +376,21 @@ def project(db, op, receipt):
                 """INSERT INTO hub_external_state(project_id,scope,state) VALUES (%s,%s,%s)
                 ON CONFLICT(project_id,scope) DO UPDATE SET
                   state=hub_external_state.state || excluded.state,version=hub_external_state.version+1""",
-                (pid, scope, Jsonb({"scope": [pid, eid, generation], "revision": manifest})),
+                (
+                    pid,
+                    scope,
+                    Jsonb(
+                        {
+                            "scope": [pid, eid, generation],
+                            "revision": manifest,
+                            **(
+                                {"allocation": observed["allocation"]}
+                                if "allocation" in observed
+                                else {}
+                            ),
+                        }
+                    ),
+                ),
             )
             db.execute(
                 """UPDATE hub_incident SET production_version=%s,resolved=false,version=version+resolved::int

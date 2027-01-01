@@ -3,6 +3,7 @@
 from psycopg.types.json import Jsonb
 
 from ..hub_host import HostIntent, HostManager
+from . import capacity
 from .catalog import environment, record, request_review
 from .identity import digest, require
 from .jobs import enqueue
@@ -130,12 +131,39 @@ def _resources(allocation):
     return [("vm", allocation["vm"]), *(("disk", v) for v in allocation["disks"].values())]
 
 
-def _check_allocation(db, op, allocation):
+def _register(db, op, allocation, generation):
+    for kind, rid in _resources(allocation):
+        db.execute(
+            """INSERT INTO hub_resource(kind,external_id,project_id,environment_id,generation)
+            VALUES (%s,%s,%s,%s,%s)""",
+            (kind, rid, op["project_id"], op["environment_id"], generation),
+        )
+
+
+def check_allocation(db, op, allocation, *, fresh):
     env = environment(db, op["project_id"], op["environment_id"])
-    launch = "launch" in op["intent"]["binding"]
-    if launch:
+    require(
+        env["generation"] == op["generation"]
+        and allocation["vm"]
+        and allocation["host"]
+        and allocation["reservation"]
+        and allocation["worker"]
+        and set(allocation["disks"]) == {"boot", "postgres", "redis"}
+        and len(set(allocation["disks"].values())) == 3
+        and all(allocation["disks"].values())
+    )
+    if fresh:
+        owners = {op["id"]}
+        if op["kind"] == "recover":
+            previous = op["intent"]["allocation"]
+            owners.add(previous["launch_id"])
+            require(
+                previous["reservation"] == allocation["reservation"]
+                and capacity._host(previous["host"]) != capacity._host(allocation["host"])
+                and previous["worker"] != allocation["worker"]
+            )
         require(
-            allocation["launch_id"] == op["id"], 409, "ownership", "Expected a new production allocation"
+            allocation["launch_id"] in owners, 409, "ownership", "Expected a new production allocation"
         )
     else:
         require(
@@ -151,9 +179,9 @@ def _check_allocation(db, op, allocation):
             (kind, rid),
         ).fetchone()
         require(
-            (launch and not row)
+            (fresh and not row)
             or (
-                not launch
+                not fresh
                 and row
                 and row["released_at"] is None
                 and all(row[k] == op[k] for k in ("project_id", "environment_id", "generation"))
@@ -162,6 +190,30 @@ def _check_allocation(db, op, allocation):
             "ownership",
             "Unexpected production resource history",
         )
+
+
+def recover_allocation(db, op, env, receipt):
+    """Retire the old writer and install the verified successor in the receipt transaction."""
+    previous = env["observed"]["allocation"]
+    require(op["intent"].get("allocation") == previous)
+    check_allocation(db, op, previous, fresh=False)
+    actual = require(receipt.get("allocation"))
+    require(actual["host"] == receipt["host_id"])
+    generation = receipt["writer_generation"]
+    if generation == op["generation"]:
+        require(actual == previous)
+    else:
+        require(generation == op["generation"] + 1)
+        check_allocation(db, op, actual, fresh=True)
+        released = db.execute(
+            """UPDATE hub_resource SET released_at=clock_timestamp()
+            WHERE project_id=%s AND environment_id=%s AND generation=%s
+            AND kind IN ('vm','disk') AND released_at IS NULL RETURNING kind,external_id""",
+            (op["project_id"], op["environment_id"], op["generation"]),
+        ).fetchall()
+        require({(r["kind"], r["external_id"]) for r in released} == set(_resources(previous)))
+        _register(db, op, actual, generation)
+    return actual
 
 
 class Hosting:
@@ -198,17 +250,9 @@ class Hosting:
                 )
             return None
         allocation = self.inventory(op, runtime.machine_id)
-        require(
-            allocation["vm"] == runtime.machine_id
-            and allocation["host"]
-            and allocation["reservation"]
-            and allocation["worker"]
-            and set(allocation["disks"]) == {"boot", "postgres", "redis"}
-            and len(set(allocation["disks"].values())) == 3
-            and all(allocation["disks"].values())
-        )
+        require(allocation["vm"] == runtime.machine_id)
         with self.database.connect() as db:
-            _check_allocation(db, op, allocation)
+            check_allocation(db, op, allocation, fresh="launch" in op["intent"]["binding"])
         return allocation
 
     def apply(self, op, guard):
@@ -359,14 +403,9 @@ class Hosting:
             else:
                 allocation = require(receipt.get("allocation"))
                 require(allocation == journal.get("allocation"))
-                _check_allocation(db, op, allocation)
+                check_allocation(db, op, allocation, fresh="launch" in binding)
                 if "launch" in binding:
-                    for kind, rid_external in _resources(allocation):
-                        db.execute(
-                            """INSERT INTO hub_resource(kind,external_id,project_id,environment_id,generation)
-                            VALUES (%s,%s,%s,%s,%s)""",
-                            (kind, rid_external, pid, eid, op["generation"]),
-                        )
+                    _register(db, op, allocation, op["generation"])
                 observed.update(allocation=allocation, host=allocation["host"])
         for name, status in actual["services"].items():
             require(status["ready"] is True)

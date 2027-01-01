@@ -179,7 +179,7 @@ class Virtax:
 
     def hosting_inventory(self, op, machine_id):
         """Resolve the production writer from independent SDK and placement reads."""
-        require(op["kind"] in ("deploy", "capture") and machine_id)
+        require(op["kind"] in ("deploy", "capture", "recover") and machine_id)
         p = self.placement(op, machine_id, "hosting")
         require(
             isinstance(p, Placement)

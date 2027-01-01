@@ -5,11 +5,13 @@ Assumes the caller commits revision and generation changes from the receipt,
 so the environment row stays unchanged while apply() runs.
 """
 
+from psycopg.types.json import Jsonb
+
 from ..hub_host import HostIntent
 from ..hub_recovery import RecoveryCoordinator
 from . import monitor
 from .identity import require
-from .runtime import Journal
+from .runtime import Journal, check_allocation
 
 _APPROVED = """exists(select 1 from hub_deployment d
  where d.project_id=e.project_id and d.environment_id=e.id
@@ -21,14 +23,16 @@ _CURRENT = f"""select 1 from hub_environment e
  on w.environment_id=e.id and w.generation=e.generation
  where e.id=%s and e.project_id=%s and e.generation=%s
  and e.revision_id=%s and w.operation_id=%s and e.kind='production'
+ and (e.observed->'allocation') IS NOT DISTINCT FROM %s::jsonb
  and {_APPROVED} and {_APPROVED}"""
 
 
 class Recovery:
     project = staticmethod(monitor.project)
 
-    def __init__(self, database, backend_for, policy):
+    def __init__(self, database, backend_for, policy, *, inventory=None):
         self.database, self.backend_for, self.policy = database, backend_for, policy
+        self.inventory = inventory
 
     def _authorized(self, op, target):
         current = op["intent"]["revision_id"]
@@ -38,6 +42,7 @@ class Recovery:
             op["generation"],
             current,
             op["id"],
+            Jsonb(op["intent"]["allocation"]) if "allocation" in op["intent"] else None,
             current,
             target,
         )
@@ -75,7 +80,19 @@ class Recovery:
         }
 
     def lookup(self, op):
-        return self._stored(op, self._journal(op, lambda: True).state)
+        result = self._stored(op, self._journal(op, lambda: True).state)
+        if result and result.get("allocation"):
+            if self.inventory is None or not self._authorized(op, result["revision_id"]):
+                return None
+            backend = self.backend_for((op["project_id"], op["environment_id"]))
+            target = dict(op, generation=result["writer_generation"])
+            if (
+                backend.current_host() != result["host_id"]
+                or backend.writer() != (target["generation"], result["host_id"])
+                or self.inventory(target, backend.current_machine()) != result["allocation"]
+            ):
+                return None
+        return result
 
     def apply(self, op, guard):
         require(op["kind"] == "recover")
@@ -125,9 +142,26 @@ class Recovery:
         check()
 
         backend = self.backend_for((op["project_id"], op["environment_id"]))
+        allocation = op["intent"].get("allocation")
+        current_host = backend.current_host()
+        if allocation:
+            if self.inventory is None or current_host != allocation["host"]:
+                return finish(intervention)
+            if action == "takeover":
+                target_id = backend.target_machine(policy["target_host"])
+                expected = self.inventory(dict(op, generation=op["generation"] + 1), target_id)
+                require(expected["vm"] == target_id and expected["host"] == policy["target_host"])
+            else:
+                expected = self.inventory(op, backend.current_machine())
+            with self.database.connect() as db:
+                check_allocation(db, op, allocation, fresh=False)
+                if action == "takeover":
+                    check_allocation(db, op, expected, fresh=True)
+            if action != "takeover" and expected != allocation:
+                return finish(intervention)
         journal.state.update(
             generation=op["generation"],
-            host_id=backend.current_host(),
+            host_id=current_host,
             revision_id=current,
             phase="active",
         )
@@ -158,9 +192,14 @@ class Recovery:
             or result.get("generation") != generation
         ):
             return finish(intervention)
-        return finish(
-            dict(
-                self._receipt(op, target, generation, True),
-                host_id=result.get("host_id", journal.state["host_id"]),
-            )
+        receipt = dict(
+            self._receipt(op, target, generation, True),
+            host_id=result.get("host_id", journal.state["host_id"]),
         )
+        if allocation:
+            check()
+            receipt["allocation"] = self.inventory(
+                dict(op, generation=generation), backend.current_machine()
+            )
+            require(receipt["allocation"] == expected and expected["host"] == receipt["host_id"])
+        return finish(receipt)

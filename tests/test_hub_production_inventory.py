@@ -19,6 +19,16 @@ from server.hub.worker import Worker
 from server.hub_virtax import DISKS
 
 
+def label_disks(lab, prefix):
+    for index, device in enumerate(lab.source.shape.devices):
+        if device.name in DISKS:
+            disk = lab.client.disk.items.pop(device.disk)
+            disk.id = prefix + "-" + device.name
+            disk.labels = {**lab.source.labels, "hub-role": device.name}
+            lab.client.disk.items[disk.id] = disk
+            lab.source.shape.devices[index] = replace(device, disk=disk.id)
+
+
 def setup(h, invoke):
     stage = invoke(plan(h))
     proof = evidence(h, stage)
@@ -37,13 +47,7 @@ def setup(h, invoke):
         "hub-op": oid,
     }
     lab.source.labels = dict(common, **{"hub-role": "source"})
-    for index, device in enumerate(lab.source.shape.devices):
-        if device.name in DISKS:
-            disk = lab.client.disk.items.pop(device.disk)
-            disk.id = h.eid + "-" + device.name
-            disk.labels = {**common, "hub-role": device.name}
-            lab.client.disk.items[disk.id] = disk
-            lab.source.shape.devices[index] = replace(device, disk=disk.id)
+    label_disks(lab, h.eid)
     route = Route(h)
     route.machine_id = lab.source.id
     platform = Virtax(h.database, lab.client, lab.placement_for, lab.guest)
@@ -142,3 +146,115 @@ def test_approved_launch_registers_one_writer_and_captures_the_same_disks(hub, i
         later = monitor.captures(db, access, now=now + 10)["operation_id"]
     lab.placement = replace(lab.placement, source_host="unexpected")
     assert worker.tick(later)["status"] == "held" and len(lab.cuts) == 1
+
+
+@pytest.mark.parametrize("action", ["restart", "takeover", "stale-target", "missing-receipt"])
+def test_recovery_writer_switch_and_checkpoint(hub, invoke, tmp_path, action):
+    from test_hub_recovery import fixture
+
+    from scripts.hub_recovery import FORMATS, LabDestinations
+    from server.hub import operations
+    from server.hub.response import Recovery
+
+    h = hub
+    lab, route, proof, oid, worker = setup(h, invoke)
+    lab.placement = replace(lab.placement, source_host="a")
+    original = worker.tick(oid)["receipt"]["allocation"]
+    rid = proof["revision_id"]
+    with h.database.connect() as db, db.transaction():
+        access = grant(db, h.owner, h.pid)
+        enable(db, access, "recovery", True, "lab")
+        now = monitor._seconds(db)
+        incident = operations.observe(
+            db,
+            h.pid,
+            dict(
+                id="interrupt",
+                at=now,
+                kind="host_down",
+                project_id=h.pid,
+                service_id=h.sid,
+                environment_id=h.eid,
+                deployment_id=rid,
+            ),
+        )
+        jobs = monitor.respond(db, access, incident, now=now)
+        recovery = jobs["recover"]
+
+    backup = Inventory()
+    backup.placement = replace(backup.placement, source_host="b", source_worker="secondary")
+    backup.source.on = "secondary"
+    backup.source.labels = {**lab.source.labels, "hub-generation": "2"}
+    label_disks(backup, h.eid + "-secondary")
+    if action == "stale-target":
+        backup.source.labels["hub-environment"] = "unrelated"
+
+    def read(op, machine):
+        current = lab if machine == lab.source.id else backup
+        return Virtax(
+            h.database, current.client, current.placement_for, current.guest
+        ).hosting_inventory(op, machine)
+
+    backend = LabDestinations(tmp_path, (h.pid, h.eid), rid)
+    backend.current_host = lambda: backend.read()["host"]
+    backend.current_machine = lambda: (
+        lab.source.id if backend.current_host() == "a" else backup.source.id
+    )
+    backend.target_machine = lambda host: backup.source.id
+    backend.evidence = fixture
+    policy = dict(
+        action="restart" if action == "restart" else "takeover",
+        revision_id=rid,
+        formats=FORMATS,
+        target_host="b",
+    )
+    driver = Recovery(h.database, lambda _: backend, lambda _: policy, inventory=read)
+    if action == "missing-receipt":
+        apply = driver.apply
+
+        def lost(op, guard):
+            apply(op, guard)
+            raise TimeoutError
+
+        driver.apply = lost
+    responder = Worker(h.database, "recovery", {"recover": driver})
+    result = responder.tick(recovery)
+    if action == "stale-target":
+        assert result["status"] == "held" and backend.writer() == (1, "a")
+        return
+    if action == "missing-receipt":
+        assert result["status"] == "held" and backend.writer() == (2, "b")
+        prior = backup.placement
+        backup.placement = replace(prior, source_host="unexpected")
+        assert responder.reconcile(h.pid, recovery) is None
+        backup.placement = prior
+        receipt = responder.reconcile(h.pid, recovery)
+    else:
+        assert result["status"] == "completed"
+        receipt = result["receipt"]
+    assert receipt["recovery"] == "succeeded"
+    generation = 1 if action == "restart" else 2
+    active = lab if generation == 1 else backup
+    assert receipt["allocation"]["vm"] == active.source.id
+    assert (receipt["allocation"] == original) == (generation == 1)
+    assert backend.writer() == (generation, active.placement.source_host)
+    assert responder.tick(recovery) is None
+    with h.database.connect() as db, db.transaction():
+        rows = db.execute("SELECT * FROM hub_resource WHERE environment_id=%s", (h.eid,)).fetchall()
+        assert len(rows) == 4 * generation
+        assert {r["external_id"] for r in rows if r["released_at"] is None} == {
+            active.source.id,
+            *receipt["allocation"]["disks"].values(),
+        }
+        assert not db.execute(
+            "SELECT 1 FROM hub_production_write WHERE environment_id=%s", (h.eid,)
+        ).fetchone()
+        enable(db, access, "investigation", True, "lab")
+        capture = monitor.captures(db, access, now=now + 1)["operation_id"]
+    platform = Virtax(h.database, active.client, active.placement_for, active.guest)
+    checkpoint = Worker(h.database, "capture", {"capture": Points(h.database, platform, None)}).tick(
+        capture
+    )
+    assert checkpoint["status"] == "completed"
+    snap = checkpoint["receipt"]["manifest"]
+    assert snap["generation"] == generation and snap["disks"] == receipt["allocation"]["disks"]
