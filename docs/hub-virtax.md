@@ -250,6 +250,42 @@ refuses to delete an original resource. If interrupted, inspect the batch ledger
 and compare it with the live inventory. Use the module's `cleanup BATCH` mode
 only for that open trial under the same placement. Stop on ambiguous ownership.
 
+## Task and shared Preview archives
+
+Run the [archive drill](../scripts/hub_virtax_archive.py) under the same
+reservation. Allow four simultaneous guests on two workers. The Base and Task
+start on opposite hosts. QA and Preview each fork the original pre-edit Point,
+apply the synthetic marker and verify the guest memory challenge. QA submits
+order 1106 through the guest web service and checks PostgreSQL and Redis.
+Two members resolve the same Preview through the private Hub. The first writes
+a distinct marker, the second submits order 1106, and both changes remain
+confined to the Preview. The order intentionally goes to the dead-letter queue.
+
+```sh
+python -m scripts.hub_virtax_development archive worker-1
+```
+
+On January 1, 2027, revision `9ae0879` ran this flow on the two 8573C workers.
+Abandoning the Task sealed two distinct Points before either original VM was
+released. The restore requests were submitted twice with matching keys. Each
+worker lost its reply after completing a real allocation. A replacement worker
+reconciled the inventory. Each environment had exactly one new VM on the
+opposite host. The Task retained marker `a` and order 1105. The Preview retained
+marker `b` and both orders. The Base remained unchanged. From dispatch to
+binding, the Task took 5.736 seconds and the Preview took 12.895 seconds.
+Final readback completed 24.986 seconds after both originals were released.
+The batch returned to the original inventory in 170.044 seconds overall.
+See `output/hub-archive-HQBa631y/ledger.log` and `archive-live.log`.
+
+The candidate was a marker on the pinned image. No source was built, browser
+opened or external Preview published. The ledger recorded a seven-day period.
+This drill restored immediately and removed its own temporary copies. G05
+also uses controlled-clock tests for the 167-hour and 168-hour checks. Q01
+still requires observations across seven actual days. Expired Points can be
+reclaimed by the controller when configured with a trusted `point_remover`.
+It schedules one background pass at a time with at least 60 seconds between
+starts. Without the remover the controller issues no deletion requests.
+
 ## Incident preservation and UTC verification windows
 
 The retained state comprises two cuts of **one incident**. Development Task and shared
