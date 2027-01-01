@@ -3,10 +3,10 @@
 from psycopg.types.json import Jsonb
 
 from ..hub_incidents import inspect_fork, rolling, schedule
-from . import capacity, pressure
+from . import capacity, investigation, pressure
 from .catalog import environment, record
 from .development import note
-from .identity import grant, require
+from .identity import digest, grant, require
 from .jobs import enqueue
 from .lifecycle import epoch, fork, point
 from .retention import pin
@@ -492,8 +492,13 @@ def investigation_receipt(op, source, observed, node):
         and node["production"] is False
         and observed["point_id"] == op["intent"]["point_id"]
     )
-    report = inspect_fork(source, observed)
+    # Omit raw provider metadata even from the input to the evidence digest.
+    original = {k: v for k, v in source.items() if k != "recordings"}
+    report = inspect_fork(original, observed)
     require(report["investigable"], 409, "evidence", "Isolation or state evidence is incomplete")
+    if "recordings" in source:
+        report["recordings"] = investigation.recordings(source, report)
+        report["evidence_digest"] = digest(dict(original, recordings=report["recordings"]))
     return dict(
         operation_id=op["id"],
         digest=op["digest"],

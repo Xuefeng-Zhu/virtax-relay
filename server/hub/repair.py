@@ -2,7 +2,7 @@
 
 import re
 
-from . import development, operations, sources
+from . import development, investigation, operations, sources
 from .catalog import record, service
 from .identity import audit, digest, grant, require
 from .lifecycle import epoch
@@ -17,19 +17,9 @@ def authorize(db, access, iid, proof):
         return inc["linked_task"]
     if inc["status"] != "investigating" or inc["severity"] not in ("P0", "P1"):
         return None
-    original = require(
-        db.execute(
-            """SELECT i.diagnostics FROM hub_investigation i
-        JOIN hub_environment e ON i.environment_id=e.id
-        WHERE i.incident_id=%s AND e.project_id=%s AND e.kind='investigation'
-        AND e.status='ready' FOR SHARE""",
-            (iid, pid),
-        ).fetchone()
-    )["diagnostics"]
+    investigation.evidence(db, pid, iid, proof.get("evidence_digest"))
     require(
-        original["investigable"] is True
-        and proof["evidence_digest"] == original["evidence_digest"]
-        and proof.get("incident_id") == iid
+        proof.get("incident_id") == iid
         and proof.get("service_id") == inc["service_id"]
         and type(proof.get("budget")) is int
         and type(proof.get("already_fixed")) is bool

@@ -234,6 +234,12 @@ class Controller:
                 plan = monitor.captures(db, access, overloaded=overloaded, health=self._health)
             self._capture_allowed = bool(plan and plan.get("capture_mode") in ("normal", "slow"))
 
+    def investigation(self, incident_id, evidence_digest):
+        """Bind read-only tools to the exact case supplied to the trusted repair policy."""
+        from .investigation import bind
+
+        return bind(self, incident_id, evidence_digest)
+
     def _repairs(self):
         from .repair import authorize
 

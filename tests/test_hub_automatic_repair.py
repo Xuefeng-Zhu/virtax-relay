@@ -13,8 +13,10 @@ from server.hub.orchestrator import Controller
 from server.hub.worker import Worker
 
 
-def investigation_trial(h):
+def investigation_trial(h, *, recordings=None):
     access, now, node, rid, probe, worker = trial(h)
+    if recordings is not None:
+        probe.order_states = dict(recordings=recordings)
     with h.database.connect() as db, db.transaction():
         now = monitor._seconds(db)
         iid = operations.observe(
