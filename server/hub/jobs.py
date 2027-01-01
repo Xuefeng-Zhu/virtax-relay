@@ -1,0 +1,230 @@
+"""One durable dispatch per external intent. A timeout is never permission to replay."""
+
+from psycopg.types.json import Jsonb
+
+from durable.engine import Conflict, Engine, UnknownOutcome
+
+from ..db import uid
+from .catalog import environment, service
+from .identity import Problem, audit, digest, grant, require
+from .lifecycle import epoch
+from .store import QUEUE
+
+ROLES = {
+    kind: "owner"
+    for kind in (
+        "provision",
+        "capture",
+        "notify",
+        "page",
+        "investigate",
+        "deploy",
+        "recover",
+        "compensate",
+        "base",
+        "build",
+        "deliver",
+        "retire",
+        "archive_freeze",
+        "archive_release",
+    )
+}
+ROLES.update(
+    {
+        kind: "developer"
+        for kind in (
+            "fork",
+            "qa",
+            "agent",
+            "suspend",
+            "resume",
+            "preview",
+            "integrate",
+            "restore",
+            "sync",
+        )
+    }
+)
+
+
+def enqueue(db, access, key, kind, eid, intent, *, sid=None):
+    pid, actor = access.project_id, access.actor_id
+    require(grant(db, actor, pid, ROLES[kind]) == access, 403, "revoked", "Authorization changed")
+    env = environment(db, pid, eid, lock=True, internal=True)
+    sv = service(db, pid, sid)["version"] if sid else None
+    fingerprint = digest([kind, eid, sid, intent])
+    previous = db.execute(
+        """SELECT * FROM hub_operation WHERE project_id=%s AND actor_id=%s
+        AND request_key=%s""",
+        (pid, actor, key),
+    ).fetchone()
+    if previous:
+        require(previous["digest"] == fingerprint, 409, "conflict", "Request key already bound")
+        check(db, previous)
+        return previous["id"]
+    oid = uid("op")
+    activation = epoch(db, pid, kind)
+    db.execute(
+        """INSERT INTO hub_operation(id,project_id,actor_id,actor_version,member_version,kind,
+        request_key,digest,environment_id,generation,service_id,service_version,intent,status,feature_epoch)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'queued',%s)""",
+        (
+            oid,
+            pid,
+            actor,
+            access.actor_version,
+            access.member_version,
+            kind,
+            key,
+            fingerprint,
+            eid,
+            env["generation"],
+            sid,
+            sv,
+            Jsonb(intent),
+            activation,
+        ),
+    )
+    graph = {
+        "steps": {"apply": {"kind": "activity", "name": "hub." + kind, "attempts": 1, "backoff": 0}}
+    }
+    Engine(None, queue=QUEUE).start(
+        pid, oid, graph, {"id": oid, "digest": fingerprint}, db=db, run_id=oid
+    )
+    audit(db, actor, pid, "queued", oid, kind=kind, digest=fingerprint)
+    return oid
+
+
+def check(db, op):
+    pid = op["project_id"]
+    require(
+        epoch(db, pid, op["kind"]) == op["feature_epoch"], 409, "disabled", "Project rollout changed"
+    )
+    access = grant(db, op["actor_id"], pid, ROLES[op["kind"]])
+    require(
+        access.member_version == op["member_version"] and access.actor_version == op["actor_version"],
+        403,
+        "revoked",
+        "Authorization changed",
+    )
+    env = environment(db, pid, op["environment_id"], internal=True)
+    require(
+        env["generation"] == op["generation"] and env["status"] != "retired",
+        409,
+        "fenced",
+        "Environment writer changed",
+    )
+    if op["service_id"]:
+        svc = service(db, pid, op["service_id"])
+        require(svc["version"] == op["service_version"], 409, "fenced", "Service version changed")
+    require(
+        op["digest"] == digest([op["kind"], op["environment_id"], op["service_id"], op["intent"]]),
+        409,
+        "changed",
+        "Intent changed",
+    )
+
+
+def operation(db, pid, oid):
+    return require(
+        db.execute(
+            "SELECT * FROM hub_operation WHERE project_id=%s AND id=%s FOR UPDATE", (pid, oid)
+        ).fetchone()
+    )
+
+
+def finish(db, op, receipt, project):
+    require(
+        receipt.get("operation_id") == op["id"]
+        and receipt.get("digest") == op["digest"]
+        and receipt.get("generation") == op["generation"]
+        and receipt.get("external_id"),
+        409,
+        "receipt",
+        "Receipt does not match the dispatched intent",
+    )
+    project(db, op, receipt)
+    db.execute(
+        "UPDATE hub_operation SET status='completed',receipt=%s,external_id=%s WHERE id=%s",
+        (Jsonb(receipt), receipt["external_id"], op["id"]),
+    )
+    audit(db, op["actor_id"], op["project_id"], "completed", op["id"], receipt_digest=digest(receipt))
+
+
+class Runner:
+    def __init__(self, database, *, seconds=60):
+        self.database = database
+        self.engine = Engine(database, queue=QUEUE, lease_seconds=seconds)
+
+    def claim(self, worker, kinds, oid=None):
+        with self.database.connect() as db, db.transaction():
+            lease = self.engine.claim(worker, ["hub." + k for k in kinds], run_id=oid, db=db)
+            if lease is None:
+                return None
+            op = operation(db, lease.tenant, lease.run_id)
+            try:
+                check(db, op)
+                require(op["status"] == "queued", 409, "state", "Expected a queued operation")
+            except Problem as ex:
+                self.engine.fail(lease, ex, db=db)
+                db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (op["id"],))
+                audit(db, op["actor_id"], op["project_id"], "denied", op["id"], reason=ex.code)
+                return None
+            db.execute("UPDATE hub_operation SET status='running' WHERE id=%s", (op["id"],))
+            return lease
+
+    def guard(self, lease, db=None):
+        if db is None:
+            with self.database.connect() as conn, conn.transaction():
+                return self.guard(lease, conn)
+        self.engine.fence(db, lease)
+        op = operation(db, lease.tenant, lease.run_id)
+        check(db, op)
+        return op
+
+    def execute(self, lease, driver):
+        # Drivers must repeat guard() immediately before each external mutation.
+        # Journal and project updates participate in the same transaction as the receipt.
+        try:
+            with self.engine.maintain(lease):
+                receipt = driver.apply(self.guard(lease), lambda: self.guard(lease))
+            with self.database.connect() as db, db.transaction():
+                op = self.guard(lease, db)
+                finish(db, op, receipt, driver.project)
+                self.engine.complete(lease, receipt, db=db)
+            return receipt
+        except Exception as exc:
+            try:
+                with self.database.connect() as db, db.transaction():
+                    self.engine.fail(lease, UnknownOutcome(), db=db)
+                    db.execute("UPDATE hub_operation SET status='held' WHERE id=%s", (lease.run_id,))
+            except Conflict:
+                pass
+            raise UnknownOutcome("Verify externally before continuing") from exc
+
+    def reconcile(self, pid, oid, driver):
+        with self.database.connect() as db, db.transaction():
+            op = operation(db, pid, oid)
+            check(db, op)
+            if op["status"] == "completed":
+                return op["receipt"]
+            require(
+                db.execute(
+                    """SELECT 1 FROM dw_steps WHERE run_id=%s AND path='apply' AND status='held'
+                AND reconcilable""",
+                    (oid,),
+                ).fetchone(),
+                409,
+                "state",
+                "No receipt pending",
+            )
+        receipt = driver.lookup(op)
+        if receipt is None:
+            return None
+        with self.database.connect() as db, db.transaction():
+            self.engine.reconcile(pid, oid, "apply", oid, op["actor_id"], receipt, db=db)
+            current = operation(db, pid, oid)
+            check(db, current)
+            if current["status"] != "completed":
+                finish(db, current, receipt, driver.project)
+            return receipt

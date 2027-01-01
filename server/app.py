@@ -63,7 +63,16 @@ def application(
     cloud=False,
     fleet_slots=3,
     fleet_tenant_slots=2,
+    hub_attached=False,
 ):
+    if provider == "hub":
+        if preload or cloud or fleet or ci_folder is not None or adapter is not None:
+            raise ValueError("Hub mode has its own execution and authentication boundary")
+        from .hub.api import create_app
+
+        return create_app(DB(url), attached=hub_attached)
+    if hub_attached:
+        raise ValueError("Attaching a Cloud ledger requires Hub mode")
     if ci_folder is not None and provider != "emulator":
         raise ValueError("The synthetic CI lab requires the emulator")
     if ci_folder is not None:

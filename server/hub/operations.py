@@ -1,0 +1,540 @@
+"""Server-side incident routing and separately versioned business and deployment decisions."""
+
+import re
+
+from psycopg.types.json import Jsonb
+
+from ..hub_build import revision as normalized_revision
+from ..hub_incidents import ingest, schedule
+from .catalog import create_task, decide, environment, record, request_review, service
+from .compensation import next_effect, reconcile_batch
+from .development import note
+from .identity import digest, grant, require
+from .jobs import enqueue
+from .models import Task
+
+
+def observe(db, pid, signal, *, nodes=(), now=None):
+    """Only trusted collectors call this, after identifying the project, service and runtime."""
+    env = environment(db, pid, signal["environment_id"])
+    require(env["kind"] == "production" and pid == signal["project_id"])
+    service(db, pid, signal["service_id"])
+    sample = ingest(None, signal)
+    if not sample:
+        return None
+    now = signal["at"] if now is None else now
+    db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,4))", (sample["key"],))
+    previous = db.execute(
+        "SELECT * FROM hub_observation WHERE project_id=%s AND event_id=%s", (pid, signal["id"])
+    ).fetchone()
+    if previous:
+        require(previous["digest"] == digest(signal), 409, "changed", "Observation changed")
+        return previous["incident_id"]
+    current = db.execute(
+        "SELECT * FROM hub_incident WHERE project_id=%s AND episode=%s AND status<>'closed' FOR UPDATE",
+        (pid, sample["key"]),
+    ).fetchone()
+    if current:
+        sample = ingest(current["internal"], signal)
+    sample["production_host"] = env["observed"].get("host")
+    incident_id = sample["id"]
+    effects = schedule(
+        sample,
+        nodes if sample["production_host"] else (),
+        now=now,
+        recovery=(current or {}).get("recovery") or "pending",
+    )
+    capture = incident_id + ":capture"
+    actions = [*effects["actions"], {"action": "capture", "key": capture}]
+    sample["issued"] = sorted(set(sample.get("issued", [])) | {act["key"] for act in actions})
+    db.execute(
+        """INSERT INTO hub_incident(id,project_id,name,service_id,environment_id,status,severity,episode,
+        recovery,incident_version,production_version,internal)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'pending',%s,%s,%s)
+        ON CONFLICT(id) DO UPDATE SET severity=excluded.severity, production_version=excluded.production_version,
+          internal=excluded.internal,updated_at=now(),resolved=false,
+          version=hub_incident.version+hub_incident.resolved::int,status=CASE WHEN hub_incident.status='investigating'
+          THEN hub_incident.status ELSE excluded.status END""",
+        (
+            incident_id,
+            pid,
+            sample["kind"].replace("_", " "),
+            sample["service_id"],
+            env["id"],
+            effects["investigation"],
+            sample["severity"],
+            sample["key"],
+            signal["deployment_id"],
+            env["revision_id"],
+            Jsonb(sample),
+        ),
+    )
+    db.execute(
+        "INSERT INTO hub_observation VALUES (%s,%s,%s,%s)",
+        (pid, signal["id"], digest(signal), incident_id),
+    )
+    for effect in actions:
+        db.execute(
+            """INSERT INTO hub_outbox(project_id,incident_id,request_key,action,intent)
+            VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+            (pid, incident_id, effect["key"], effect["action"], Jsonb(effect)),
+        )
+    db.execute("UPDATE hub_project SET monitoring=true WHERE id=%s", (pid,))
+    note(db, pid, incident_id, sample["severity"] + " · " + sample["kind"].replace("_", " "))
+    return incident_id
+
+
+def scope_compensation(db, pid, iid, action, items):
+    """Use business IDs only. Compensation payloads are resolved inside the registered project adapter."""
+    row = record(db, pid, "incidents", iid, lock=True)
+    require(
+        row["status"] != "closed"
+        and action in ("reconcile_refund", "reconcile_order")
+        and items
+        and len(set(items)) == len(items)
+        and all(re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", i) for i in items),
+        422,
+        "scope",
+        "Invalid compensation scope",
+    )
+    require(
+        row["compensation_status"] not in ("executing", "unknown"),
+        409,
+        "uncertain",
+        "Reconcile earlier writes first",
+    )
+    fingerprint = digest([iid, action, sorted(items)])
+    if db.execute(
+        "SELECT 1 FROM hub_compensation WHERE incident_id=%s AND version=%s AND fingerprint=%s",
+        (iid, row["version"], fingerprint),
+    ).fetchone():
+        return row["version"]
+    version = row["version"] + 1
+    for item in sorted(items):
+        done = db.execute(
+            """SELECT receipt FROM hub_compensation WHERE incident_id=%s AND action=%s AND item_id=%s
+            AND status='completed' LIMIT 1""",
+            (iid, action, item),
+        ).fetchone()
+        db.execute(
+            "INSERT INTO hub_compensation VALUES (%s,%s,%s,%s,%s,%s,%s)",
+            (
+                iid,
+                version,
+                item,
+                action,
+                fingerprint,
+                "completed" if done else "pending",
+                Jsonb(done["receipt"]) if done else None,
+            ),
+        )
+    db.execute(
+        """UPDATE hub_incident SET version=%s,compensation_count=%s,compensation_status='review',
+        resolved=false,updated_at=now() WHERE id=%s""",
+        (version, len(items), iid),
+    )
+    request_review(db, pid, "compensation", iid, version, f"Review {len(items)} business records")
+    return version
+
+
+def repair(db, access, iid, proof):
+    pid = access.project_id
+    incident = record(db, pid, "incidents", iid, lock=True)
+    if incident["linked_task"]:
+        return incident["linked_task"]
+    svc = service(db, pid, incident["service_id"])
+    reason = next(
+        (
+            failure
+            for ok, failure in [
+                (
+                    svc["source"]["type"] == "github"
+                    and proof.get("authorized_repo") == svc["source"].get("repo"),
+                    "Source unavailable",
+                ),
+                (
+                    proof.get("version") == incident["incident_version"] and proof.get("reproduced"),
+                    "Missing reproduction",
+                ),
+                (not proof.get("already_fixed"), "Already fixed on main"),
+                (proof.get("budget", 0) > 0, "Budget exhausted"),
+                (
+                    re.fullmatch("[0-9a-f]{64}", proof.get("sanitized_case", "")),
+                    "Missing sanitized regression case",
+                ),
+            ]
+            if not ok
+        ),
+        None,
+    )
+    if reason:
+        db.execute("UPDATE hub_incident SET reason=%s WHERE id=%s", (reason, iid))
+        return None
+    task = create_task(
+        db,
+        access,
+        Task(
+            name="Repair " + incident["name"][:80],
+            service_id=svc["id"],
+            description=f"Regression case {proof['sanitized_case']} for {iid}",
+        ),
+    )
+    db.execute("UPDATE hub_task SET budget=least(budget,%s) WHERE id=%s", (proof["budget"], task["id"]))
+    db.execute("UPDATE hub_incident SET linked_task=%s,reason=NULL WHERE id=%s", (task["id"], iid))
+    if (
+        db.execute("SELECT 1 FROM hub_base WHERE project_id=%s", (pid,)).fetchone()
+        and db.execute(
+            "SELECT 1 FROM hub_feature WHERE project_id=%s AND feature='tasks' AND enabled", (pid,)
+        ).fetchone()
+    ):
+        from .development import start
+
+        start(db, access, record(db, pid, "tasks", task["id"], lock=True), "repair:" + iid)
+    return task["id"]
+
+
+def release_binding(db, pid, sid, eid, rid):
+    env = environment(db, pid, eid, lock=True)
+    require(
+        env["kind"] == "production" and env["status"] == "ready" and env["revision_id"],
+        409,
+        "target",
+        "Ready production environment required",
+    )
+    svc = service(db, pid, sid)
+    revision = require(
+        db.execute("SELECT * FROM hub_revision WHERE project_id=%s AND id=%s", (pid, rid)).fetchone()
+    )
+    manifest = revision["manifest"]
+    spec = require(manifest.get("services", {}).get(svc["name"]))
+    current = require(
+        db.execute(
+            "SELECT manifest FROM hub_revision WHERE project_id=%s AND id=%s", (pid, env["revision_id"])
+        ).fetchone()
+    )["manifest"]
+    require(
+        current.get("services", {}).keys() == manifest["services"].keys()
+        and normalized_revision(manifest["services"]) == manifest
+        and [k for k, v in current["services"].items() if manifest["services"][k] != v] == [svc["name"]],
+        409,
+        "scope",
+        "Only the selected service may change",
+    )
+    require(
+        re.fullmatch(r"(?:[a-z0-9:./_-]+@)?sha256:[a-f0-9]{64}", spec["image"])
+        and set(spec) == {"image", "command", "depends_on", "migrations", "config_refs"}
+        and rid != env["revision_id"],
+        409,
+        "artifact",
+        "Only a new pinned service revision may ship",
+    )
+    return {
+        "environment_id": eid,
+        "generation": env["generation"],
+        "from_version": env["revision_id"],
+        "revision_id": rid,
+        "revision_digest": revision["digest"],
+        "service_id": sid,
+        "service_version": svc["version"],
+        "config": digest(svc["config"]),
+        "image": spec["image"],
+        "dependencies": spec["depends_on"],
+        "migrations": spec["migrations"],
+    }
+
+
+def deployment(db, pid, sid, eid, rid):
+    binding = release_binding(db, pid, sid, eid, rid)
+    oid = "deploy_" + digest([pid, binding])
+    db.execute(
+        """INSERT INTO hub_deployment(id,project_id,name,service_id,environment_id,status,from_version,revision_id,binding)
+        VALUES (%s,%s,%s,%s,%s,'review',%s,%s,%s) ON CONFLICT DO NOTHING""",
+        (
+            oid,
+            pid,
+            "Deploy " + service(db, pid, sid)["name"],
+            sid,
+            eid,
+            binding["from_version"],
+            rid,
+            Jsonb(binding),
+        ),
+    )
+    request_review(db, pid, "deployment", oid, 1, "Approve production revision")
+    return oid
+
+
+def approve(db, access, row, body, key):
+    pid, oid = access.project_id, row["id"]
+    if body.action == "close":
+        require(
+            row["resolved"]
+            and row["compensation_status"] in (None, "completed")
+            and row["production_version"] == environment(db, pid)["revision_id"],
+            409,
+            "stale",
+            "Recheck current production",
+        )
+        db.execute("UPDATE hub_incident SET status='closed',version=version+1 WHERE id=%s", (oid,))
+        return
+    if body.action == "approve_deployment":
+        eid = row["environment_id"]
+        binding = release_binding(db, pid, row["service_id"], eid, row["revision_id"])
+        require(
+            body.environment_id == eid and row["binding"] == binding,
+            409,
+            "changed",
+            "Target or release changed",
+        )
+        decide(db, access, "deployment", row, body.review_id)
+        approval = {
+            "target": oid,
+            "review": body.review_id,
+            "actor": access.actor_id,
+            "binding": binding,
+        }
+        run = enqueue(db, access, key, "deploy", eid, approval, sid=row["service_id"])
+        require(
+            db.execute(
+                """INSERT INTO hub_production_write VALUES (%s,%s,%s) ON CONFLICT DO NOTHING
+            RETURNING operation_id""",
+                (eid, binding["generation"], run),
+            ).fetchone(),
+            409,
+            "busy",
+            "Writer active",
+        )
+        db.execute(
+            "UPDATE hub_deployment SET approval=%s,status='queued',version=version+1 WHERE id=%s",
+            (Jsonb(approval), oid),
+        )
+    else:
+        require(body.action == "approve_compensation" and row["compensation_status"] == "review")
+        decide(db, access, "compensation", row, body.review_id)
+        eid = environment(db, pid)["id"]
+        item = require(
+            db.execute(
+                "SELECT fingerprint FROM hub_compensation WHERE incident_id=%s AND version=%s LIMIT 1",
+                (oid, row["version"]),
+            ).fetchone()
+        )
+        enqueue(
+            db,
+            access,
+            key,
+            "compensate",
+            eid,
+            {
+                "incident_id": oid,
+                "version": row["version"],
+                "fingerprint": item["fingerprint"],
+                "review": body.review_id,
+            },
+            sid=row["service_id"],
+        )
+        db.execute("UPDATE hub_incident SET compensation_status='executing' WHERE id=%s", (oid,))
+
+
+class Compensation:
+    """Resolve uncertain effects by key. Never infer success or resend after a missing reply."""
+
+    def __init__(self, database, adapter):
+        self.database, self.adapter = database, adapter
+
+    def apply(self, op, guard):
+        intent = op["intent"]
+        iid, version = intent["incident_id"], intent["version"]
+        while True:
+            guard()
+            with self.database.connect() as db, db.transaction():
+                actor = grant(db, op["actor_id"], op["project_id"], "owner")
+                require(
+                    actor.member_version == op["member_version"]
+                    and actor.actor_version == op["actor_version"]
+                )
+                incident = record(db, op["project_id"], "incidents", iid, lock=True)
+                require(
+                    incident["version"] == version
+                    and incident["compensation_status"] in ("executing", "unknown")
+                )
+                item = db.execute(
+                    """SELECT * FROM hub_compensation WHERE incident_id=%s AND version=%s
+                    AND status<>'completed' ORDER BY item_id LIMIT 1 FOR UPDATE""",
+                    (iid, version),
+                ).fetchone()
+                if not item:
+                    return {
+                        "operation_id": op["id"],
+                        "digest": op["digest"],
+                        "generation": op["generation"],
+                        "external_id": intent["fingerprint"],
+                    }
+                key = digest([op["project_id"], iid, item["action"], item["item_id"]])
+                scope = dict(
+                    expected_scope=item["fingerprint"],
+                    approved_scope=intent["fingerprint"],
+                    key=key,
+                    active=True,
+                )
+                decision = next_effect(**scope, state=item["status"])
+                require(
+                    decision.action in ("send", "lookup"), 409, "scope", "Compensation scope changed"
+                )
+                db.execute(
+                    """UPDATE hub_compensation SET status='checking' WHERE incident_id=%s AND version=%s
+                    AND item_id=%s""",
+                    (iid, version, item["item_id"]),
+                )
+            guard()
+            if decision.action == "send":
+                try:
+                    result = self.adapter.execute(item["action"], item["item_id"], key)
+                except (TimeoutError, ConnectionError):
+                    result = self.adapter.lookup(key)
+            else:
+                result = self.adapter.lookup(key)
+            decision = next_effect(**scope, state="checking", receipt=result)
+            if decision.action != "done":
+                with self.database.connect() as db:
+                    db.execute(
+                        "UPDATE hub_incident SET compensation_status='unknown' WHERE id=%s AND version=%s",
+                        (iid, version),
+                    )
+                raise TimeoutError("Unresolved compensation")
+            guard()
+            with self.database.connect() as db:
+                db.execute(
+                    """UPDATE hub_compensation SET status='completed',receipt=%s
+                    WHERE incident_id=%s AND version=%s AND item_id=%s""",
+                    (Jsonb(decision.receipt), iid, version, item["item_id"]),
+                )
+
+    def lookup(self, op):
+        """Reconcile uncertain IDs read-only, then schedule only the never-attempted remainder."""
+        from .jobs import check
+
+        intent = op["intent"]
+        iid, version = intent["incident_id"], intent["version"]
+        with self.database.connect() as db, db.transaction():
+            check(db, op)
+            rows = db.execute(
+                """SELECT * FROM hub_compensation WHERE incident_id=%s AND version=%s
+                AND status IN ('checking','unknown') ORDER BY item_id""",
+                (iid, version),
+            ).fetchall()
+        by_key = {digest([op["project_id"], iid, r["action"], r["item_id"]]): r for r in rows}
+
+        def authorized():
+            with self.database.connect() as db, db.transaction():
+                check(db, op)
+                row = record(db, op["project_id"], "incidents", iid)
+                return row["version"] == version and row["compensation_status"] in (
+                    "executing",
+                    "unknown",
+                )
+
+        def save(key, state, receipt):
+            with self.database.connect() as db, db.transaction():
+                check(db, op)
+                require(
+                    db.execute(
+                        """UPDATE hub_compensation SET status=%s,receipt=%s
+                    WHERE incident_id=%s AND version=%s AND item_id=%s AND fingerprint=%s
+                    AND status IN ('checking','unknown') RETURNING item_id""",
+                        (
+                            state,
+                            Jsonb(receipt) if receipt else None,
+                            iid,
+                            version,
+                            by_key[key]["item_id"],
+                            intent["fingerprint"],
+                        ),
+                    ).fetchone()
+                )
+
+        items = [
+            dict(
+                state=r["status"],
+                expected_scope=r["fingerprint"],
+                approved_scope=intent["fingerprint"],
+                key=k,
+            )
+            for k, r in by_key.items()
+        ]
+        if not authorized() or not reconcile_batch(items, self.adapter.lookup, save, authorized):
+            return None
+        return dict(
+            operation_id=op["id"],
+            generation=op["generation"],
+            digest=op["digest"],
+            external_id=intent["fingerprint"],
+            reconciled=True,
+        )
+
+    @staticmethod
+    def project(db, op, receipt):
+        intent = op["intent"]
+        if (
+            receipt.get("reconciled")
+            and db.execute(
+                """SELECT 1 FROM hub_compensation WHERE
+            incident_id=%s AND version=%s AND status='pending' LIMIT 1""",
+                (intent["incident_id"], intent["version"]),
+            ).fetchone()
+        ):
+            access = grant(db, op["actor_id"], op["project_id"], "owner")
+            enqueue(
+                db,
+                access,
+                "continue:" + op["id"],
+                "compensate",
+                op["environment_id"],
+                intent,
+                sid=op["service_id"],
+            )
+            db.execute(
+                "UPDATE hub_incident SET compensation_status='executing' WHERE id=%s",
+                (intent["incident_id"],),
+            )
+            return
+        require(
+            not db.execute(
+                """SELECT 1 FROM hub_compensation WHERE incident_id=%s AND version=%s
+            AND status<>'completed'""",
+                (intent["incident_id"], intent["version"]),
+            ).fetchone()
+        )
+        db.execute(
+            "UPDATE hub_incident SET compensation_status='completed' WHERE id=%s AND version=%s",
+            (intent["incident_id"], intent["version"]),
+        )
+
+
+def resolve(db, pid, iid, checks):
+    """Independent close-out proofs are bound to this incident and the route that is actually live."""
+    row = record(db, pid, "incidents", iid, lock=True)
+    env = environment(db, pid)
+    require(
+        row["status"] != "closed"
+        and row["compensation_status"] in (None, "completed")
+        and row["production_version"] == env["revision_id"]
+        and row["production_version"]
+        and checks.get("incident_id") == iid
+        and checks.get("production_version") == env["revision_id"]
+        and all(checks.get(test) is True for test in ("original_case", "new_orders", "backlog"))
+        and (
+            not row["linked_task"]
+            or db.execute(
+                """
+                SELECT 1 FROM hub_task WHERE id=%s AND project_id=%s AND status='merged'""",
+                (row["linked_task"], pid),
+            ).fetchone()
+        ),
+        409,
+        "incomplete",
+        "Incident verification incomplete",
+    )
+    db.execute(
+        "UPDATE hub_incident SET resolved=true,version=version+1,updated_at=now() WHERE id=%s", (iid,)
+    )
+    note(db, pid, iid, "Verified original case, new orders and existing backlog")

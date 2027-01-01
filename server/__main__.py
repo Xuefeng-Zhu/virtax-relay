@@ -12,6 +12,9 @@ from .local import ROOT, postgres
 def main():
     parser = argparse.ArgumentParser(prog="./demo")
     parser.add_argument("--port", type=int, default=8741)
+    parser.add_argument("--hub", action="store_true", help="Run the dedicated Software Hub control plane")
+    parser.add_argument("--attach-cloud-ledger", action="store_true",
+                        help="Add Hub tables to an explicitly selected existing Cloud database")
     parser.add_argument(
         "--native", action="store_true", help="Use an explicitly configured Virtax cluster"
     )
@@ -31,6 +34,17 @@ def main():
         help="Use --cloud with a dedicated shared ledger and separate task workers",
     )
     args = parser.parse_args()
+    if args.attach_cloud_ledger and (not args.hub or not os.environ.get("RELAY_DATABASE_URL")):
+        parser.error("--attach-cloud-ledger requires --hub and RELAY_DATABASE_URL")
+    if args.hub:
+        if any((args.cloud, args.fleet, args.native, args.empty, args.ci, args.task_controller)):
+            parser.error("--hub is a separate mode")
+        from .hub.manage import connect
+
+        with connect() as url:
+            app = application(url, "hub", hub_attached=args.attach_cloud_ledger)
+            uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, proxy_headers=False)
+        return
     shared = os.environ.pop("RELAY_CONTROLLER_DSN", "").strip()
     if args.task_controller and (
         not args.cloud or not shared or os.environ.get("RELAY_OPERATORS_FILE") is not None

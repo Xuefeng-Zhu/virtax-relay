@@ -493,10 +493,10 @@ class Engine:
                 db, run, step, type(error).__name__, uncertain=isinstance(error, UnknownOutcome)
             )
 
-    def reconcile(self, tenant, run_id, path, key, actor, output):
+    def reconcile(self, tenant, run_id, path, key, actor, output, *, db=None):
         """Accept a verified external receipt, never dispatch a held effect again."""
         payload = {"actor": _identifier(actor), "output": output}
-        with self._tx() as db:
+        with self._tx(db) as db:
             run = self._run(db, tenant, run_id)
             row = db.execute(
                 """SELECT kind='receipt' AND name=%s AND payload=%s AS matches

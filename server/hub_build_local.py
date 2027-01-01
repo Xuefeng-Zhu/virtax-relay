@@ -1,0 +1,317 @@
+"""Isolated, source-only Northwind build. No user Dockerfiles, arbitrary CLI flags, pushes or ports."""
+
+import base64
+import gzip
+import hashlib
+import io
+import json
+import os
+import re
+import secrets
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+from urllib.parse import quote
+from urllib.request import urlopen
+
+from .hub_build import (
+    BASE,
+    REPOSITORIES,
+    BuildError,
+    authorize_source,
+    build_key,
+    check,
+    checkout,
+    tree_digest,
+)
+
+FILES = {
+    "api": {".dockerignore", "Dockerfile", "api.py", "cron.py"},
+    "web": {".dockerignore", "Dockerfile", "web.py"},
+}
+WHEELS = {
+    "psycopg/3.3.3": "f96525a72bcfade6584ab17e89de415ff360748c766f0106959144dcbb38c698",
+    "redis/5.2.1": "ee7e1056b9aea0f04c6c2ed59452947f34c4940ee025f5dd83e6a6418b6989e4",
+    "typing-extensions/4.15.0": "f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548",
+}
+BINARY = {
+    "linux/arm64": "5152d50798c2fa5bd9b68ec68eb68a1b71b95126c1d70adaa1a08cd5eefdc23d",
+    "linux/amd64": "263a24f39f26e19ed7fc982d7859a36f17841b05bebad3eb47bb9cd2dd785351",
+}
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def fetch_github(source, grant_reader):
+    """Check the current binding before every read. The CLI credential remains in the broker."""
+    check(
+        REPOSITORIES.get(source.get("service")) == (source.get("repo_id"), source.get("repo")),
+        "CLI is restricted to the two authorized labs",
+    )
+
+    def read(suffix):
+        authorize_source(source, grant_reader())
+        route = "repos/" + source["repo"] + suffix
+        reply = subprocess.run(
+            ["gh", "api", "--hostname", "github.com", "--method", "GET", route],
+            capture_output=True,
+            timeout=30,
+        )
+        check(reply.returncode == 0, "GitHub read unavailable")
+        return json.loads(reply.stdout)
+
+    def fetch(bound):
+        repo = read("")
+        check(
+            repo["id"] == bound["repo_id"]
+            and repo["full_name"] == bound["repo"]
+            and repo["private"] is True
+            and repo["permissions"]["pull"] is True,
+            "Repository changed",
+        )
+        commit = read("/branches/" + quote(bound["branch"], safe=""))["commit"]["sha"]
+        check(re.fullmatch("[0-9a-f]{40}", commit), "Invalid commit")
+        directory = "" if bound["directory"] == "." else "/" + bound["directory"]
+        route = "/contents" + directory
+        entries = read(route + "?ref=" + commit)
+        check({e["name"] for e in entries} == FILES[bound["service"]], "Unexpected source paths")
+        files = {}
+        for item in entries:
+            name = item["name"]
+            check(item["type"] == "file" and item["size"] <= 131072, "Unexpected file")
+            data = read(route + "/" + name + "?ref=" + commit)
+            check(
+                data["type"] == "file"
+                and data.get("encoding") == "base64"
+                and data["sha"] == item["sha"],
+                "Unpinned source file",
+            )
+            raw = base64.b64decode(data["content"])
+            check(len(raw) == item["size"], "Incomplete source file")
+            files[name] = raw
+        return commit, files
+
+    return checkout(source, grant_reader, fetch)
+
+
+def wheels(locks):
+    """Public packages only, resolved outside the application build, pinned by wheel content."""
+    result = {}
+    for package, expected in locks.items():
+        with urlopen(f"https://pypi.org/pypi/{package}/json", timeout=20) as response:
+            files = json.load(response)["urls"]
+        choice = next((f for f in files if f["digests"]["sha256"] == expected), None)
+        check(
+            choice
+            and choice["url"].startswith("https://files.pythonhosted.org/packages/")
+            and re.fullmatch(r"[A-Za-z0-9_.-]+\.whl", choice["filename"]),
+            "Missing pinned wheel",
+        )
+        with urlopen(choice["url"], timeout=45) as response:
+            raw = response.read(32 * 1024 * 1024)
+        check(sha(raw) == expected, "Wheel digest mismatch")
+        result["wheels/" + choice["filename"]] = raw
+    return result
+
+
+def recipe(name):
+    check(name in FILES, "Unexpected build service")
+    lines = [f"FROM {BASE}", "WORKDIR /app"]
+    if name == "api":
+        lines.append(
+            "RUN --network=none --mount=type=bind,source=wheels,target=/wheels,ro "
+            "python -m pip install --no-compile --no-cache-dir --no-index --no-deps "
+            "--disable-pip-version-check /wheels/*.whl && python -m pip check"
+        )
+    lines += [
+        "COPY *.py ./",
+        "USER 65534",
+        """RUN --network=none python -I -B -c "import ast,glob; [ast.parse(open(p).read()) for p in glob.glob('*.py')]" """.strip(),
+        f'CMD ["python", "-B", "-u", "{name}.py"]',
+    ]
+    return ("\n".join(lines) + "\n").encode()
+
+
+def context(name, files, packages):
+    check(set(files) == FILES[name], "Unknown file in build context")
+    included = {path: data for path, data in files.items() if path.endswith(".py")}
+    included.update(packages)
+    included["Dockerfile"] = recipe(name)
+    buff = io.BytesIO()
+    with tarfile.open(fileobj=buff, mode="w") as archive:
+        for filename, data in sorted(included.items()):
+            header = tarfile.TarInfo(filename)
+            header.size = len(data)
+            archive.addfile(header, io.BytesIO(data))
+    return buff.getvalue()
+
+
+def atomic(path, value):
+    tmp = path.with_name("." + secrets.token_hex(12))
+    tmp.write_text(json.dumps(value, sort_keys=True, indent=2) + "\n")
+    tmp.replace(path)
+
+
+def blob(layout, descriptor):
+    value = descriptor["digest"]
+    check(re.fullmatch("sha256:[0-9a-f]{64}", value), "Malformed image digest")
+    data = (layout / "blobs" / "sha256" / value[7:]).read_bytes()
+    check(len(data) == descriptor["size"] and sha(data) == value[7:], "OCI blob changed")
+    return data
+
+
+def verify_image(layout, descriptor, canary=None):
+    image = json.loads(blob(layout, descriptor))
+    check(image["schemaVersion"] == 2 and image["layers"], "Invalid OCI manifest")
+    config = blob(layout, image["config"])
+    check(json.loads(config)["config"]["User"] == "65534", "Expected unprivileged user")
+    if canary:
+        check(canary not in config, "Credential marker in OCI configuration")
+    for part in image["layers"]:
+        data = blob(layout, part)
+        if canary:
+            if data.startswith(b"\x1f\x8b"):
+                data = gzip.decompress(data)
+            check(canary not in data, "Credential marker in OCI layer")
+
+
+def store_oci(layout, stream, canary):
+    """Import only verified content blobs. Never unpack paths supplied by an archive."""
+    folder = layout / "blobs" / "sha256"
+    folder.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(fileobj=stream) as archive:
+        index = json.load(archive.extractfile("index.json"))
+        for item in archive:
+            if not item.isfile() or not re.fullmatch("blobs/sha256/[0-9a-f]{64}", item.name):
+                continue
+            data = archive.extractfile(item).read()
+            check(sha(data) == item.name.split("/")[-1], "Invalid OCI content")
+            target = folder / sha(data)
+            if not target.exists():
+                target.write_bytes(data)
+    check(len(index["manifests"]) == 1, "Expected one target platform")
+    descriptor = {k: index["manifests"][0][k] for k in ("digest", "size", "mediaType")}
+    verify_image(layout, descriptor, canary)
+    return descriptor
+
+
+class Builder:
+    """Own a single-writer OCI layout. The pinned base may be fetched, outputs are never pushed."""
+
+    def __init__(self, root):
+        self.root = Path(root)
+        self.layout = self.root / "oci"
+        self.layout.mkdir(parents=True, exist_ok=True)
+        self.env = {k: os.environ[k] for k in ("PATH", "HOME", "DOCKER_CONTEXT") if k in os.environ}
+        check(not os.environ.get("DOCKER_HOST"), "Local Docker only")
+        endpoint = self.docker("context", "inspect", "-f", "{{.Endpoints.docker.Host}}")
+        check(endpoint.startswith("unix:///"), "Local Docker socket required")
+        self.platform = "linux/" + self.docker("version", "-f", "{{.Server.Arch}}")
+        check(self.platform in BINARY, "Platform not pinned")
+        check(
+            re.search(r"^Driver:\s+docker$", self.docker("buildx", "inspect"), re.M),
+            "Use a local builder",
+        )
+        self.packages = None
+        atomic(self.layout / "oci-layout", {"imageLayoutVersion": "1.0.0"})
+
+    def docker(self, *args):
+        return subprocess.check_output(["docker", *args], env=self.env, text=True, timeout=60).strip()
+
+    def build(self, source, commit, files, grant_reader):
+        bound = authorize_source(source, grant_reader())
+        name = bound["service"]
+        files = dict(files)
+        check(bound["kind"] == "github" and set(files) == FILES[name], "Unsupported build")
+        deps = WHEELS | {"psycopg-binary/3.3.3": BINARY[self.platform]} if name == "api" else {}
+        inputs = dict(
+            source=bound,
+            commit=commit,
+            tree_sha256=tree_digest(files),
+            dependencies=deps,
+            platform=self.platform,
+            recipe_sha256=sha(recipe(name)),
+        )
+        key = build_key(**inputs)
+        stored = self.root / f"{key}.json"
+        if stored.exists():
+            record = json.loads(stored.read_text())
+            check(record["inputs"] == inputs and record["key"] == key, "Cache input mismatch")
+            index = json.loads((self.layout / "index.json").read_text())
+            ref = record["image"] | {
+                "annotations": {"org.opencontainers.image.ref.name": name + "-" + key}
+            }
+            check(index["manifests"].count(ref) == 1, "Missing or ambiguous cached image")
+            verify_image(self.layout, record["image"])
+            authorize_source(bound, grant_reader())
+            return record
+        if deps and self.packages is None:
+            self.packages = wheels(deps)
+        packages = self.packages if deps else {}
+        check(
+            sorted(sha(data) for data in packages.values()) == sorted(deps.values()), "Package mismatch"
+        )
+        authorize_source(bound, grant_reader())
+        canary = os.environ.get("RELAY_BUILD_BROKER_CANARY", "").encode()
+        tag = "relay-build-" + secrets.token_hex(8) + ":" + name
+        # Never forward broker credentials, host files, repo recipes, build arguments or secrets.
+        ctx = context(name, files, packages)
+        reply = subprocess.run(
+            [
+                "docker",
+                "buildx",
+                "build",
+                "--load",
+                "--network=none",
+                "--progress=plain",
+                "--provenance=false",
+                "--platform",
+                self.platform,
+                "--build-arg",
+                "SOURCE_DATE_EPOCH=1704067200",
+                "-t",
+                tag,
+                "-",
+            ],
+            input=ctx,
+            env=self.env,
+            capture_output=True,
+            timeout=300,
+        )
+        log = reply.stdout + reply.stderr
+        # Store only operation numbers and outcomes. Never persist source text from a failed parser.
+        trace = [m.decode() for m in re.findall(rb"^#\d+ (?:DONE|CACHED|ERROR)\b", log, re.M)]
+        record = {
+            "key": key,
+            "inputs": inputs,
+            "base": BASE,
+            "context_sha256": sha(ctx),
+            "log_sha256": sha(log),
+            "trace": trace,
+            "exit_code": reply.returncode,
+        }
+        if reply.returncode:
+            check(not canary or canary not in log, "Credential marker in failed build output")
+            atomic(self.root / f"{key}.failed.json", record)
+            raise BuildError("Isolated build failed")
+        try:
+            check(not canary or canary not in log, "Credential marker in build output")
+            with tempfile.TemporaryFile() as saved:
+                subprocess.run(
+                    ["docker", "image", "save", tag], stdout=saved, env=self.env, check=True, timeout=120
+                )
+                saved.seek(0)
+                record["image"] = store_oci(self.layout, saved, canary)
+        finally:
+            self.docker("image", "rm", tag)
+        authorize_source(bound, grant_reader())
+        file = self.layout / "index.json"
+        index = json.loads(file.read_text()) if file.exists() else {"schemaVersion": 2, "manifests": []}
+        ref = record["image"] | {"annotations": {"org.opencontainers.image.ref.name": name + "-" + key}}
+        index["manifests"].append(ref)
+        atomic(file, index)
+        atomic(stored, record)
+        return record

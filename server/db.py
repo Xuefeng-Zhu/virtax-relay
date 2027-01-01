@@ -19,6 +19,9 @@ class DB:
     def migrate(self):
         with self.connect() as db, db.transaction():
             db.execute("SELECT pg_advisory_xact_lock(204182)")
+            if db.execute("SELECT to_regclass('hub_ledger') AS marker").fetchone()["marker"]:
+                if db.execute("SELECT mode FROM hub_ledger").fetchone()["mode"] != "attached":
+                    raise RuntimeError("This ledger belongs to the Hub controller")
             db.execute(Path(__file__).with_name("schema.sql").read_text())
 
     def bind_native(self, endpoint):
