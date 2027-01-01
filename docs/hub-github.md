@@ -193,9 +193,8 @@ The driver checks both latest refs before mutations and [requires a fast-forward
 GitHub REST does not offer a combined compare-and-set over both refs. Restrict other writers on
 Relay branches. A changed target during dispatch requires reconciliation. A tip that has advanced
 from the approved base can be examined against a fresh test merge tree. Changes to the approved
-candidate's own base commit require separate review. A confirmed merged PR is distinguished from
-a closed PR using the detail endpoint. The driver has no merge, deployment, archive or Development
-Base update endpoint.
+candidate's own base commit require separate review. The driver distinguishes a merged PR from
+a closed PR using the detail endpoint. The repository owner controls the merge.
 
 ## Reconciliation after a missed event
 
@@ -203,7 +202,8 @@ Register the delivery driver with the project controller. Every minute it checks
 open PRs, up to eight per pass. A PR is eligible after five minutes without a Task update and
 requires both Tasks and PR access. The controller must run as the owner who accepted that
 candidate. It only queues `check_pr` for the confirmed PR. A close leaves the Task available.
-An observed merge schedules archive and a Development Base refresh. Production stays unchanged.
+An observed merge schedules archive and a Development Base refresh. An optional release build
+can also be queued. Production stays unchanged.
 
 For branch tracking, pass `BranchTip(source_reader, grant_reader, app_jwt)` from
 [the GitHub adapter](../server/hub_github.py) as the publisher's tip reader. The first two
@@ -215,14 +215,79 @@ to an older commit can build again after an intervening publication. The control
 the current tip before dispatch and publication. A delayed provider read runs separately
 from incident handling. Each new Task uses the last successful recommendation.
 
+## Build a merged revision
+
+The Development Base tracks the branch tip. The [release builder](../server/hub/merge_build.py)
+reads the confirmed PR's `merge_sha` with a read-only grant, even if the branch has moved.
+It replaces only the selected service's image in the current production revision.
+For example, rebuilding API leaves Cron on its previous image.
+
+Register the build driver before creating the controller in the worker example above.
+Automatic queueing defaults to off. To enable it, configure both drivers as shown.
+
+```python
+from server.hub.merge_build import MergeBuild
+
+drivers["build"] = MergeBuild(database, checkout.read_merge, compiler, run_release_regression)
+drivers["deliver"] = GitHubDelivery(
+    database, registry, edits.candidate_files, app_jwt,
+    integration_reader=read_integration_result, build_merged=True,
+)
+```
+
+Use the same isolated compiler contract as for the Base. Supply
+`run_release_regression(op, release, guard)` to exercise the exact proposed revision in
+isolation. Check `guard()` before mutations. Return a mapping with these fields.
+
+| Field | Required value |
+|---|---|
+| `operation_id`, `commit_sha` | `op["id"]` and `op["intent"]["commit_sha"]` |
+| `revision_digest` | `server.hub.identity.digest(release)` |
+| `repair` | `op["intent"]["repair"]`, including the incident ID and case digest when present, otherwise `None` |
+| `passed`, `isolated`, `production_access` | Boolean test result, `True`, `False` respectively |
+| `evidence` | 64 lowercase hexadecimal digits identifying the regression evidence |
+
+The project needs a ready production revision, current repository and PR access, and
+[release authorization for upgrades](hub.md#release-a-project). A closed release gate
+preserves the merge and archive request. Once eligible, the owner can also queue a
+build explicitly with the build driver registered and automatic queueing off.
+
+```sh
+.venv-sqlite/bin/python -m server.hub.operator --project "$PROJECT" --actor "$OWNER" \
+  build-merge --task "$TASK"
+```
+
+The command returns `operation_id`, `status` and `commit_sha`. Owners requesting the same
+build share an operation. A compiler rejection, failed regression or unchanged image
+creates no deployment review. After a confirmed failure, append
+`--retry-failed "$FAILED_OPERATION"` to request one new attempt on the same inputs.
+Repeating that command returns the same retry. A held operation is ineligible.
+
+A passing change requires separate owner
+approval in **Reviews → Deployments**. Check the PR number, merge commit, build ID and
+any incident reference. Approval and worker admission both recheck the build receipt,
+source access, accepted QA report, incident case and production baseline. Reconcile held
+builds against the stored receipt and any compiler artifact before taking further action.
+
 ## Repeatable offline checks
 
 ```sh
 .venv-sqlite/bin/python -m pytest -q tests/test_hub_github.py tests/test_hub_delivery.py tests/test_github_wire.py
 .venv-sqlite/bin/python -m pytest -q tests/test_hub_tracking.py tests/test_hub_branch_tip.py
+.venv-sqlite/bin/python -m pytest -q tests/test_hub_merge_build.py
 ```
 
 The test suite uses a temporary PostgreSQL ledger and HTTPX MockTransport. Cases include lost
 acknowledgements, a restarted Worker, a replaced head, revoked grants, two base movements, changed
 dependencies, read-only closed/merged observations and a second reviewed version. It never contacts
 GitHub. Provider-side authorization, branch rules and live PR creation require separate verification.
+
+The [opt-in Docker regression](../tests/hub_merge_oci.py) creates a real local Git merge
+and advances the branch again. It uses a simulated GitHub App and PR, temporary PostgreSQL
+and the local Docker daemon. It compares the faulty, mainline, candidate and merged images
+against Worker v17 with duplicate orders. The final check expects one unapproved review
+for the merged image and zero deployments. No image is published.
+
+```sh
+.venv-sqlite/bin/python -B -m pytest -q -s tests/hub_merge_oci.py
+```

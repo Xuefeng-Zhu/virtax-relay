@@ -61,7 +61,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | L03 | I05, R02, R03 | partial | Independent dispatch and approved-revision rollback verified with a local runtime and controlled backend. |
 | U10 | L02, L03, U08 | local | Release and recovery details with stale target rejection. |
 | O01 | U09, U10 | partial | Reproduction gaps, missing source, budget, repeated edits, changed approvals and plan drift tested. Automatic repair stopped at review. Live Kiro retry exercised separately. Physical investigation handoff pending. |
-| O02 | O01 | partial | Compatibility failure and repair verified in Docker. Merged revision and published image unverified. |
+| O02 | O01 | partial | Compatibility failure and repair verified in Docker. [Merge build checks](hub-github.md#build-a-merged-revision) cover the confirmed commit, isolated regression and independent release review with simulated GitHub. Live merge, image publication and deployment remain unverified. |
 | O03 | U09, U10 | local | 16 simulated compensations, stale scopes, lost response and idempotent continuation. |
 | U11 | O02, O03 | local | Independent decisions and closure checks driven through API and browser fixtures. |
 | Q01 | G05 | pending | Two incident snapshots are held separately. They cannot prove seven-day development and preview recovery or expiry. |

@@ -32,7 +32,9 @@ Supply the [Virtax pressure reader](hub-performance.md#protect-the-running-write
 
 Open **Environments → Production → Snapshot coverage** to check the most recent observation, cadence or pause reason, counts and gap times in UTC. The denominator includes every completed ten-second interval since monitoring started, limited to 24 hours. A slow interval or an alert capture cannot remove a missed scheduled slot. The panel shows up to 20 recent contiguous gaps and labels stale observations. Coverage measures captures made on time. A successfully reclaimed Point retains its historical credit and cannot be restored.
 
-For post-merge builds register a [base publisher](../server/hub/base.py) with a trusted local tip reader and an isolated builder. A moving tip prevents promotion. For automatic incident repair an operator can provide `repair_policy` to the controller. It supplies a previously approved budget, case digest, plan digest, evidence digest and exact source scope, with a current main-branch check. The repair must match an investigating P0 or P1 incident. Any plan drift requires human review. The automated path stops at the candidate review.
+For Development Base refreshes register a [base publisher](../server/hub/base.py) with a trusted tip reader and an isolated builder. A moving tip prevents promotion. The optional [release builder](hub-github.md#build-a-merged-revision) tracks the confirmed merge commit independently.
+
+For automatic incident repair an operator can provide `repair_policy` to the controller. It supplies a previously approved budget, case digest, plan digest, evidence digest and exact source scope, with a current main-branch check. The repair must match an investigating P0 or P1 incident. Any plan drift requires human review. The automated repair stops at the candidate review.
 
 ## Connect a Virtax worker
 
@@ -108,7 +110,10 @@ An attached ledger can accept `import-history --inventory FILE`. The inventory i
 
 ## Release a project
 
-The offline operator stages a reviewed build. The owner approves it in **Reviews → Deployments**.
+Use the offline operator below to stage a reviewed manifest. On an existing production
+revision, an eligible merged Task can also [build and stage a single-service upgrade](hub-github.md#build-a-merged-revision)
+with `build-merge --task "$TASK"` or opt-in automatic queueing. Both paths require the
+owner to approve the deployment in **Reviews → Deployments**.
 Register `Hosting(database, runtime_for, inventory=platform.hosting_inventory)` for the `deploy`
 worker, where `platform` is the operator's Virtax driver. An empty production target has
 no current revision. It must have no inherited Point, live resources, running writer or prior
