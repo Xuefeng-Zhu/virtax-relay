@@ -29,16 +29,16 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | H01 | V04, B03 | partial | Six real local services survived worker exit and lease recovery with one lookup. Separate SDK inventory checks bound launch, upgrade and capture. Live provisioning and guest management still need a joined trial. |
 | H02 | H01 | partial | Private TLS, logs, route checks and access tests. No external domain or certificate. |
 | H03 | H02 | local | API-only deployment kept other service versions and isolated data. |
-| H04 | H03 | partial | Owner-only first base initialization, stale-tip supersession, guarded activation and post-merge publication exercised locally. Live source and build pipeline pending. |
+| H04 | H03 | partial | Owner-only first base, supersession and guarded refresh tested locally. Independent service commits stay pinned across newer bases. Live source and build pipeline pending. |
 | U03 | U01, B03 | partial | Separate project settings and source forms. Installation authorization remains unverified. |
 | U04 | U02, U03, H03 | local | Service relationships, list and topology navigation and responsive detail views. |
 | U05 | U04, H04 | local | Scoped environments, deployments and logs with project-global Overview. |
 | D01 | H04 | partial | Ten duplicate requests plus a worker process exit and receipt recovery resulted in one registered workspace. Old and new tasks use their own base versions. Real VM crash trial pending. |
-| D02 | D01 | partial | Three-way sync and conflict tested separately. A disconnected inventory restored a suspended Task after removing its source machine and writable disks. Live restore pending. |
-| D03 | D01 | partial | Editor and Runner applied a scoped multi-file refund change with a deterministic model and test grant. |
-| D04 | D02, D03 | local | Steering idempotency, revocation, plan boundaries and uncertain write reconciliation. |
-| D05 | D03 | partial | Docker refund trial used fixture metadata. A separate SDK trial captured the task before exploration, then forked QA and preview from that same Point. A damaged disk prevented QA. |
-| D06 | D02, D05 | partial | Two members shared a TLS preview. Revocation denied access. Offline provider verified independent Task and preview restore data. Physical allocation pending. |
+| D02 | D01 | partial | Three-way sync preserved local changes against a new review base. Missing or changed merged files stopped editing. Detached SDK restore tested separately. Live restore pending. |
+| D03 | D01 | local | A local Git checkout, a real Kiro Sonnet 5.6 synthetic retry and a bounded process adapter were exercised. The checkout fenced previous writers and rejected a changed installation. The grant was a fixture. |
+| D04 | D02, D03 | local | Steering idempotency, revocation, plan boundaries, cumulative diffs and lost write and build receipts. Repeated patches stopped without another build. |
+| D05 | D03 | partial | Docker restored one quiescent PostgreSQL dump and Redis marker into reproduction, both QA runs and preview. Observed two, two and one refund effects. Separate offline SDK checks covered Point selection and damaged disks. Joined cross-host QA pending. |
+| D06 | D02, D05 | partial | Two members shared B2 and completed separate orders. The app rejected a duplicate refund. The gateway blocked the revoked member. Separate TLS and detached restore checks. Physical allocation and wake pending. |
 | U06 | D04, U05 | local | Task workspace, steering, service links and controlled browser actions. |
 | U07 | U06, D06 | local | Fixed candidate links, comments and rejection of stale decisions. |
 | I01 | H04 | partial | Pressure pauses tested. Four of six captures succeeded on a degraded guest. Updated collector records every skipped slot and first attempt. Healthy-load trial pending. |
@@ -50,7 +50,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | R01 | P02, P03, H04 | partial | Fences and revival policy tested with a controlled backend. No live partition proof for all four channels. |
 | R02 | R01 | partial | Abrupt VM stop and cross-zone PostgreSQL promotion verified. Offline SDK takeover transferred resource ownership and captured the successor. Full live writer, route and queue takeover still pending. |
 | R03 | P02, P03, H04 | partial | Application-only compatibility rules and PostgreSQL-backed approval checks. No production cutover. |
-| G01 | D04, D06, C09 | local | Candidate, source and owner bindings checked before a write. |
+| G01 | D04, D06, C09 | local | An accepted cumulative diff reached a simulated ready PR. Replacing a reviewed file prevented all GitHub REST requests. Source, actor and service checks use the current grant. |
 | G02 | G01 | partial | GitHub App wire tests verify reconciliation and ready PR behavior. No real accepted candidate or live PR. |
 | G03 | G02 | partial | Local integration invalidates stale tips. Private branch protection unavailable on the current account. |
 | G04 | G03 | partial | Periodic read-only PR and branch checks, duplicate and missing events, shared repositories, branch reverts and stale gates exercised with mock GitHub transport and real PostgreSQL. Live installation pending. |
@@ -60,7 +60,7 @@ The 65 identifiers and dependencies follow the [approved plan](https://chatgpt.c
 | L02 | L01 | partial | CLI and HTTP approvals launched a clean local Docker target, then upgraded only the API with persistent volumes and network unchanged. No approved external deployment target. |
 | L03 | I05, R02, R03 | partial | Independent dispatch and approved-revision rollback verified with a local runtime and controlled backend. |
 | U10 | L02, L03, U08 | local | Release and recovery details with stale target rejection. |
-| O01 | U09, U10 | partial | An operator-authorized repair runs through isolated QA to human review, with plan drift stopped. Live model and physical fork handoff pending. |
+| O01 | U09, U10 | partial | Reproduction gaps, missing source, budget, repeated edits, changed approvals and plan drift tested. Automatic repair stopped at review. Live Kiro retry exercised separately. Physical investigation handoff pending. |
 | O02 | O01 | partial | Compatibility failure and repair verified in Docker. Merged revision and published image unverified. |
 | O03 | U09, U10 | local | 16 simulated compensations, stale scopes, lost response and idempotent continuation. |
 | U11 | O02, O03 | local | Independent decisions and closure checks driven through API and browser fixtures. |

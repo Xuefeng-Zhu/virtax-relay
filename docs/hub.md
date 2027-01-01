@@ -52,6 +52,34 @@ This registers base publication, capture, task creation, QA, preview, investigat
 * The [hibernation driver](../server/hub/hibernate.py) checks ownership of every allocation before removing a workspace. Restore requests are checked at dispatch, before writes and when saving receipts. If a worker dies, the controller waits for lease expiry and looks for independent receipts. Unconfirmed writes remain held. Keep the original reservation and its journals available for reconciliation.
 * For an authorized storage sweep, invoke `retention.reclaim(database, access, PointRemover(database, access, client, cluster_id))`. The [remover](../server/hub/reclaim.py) requires the owner grant and a trusted reader that verifies the live storage binding and returns its `relay-hub` reservation ID. It checks the actual deadline, references, pins, capture labels and disk identities. A lost deletion reply requires the Point and its three frozen disks to be absent on readback. Run this process independently of notification and recovery.
 
+## Connect Task editing and delivery
+
+Use [Editors](../server/hub/editors.py) as the controller's agent driver. It reopens one checkout per project, environment, service, Task, branch and before-edit Point. A later writer generation can resume the same history. An explicit sync stages its independently verified merged files as the new working tree. Review still compares all changes to the upstream Git commit. The [refund drill](hub-refund.md) exercises this wiring with disposable data.
+
+```python
+from server.hub import base
+from server.hub.editors import Editors
+from server.hub.git_source import LocalSource
+from server.hub.github import GitHubDelivery
+
+sources = LocalSource(mirrors, base.revision_reader(database))
+edits = Editors(
+    database, private_root, source_reader=sources, sync_reader=read_synced_files,
+    model_reader=model_for_task, build=build_candidate, grant_reader=installation_scope,
+)
+drivers["agent"] = edits
+drivers["deliver"] = GitHubDelivery(
+    database, installation_scope, edits.candidate_files, app_jwt,
+    integration_reader=read_integration_result,
+)
+```
+
+- Configure `mirrors` on the worker as a mapping from `(project_id, repo_id, repo)` to absolute local Git paths. Use private directories owned by the worker with mode `0700` for the checkout root and each mirror. Keep these directories on durable storage with the same access controls as the repository. The reader uses local Git objects for the pinned commit and ignores uncommitted files. Maintain mirrors separately. The driver never fetches a moving branch.
+- The base builder reports its primary commit. Supply `source_commits` keyed by service ID for additional repository branches included in the build. Services sharing the same repository and branch share a commit. Unrecorded revisions stop editing. Publish a fresh base for older snapshots lacking pins. After explicit sync, `read_synced_files(op, point_id)` must return the merged tree from that Point. Missing or changed files block the edit.
+- Provide a fresh installation scope for each authorization check. Use a trusted [Model](../server/hub/model.py) program with an absolute executable path, explicit file list and steering policy. Run the program in a separately isolated environment. The process adapter restricts messages, environment variables and runtime. It does not isolate filesystem or network access. No external model is enabled by default.
+- `build_candidate(op, files)` returns a tree digest, pinned image, tests, services and migrations. Retain receipts by operation ID and expose `lookup(op)` to recover from a lost build response. Uncertain builds without a receipt stay held. QA retry feedback contains check flags and failing check names. A repeat of a previous tree, an unchanged proposal or a complete reversion stops before another write or build.
+- Automatic incident repairs record ineligible cases. Changing the investigation gate invalidates queued automatic edits and previews. A failed QA run rechecks the repair grant and remaining budget before it schedules another attempt. Publishing a new release or applying compensation still requires a separate decision.
+
 ## Initialize and activate a project
 
 Use the offline operator with `--project PROJECT --actor OWNER`. The `status` command lists feature epochs. The `disable --feature FEATURE` command fences previously queued work while retaining evidence. Audit and reconcile already dispatched jobs before reenabling a feature.
