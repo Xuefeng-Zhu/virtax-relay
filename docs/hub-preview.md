@@ -43,7 +43,7 @@ administrative endpoints must remain unreachable from this registry and the gues
 
 The control page sends an authenticated JSON POST to
 /api/hub/projects/{pid}/preview/{fixed|live}/{oid}/ticket. Fixed requests include the build digest.
-Live requests use the task ID and an empty JSON object. Each issuance requires a fresh Idempotency-Key.
+Live requests use the task ID and an empty JSON object. Start each launch with a fresh Idempotency-Key.
 The browser posts the 30-second ticket once in a form body to the returned origin at /__relay/redeem.
 The independent gateway sets a 15-minute Secure, HttpOnly, SameSite=Strict host-only cookie.
 Tickets and sessions are stored as digests. Membership and actor versions, the feature gate and the
@@ -58,10 +58,38 @@ or URL-encoded form submissions. WebSockets, service workers, third-party script
 redirect-dependent flows, guest cookies and multipart uploads are unsupported.
 An authorized request in flight can finish before a concurrent membership change commits.
 
+## Suspending and waking a fixed review
+
+Project owners can suspend one fixed review by sending a JSON POST to
+`/api/hub/projects/{pid}/preview/fixed/{candidate_id}/suspend` with the candidate
+digest and a fresh Idempotency-Key. The response contains the operation ID.
+The registered Virtax worker verifies the memory and three-disk checkpoint
+before releasing the VM. The Task, candidate, QA evidence and review decision
+keep their own versions. Configure both `preview_suspend` and `preview_resume`
+from `Virtax.workspace_drivers` before using this feature.
+
+Opening the fixed link sends the usual authenticated ticket request. While a
+review is suspending or resuming the API returns HTTP 202 with
+`{"status":"waking","retry_after_ms":1000}`. It stores a pending marker against
+the request fingerprint. The browser retries with the same key and digest in
+one tab for up to 90 seconds. It stops on cancellation, a project or candidate
+change, loss of access or a terminal response. A timeout leaves the durable
+operation available for the worker to finish or reconcile.
+
+One authorized member starts the wake. Concurrent requests observe that same
+operation until a replacement VM is confirmed. The gateway then needs a
+registration for the **new** binding. Each member obtains a distinct one-use
+ticket. Sessions from the previous VM cannot follow the replacement. Neither
+gateway traffic nor an anonymous, revoked or stale ticket request starts a VM.
+An uncertain outcome needs reconciliation before issuing tickets. Starting an
+archive prevents new wakes and defers sibling freezes while a transition is in
+flight. The normal collector preserves the resume checkpoint until its live VM
+is released.
+
 ## Local verification
 
 ~~~sh
-.venv-sqlite/bin/python -m pytest tests/test_hub_preview.py
+.venv-sqlite/bin/python -m pytest tests/test_hub_preview*.py tests/test_hub_workspace_points.py
 npm --prefix web run build
 .venv-sqlite/bin/python -m scripts.hub_ui_integration
 .venv-sqlite/bin/python -m scripts.hub_ui_q04

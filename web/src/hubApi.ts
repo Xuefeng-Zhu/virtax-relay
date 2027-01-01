@@ -235,7 +235,7 @@ export async function previewTicket(token: string, projectId: string, id: string
   const deadline = AbortSignal.timeout(limit)
   const bounded = AbortSignal.any([signal, deadline])
   try {
-    // A 202 leaves the ticket key unused. Keep it bound to this build for the entire wake.
+    // A 202 reserves the request key for this build. Reuse it until the ticket is issued.
     for (;;) {
       bounded.throwIfAborted()
       const { status, body } = await reply(token, path, bounded, write)
