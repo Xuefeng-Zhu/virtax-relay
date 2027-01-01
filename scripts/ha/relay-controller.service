@@ -1,0 +1,18 @@
+[Unit]
+Description=Relay dedicated Point controller
+After=network-online.target relay-pg-router.service virtax-control.service
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/relay
+EnvironmentFile=/home/ubuntu/.relay-ha/installation
+ExecStart=/home/ubuntu/relay/env/bin/python -B -m scripts.ha.controller --confirm-installation ${RELAY_CLUSTER_ID} serve
+Restart=on-failure
+RestartSec=2
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
