@@ -23,6 +23,7 @@ ROLES = {
         "recover",
         "compensate",
         "base",
+        "base_init",
         "build",
         "deliver",
         "retire",

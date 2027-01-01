@@ -59,6 +59,21 @@ def enable(db, access, feature, enabled, evidence):
 
 
 def epoch(db, pid, kind):
+    if kind == "base_init":
+        # A new project has no task gate yet. Any operator decision, including
+        # an explicit disable, fences this one-time staging path.
+        require(db.execute("SELECT id FROM hub_project WHERE id=%s FOR UPDATE", (pid,)).fetchone())
+        require(
+            not db.execute(
+                """SELECT 1 FROM hub_feature WHERE project_id=%s AND feature='tasks'
+                UNION ALL SELECT 1 FROM hub_base WHERE project_id=%s""",
+                (pid, pid),
+            ).fetchone(),
+            409,
+            "initialized",
+            "Base initialization is closed",
+        )
+        return 0
     feature = GATED.get(kind)
     if feature:
         return require(

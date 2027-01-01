@@ -159,8 +159,10 @@ class Virtax:
         from .points import ENV_KINDS, Points
 
         points = Points(self.database, self, workloads)
+        publisher = Publisher(builder, tip, platform=self)
         return {
-            "base": Publisher(builder, tip, platform=self),
+            "base": publisher,
+            "base_init": publisher,
             "capture": points,
             **dict.fromkeys(ENV_KINDS, points),
             **dict.fromkeys(STATES, Hibernate(self)),
@@ -272,6 +274,7 @@ class Virtax:
         """Capture the actual workspace before handoff. Without a guard, inspect only."""
         expected = {
             "base": {"development_base"},
+            "base_init": {"development_base"},
             "fork": {"task"},
             "suspend": {"task"},
             "archive_freeze": {"task", "preview"},

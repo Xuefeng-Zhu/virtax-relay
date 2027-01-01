@@ -122,6 +122,17 @@ def _activate(db, access, project_id, feature, receipt, evidence):
         ),
     ).fetchone()
     _require(live is not None, "stale or mismatched environment evidence")
+    if REQUIREMENTS[feature][0] == "development_base":
+        _require(
+            db.execute(
+                """SELECT 1 FROM hub_base b JOIN hub_point p ON p.id=b.point_id AND p.project_id=b.project_id
+            WHERE b.project_id=%s AND p.environment_id=%s AND p.generation=%s AND p.revision_id=%s
+              AND p.status='ready' AND (p.expires_at IS NULL OR p.expires_at>clock_timestamp())
+            FOR SHARE""",
+                (project_id, receipt["environment_id"], receipt["generation"], receipt["revision_id"]),
+            ).fetchone(),
+            "evidence does not match the recommended Development Base",
+        )
     current = db.execute(
         "SELECT evidence,epoch,enabled FROM hub_feature WHERE project_id=%s AND feature=%s",
         (project_id, feature),
@@ -137,6 +148,17 @@ def _execute(db, args, payload):
     project = db.execute("SELECT id FROM hub_project WHERE id=%s FOR UPDATE", (args.project,)).fetchone()
     _require(project is not None, "project not found")
     access = grant(db, args.actor, args.project, "owner")
+    if args.command == "init-base":
+        from .base import initialize
+
+        oid = initialize(db, access, args.service, args.commit)
+        return db.execute(
+            """SELECT o.id AS operation_id,r.status,o.status AS operation_status,
+            o.environment_id,e.revision_id,e.generation FROM hub_operation o
+            JOIN hub_base_refresh r ON r.operation_id=o.id JOIN hub_environment e ON e.id=o.environment_id
+            WHERE o.project_id=%s AND o.id=%s""",
+            (args.project, oid),
+        ).fetchone()
     if args.command == "status":
         rows = db.execute(
             "SELECT feature,enabled,epoch FROM hub_feature WHERE project_id=%s", (args.project,)
@@ -182,6 +204,9 @@ def _parser():
     parser.add_argument("--actor", required=True)
     parser.add_argument("--attach-cloud-ledger", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init-base")
+    init.add_argument("--service", required=True)
+    init.add_argument("--commit", required=True)
     commands.add_parser("import-history").add_argument("--inventory", required=True)
     commands.add_parser("disable").add_argument("--feature", required=True, choices=sorted(FEATURES))
     activate = commands.add_parser("activate")

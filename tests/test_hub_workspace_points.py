@@ -12,7 +12,7 @@ from test_hub_controller import hub as hub
 from test_hub_virtax import Lab, disk
 from test_hub_workflow import Driver, action, advance, new
 
-from server.hub import base, retention
+from server.hub import operator, retention
 from server.hub.identity import Problem, digest, grant
 from server.hub.lifecycle import enable, point
 from server.hub.reclaim import PointRemover
@@ -106,15 +106,14 @@ def stage(h, lab):
     def tip(pid, sid):
         return SHA
 
+    args = operator._parser().parse_args(
+        ["--actor", h.owner, "--project", h.pid, "init-base", "--service", h.sid, "--commit", SHA]
+    )
     with h.database.connect() as db, db.transaction():
-        owner = grant(db, h.owner, h.pid)
-        for feature in ("tasks", "previews"):
-            enable(db, owner, feature, True, "test")
-        db.execute(
-            "INSERT INTO hub_base_refresh(project_id,service_id,commit_sha) VALUES (%s,%s,%s)",
-            (h.pid, h.sid, SHA),
-        )
-        oid = base.stage(db, owner, tip)
+        result = operator._execute(db, args, None)
+        assert operator._execute(db, args, None) == result
+        assert result["status"] == "dispatched" and result["operation_status"] == "queued"
+        oid = result["operation_id"]
     builder = SimpleNamespace(build=build, lookup=lambda op: inventory.get(op["id"]))
     return oid, builder, tip
 
@@ -162,6 +161,11 @@ def test_base_through_task_and_candidates(hub, mode):
     else:
         assert worker.tick(oid)["status"] == "completed"
     path = new(h)
+    assert not h.get(path)["actions"]
+    with h.database.connect() as db, db.transaction():
+        owner = grant(db, h.owner, h.pid)
+        for feature in ("tasks", "previews"):
+            enable(db, owner, feature, True, "test")
     action(h, path, "plan")
     task = h.get(path)
     assert task["base_point"] in lab.cuts
@@ -323,3 +327,43 @@ def _expire(h, lab, task, owner, releases):
     assert retention.reclaim(h.database, owner, provider) == 0
     assert set(removed) == expected
     assert set(client.point.items) == prior - expected
+
+
+@pytest.mark.parametrize("mode", ["disabled", "moved"])
+def test_first_base_needs_owner_current_tip_and_no_gate_decision(hub, mode):
+    from server.hub.base import initialize
+
+    h, lab = hub, Inventory()
+    platform = Virtax(h.database, lab.client, lab.placement_for, lab.guest)
+    with h.database.connect() as db, db.transaction():
+        owner = grant(db, h.owner, h.pid)
+        with pytest.raises(Problem):
+            initialize(db, grant(db, h.user, h.pid), h.sid, SHA)
+        with pytest.raises(Problem):
+            initialize(db, owner, h.sid, "branch")
+    oid, builder, tip = stage(h, lab)
+    other = "b" * 40
+    with h.database.connect() as db, db.transaction():
+        with pytest.raises(Problem):
+            initialize(db, owner, h.sid, other)
+        if mode == "disabled":
+            enable(db, owner, "tasks", False, "stop")
+        else:
+
+            def tip(pid, sid):
+                return other
+
+    worker = Worker(h.database, "worker", platform.workspace_drivers(None, builder, tip))
+    outcome = worker.tick(oid)
+    if mode == "disabled":
+        assert outcome is None
+    else:
+        assert outcome["receipt"]["superseded"]
+        with h.database.connect() as db, db.transaction():
+            assert initialize(db, owner, h.sid, other) != oid
+    assert not lab.cuts and not lab.requests
+    with h.database.connect() as db:
+        assert not db.execute("SELECT 1 FROM hub_base WHERE project_id=%s", (h.pid,)).fetchone()
+        assert not db.execute(
+            "SELECT 1 FROM hub_feature WHERE project_id=%s AND enabled", (h.pid,)
+        ).fetchone()

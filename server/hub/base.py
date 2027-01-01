@@ -5,7 +5,8 @@ from datetime import datetime
 
 from ..db import uid
 from ..hub_build import revision
-from .identity import grant
+from .catalog import service
+from .identity import grant, require
 from .jobs import enqueue
 from .lifecycle import recommend, retain, save_revision
 
@@ -77,6 +78,36 @@ def _receipt(op, result):
     }
 
 
+def initialize(db, access, sid, sha):
+    """Stage exactly one pinned synthetic base. No task or delivery gate is enabled."""
+    pid = access.project_id
+    _lock_project(db, pid)
+    require(grant(db, access.actor_id, pid, "owner") == access)
+    require(isinstance(sha, str) and re.fullmatch("[a-f0-9]{40}", sha), 422, "sha", "Pin a commit")
+    require(service(db, pid, sid)["source"]["type"] == "github", 422, "source", "Select a repository")
+    prior = db.execute(
+        """SELECT o.id FROM hub_base_refresh r JOIN hub_operation o ON r.operation_id=o.id
+        WHERE r.project_id=%s AND r.service_id=%s AND r.commit_sha=%s AND o.kind='base_init'""",
+        (pid, sid, sha),
+    ).fetchone()
+    if prior:
+        return prior["id"]
+    require(
+        not db.execute(
+            "SELECT 1 FROM hub_base_refresh WHERE project_id=%s AND status IN ('queued','dispatched')",
+            (pid,),
+        ).fetchone(),
+        409,
+        "busy",
+        "Development Base already requested",
+    )
+    db.execute(
+        "INSERT INTO hub_base_refresh(project_id,service_id,commit_sha) VALUES (%s,%s,%s)",
+        (pid, sid, sha),
+    )
+    return _dispatch(db, access, sid, sha, "base_init")
+
+
 def stage(db, access, tip):
     pid = access.project_id
     if grant(db, access.actor_id, pid, "owner") != access:
@@ -104,6 +135,11 @@ def stage(db, access, tip):
             (pid, sid, current),
         )
         return None
+    return _dispatch(db, access, sid, sha, "base")
+
+
+def _dispatch(db, access, sid, sha, kind):
+    pid = access.project_id
     version, eid = _next_version(db, pid), uid("env")
     db.execute(
         "INSERT INTO hub_environment(id,project_id,name,kind,status) "
@@ -114,13 +150,15 @@ def stage(db, access, tip):
         db,
         access,
         f"base:{pid}:{sid}:{sha}",
-        "base",
+        kind,
         eid,
         dict(commit_sha=sha, version=version),
         sid=sid,
     )
     db.execute(
-        "UPDATE hub_base_refresh SET status='dispatched',operation_id=%s" + where, (oid, pid, sid, sha)
+        """UPDATE hub_base_refresh SET status='dispatched',operation_id=%s
+        WHERE project_id=%s AND service_id=%s AND commit_sha=%s""",
+        (oid, pid, sid, sha),
     )
     return oid
 
@@ -158,12 +196,23 @@ class Publisher:
         return receipt | {k: manifest[k] for k in ("capture_id", "host", "frozen")}
 
     def apply(self, op, guard):
+        _check(op["kind"] != "base_init" or self.platform is not None, "initial base needs a platform")
         current = _tip(self.tip, op["project_id"], op["service_id"])
-        _check(current == op["intent"]["commit_sha"], "branch tip moved")
+        if current != op["intent"]["commit_sha"]:
+            # Nothing was provisioned. Record this result so the owner can pin a new tip.
+            return dict(
+                operation_id=op["id"],
+                generation=op["generation"],
+                digest=op["digest"],
+                external_id="superseded/" + op["id"],
+                superseded=True,
+                tip=current,
+            )
         guard()
         return self._result(op, self.builder.build(op, guard), guard)
 
     def lookup(self, op):
+        _check(op["kind"] != "base_init" or self.platform is not None, "initial base needs a platform")
         result = self.builder.lookup(op)
         return None if result is None else self._result(op, result)
 
@@ -172,6 +221,15 @@ class Publisher:
         # until the job owner resolves it.
         pid, eid, sid = op["project_id"], op["environment_id"], op["service_id"]
         sha, version = op["intent"]["commit_sha"], op["intent"]["version"]
+        if receipt.get("superseded"):
+            _check(
+                receipt["tip"] != sha and receipt["external_id"] == "superseded/" + op["id"],
+                "invalid tip",
+            )
+            _lock_project(db, pid)
+            db.execute("UPDATE hub_environment SET status='superseded' WHERE id=%s", (eid,))
+            _supersede(db, op, receipt["tip"])
+            return
         captured = _verify(op, receipt)
         _check(all(receipt.get(k) == op[k] for k in ("generation", "digest")), "stale receipt")
         _check(receipt.get("external_id") == receipt["machine_id"], "machine mismatch")
@@ -216,14 +274,17 @@ class Publisher:
             # Keep the known allocation available for explicit cleanup. Never
             # promote a stale build or stall a newer commit behind it.
             db.execute("UPDATE hub_environment SET status='superseded' WHERE id=%s", (eid,))
-            db.execute(
-                "UPDATE hub_base_refresh SET status='superseded' WHERE operation_id=%s", (op["id"],)
-            )
-            db.execute(
-                """INSERT INTO hub_base_refresh(project_id,service_id,commit_sha)
-                VALUES (%s,%s,%s) ON CONFLICT DO NOTHING""",
-                (pid, sid, current),
-            )
+            _supersede(db, op, current)
             return
         recommend(db, pid, version, receipt["point_id"])
         db.execute("UPDATE hub_base_refresh SET status='published' WHERE operation_id=%s", (op["id"],))
+
+
+def _supersede(db, op, current):
+    db.execute("UPDATE hub_base_refresh SET status='superseded' WHERE operation_id=%s", (op["id"],))
+    if op["kind"] == "base":
+        db.execute(
+            """INSERT INTO hub_base_refresh(project_id,service_id,commit_sha)
+            VALUES (%s,%s,%s) ON CONFLICT DO NOTHING""",
+            (op["project_id"], op["service_id"], current),
+        )
