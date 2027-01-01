@@ -5,7 +5,7 @@ from psycopg.types.json import Jsonb
 from durable.engine import Conflict, Engine, UnknownOutcome
 
 from ..db import uid
-from .catalog import environment, service
+from .catalog import environment, record, service
 from .identity import Problem, audit, digest, grant, require
 from .lifecycle import epoch
 from .store import QUEUE
@@ -95,6 +95,50 @@ def enqueue(db, access, key, kind, eid, intent, *, sid=None):
     return oid
 
 
+def _check_restore(db, op, target):
+    pid, info = op["project_id"], op["intent"]
+    # Match request_restore's lock order. Projection needs the task exclusively,
+    # so concurrent restores must not both hold a share lock and then upgrade.
+    task = record(db, pid, "tasks", info.get("task_id"), lock=True)
+    source, snap = info.get("archive_source"), info.get("point_id")
+    require(
+        task["status"] in ("merged", "abandoned")
+        and source != target["id"]
+        and target["source_point"] == snap
+        and db.execute(
+            """WITH binding AS MATERIALIZED (
+                SELECT a.archived_at, a.expires_at, p.expires_at AS point_expiry,
+                       e.expires_at AS source_expiry
+                FROM hub_archive a
+                JOIN hub_point p ON p.id=a.point_id AND p.environment_id=a.environment_id
+                JOIN hub_environment e ON e.id=a.environment_id AND e.project_id=p.project_id
+                WHERE p.project_id=%s AND a.task_id=%s AND a.environment_id=%s AND a.point_id=%s
+                  AND a.status='retained' AND p.status='ready' AND e.status='suspended'
+                  AND e.source_point=p.id AND e.generation=p.generation
+                  AND e.revision_id=p.revision_id AND p.revision_id=%s AND e.kind=%s
+                  AND ((e.kind='task' AND e.id=%s) OR (e.kind='preview' AND EXISTS (
+                      SELECT 1 FROM hub_candidate c WHERE c.task_id=a.task_id AND c.preview_id=e.id)))
+                FOR SHARE OF a,p,e
+            ) SELECT 1 FROM binding WHERE archived_at<=clock_timestamp()
+              AND clock_timestamp()<LEAST(expires_at,archived_at+interval '168 hours',
+                                           point_expiry,source_expiry,%s::timestamptz)""",
+            (
+                pid,
+                task["id"],
+                source,
+                snap,
+                target["revision_id"],
+                target["kind"],
+                task["environment_id"],
+                task["expires_at"],
+            ),
+        ).fetchone(),
+        410,
+        "expired",
+        "Recovery window closed or archive changed",
+    )
+
+
 def check(db, op):
     pid = op["project_id"]
     require(
@@ -134,6 +178,8 @@ def check(db, op):
         "changed",
         "Intent changed",
     )
+    if op["kind"] == "restore":
+        _check_restore(db, op, env)
 
 
 def operation(db, pid, oid):
@@ -179,6 +225,24 @@ class Runner:
             except Problem as ex:
                 self.engine.fail(lease, ex, db=db)
                 db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (op["id"],))
+                if op["kind"] == "restore" and op["status"] == "queued":
+                    # No driver ran. Only retire this request's empty destination.
+                    # A lost reply instead stays held and continues to pin its source.
+                    db.execute(
+                        """UPDATE hub_environment e SET status='retired',source_point=NULL
+                        WHERE e.project_id=%s AND e.id=%s AND e.generation=%s AND e.status='queued'
+                        AND e.kind IN ('task','preview') AND e.id<>%s AND e.source_point=%s
+                        AND NOT EXISTS (SELECT 1 FROM hub_resource WHERE environment_id=e.id)
+                        AND NOT EXISTS (SELECT 1 FROM hub_operation WHERE environment_id=e.id AND id<>%s)""",
+                        (
+                            op["project_id"],
+                            op["environment_id"],
+                            op["generation"],
+                            op["intent"].get("archive_source"),
+                            op["intent"].get("point_id"),
+                            op["id"],
+                        ),
+                    )
                 audit(db, op["actor_id"], op["project_id"], "denied", op["id"], reason=ex.code)
                 return None
             db.execute("UPDATE hub_operation SET status='running' WHERE id=%s", (op["id"],))
