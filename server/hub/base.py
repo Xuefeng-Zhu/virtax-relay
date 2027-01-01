@@ -108,7 +108,109 @@ def initialize(db, access, sid, sha):
     return _dispatch(db, access, sid, sha, "base_init")
 
 
-def stage(db, access, tip):
+def queue_tip(db, pid, sid, sha):
+    """Coalesce PR receipts and fresh branch observations, including shared repositories."""
+    _check(isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha), "invalid branch tip")
+    _lock_project(db, pid)
+    source = service(db, pid, sid)["source"]
+    require(source["type"] == "github")
+    related = [
+        r["id"]
+        for r in db.execute(
+            """SELECT id FROM hub_service WHERE project_id=%s AND source->>'type'='github'
+        AND source->>'repo'=%s AND source->>'branch'=%s ORDER BY id""",
+            (pid, source["repo"], source["branch"]),
+        )
+    ]
+    pending = db.execute(
+        """SELECT 1 FROM hub_base_refresh WHERE project_id=%s AND service_id=ANY(%s)
+        AND commit_sha=%s AND status IN ('queued','dispatched')""",
+        (pid, related, sha),
+    ).fetchone()
+    if pending:
+        return False
+    latest = db.execute(
+        """SELECT commit_sha FROM hub_base_refresh WHERE project_id=%s AND service_id=ANY(%s)
+        AND status='published' ORDER BY created_at DESC LIMIT 1""",
+        (pid, related),
+    ).fetchone()
+    if latest and latest["commit_sha"] == sha:
+        return False
+    # A branch can return to an older commit. Preserve the original operation and its
+    # evidence, but allow a fresh request for that revision after an intervening tip.
+    return bool(
+        db.execute(
+            """INSERT INTO hub_base_refresh(project_id,service_id,commit_sha) VALUES (%s,%s,%s)
+        ON CONFLICT(project_id,service_id,commit_sha) DO UPDATE SET
+        status='queued', operation_id=NULL, created_at=clock_timestamp()
+        WHERE hub_base_refresh.status IN ('superseded','published') RETURNING service_id""",
+            (pid, sid, sha),
+        ).fetchone()
+    )
+
+
+def tracked_sources(db, access):
+    """Return one service per managed mainline. No provider calls inside this transaction."""
+    pid = access.project_id
+    require(grant(db, access.actor_id, pid, "owner") == access)
+    return db.execute(
+        """SELECT DISTINCT ON (s.source->>'repo',s.source->>'branch')
+        s.id,s.version,s.source,f.epoch FROM hub_service s
+        JOIN hub_base b ON b.project_id=s.project_id
+        JOIN hub_feature f ON f.project_id=s.project_id AND f.feature='tasks' AND f.enabled
+        WHERE s.project_id=%s AND s.source->>'type'='github'
+        ORDER BY s.source->>'repo',s.source->>'branch',s.id""",
+        (pid,),
+    ).fetchall()
+
+
+def track(db, access, source, sha):
+    pid, sid = access.project_id, source["id"]
+    _lock_project(db, pid)
+    require(grant(db, access.actor_id, pid, "owner") == access)
+    match = db.execute(
+        """SELECT 1 FROM hub_feature WHERE project_id=%s AND feature='tasks'
+        AND epoch=%s AND enabled FOR SHARE""",
+        (pid, source["epoch"]),
+    ).fetchone()
+    svc = service(db, pid, sid)
+    if not match or svc["version"] != source["version"] or svc["source"] != source["source"]:
+        return False
+    return queue_tip(db, pid, sid, sha)
+
+
+def stage_pending(database, pid, actor_id, tip):
+    """Read the provider outside the transaction, then fence changes to the selected source."""
+    with database.connect() as db, db.transaction():
+        owner = grant(db, actor_id, pid, "owner")
+        pending = db.execute(
+            """SELECT r.service_id,s.version,f.epoch FROM hub_base_refresh r
+            JOIN hub_service s ON s.project_id=r.project_id AND s.id=r.service_id
+            JOIN hub_feature f ON f.project_id=r.project_id AND f.feature='tasks' AND f.enabled
+            WHERE r.project_id=%s AND r.status='queued' AND NOT EXISTS (
+              SELECT 1 FROM hub_base_refresh WHERE project_id=r.project_id AND status='dispatched')
+            ORDER BY r.created_at,r.service_id,r.commit_sha LIMIT 1""",
+            (pid,),
+        ).fetchone()
+    if not pending:
+        return None
+    sid = pending["service_id"]
+    current = _tip(tip, pid, sid)
+    with database.connect() as db, db.transaction():
+        _lock_project(db, pid)
+        if (
+            not db.execute(
+                """SELECT 1 FROM hub_feature WHERE project_id=%s AND feature='tasks'
+            AND enabled AND epoch=%s FOR SHARE""",
+                (pid, pending["epoch"]),
+            ).fetchone()
+            or service(db, pid, sid)["version"] != pending["version"]
+        ):
+            return None
+        return stage(db, owner, lambda *_: current, expected_service=sid)
+
+
+def stage(db, access, tip, *, expected_service=None):
     pid = access.project_id
     if grant(db, access.actor_id, pid, "owner") != access:
         raise PermissionError("project owner access required")
@@ -125,15 +227,13 @@ def stage(db, access, tip):
     if not request:
         return None
     sid, sha = request["service_id"], request["commit_sha"]
+    if expected_service is not None and expected_service != sid:
+        return None
     where = " WHERE project_id=%s AND service_id=%s AND commit_sha=%s"
     current = _tip(tip, pid, sid)
     if current != sha:
         db.execute("UPDATE hub_base_refresh SET status='superseded'" + where, (pid, sid, sha))
-        db.execute(
-            "INSERT INTO hub_base_refresh(project_id,service_id,commit_sha,created_at) "
-            "VALUES(%s,%s,%s,now()) ON CONFLICT DO NOTHING",
-            (pid, sid, current),
-        )
+        queue_tip(db, pid, sid, current)
         return None
     return _dispatch(db, access, sid, sha, "base")
 
@@ -149,7 +249,7 @@ def _dispatch(db, access, sid, sha, kind):
     oid = enqueue(
         db,
         access,
-        f"base:{pid}:{sid}:{sha}",
+        f"base:{pid}:{sid}:{sha}:{eid}",
         kind,
         eid,
         dict(commit_sha=sha, version=version),
@@ -283,8 +383,4 @@ class Publisher:
 def _supersede(db, op, current):
     db.execute("UPDATE hub_base_refresh SET status='superseded' WHERE operation_id=%s", (op["id"],))
     if op["kind"] == "base":
-        db.execute(
-            """INSERT INTO hub_base_refresh(project_id,service_id,commit_sha)
-            VALUES (%s,%s,%s) ON CONFLICT DO NOTHING""",
-            (op["project_id"], op["service_id"], current),
-        )
+        queue_tip(db, op["project_id"], op["service_id"], current)

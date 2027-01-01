@@ -498,13 +498,11 @@ def project(db, op, receipt):
     if status == "review":
         request_review(db, pid, "task", tid, version, task["name"])
     elif status == "merged":
+        from .base import queue_tip
+
         sha = receipt["pr"]["base_sha"]
         require(re.fullmatch(r"[0-9a-f]{40}", sha) and receipt["pr"]["merge_sha"])
-        db.execute(
-            """INSERT INTO hub_base_refresh(project_id,service_id,commit_sha)
-            VALUES (%s,%s,%s) ON CONFLICT DO NOTHING""",
-            (pid, task["service_id"], sha),
-        )
+        queue_tip(db, pid, task["service_id"], sha)
         request_archive(db, pid, tid, "merged")
 
 

@@ -5,6 +5,7 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from threading import RLock
+from time import monotonic
 
 from . import monitor, operations, retention
 from .identity import grant
@@ -35,13 +36,15 @@ class Controller:
         self.errors = deque(maxlen=100)  # "stage:ExceptionType" labels, never payloads
         drivers = dict(drivers)
         self._publisher = drivers.get("base")
+        self._next_poll = 0
         self._capture_allowed = False
         self._kinds = sorted(drivers)
         self._workers = {lane: Worker(database, worker_id, drivers) for lane in LANES}
         self._pools = {
             lane: ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"hub-{lane}") for lane in LANES
         }
-        self._running = dict.fromkeys(LANES)
+        self._pools["sources"] = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hub-sources")
+        self._running = dict.fromkeys(self._pools)
         self._prefer = dict.fromkeys(LANES, "queued")
         self._attempts = {}
         self._sequence = 0
@@ -58,20 +61,38 @@ class Controller:
             self._dispatch(URGENT_LANES)
             self._capture()
             self._archive()
-            if self._publisher is not None:
-                from .base import stage
-
-                with self._guard("base"):
-                    with self._transaction() as (db, access):
-                        if db.execute(
-                            """SELECT 1 FROM hub_feature WHERE project_id=%s
-                            AND feature='tasks' AND enabled""",
-                            (self.project_id,),
-                        ).fetchone():
-                            stage(db, access, self._publisher.tip)
+            if self._publisher is not None or "deliver" in self._kinds:
+                running = self._running["sources"]
+                if not running or running.done():
+                    self._running["sources"] = self._pools["sources"].submit(self._sources)
             self._dispatch(BACKGROUND_LANES)
             if self.repair_policy is not None:
                 self._repairs()
+
+    def _sources(self):
+        """Polling must not block incident response, even when a provider is offline."""
+        from . import base
+
+        if monotonic() >= self._next_poll:
+            self._next_poll = monotonic() + 60
+            if "deliver" in self._kinds:
+                from .github import schedule_checks
+
+                with self._guard("pull-requests"), self._transaction() as (db, access):
+                    schedule_checks(db, access)
+            if self._publisher is not None:
+                sources = []
+                with self._guard("repositories"), self._transaction() as (db, access):
+                    sources = base.tracked_sources(db, access)
+                for source in sources:
+                    with self._guard("tip"):
+                        sha = self._publisher.tip(self.project_id, source["id"])
+                        with self._transaction() as (db, current):
+                            if current == access:
+                                base.track(db, current, source, sha)
+        if self._publisher is not None:
+            with self._guard("base"):
+                base.stage_pending(self.database, self.project_id, self.actor_id, self._publisher.tip)
 
     def wait_idle(self, timeout=None):
         """Return True once submitted jobs finish, or False on timeout."""
