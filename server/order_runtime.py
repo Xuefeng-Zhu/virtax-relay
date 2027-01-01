@@ -234,6 +234,18 @@ def _run_qa(text: str, scope: str) -> dict:
         return json.loads(out)
 
 
+def _assess_attempt(base, text, scope):
+    qa = _run_qa(text, scope)
+    return {
+        "sha256": _sha(text),
+        "diff": _diff(base, text),
+        "passed": all(c["passed"] for c in qa["checks"]),
+        "checks": qa["checks"],
+        "samples": qa["samples"],
+        "viewerCode": qa["viewerCode"],
+    }
+
+
 def execute(version, reserve):
     validate_spec(version)
     scope = version["scope"]
@@ -251,17 +263,12 @@ def execute(version, reserve):
     finally:
         drv.close()
     branches = []
+    inputs = {"scope": scope, "pins": pins()}
     for branch in ("A", "B"):
         text = read[branch]
-        qa = _run_qa(text, scope)
-        attempt = {
-            "sha256": _sha(text),
-            "diff": _diff(base, text),
-            "passed": all(c["passed"] for c in qa["checks"]),
-            "checks": qa["checks"],
-            "samples": qa["samples"],
-            "viewerCode": qa["viewerCode"],
-        }
+        attempt = line_runtime.checkpoint_attempt(
+            reserve, branch + "1", text, inputs, lambda text=text: _assess_attempt(base, text, scope)
+        )
         branches.append({"name": branch, "attempts": [attempt]})
     return {"mode": "local-fork", "branches": branches, "proof": proof, "reason": _REASON}
 

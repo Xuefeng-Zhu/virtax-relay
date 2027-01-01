@@ -102,6 +102,18 @@ def _assess_attempt(body, source) -> dict:
     }
 
 
+def checkpoint_attempt(reserve, step, source, inputs, perform):
+    """Reuse only the assessment. The current fork must still prove its own readbacks."""
+    activity = getattr(reserve, "activity", None)
+    if activity is None:
+        return perform()
+    candidate = _sha256(source.encode("utf-8"))
+    result = activity(step, {**inputs, "source_sha256": candidate}, perform)
+    if not isinstance(result, dict) or result.get("sha256") != candidate:
+        raise ValueError("assessment does not match the current candidate")
+    return result
+
+
 def _failed_triples(attempt) -> list[str]:
     triples = [
         [check.get("input"), check.get("expected"), check.get("after")]
@@ -165,6 +177,12 @@ def execute(version, reserve, driver=None) -> dict:
     validate_spec(version)
     options = _load_sources()
     body = _body(version)
+
+    def assess(step, source):
+        return checkpoint_attempt(
+            reserve, step, source, {"body": body}, lambda: _assess_attempt(body, source)
+        )
+
     drv = driver if driver is not None else LocalDriver()
     attempts: dict[str, list] = {"A": [], "B": []}
     proof = None
@@ -182,8 +200,8 @@ def execute(version, reserve, driver=None) -> dict:
         ):
             raise ValueError("driver returned source differing from the recorded proposals")
         with ThreadPoolExecutor(max_workers=2) as pool:
-            future_a = pool.submit(_assess_attempt, body, data["A"])
-            future_b = pool.submit(_assess_attempt, body, data["B"])
+            future_a = pool.submit(assess, "A1", data["A"])
+            future_b = pool.submit(assess, "B1", data["B"])
             attempt_a = future_a.result()
             attempt_b1 = future_b.result()
         attempts["A"].append(attempt_a)
@@ -196,7 +214,7 @@ def execute(version, reserve, driver=None) -> dict:
             corrected = drv.apply({"B": (2, options["B2"])})
             if not isinstance(corrected, dict) or corrected.get("B") != options["B2"]:
                 raise ValueError("driver returned source differing from the recorded correction")
-            attempt_b2 = _assess_attempt(body, corrected["B"])
+            attempt_b2 = assess("B2", corrected["B"])
             attempts["B"].append(attempt_b2)
             notes.append(
                 "B1 failed on exactly the archived failure set; single bounded correction B2 "
