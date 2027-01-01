@@ -168,11 +168,14 @@ class HubVirtax:
             and frozen == row.setdefault("frozen", frozen),
             "Point disk inventory mismatch",
         )
+        sizes = {}
         for name, disk_id in frozen.items():
+            sizes[name] = self._disk(disk_id, True).size
             require(
-                self._disk(disk_id, True).size == self._disk(disks[name], False).size,
+                sizes[name] == self._disk(disks[name], False).size,
                 "Truncated Point disk",
             )
+        require(row.setdefault("sizes", sizes) == sizes, "Point sizes changed")
         return point, nets
 
     def _allocate(self, intent, row, key, kind, create):
@@ -259,7 +262,9 @@ class HubVirtax:
         challenge = secrets.token_hex(32)
         before = self._observe_guest(m.id, challenge)
         self._verify_seed(before)
-        row.update(machine_id=m.id, host_id=p.source_host, disks=disks, evidence=before)
+        row.update(
+            machine_id=m.id, host_id=p.source_host, disks=disks, evidence=before, challenge=challenge
+        )
         self.state["points"][intent.operation_id] = row
         started = time.monotonic_ns()
         point = self._allocate(
@@ -287,7 +292,7 @@ class HubVirtax:
 
     @staticmethod
     def _receipt(row):
-        return copy.deepcopy({k: v for k, v in row.items() if k != "resources"})
+        return copy.deepcopy({k: v for k, v in row.items() if k not in ("resources", "challenge")})
 
     def _islands(self, row, nets):
         result = []
@@ -306,6 +311,17 @@ class HubVirtax:
             result.append(virtax.NetDevice(name=name, network=net.id, egress=False))
         return result
 
+    def _original_nics(self, p, row):
+        return self._source(p)[2]
+
+    def _probe_pair(self, p, retained, clone):
+        challenge = secrets.token_hex(32)
+        return (
+            challenge,
+            self._observe_guest(p.source_id, challenge),
+            self._observe_guest(clone, challenge),
+        )
+
     def _check_clone(self, p, row):
         machine = _running(self.client.machine.get(row["machine_id"]))
         disks, nets = devices(machine.shape)
@@ -320,7 +336,7 @@ class HubVirtax:
             and not self.client.port.list(machine=machine.id),
             "Clone failed post-placement isolation",
         )
-        self._islands(row, self._source(p)[2])
+        self._islands(row, self._original_nics(p, row))
         for name, disk_id in disks.items():
             disk = self._disk(disk_id, False)
             require(disk.labels == row["resources"][name]["labels"], "Clone disk ownership changed")
@@ -402,9 +418,7 @@ class HubVirtax:
         row["machine_id"] = m.id
         _observe(m, self.client.machine.get, _running, timeout=90)
         self._check_clone(p, row)
-        challenge = secrets.token_hex(32)
-        original = self._observe_guest(p.source_id, challenge)
-        restored = self._observe_guest(m.id, challenge)
+        challenge, original, restored = self._probe_pair(p, retained, m.id)
         self._verify_copy(original, restored, retained, cold)
         if not cold and restored["sync"]:
             self._write(

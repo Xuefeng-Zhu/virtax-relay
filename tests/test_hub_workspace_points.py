@@ -12,7 +12,8 @@ from test_hub_controller import hub as hub
 from test_hub_virtax import Lab, disk
 from test_hub_workflow import Driver, action, advance, new
 
-from server.hub import base
+from server.hub import base, retention
+from server.hub.hibernate import Hibernate
 from server.hub.identity import digest, grant
 from server.hub.lifecycle import enable, point
 from server.hub.points import Points
@@ -28,6 +29,7 @@ class Inventory(Lab):
     def __init__(self):
         super().__init__()
         self.cuts = {}
+        self.workers = {}
         self.source.id = "base-" + uuid4().hex
         self.client.machine.items[self.source.id] = self.client.machine.items.pop("src")
         self.guests[self.source.id] = self.guests.pop("src")
@@ -36,6 +38,10 @@ class Inventory(Lab):
     def placement_for(self, op, machine, action):
         if machine == self.source.id:
             return self.placement
+        if self.workers[machine] == "other-dev":
+            return replace(
+                self.placement, source_id=machine, source_worker="other-dev", source_host="host-three"
+            )
         return replace(
             self.placement,
             source_id=machine,
@@ -72,6 +78,7 @@ class Inventory(Lab):
 
     def create(self, start, **kwargs):
         machine = super().create(start, **kwargs)
+        self.workers[machine.id] = machine.on
         self.guests[machine.id] = deepcopy(self.cuts[start.point])
         return machine
 
@@ -113,7 +120,9 @@ def stage(h, lab, platform):
     return oid, base.Publisher(builder, tip, platform=platform)
 
 
-@pytest.mark.parametrize("mode", ["normal", "lost", "disk_changed", "lost_base"])
+@pytest.mark.parametrize(
+    "mode", ["normal", "lost", "disk_changed", "lost_base", "resume", "cold", "archive", "media"]
+)
 def test_base_through_task_and_candidates(hub, mode):
     h, lab = hub, Inventory()
     platform = Virtax(h.database, lab.client, lab.placement_for, lab.guest)
@@ -137,7 +146,18 @@ def test_base_through_task_and_candidates(hub, mode):
 
     platform.workload_lookup = lambda op, machine: outputs[machine]
     points = Points(h.database, platform, SimpleNamespace(run=run))
-    drivers = {"base": publisher, "fork": points, "qa": points, "preview": points}
+    storage = Hibernate(platform)
+    drivers = {
+        "base": publisher,
+        "fork": points,
+        "qa": points,
+        "preview": points,
+        "suspend": storage,
+        "resume": points,
+        "archive_freeze": storage,
+        "archive_release": storage,
+        "restore": points,
+    }
     worker = Worker(h.database, "initial", drivers)
     if mode == "lost_base":
         original = publisher.apply
@@ -169,6 +189,34 @@ def test_base_through_task_and_candidates(hub, mode):
     assert h.get(path)["status"] == "plan_review"
     task_vm = receipt["external_id"]
     lab.guests[task_vm]["value"] = "changed after plan"
+    if mode in ("resume", "cold"):
+        action(h, path, "suspend")
+        suspend_id = h.get(path)["run_id"]
+        original = storage.apply
+
+        def lose_after_release(op, guard):
+            original(op, guard)
+            raise TimeoutError
+
+        storage.apply = lose_after_release
+        assert worker.tick(suspend_id)["status"] == "held"
+        assert task_vm not in lab.client.machine.items
+        released = worker.reconcile(h.pid, suspend_id)
+        assert released["released"] and h.get(path)["status"] == "suspended"
+        assert not set(released["manifest"]["disks"].values()).intersection(lab.client.disk.items)
+        del lab.guests[task_vm]
+        if mode == "cold":
+            lab.cuts[released["point_id"]]["memory"] = "cold boot"
+        action(h, path, "resume")
+        resumed = worker.tick(h.get(path)["run_id"])
+        if mode == "cold":
+            assert resumed["status"] == "held"
+            assert h.get(path)["status"] != "plan_review"
+            return
+        assert resumed["status"] == "completed"
+        task_vm = resumed["receipt"]["external_id"]
+        assert lab.guests[task_vm]["value"] == "changed after plan"
+        assert h.get(path)["environment_id"] == task["environment_id"]
     action(h, path, "approve_plan")
     candidate = advance(h, path, "agent")
     if mode == "disk_changed":
@@ -185,6 +233,46 @@ def test_base_through_task_and_candidates(hub, mode):
     assert preview["status"] == "completed"
     assert qa["receipt"]["point_id"] == preview["receipt"]["point_id"] == before
     assert len({task_vm, qa["receipt"]["external_id"], preview["receipt"]["external_id"]}) == 3
-    assert len(lab.requests) == 3 and len(lab.cuts) == 2
+    assert len(lab.requests) == 3 + (mode == "resume") and len(lab.cuts) == 2 + (mode == "resume")
     assert lab.guests[task_vm]["value"] == "changed after plan"
     assert lab.guests[lab.source.id]["sync"] is True and h.get(path)["status"] == "review"
+    if mode in ("archive", "media"):
+        _archive_and_restore(h, lab, path, worker, task_vm, preview["receipt"]["external_id"], mode)
+
+
+def _archive_and_restore(h, lab, path, worker, task_vm, preview_vm, mode):
+    lab.guests[preview_vm]["value"] = "reviewer edit"
+    task = h.get(path)
+    action(h, path, "archive")
+    with h.database.connect() as db, db.transaction():
+        owner = grant(db, h.owner, h.pid)
+        jobs = retention.stage(db, owner, task["id"])
+    assert len(jobs) == 2
+    for oid in jobs:
+        assert worker.tick(oid)["status"] == "completed"
+        assert {task_vm, preview_vm} <= lab.client.machine.items.keys()
+    with h.database.connect() as db:
+        releases = db.execute(
+            "SELECT * FROM hub_operation WHERE project_id=%s AND kind='archive_release'", (h.pid,)
+        ).fetchall()
+    assert len(releases) == 2
+    if mode == "media":
+        cut = lab.client.point.get(releases[0]["intent"]["point_id"])
+        lab.client.disk.get(cut.disks[0].disk).doubtful = "lost"
+        assert worker.tick(releases[0]["id"])["status"] == "held"
+        assert {task_vm, preview_vm} <= lab.client.machine.items.keys()
+        return
+    for op in releases:
+        assert worker.tick(op["id"])["status"] == "completed"
+    for machine in (task_vm, preview_vm):
+        assert machine not in lab.client.machine.items
+        del lab.guests[machine]
+    for op in releases:
+        eid = op["environment_id"]
+        with h.database.connect() as db, db.transaction():
+            job = retention.request_restore(db, owner, task["id"], eid, "recover-" + eid)
+        result = worker.tick(job)
+        assert result["status"] == "completed"
+        restored = result["receipt"]["external_id"]
+        expected = "changed after plan" if eid == task["environment_id"] else "reviewer edit"
+        assert restored not in (task_vm, preview_vm) and lab.guests[restored]["value"] == expected

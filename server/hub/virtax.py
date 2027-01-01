@@ -4,7 +4,8 @@ import re
 import time
 from datetime import datetime
 
-from ..hub_virtax import DISKS, HubVirtax, Intent
+from ..hub_virtax import DISKS, HubVirtax, Intent, devices
+from ..native import _ready
 from .catalog import environment
 from .identity import require
 from .lifecycle import point
@@ -32,6 +33,21 @@ class Runtime(HubVirtax):
     def _verify_seed(self, before):
         require(before["memory"] and before["markers"])
 
+    @staticmethod
+    def _hardware(snap, nets):
+        return {
+            "memory": snap.shape.memory,
+            "cpus": snap.shape.cpus,
+            "architecture": snap.needs.architecture,
+            "nics": {name: [dev.network, dev.egress] for name, dev in nets.items()},
+        }
+
+    def _safe_point(self, p, row):
+        snap, nets = super()._safe_point(p, row)
+        hardware = self._hardware(snap, nets)
+        require(row.setdefault("hardware", hardware) == hardware)
+        return snap, nets
+
     def _verify_copy(self, original, restored, retained, cold):
         require(
             not cold
@@ -42,6 +58,43 @@ class Runtime(HubVirtax):
             "cold",
             "Unverified memory or disk set",
         )
+
+
+class Detached(Runtime):
+    """Only development copies with a sealed, independently inventoried source."""
+
+    def _safe_point(self, p, row):
+        slot = row["resources"]["point"]
+        snap = _ready(self.client.point.get(row["point_id"]))
+        disks, nets = devices(snap.shape)
+        require(
+            snap.id == slot["id"] == row["point_id"]
+            and snap.labels == slot["labels"]
+            and snap.of == p.source_id == row["machine_id"]
+            and snap.made.isoformat() == row["made"]
+            and self._hardware(snap, nets) == row["hardware"]
+            and disks == row["disks"]
+            and row["evidence"]["sync"] is False
+            and len(snap.disks) == len(DISKS)
+            and {d.name: d.disk for d in snap.disks} == row["frozen"]
+            and row["frozen"].keys() == DISKS
+            and len(set(row["frozen"].values())) == len(DISKS)
+            and not set(row["frozen"].values()).intersection(disks.values()),
+            409,
+            "changed",
+            "Retained hardware or disk set changed",
+        )
+        for name, key in row["frozen"].items():
+            require(self._disk(key, True).size == row["sizes"][name])
+        return snap, nets
+
+    def _original_nics(self, p, row):
+        return self._safe_point(p, self._point(row["point_id"]))[1]
+
+    def _probe_pair(self, p, retained, clone):
+        # The nonce lives in the controller journal, outside the captured guest.
+        challenge = retained["challenge"]
+        return challenge, retained["evidence"], self._observe_guest(clone, challenge)
 
 
 class Virtax:
@@ -93,6 +146,24 @@ class Virtax:
                 require(state.setdefault("points", {capture_id: prior}) == {capture_id: prior})
                 require(state.setdefault("binding", history["binding"]) == history["binding"])
             source = environment(db, pid, origin, internal=True)
+            if op["kind"] in ("restore", "resume", "qa", "preview") and (
+                op["kind"] in ("restore", "resume") or source["generation"] != snap["generation"]
+            ):
+                require(
+                    source["kind"] in ("task", "preview")
+                    and source["revision_id"] == snap["revision_id"]
+                    and source["generation"] >= snap["generation"]
+                    and db.execute(
+                        """SELECT 1 FROM hub_resource WHERE project_id=%s AND environment_id=%s
+                        AND kind='vm' AND external_id=%s AND released_at IS NOT NULL""",
+                        (pid, origin, prior["machine_id"]),
+                    ).fetchone(),
+                    409,
+                    "source",
+                    "Expected a released development machine",
+                )
+                runtime, intent = self._runtime(op, prior["machine_id"], journal, guard, detached=True)
+                return runtime, intent, source
             machine = require(
                 db.execute(
                     """SELECT external_id FROM hub_resource WHERE project_id=%s
@@ -115,7 +186,7 @@ class Virtax:
         runtime, intent = self._runtime(op, machine, journal, guard)
         return runtime, intent, source
 
-    def _runtime(self, op, machine, journal, guard, *, owner=None):
+    def _runtime(self, op, machine, journal, guard, *, owner=None, detached=False):
         intent = Intent(
             op["id"], op["environment_id"], op["generation"], op["actor_id"], "guarded", machine
         )
@@ -131,6 +202,10 @@ class Virtax:
                 )
             return placement
 
+        if detached:
+            return Detached(
+                self.client, state=journal.state, guard=admission, journal=journal, guest=self.guest
+            ), intent
         labels = self.client.machine.get(machine).labels
         role = require(labels.get("hub-role"))
         require(role in ("machine", "source", "northwind-source"))
@@ -147,16 +222,28 @@ class Virtax:
         )
         return runtime, intent
 
-    def checkpoint(self, op, machine, guard=None):
-        """Capture the actual new workspace before handoff. Without a guard, inspect only."""
-        expected = {"base": "development_base", "fork": "task"}
+    def checkpoint(self, op, machine, guard=None, *, owner=None):
+        """Capture the actual workspace before handoff. Without a guard, inspect only."""
+        expected = {
+            "base": {"development_base"},
+            "fork": {"task"},
+            "suspend": {"task"},
+            "archive_freeze": {"task", "preview"},
+        }
         require(op["kind"] in expected)
         with self.database.connect() as db, db.transaction():
             env = environment(db, op["project_id"], op["environment_id"], internal=True)
-            require(env["kind"] == expected[op["kind"]] and env["generation"] == op["generation"])
+            require(env["kind"] in expected[op["kind"]] and env["generation"] == op["generation"])
         scope = "virtax/" + op["id"] + "/checkpoint"
         journal = Journal(self.database, op, scope, guard)
-        runtime, intent = self._runtime(op, machine, journal, guard or (lambda: None), owner=op["id"])
+        runtime, intent = self._runtime(
+            op,
+            machine,
+            journal,
+            guard or (lambda: None),
+            owner=owner or op["id"],
+            detached=guard is None and op["kind"] == "suspend",
+        )
         if guard is None:
             row = journal.state["points"].get(op["id"])
             if not row or row["status"] != "ready":
@@ -165,6 +252,8 @@ class Virtax:
         else:
             row = runtime.capture(intent)
         require(row["machine_id"] == machine and row["operation_id"] == op["id"])
+        if op["kind"] in ("suspend", "archive_freeze"):
+            require(row["evidence"]["sync"] is False and row.get("hardware") and row.get("sizes"))
         result = self._captured(op, env, row)
         require(result["captured_at"] >= op["created_at"], 409, "stale", "Checkpoint predates operation")
         return result
