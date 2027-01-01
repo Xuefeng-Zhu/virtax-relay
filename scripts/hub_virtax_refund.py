@@ -5,18 +5,29 @@ import re
 import time
 from datetime import timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import virtax
 
 from scripts.hub_orders import commit_fixture
-from scripts.hub_refund_lab import CLEAN, fixture
+from scripts.hub_refund_lab import CLEAN, _verify_runs, diff, fixture, qa_report, verify
 from scripts.hub_virtax import console
+from scripts.hub_virtax_archive import complete
 from scripts.hub_virtax_boot import IMAGE
 from scripts.hub_virtax_development import Development
 from scripts.hub_virtax_refund_image import prepare
+from scripts.hub_virtax_resume import stopped
 from scripts.hub_virtax_workspace import _check_vm
-from server.hub.identity import digest
+from server.hub import agent, base
+from server.hub.editors import Editors
+from server.hub.git_source import LocalSource
+from server.hub.identity import digest, grant
+from server.hub.jobs import Runner, enqueue
+from server.hub.lifecycle import fork
+from server.hub.virtax import Virtax
+from server.hub.worker import Worker
 from server.hub.workspace import tree_digest
+from server.hub_build import source_for
 from server.hub_virtax import devices, require
 
 LOADER = Path(__file__).with_name("hub_virtax_refund_loader.py")
@@ -158,21 +169,6 @@ def verify_next(role, previous, action, arg, turn):
 
 
 def exercise(h, lab, record, summary, challenge, initial):
-    from types import SimpleNamespace
-
-    from scripts.hub_refund_lab import _verify_runs, diff, qa_report, verify
-    from scripts.hub_virtax_archive import complete
-    from scripts.hub_virtax_resume import stopped
-    from server.hub import agent, base
-    from server.hub.editors import Editors
-    from server.hub.git_source import LocalSource
-    from server.hub.identity import grant
-    from server.hub.jobs import Runner, enqueue
-    from server.hub.lifecycle import fork
-    from server.hub.virtax import Virtax
-    from server.hub.worker import Worker
-    from server.hub_build import source_for
-
     original = fixture("original")
     tid, task, before = summary["task_id"], summary["machine_id"], summary["before_point"]
     path = h.path + "/tasks/" + tid

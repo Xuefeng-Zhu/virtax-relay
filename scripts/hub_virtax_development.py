@@ -519,13 +519,15 @@ def reserve(t, source, rolling, state, commit, root, mode, base_node):
 
 
 def drive(t, source, rolling, state, commit, root, mode, base_node):
-    reserve(t, source, rolling, state, commit, root, mode, base_node)
+    # Check the optional editor stack before reserving a new trial. Cleanup must
+    # still work on a controller that lacks the refund drill's dependencies.
+    session = Development
     if mode == "refund":
         from scripts.hub_virtax_refund import Refund
 
-        lab = Refund(t, state, commit)
-    else:
-        lab = Development(t, state, commit)
+        session = Refund
+    reserve(t, source, rolling, state, commit, root, mode, base_node)
+    lab = session(t, state, commit)
     try:
         if mode != "cleanup":
             from scripts.hub_virtax_lab_api import controller

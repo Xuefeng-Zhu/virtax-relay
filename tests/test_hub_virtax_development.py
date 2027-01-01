@@ -8,6 +8,40 @@ from scripts import hub_virtax_development as dev
 from server.provider import ReviewRequired
 
 
+def test_missing_refund_dependency_blocks_reservation_but_not_cleanup():
+    # Only a fresh interpreter exercises the transitive imports on a staged controller.
+    import subprocess
+    import sys
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-c",
+            """
+import sys
+from unittest.mock import patch
+from scripts import hub_virtax_development as dev
+sys.modules["server.github_wire"] = None
+with patch.object(dev, "reserve", side_effect=StopIteration) as reserve:
+    try:
+        dev.drive(None, {}, {}, {}, None, None, "refund", "worker-1")
+    except ModuleNotFoundError as error:
+        assert error.name == "server.github_wire"
+    else:
+        raise AssertionError("missing editor dependency was ignored")
+    reserve.assert_not_called()
+    try:
+        dev.drive(None, {}, {}, {}, None, None, "cleanup", "worker-1")
+    except StopIteration:
+        pass
+    reserve.assert_called_once()
+""",
+        ],
+        check=True,
+    )
+
+
 def test_guest_marker_keeps_console_deadline_on_main_thread():
     from http.client import HTTPConnection
     from http.server import BaseHTTPRequestHandler, HTTPServer
