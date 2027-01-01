@@ -8,9 +8,10 @@ it actually observed. Only the platform in base.Publisher may create the checkpo
 from copy import deepcopy
 from types import SimpleNamespace
 
-from ..hub_build import authorize_source, build_key, check, revision, tree_digest
+from ..hub_build import BuildError, authorize_source, build_key, check, revision, tree_digest
 from . import sources
-from .identity import require
+from .identity import Problem, require
+from .jobs import Unbuilt
 from .runtime import Journal, _matches
 
 
@@ -147,7 +148,11 @@ class ProjectBuilder:
         guard()
         journal = self._journal(op, guard)
         check(journal.version is None, "Base already dispatched")
-        plan = self._plan(op)
+        try:
+            plan = self._plan(op)
+        except (BuildError, Problem):
+            # No launch has been requested. Provider/runtime errors remain indeterminate.
+            raise Unbuilt("Base compilation failed") from None
         journal(SimpleNamespace(operation_id=op["id"]), "base.images.verified", plan)
         guard()
         actual = self.runtime.start(op, deepcopy(plan["release"]), guard)

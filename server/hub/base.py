@@ -167,7 +167,7 @@ def initialize(db, access, sid, sha):
     require(isinstance(sha, str) and re.fullmatch("[a-f0-9]{40}", sha), 422, "sha", "Pin a commit")
     require(service(db, pid, sid)["source"]["type"] == "github", 422, "source", "Select a repository")
     prior = db.execute(
-        """SELECT o.id, o.status='denied' AND r.status='superseded' AS retryable
+        """SELECT o.id, o.status='denied' AND r.status IN ('superseded','failed') AS retryable
         FROM hub_base_refresh r JOIN hub_operation o ON r.operation_id=o.id
         WHERE r.project_id=%s AND r.service_id=%s AND r.commit_sha=%s AND o.kind='base_init'""",
         (pid, sid, sha),
@@ -226,6 +226,17 @@ def queue_tip(db, pid, sid, sha):
     # One published job can already cover multiple independent branches.
     current = _current_base(db, pid)
     pins = current.get("sources", {})
+    failed = db.execute(
+        """SELECT o.intent->'base_inputs' AS inputs FROM hub_base_refresh r
+        JOIN hub_operation o ON o.id=r.operation_id AND o.project_id=r.project_id
+        WHERE r.project_id=%s AND r.service_id=ANY(%s) AND r.commit_sha=%s
+        AND r.status='failed'""",
+        (pid, related, sha),
+    ).fetchall()
+    if failed:
+        proposed = _inputs(db, pid, sid, sha, pins)
+        if any(row["inputs"] == proposed for row in failed):
+            return False
     if siblings.keys() <= pins.keys():
         if all(pins[key] == {"sha": sha, "source": src} for key, src in siblings.items()):
             return False
@@ -244,7 +255,7 @@ def queue_tip(db, pid, sid, sha):
             """INSERT INTO hub_base_refresh(project_id,service_id,commit_sha) VALUES (%s,%s,%s)
         ON CONFLICT(project_id,service_id,commit_sha) DO UPDATE SET
         status='queued', operation_id=NULL, created_at=clock_timestamp()
-        WHERE hub_base_refresh.status IN ('superseded','published') RETURNING service_id""",
+        WHERE hub_base_refresh.status IN ('superseded','published','failed') RETURNING service_id""",
             (pid, sid, sha),
         ).fetchone()
     )

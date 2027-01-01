@@ -10,6 +10,7 @@ import subprocess
 import tarfile
 import tempfile
 from contextlib import ExitStack
+from pathlib import Path
 
 from test_hub_base_inputs import init
 from test_hub_controller import database as database
@@ -24,6 +25,7 @@ from scripts.hub_orders import PROJECT, build, commit_fixture, source_repo
 from server.hub import base, sources
 from server.hub.git_source import LocalSource
 from server.hub.identity import grant
+from server.hub.jobs import Unbuilt
 from server.hub.lifecycle import enable
 from server.hub_build import REPOSITORIES
 from server.hub_build_local import Builder, blob, fetch_github, verify_image
@@ -109,7 +111,7 @@ def exercise(h, root, cleanup, monkeypatch):
     materialized = {}
     jobs = []
 
-    def run(sha, *, initial=False):
+    def run(sha, *, initial=False, unchanged=None):
         lab = Inventory()
 
         class Runtime:
@@ -196,6 +198,23 @@ def exercise(h, root, cleanup, monkeypatch):
 
         publisher.apply = observe
         result = worker.tick(oid)
+        if unchanged:
+            assert (
+                result["status"] == "failed" and len(failures) == 1 and isinstance(failures[0], Unbuilt)
+            )
+            assert not lab.cuts and not runtime.host
+            (failure,) = compiler.root.glob("*.failed.json")
+            info = json.loads(failure.read_text())
+            assert info["inputs"]["commit"] == sha and info["exit_code"] != 0
+            with h.database.connect() as db, db.transaction():
+                assert not base.queue_tip(db, h.pid, h.sid, sha)
+                assert (
+                    db.execute("SELECT point_id FROM hub_base WHERE project_id=%s", (h.pid,)).fetchone()[
+                        "point_id"
+                    ]
+                    == unchanged
+                )
+            return
         if failures and not (initial and len(lab.cuts) == 1 and isinstance(failures[0], TimeoutError)):
             raise failures[0]
         if initial:
@@ -220,11 +239,18 @@ def exercise(h, root, cleanup, monkeypatch):
     first = run(PINS["api"], initial=True)
     with h.database.connect() as db, db.transaction():
         enable(db, grant(db, h.owner, h.pid), "tasks", True, "local isolated trial")
+        assert not base.queue_tip(db, h.pid, web, PINS["web"])
     path = root / "api" / "api.py"
-    path.write_bytes(path.read_bytes() + b"\n# isolated revision 2\n")
+    original = path.read_bytes()
+    path.write_bytes(b"def incomplete(")
+    broken = commit_fixture(path.parent, "broken API")
+    run(broken, unchanged=first["point_id"])
+    assert len(jobs) == 1
+    prior_reads = len(calls)
+    path.write_bytes(original + b"\n# isolated revision 2\n")
     updated = commit_fixture(path.parent, "api refresh")
     second = run(updated)
-    assert len(jobs) == 2 and len(calls) == 4 and len(materialized) == 3
+    assert len(jobs) == 2 and len(calls) == prior_reads + 2 and len(materialized) == 3
     assert {name for name, spec in first["services"].items() if spec != second["services"][name]} == {
         "api",
         "cron",
@@ -239,7 +265,10 @@ def exercise(h, root, cleanup, monkeypatch):
                 "vm_and_points": "offline inventory",
                 "first_reply_lost": True,
                 "source_reads": len(calls),
-                "commits": PINS | {"updated_api": updated},
+                "commits": PINS | {"broken_api": broken, "updated_api": updated},
+                "failed_build_kept_base": True,
+                "head": command("git", "rev-parse", "HEAD"),
+                "changes": command("git", "status", "--porcelain").splitlines(),
             },
             sort_keys=True,
         )
@@ -248,6 +277,4 @@ def exercise(h, root, cleanup, monkeypatch):
 
 def test_oci_base(hub, tmp_path, monkeypatch):
     with tempfile.TemporaryDirectory(dir=tmp_path) as scratch, ExitStack() as cleanup:
-        from pathlib import Path
-
         exercise(hub, Path(scratch).resolve(), cleanup, monkeypatch)

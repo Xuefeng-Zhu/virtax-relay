@@ -265,6 +265,41 @@ def _unreserve(db, op):
     )
 
 
+class Unbuilt(Exception):
+    """The approved Base builder failed before handing any work to a runtime."""
+
+
+def _unbuilt(db, op):
+    """Close a failed compilation only while the destination is provably unused."""
+    pid, eid, oid = op["project_id"], op["environment_id"], op["id"]
+    if (
+        op["kind"] not in ("base", "base_init")
+        or op["status"] != "running"
+        or not op["intent"].get("base_inputs")
+    ):
+        return False
+    if not db.execute(
+        """UPDATE hub_environment e SET status='superseded',reason='Base compilation failed'
+        WHERE e.project_id=%s AND e.id=%s AND e.generation=%s AND e.kind='development_base'
+        AND e.status='queued' AND e.revision_id IS NULL
+        AND NOT EXISTS (SELECT 1 FROM hub_resource WHERE environment_id=e.id)
+        AND NOT EXISTS (SELECT 1 FROM hub_external_state WHERE project_id=%s AND scope=%s)
+        RETURNING id""",
+        (pid, eid, op["generation"], pid, "base-build/" + oid),
+    ).fetchone():
+        return False
+    require(
+        db.execute(
+            """UPDATE hub_base_refresh SET status='failed' WHERE project_id=%s AND operation_id=%s
+        AND status='dispatched' RETURNING service_id""",
+            (pid, oid),
+        ).fetchone()
+    )
+    db.execute("UPDATE hub_operation SET status='denied' WHERE id=%s", (oid,))
+    audit(db, op["actor_id"], pid, "base.build_failed", oid)
+    return True
+
+
 def finish(db, op, receipt, project):
     require(
         receipt.get("operation_id") == op["id"]
@@ -375,6 +410,11 @@ class Runner:
                         pressure.record_skip(db, current, str(exc))
                         self.engine.fail(lease, exc, db=db)
                         return {"skipped": str(exc)}
+                    if isinstance(exc, Unbuilt):
+                        self.engine.fence(db, lease)
+                        if _unbuilt(db, operation(db, lease.tenant, lease.run_id)):
+                            self.engine.fail(lease, exc, db=db)
+                            return {"unbuilt": True}
                     self.engine.fail(lease, UnknownOutcome(), db=db)
                     db.execute("UPDATE hub_operation SET status='held' WHERE id=%s", (lease.run_id,))
             except Conflict:

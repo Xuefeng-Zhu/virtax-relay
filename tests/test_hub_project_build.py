@@ -12,6 +12,7 @@ from test_hub_workspace_points import Inventory
 from server.hub import sources
 from server.hub.base_build import ProjectBuilder, _directory
 from server.hub.identity import grant
+from server.hub.jobs import Unbuilt
 from server.hub.virtax import Virtax
 from server.hub.worker import Worker
 from server.hub_build import build_key, digest, northwind_services, tree_digest
@@ -148,10 +149,14 @@ def test_publish_only_observed_images(hub, fault):
     worker, publisher = dispatch(h, lab, read, compiler, runtime, lambda *_: TIP, profile)
     oid = init(h)
     lose_reply(publisher)
-    assert worker.tick(oid)["status"] == "held"
+    result = worker.tick(oid)
     if fault in ("bad_commit", "extra_path", "revoked", "wrong_profile"):
+        assert result["status"] == "failed"
         assert not lab.cuts and runtime.starts == 0
+        if fault != "revoked":
+            assert init(h) != oid
         return
+    assert result["status"] == "held"
     assert len(lab.cuts) == 1 and set(reads) == {h.sid, web}
     if fault == "changed_image":
         next(iter(compiler.images.values()))["image"]["digest"] = "sha256:" + "0" * 64
@@ -177,3 +182,24 @@ def test_publish_only_observed_images(hub, fault):
         assert receipt["services"]["api"]["image"] == receipt["services"]["cron"]["image"]
         assert receipt["services"]["worker"]["image"] == WORKER
     assert len(lab.cuts) == runtime.starts == 1 and len(reads) == 2
+
+
+def test_late_build_error_never_releases_a_dispatched_base(hub):
+    h = hub
+    configure(h)
+    lab = Inventory()
+
+    def read(op, sid):
+        return op["intent"]["base_inputs"][sid]["sha"], {"app.py": b"pass"}
+
+    runtime = Runtime(lab)
+
+    def late(op, release, guard):
+        Runtime.start(runtime, op, release, guard)
+        raise Unbuilt("lost reply after dispatch")
+
+    runtime.start = late
+    worker, _ = dispatch(h, lab, read, Compiler(), runtime, lambda *_: TIP)
+    oid = init(h)
+    assert worker.tick(oid)["status"] == "held"
+    assert oid == init(h) and runtime.starts == 1

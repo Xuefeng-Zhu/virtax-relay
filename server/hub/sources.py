@@ -66,7 +66,8 @@ def attach(db, pid, services):
         row["service_id"]: row
         for row in db.execute(
             """SELECT DISTINCT ON (r.service_id) r.service_id, r.commit_sha,
-               CASE WHEN r.status='dispatched' OR o.status='denied' THEN o.status
+                CASE WHEN r.status='failed' THEN r.status
+                     WHEN r.status='dispatched' OR o.status='denied' THEN o.status
                     ELSE r.status END AS status
             FROM hub_base_refresh r
             LEFT JOIN hub_operation o ON o.project_id=r.project_id AND o.id=r.operation_id

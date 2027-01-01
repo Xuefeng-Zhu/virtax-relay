@@ -22,6 +22,8 @@ class Worker:
             receipt = self.runner.execute(lease, self.drivers[op["kind"]])
             if op["kind"] == "capture" and "skipped" in receipt:
                 return {"id": op["id"], "status": "skipped", "reason": receipt["skipped"]}
+            if op["kind"] in ("base", "base_init") and receipt.get("unbuilt"):
+                return {"id": op["id"], "status": "failed", "reason": "Base compilation failed"}
             return {"id": op["id"], "status": "completed", "receipt": receipt}
         except UnknownOutcome:
             return {"id": op["id"], "status": "held"}
