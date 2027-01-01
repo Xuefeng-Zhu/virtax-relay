@@ -399,6 +399,23 @@ def project(db, op, receipt):
         db.execute(
             "UPDATE hub_steer SET status='not_applied' WHERE run_id=%s AND status='queued'", (op["id"],)
         )
+        if receipt.get("stopped") == "repeated_patch":
+            require(
+                task["status"] == "running"
+                and task["budget"] > 0
+                and "manifest" not in receipt
+                and not db.execute(
+                    "SELECT 1 FROM hub_agent_write WHERE operation_id=%s", (op["id"],)
+                ).fetchone()
+            )
+            reason = "Repeated or unchanged patch. No files written or build started."
+            db.execute(
+                """UPDATE hub_task SET status='failed',reason=%s,budget=budget-1,version=version+1,
+                updated_at=now() WHERE id=%s""",
+                (reason, tid),
+            )
+            note(db, pid, tid, reason)
+            return
         propose(db, access, task, receipt["manifest"], repair_id=repair_id)
         return
     elif kind == "qa":

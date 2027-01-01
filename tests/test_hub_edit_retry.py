@@ -157,3 +157,57 @@ def test_review_diff_keeps_unterminated_lines_separate():
         "-old\n\\ No newline at end of file\n"
         "+new\n\\ No newline at end of file\n"
     )
+
+
+@pytest.mark.parametrize("versions", [("a", "a"), ("a", "b", "a"), ("a", "original")])
+def test_repeated_tree_stops_before_writing_or_building(hub, tmp_path, versions):
+    from test_hub_github import grant
+
+    from server.hub.editors import Editors
+    from server.hub.worker import Worker
+
+    h = hub
+    prepare(h)
+    path = new(h)
+    action(h, path, "plan")
+    advance(h, path, "fork")
+    action(h, path, "approve_plan")
+    auth = grant(h.pid)
+    builds = Build(None)
+    proposals = iter(versions)
+    reads = []
+
+    class Proposer:
+        def in_scope(self, text):
+            return False
+
+        def propose(self, plan, before, instructions):
+            return {"app": next(proposals).encode()}
+
+    def source(op, binding):
+        reads.append(op["id"])
+        return "a" * 40, {"app": b"original"}
+
+    root = tmp_path.resolve() / "workspaces"
+    root.mkdir(mode=0o700)
+    driver = Editors(
+        h.database,
+        root,
+        source_reader=source,
+        model_reader=lambda op: Proposer(),
+        build=builds,
+        grant_reader=lambda op: auth,
+    )
+    worker = Worker(h.database, "agent", {"agent": driver})
+    for _ in versions[:-1]:
+        assert worker.tick(h.get(path)["run_id"])["status"] == "completed"
+        assert advance(h, path, "qa", fail=True)["status"] == "running"
+    last = h.get(path)["run_id"]
+    receipt = worker.tick(last)["receipt"]
+    assert receipt["stopped"] == "repeated_patch"
+    task = h.get(path)
+    assert task["status"] == "failed" and "Repeated" in task["reason"]
+    assert len(reads) == 1 and len(builds.calls) == len(task["candidates"]) == len(versions) - 1
+    assert worker.tick() is None
+    with h.database.connect() as db:
+        assert not db.execute("SELECT 1 FROM hub_agent_write WHERE operation_id=%s", (last,)).fetchone()

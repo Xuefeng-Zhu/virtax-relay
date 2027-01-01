@@ -146,23 +146,49 @@ class Editor:
             changes = self.model.propose_retry(row["plan"], dict(before), instructions, feedback)
         else:
             changes = self.model.propose(row["plan"], dict(before), instructions)
-        after = workspace.propose(
-            before,
-            changes,
-            repo=self.session.repo,
-            authorized_repo=bound["repo"],
-            root=bound["directory"],
-            plan_approved=True,
-            remaining=row["budget"],
-            expected=old,
-        )
+        try:
+            after = workspace.propose(
+                before,
+                changes,
+                repo=self.session.repo,
+                authorized_repo=bound["repo"],
+                root=bound["directory"],
+                plan_approved=True,
+                remaining=row["budget"],
+                expected=old,
+            )
+        except workspace.Unchanged:
+            after = before
         new = workspace.tree_digest(after)
         delta = plan_diff(baseline, after)
-        require(delta, 409, "empty", "No reviewable change")
         _, current = self.authority(op)
         require(bound == current, 409, "changed", "Source authorization changed")
+        guard()
         with self.database.connect() as db, db.transaction():
             check(db, op)
+            if (
+                old == new
+                or not delta
+                or db.execute(
+                    """SELECT 1 FROM hub_candidate WHERE project_id=%s AND task_id=%s AND source_point=%s
+                AND manifest->>'tree_sha256'=%s AND manifest->>'base_sha'=%s AND manifest->>'repo'=%s""",
+                    (
+                        op["project_id"],
+                        row["id"],
+                        row["before_point"],
+                        new,
+                        self.session.base_sha,
+                        bound["repo"],
+                    ),
+                ).fetchone()
+            ):
+                return dict(
+                    operation_id=op["id"],
+                    generation=op["generation"],
+                    digest=op["digest"],
+                    external_id="unchanged/" + op["id"],
+                    stopped="repeated_patch",
+                )
             require(
                 db.execute(
                     """INSERT INTO hub_agent_write VALUES (%s,'edit',%s,%s,'pending')

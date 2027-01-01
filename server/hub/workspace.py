@@ -13,6 +13,10 @@ class WorkspaceError(ValueError):
     """A fail-closed rejection. Messages never include paths or contents."""
 
 
+class Unchanged(WorkspaceError):
+    """The proposal was valid but leaves every byte as it was."""
+
+
 def _check_path(path: object) -> None:
     # Control, format and surrogate characters are checked before encoding.
     if not isinstance(path, str) or any(
@@ -118,7 +122,7 @@ def propose(
 
     result = _validated(result)
     if result == before:
-        raise WorkspaceError("unchanged")
+        raise Unchanged("unchanged")
     return result
 
 
