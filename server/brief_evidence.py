@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+from typing import NamedTuple
 
 from . import flow_checks
 
@@ -212,9 +213,16 @@ def _normalize_field(text: str) -> str:
     return "".join(out)
 
 
-def _field_candidates(nrows, rows, label_q_cf):
-    import re
+class _Hit(NamedTuple):
+    """Half-open offsets in a normalized row, with original text for reporting."""
 
+    row: int
+    start: int
+    end: int
+    text: str
+
+
+def _field_candidates(nrows, rows, label_q_cf):
     amt = r'[-+−]?[$€£¥]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?'
     boundary = r'(?=$|[\s.,!])(?!,\d)(?!\.\d)'
     pattern = re.compile(amt + boundary)
@@ -231,10 +239,12 @@ def _field_candidates(nrows, rows, label_q_cf):
                 continue
             if any(other.start() > start for other in matches):
                 raise ValueError('ambiguous amounts')
-            yield i, start, m.group(), rows[i]
+            # The matched label starts at the beginning of the row. Its
+            # separator can differ from the one used in the query.
+            yield _Hit(i, 0, m.end(), rows[i]), m.group()
 
 
-def _literal(rows: list[str], value: str) -> tuple[list[tuple[int,int,str]],str|None]:
+def _literal(rows: list[str], value: str) -> tuple[list[_Hit], str | None]:
     def clean_label(s: str) -> str:
         s = _norm(s)
         return re.sub(r'[\s|:]+$', '', s)
@@ -249,11 +259,11 @@ def _literal(rows: list[str], value: str) -> tuple[list[tuple[int,int,str]],str|
         matches = []
         for i, nrow in enumerate(nrows):
             if nrow == q:
-                matches.append((i, 0, rows[i]))
+                matches.append(_Hit(i, 0, len(nrow), rows[i]))
         if len(matches) > 1:
             raise ValueError("ambiguous target number: multiple rows exactly match")
         if matches:
-            return (matches, matches[0][2])
+            return matches, matches[0].text
         return ([], None)
 
     tokens = q.split(' ')
@@ -262,14 +272,12 @@ def _literal(rows: list[str], value: str) -> tuple[list[tuple[int,int,str]],str|
         label_q = clean_label(' '.join(tokens[:-1]))
         if label_q:
             label_q_cf = label_q.casefold()
-            candidates = list(_field_candidates(nrows,rows,label_q_cf))
+            candidates = list(_field_candidates(nrows, rows, label_q_cf))
             if len(candidates) > 1:
                 raise ValueError("ambiguous: multiple same-label rows or amounts")
             if candidates:
-                i, pos, amount_str, orig = candidates[0]
-                if amount_str == amount_q:
-                    return ([(i, 0, orig)], orig)
-                return ([], orig)
+                hit, amount_str = candidates[0]
+                return ([hit] if amount_str == amount_q else []), hit.text
             return ([], None)
 
     numeric_end = q[-1].isdigit()
@@ -281,14 +289,26 @@ def _literal(rows: list[str], value: str) -> tuple[list[tuple[int,int,str]],str|
             raise ValueError("ambiguous: repeated matches in one row")
         if row_matches:
             m = row_matches[0]
-            matches.append((i, m.start(), rows[i]))
-    if not matches:
-        return ([], None)
-    if len(matches) == 1:
-        return (matches, matches[0][2])
+            matches.append(_Hit(i, m.start(), m.end(), rows[i]))
     if len(matches) > 1:
         raise ValueError("ambiguous repeated phrase")
-    return (matches, None)
+    return matches, matches[0].text if matches else None
+
+
+def _before(hits: list[_Hit], ohits: list[_Hit], value: str, other: str) -> bool:
+    if len(hits) != 1 or len(ohits) != 1:
+        raise ValueError("exactly one hit per side required")
+    first, second = hits[0], ohits[0]
+    v, w = _normalize_field(_norm(value)), _normalize_field(_norm(other))
+    if not v or not w or v == w:
+        raise ValueError("empty or identical phrases")
+    if first.row != second.row:
+        return first.row < second.row
+    if first.text != second.text:
+        raise ValueError("row text disagreement")
+    if first.start < second.end and second.start < first.end:
+        raise ValueError("overlapping hits")
+    return first.end <= second.start
 
 
 def _eval(c, frames):
@@ -301,11 +321,7 @@ def _eval(c, frames):
     elif op == "absent":
         ok = not hits
     elif op == "before":
-        ok = (
-            bool(hits)
-            and bool(ohits)
-            and min((h[0], h[1]) for h in hits) < min((h[0], h[1]) for h in ohits)
-        )
+        ok = _before(hits, ohits, value, other)
     else:
         raise ValueError(f"unsupported op {op!r}")
 
