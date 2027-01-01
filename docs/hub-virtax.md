@@ -365,6 +365,53 @@ in `storage-stop.log`. By 17:05:38 all four hosts were deallocated. The provider
 confirmed this again at 17:05:50. The live run did not exercise the later changes
 to reservation-specific journals.
 
+## Fresh incident diagnosis
+
+Use the same reserved [private EFI lab](#planning-on-a-private-development-base) and offline
+image tools as [refund QA](hub-refund.md#cross-host-refund-qa). The installation step updates
+only the guest probe in a new disk copy. The original template and legacy Points stay untouched.
+
+```sh
+python -m scripts.hub_virtax_development diagnose worker-1
+```
+
+The [driver](../scripts/hub_virtax_diagnosis.py) starts Northwind on an isolated worker,
+registers that synthetic guest in a fresh project's production slot and injects a process-exit
+signal. The existing monitor creates an incident, queues an additional capture and pins the
+Point. Its investigation job reserves the other worker. The controller checks the source and
+copy networks and verifies that the two VMs and the frozen Point have nine distinct disks.
+Each VM has one private network with no peers, public ports or egress.
+
+The guest answers a fresh memory challenge and reads disk markers, order states, dead letters,
+the cache, Redis PTTL, wall time and five mounted source files. The driver samples the source
+before capture, after capture and again during investigation. The control plane checks the guest
+observations against each other and the pinned file digests before projecting the report.
+The original and duplicate must agree on the mismatch. Tests also change a single side,
+remove a clock or TTL reading, change the queue, damage an identity or expose a NIC. These
+cases produce no usable report. A measured change to a TTL is reported as changed.
+
+On January 1, 2027, batch `1736d5f581b930e3b9cf6dc4` at `8fead57` ran on two Xeon 8573C
+workers with an independent controller. The source ran on `worker-1` and its copy on
+`worker-0`. Order 1105 was `incompatible` in PostgreSQL and `pending` in Redis, with one
+dead letter on both sides. Both `dead` and `status` reported PTTL −1 on each side. The keys
+had no expiry. A separate controlled test covers changing TTLs. The guest clock advanced by
+7.039 seconds from the first source observation to the copy observation.
+
+| Controller interval | Elapsed |
+|---|---:|
+| Capture dispatch through confirmation and source check | 21.114 s |
+| Investigation dispatch to VM binding | 11.916 s |
+| Investigation dispatch through verified report | 14.648 s |
+| Full trial through initial inventory restoration | 123.336 s |
+
+These intervals overlap. The first one includes waiting for the Point to become ready.
+It does not measure service pause. This isolated case used synthetic credentials, an injected
+signal, a quiet source without synchronous replication and no external sessions. It did not
+exercise automatic fault detection, takeover or restoration of the legacy Points. The observed
+timings do not establish a production performance threshold. Local evidence in
+`output/hub-guestqa-NPyhcN32/` includes `diagnosis1.log`, `diagnostic-receipt.log`,
+`verify_diagnosis.py`, `diagnosis.json` and `audit.log`.
+
 ## Request isolation across workers
 
 The [three-stage drill](../scripts/hub_virtax_phases.py) used a fresh private OCI
