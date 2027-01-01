@@ -54,7 +54,7 @@ def public_status(db, access, sid):
 
 
 def attach(db, pid, services):
-    """One query per project. Provider tokens and installation IDs never reach the browser."""
+    """Batch the project's access and build status. Never expose provider credentials."""
     grants = {
         row["service_id"]: row
         for row in db.execute(
@@ -65,13 +65,19 @@ def attach(db, pid, services):
     builds = {
         row["service_id"]: row
         for row in db.execute(
-            """SELECT DISTINCT ON (r.service_id) r.service_id, r.commit_sha,
+            """SELECT DISTINCT ON (s.sid) s.sid AS service_id, s.sha AS commit_sha,
                 CASE WHEN r.status='failed' THEN r.status
                      WHEN r.status='dispatched' OR o.status='denied' THEN o.status
                     ELSE r.status END AS status
             FROM hub_base_refresh r
             LEFT JOIN hub_operation o ON o.project_id=r.project_id AND o.id=r.operation_id
-            WHERE r.project_id=%s ORDER BY r.service_id,r.created_at DESC,r.commit_sha""",
+            CROSS JOIN LATERAL (
+                SELECT r.service_id AS sid,r.commit_sha AS sha
+                UNION ALL
+                SELECT key,value->>'sha' FROM jsonb_each(o.intent->'base_inputs')
+                WHERE key<>r.service_id AND value->>'sha' IS NOT NULL
+            ) s
+            WHERE r.project_id=%s ORDER BY s.sid,r.created_at DESC,r.commit_sha""",
             (pid,),
         )
     }

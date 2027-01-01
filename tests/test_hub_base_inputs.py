@@ -146,6 +146,10 @@ def test_refresh_pins_prior_web_and_rejects_a_different_build(hub):
 
     result = run(TIP, PIN)
     assert result["status"] == "completed"
+    assert {s["id"]: s["base_build"] for s in h.get(h.path + "/services")["items"]} == {
+        h.sid: {"status": "published", "sha": TIP},
+        web: {"status": "published", "sha": PIN},
+    }
     with h.database.connect() as db:
         assert not base.queue_tip(db, h.pid, web, PIN)
         db.execute("UPDATE hub_source_access SET tip=%s WHERE service_id=%s", (TIP, web))

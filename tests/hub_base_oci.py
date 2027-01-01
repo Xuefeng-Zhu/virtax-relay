@@ -203,6 +203,16 @@ def exercise(h, root, cleanup, monkeypatch):
                 result["status"] == "failed" and len(failures) == 1 and isinstance(failures[0], Unbuilt)
             )
             assert not lab.cuts and not runtime.host
+            builds = {
+                item["name"]: item["base_build"]
+                for item in h.get(h.path + "/services")["items"]
+                if "base_build" in item
+            }
+            assert builds == {
+                "api": dict(status="failed", sha=sha),
+                "cron": dict(status="failed", sha=sha),
+                "web": dict(status="failed", sha=PINS["web"]),
+            }
             (failure,) = compiler.root.glob("*.failed.json")
             info = json.loads(failure.read_text())
             assert info["inputs"]["commit"] == sha and info["exit_code"] != 0
