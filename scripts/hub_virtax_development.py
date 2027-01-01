@@ -159,7 +159,7 @@ class Development(Session):
             "Reused base",
         )
         image = template(self.t)
-        self.state.update(owner=oid, template=image, services=self.services, commit_sha=FIXTURE)
+        self.state.update(owner=oid, template=image, services=self.services, commit_sha=self.commit_sha)
         self.save("template")
         c = self.c
         boot = self.new(
@@ -505,7 +505,8 @@ def reserve(t, source, rolling, state, commit, root, mode, base_node):
         )
         state.update(
             trial=t.trial,
-            archive_trial=mode in ("archive", "wake"),
+            archive_trial=mode in ("archive", "wake", "refund"),
+            refund_trial=mode == "refund",
             wake_trial=mode == "wake",
             subjects=t.layout["subjects"],
             base_node=base_node,
@@ -519,13 +520,20 @@ def reserve(t, source, rolling, state, commit, root, mode, base_node):
 
 def drive(t, source, rolling, state, commit, root, mode, base_node):
     reserve(t, source, rolling, state, commit, root, mode, base_node)
-    lab = Development(t, state, commit)
+    if mode == "refund":
+        from scripts.hub_virtax_refund import Refund
+
+        lab = Refund(t, state, commit)
+    else:
+        lab = Development(t, state, commit)
     try:
         if mode != "cleanup":
             from scripts.hub_virtax_lab_api import controller
             from scripts.hub_virtax_preview import SETTINGS
             from scripts.hub_virtax_workspace import run
 
+            if mode == "refund":
+                lab.setup(root)
             with controller(root.resolve(), preview=SETTINGS if mode == "wake" else None) as h:
                 run(
                     h,
@@ -534,6 +542,7 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
                     crash=crash_worker if mode == "crash" else None,
                     archive=mode == "archive",
                     wake=mode == "wake",
+                    refund=mode == "refund",
                 )
     except Exception as exc:
         print("Trial stopped", type(exc).__name__, flush=True)
@@ -548,8 +557,9 @@ def drive(t, source, rolling, state, commit, root, mode, base_node):
 def main():
     args = sys.argv[1:]
     require(
-        len(args) == 2 and args[0] in ("plan", "resume", "crash", "archive", "wake", "cleanup"),
-        "Expected plan, resume, crash, archive or wake with WORKER, or cleanup BATCH",
+        len(args) == 2
+        and args[0] in ("plan", "resume", "crash", "archive", "wake", "refund", "cleanup"),
+        "Expected plan, resume, crash, archive, wake or refund with WORKER, or cleanup BATCH",
     )
     mode, value = args
     cleanup = mode == "cleanup"

@@ -60,7 +60,7 @@ class Lab(Inventory):
         return super().guest(key, action, arg)
 
 
-def archive_fixture(monkeypatch, fault=None):
+def archive_fixture(monkeypatch, fault=None, *, factory=dev.Development):
     backend = Lab()
     backend.verify = lambda: None
     backend.layout = dict(deadline=int(time.time() + 3000), subjects=["ctl", "host-one", "host-two"])
@@ -70,7 +70,7 @@ def archive_fixture(monkeypatch, fault=None):
     state = dict(
         batch="archive", base_node="worker-1", inventory={"machine": []}, events=[], archive_trial=True
     )
-    lab = dev.Development(backend, state, None)
+    lab = factory(backend, state, None)
     lab.save = lambda event: None
 
     def bind(oid):

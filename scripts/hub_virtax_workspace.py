@@ -90,6 +90,11 @@ def _plan_worker(h, lab, base_id, source, challenge, initial, *, drop, on_explor
             exploration=["orders", "cache", "backlog"],
             writes=0,
         )
+        if getattr(lab, "state", {}).get("refund_trial") is True:
+            workload.update(
+                plan="Reproduce two full refunds on order 1105, enforce one refund per order and verify worker effects.",
+                exploration=["refund_orders", "refunds", "effects"],
+            )
         record = journal(op, guard)
         require(record.version is None, "Duplicate exploration")
         record(
@@ -136,7 +141,7 @@ def wait_for_recovery(worker, pid, oid, timeout):
         time.sleep(0.25)
 
 
-def run(h, lab, *, resume=False, crash=None, archive=False, wake=False):
+def run(h, lab, *, resume=False, crash=None, archive=False, wake=False, refund=False):
     """Publish a private development base and verify one task, including one lost reply."""
     services = lab.services
     revision(services)
@@ -165,6 +170,12 @@ def run(h, lab, *, resume=False, crash=None, archive=False, wake=False):
     source = lab.source.id
     record("base-bound", base_id, machine_id=source)
     _check_vm(lab, source, base_id, "source", lab.trial)
+    if refund:
+        require(
+            not (resume or crash or archive or wake) and lab.state["refund_trial"] is True,
+            "Expected one fresh refund trial",
+        )
+        lab.seed_refund(source)
     challenge = secrets.token_hex(32)
     initial = lab.guest(source, "read", challenge)
     require(
@@ -187,8 +198,10 @@ def run(h, lab, *, resume=False, crash=None, archive=False, wake=False):
         h.path + "/tasks",
         dict(
             service_id=h.sid,
-            name="Inspect 1105",
-            description="Inspect the order, cache and queue from a read-only checkpoint.",
+            name="Prevent duplicate refunds" if refund else "Inspect 1105",
+            description="Only one full refund is allowed on order 1105."
+            if refund
+            else "Inspect the order, cache and queue from a read-only checkpoint.",
         ),
         h.dev,
     )["id"]
@@ -307,6 +320,10 @@ def run(h, lab, *, resume=False, crash=None, archive=False, wake=False):
         resumed=resume,
     )
     record("verified", latest, **summary)
+    if refund:
+        from scripts.hub_virtax_refund import exercise as refund_exercise
+
+        summary["refund"] = refund_exercise(h, lab, record, summary, challenge, initial)
     if archive or wake:
         from scripts.hub_virtax_archive import exercise
 

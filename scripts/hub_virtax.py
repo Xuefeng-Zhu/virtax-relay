@@ -29,7 +29,11 @@ def console(client, machine, action, arg):
     """No shell or arbitrary commands. A failed write is never automatically retried."""
     nonce = secrets.token_hex(16)
     request = {"nonce": nonce, "action": action, "arg": arg}
-    with deadline(30), client.machine.console(machine) as conn:
+    # The opt-in EFI builder can both export the cached base and import the new image.
+    with (
+        deadline(90 if action in ("refund-build", "refund-install") else 30),
+        client.machine.console(machine) as conn,
+    ):
         conn.send(virtax.Chunk(bytes=b"\n" + PREFIX + json.dumps(request).encode() + b"\n"))
         buffer = bytearray()
         total = 0
