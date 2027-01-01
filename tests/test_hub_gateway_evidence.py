@@ -81,12 +81,73 @@ def test_gateway_samples_only_bounded_metadata(monkeypatch, status, timeout):
         proxy.forward(TARGET, 8000, b"private payload", EPOCH)
     assert conn.request.call_count == 1 and conn.close.called
     # A full queue drops a new sample without blocking or overwriting the request.
-    gateway.sample("other", EPOCH, "GET", 200, gateway.time.monotonic_ns(), False)
+    gateway.sample("other", EPOCH, "GET", 200, gateway.time.monotonic_ns(), False, {})
     request = samples.get_nowait()
     assert request.keys() == evidence.FIELDS
     assert (request["status"], request["timeout"]) == (status, timeout)
     assert request["duration_ms"] >= 0 and request["observed_at"] > 0
     assert request["epoch"] == EPOCH and "private" not in json.dumps(request)
+
+
+def test_one_live_parent_per_web_request_even_when_hops_overlap():
+    supplied = "00-" + "a" * 32 + "-" + "b" * 16 + "-01"
+    with (
+        gateway.trace("web", EPOCH, "GET", [supplied]) as (first, one),
+        gateway.trace("web", EPOCH, "GET") as (second, two),
+    ):
+        assert one != two and one["traceparent"] != supplied
+        assert first["trace_id"] != second["trace_id"]
+        for web, headers in ((second, two), (first, one)):
+            header = headers["traceparent"]
+            assert header == f"00-{web['trace_id']}-{web['span_id']}-01"
+            for epoch, method, incoming in (
+                ("2" * 32, "GET", [header]),
+                (EPOCH, "POST", [header]),
+                (EPOCH, "GET", [header, header]),
+                (EPOCH, "GET", [supplied]),
+                (EPOCH, "GET", []),  # Frozen W1 Web does not forward trace context.
+            ):
+                with gateway.trace(TARGET, epoch, method, incoming) as (independent, _):
+                    assert "parent_span_id" not in independent
+                    assert independent["trace_id"] != web["trace_id"]
+            with gateway.trace(TARGET, EPOCH, "GET", [header]) as (api, _):
+                assert api["trace_id"] == web["trace_id"]
+                assert api["parent_span_id"] == web["span_id"] != api["span_id"]
+            with gateway.trace(TARGET, EPOCH, "GET", [header]) as (retry, _):
+                assert retry["trace_id"] != web["trace_id"]
+                assert "parent_span_id" not in retry
+    assert not gateway.PARENTS
+
+
+def test_expired_or_unregistered_context_never_joins(monkeypatch):
+    clock = SimpleNamespace(monotonic=lambda: 100)
+    monkeypatch.setattr(gateway, "time", clock)
+    monkeypatch.setattr(gateway, "SAMPLES", queue.Queue(maxsize=1))
+    with pytest.raises(TimeoutError), gateway.trace("web", EPOCH, "POST") as (_, first):
+        with gateway.trace("web", EPOCH, "POST") as (_, over_limit):
+            assert len(gateway.PARENTS) == 1
+            with gateway.trace(TARGET, EPOCH, "POST", [over_limit["traceparent"]]) as (api, _):
+                assert "parent_span_id" not in api
+        raise TimeoutError
+    assert not gateway.PARENTS
+    with gateway.trace("web", EPOCH, "POST") as (_, second):
+        clock.monotonic = lambda: 104
+        for headers in (first, second):
+            with gateway.trace(TARGET, EPOCH, "POST", [headers["traceparent"]]) as (api, _):
+                assert "parent_span_id" not in api
+    assert not gateway.PARENTS
+
+
+@pytest.mark.parametrize("path", ["/take", "/finish"])
+def test_worker_polling_does_not_allocate_traces_or_consume_a_web_parent(path, monkeypatch):
+    proxy = object.__new__(gateway.Proxy)
+    proxy.command, proxy.path = "POST", path
+    proxy._forward = Mock()
+    with gateway.trace("web", EPOCH, "POST") as (_, headers):
+        monkeypatch.setattr(gateway, "trace", Mock(side_effect=AssertionError))
+        proxy.forward(TARGET, 8000, b"worker", EPOCH, [headers["traceparent"]])
+        proxy._forward.assert_called_once_with(TARGET, 8000, b"worker", EPOCH, None, {})
+        assert len(gateway.PARENTS) == 1
 
 
 def test_gateway_rollbacks_have_distinct_epochs(tmp_path, monkeypatch):
@@ -196,6 +257,26 @@ def test_provider_projects_logs_and_spans_without_refreshing_a_retry(feed):
     assert provider.evidence("project") == result
     clock.time = lambda: 161
     assert provider.evidence("project") == []
+
+
+def test_only_api_spans_can_have_a_valid_distinct_parent(feed):
+    provider, *_ = feed
+    parent = "a" * 16
+    provider.reader.request_samples.return_value = [
+        row(parent_span_id=parent),
+        row(2, parent_span_id=parent, target="web"),
+        row(3, parent_span_id=f"{3:016x}"),
+        row(4, parent_span_id="0" * 16),
+        row(5, parent_span_id="x" * 16),
+        row(6, parent_span_id=None),
+        row(7, parent_span_id=parent, epoch="2" * 32),
+    ]
+    log, span = provider.evidence("project")
+    assert log["kind"] == "log" and "parent_span_id" not in log
+    assert span["kind"] == "span" and span["parent_span_id"] == parent
+    assert log["trace_id"] == span["trace_id"] == f"{1:032x}"
+    detail = {k: v for k, v in span.items() if k not in telemetry.FIELDS}
+    assert telemetry._project("span", detail, "app") == detail
 
 
 def test_reserves_recovery_space_and_excludes_foreign_or_unsafe_rows(feed):

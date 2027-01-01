@@ -105,9 +105,17 @@ The reader does not load service passwords. Replace the reader on a generation
 change. New containers require a matching deployment receipt.
 
 This profile samples up to 49 recent HTTP log and span pairs per poll.
-Web and API requests each have their own trace ID. The pinned Web application
-does not propagate trace context across its upstream request. Queue overflow
-and high traffic can discard samples. Do not use these samples as the request
+The gateway starts a new trace on public requests and ignores caller-supplied
+IDs. The [controller Web fixture](../examples/hub/traced-web/web.py) forwards
+the [traceparent header](https://www.w3.org/TR/trace-context/) to the private
+orders API. One API hop can join a live Web span within four seconds on the
+same route epoch and HTTP method. Compare the API span's `parent_span_id` to
+the Web span's `span_id` within the same trace. Missing or expired context
+produces an independent trace, as does the original W1 Web app, which does
+not forward this header. A route switch invalidates outstanding joins.
+
+The gateway tracks at most 512 pending Web spans. Overload can leave requests
+unlinked or discard samples. Do not use these samples as the request
 denominator for performance or billing.
 
 ```sh

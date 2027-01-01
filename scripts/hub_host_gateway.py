@@ -20,6 +20,8 @@ PAUSE = Path("/tmp/maintenance")
 DOMAIN = os.getenv("LAB_DOMAIN")
 TARGET = re.compile(r"api-[0-9a-f]{16}")
 SAMPLES = queue.Queue(maxsize=512)
+PARENTS = {}
+TRACE_LOCK = threading.Lock()
 
 
 @contextmanager
@@ -89,7 +91,35 @@ def flush_samples():
         print(json.dumps(SAMPLES.get(), separators=(",", ":")), flush=True)
 
 
-def sample(target, epoch, method, status, start, timeout):
+@contextmanager
+def trace(target, epoch, method, incoming=()):
+    """Only join a Web request still being handled on this exact route."""
+    trace_id, span_id = secrets.token_hex(16), secrets.token_hex(8)
+    pending = parent = None
+    if target == "web" and epoch:
+        # The external caller cannot supply the gateway's trace identity.
+        key = (epoch, method, f"00-{trace_id}-{span_id}-01")
+        with TRACE_LOCK:
+            if len(PARENTS) < SAMPLES.maxsize:
+                PARENTS[key] = (trace_id, span_id, time.monotonic() + 4)
+                pending = key
+    elif epoch and len(incoming) == 1 and len(incoming[0]) == 55:
+        with TRACE_LOCK:
+            entry = PARENTS.pop((epoch, method, incoming[0]), None)
+        if entry and time.monotonic() < entry[2]:
+            trace_id, parent, _ = entry
+    try:
+        context = dict(trace_id=trace_id, span_id=span_id)
+        if parent:
+            context["parent_span_id"] = parent
+        yield context, {"traceparent": f"00-{trace_id}-{span_id}-01"}
+    finally:
+        if pending:
+            with TRACE_LOCK:
+                PARENTS.pop(pending, None)
+
+
+def sample(target, epoch, method, status, start, timeout, context):
     # Never queue request paths, headers, bodies or exception strings. A slow
     # Docker log driver may drop samples but must not stall routed traffic.
     row = dict(
@@ -100,8 +130,7 @@ def sample(target, epoch, method, status, start, timeout):
         timeout=timeout,
         observed_at=int(time.time()),
         duration_ms=(time.monotonic_ns() - start) // 1_000_000,
-        trace_id=secrets.token_hex(16),
-        span_id=secrets.token_hex(8),
+        **context,
     )
     try:
         SAMPLES.put_nowait(row)
@@ -128,11 +157,18 @@ class Proxy(BaseHTTPRequestHandler):
             if public:
                 return self.forward("web", 8080, data, binding()[1])
             with selected() as (target, epoch):
-                self.forward(target, 8000, data, epoch)
+                incoming = self.headers.get_all("traceparent", []) if self.path == "/orders" else []
+                self.forward(target, 8000, data, epoch, incoming)
         except (OSError, ValueError, HTTPException):
             self.send_error(503)
 
-    def forward(self, target, port, data, epoch):
+    def forward(self, target, port, data, epoch, incoming=()):
+        if self.path not in ("/", "/orders"):
+            return self._forward(target, port, data, epoch, None, {})
+        with trace(target, epoch, self.command, incoming) as (context, headers):
+            self._forward(target, port, data, epoch, context, headers)
+
+    def _forward(self, target, port, data, epoch, context, headers):
         start = time.monotonic_ns()
         status, timeout = 503, False
         request = HTTPConnection(target, port, timeout=4)
@@ -147,7 +183,7 @@ class Proxy(BaseHTTPRequestHandler):
                     if time.monotonic() >= until:
                         raise
                     time.sleep(0.05)
-            request.request(self.command, self.path, data)
+            request.request(self.command, self.path, data, headers)
             res = request.getresponse()
             body = res.read((1 << 20) + 1)
             if len(body) > 1 << 20:
@@ -163,8 +199,8 @@ class Proxy(BaseHTTPRequestHandler):
             raise
         finally:
             request.close()
-            if self.path in ("/", "/orders"):
-                sample(target, epoch, self.command, status, start, timeout)
+            if context is not None:
+                sample(target, epoch, self.command, status, start, timeout, context)
 
     do_GET = do_POST = proxy
 

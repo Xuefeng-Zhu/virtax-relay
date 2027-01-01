@@ -50,10 +50,16 @@ def _pair(line, binding, now):
         row = json.loads(line, object_pairs_hook=unique)
     except ValueError:
         return None
-    if not isinstance(row, dict) or row.keys() != FIELDS:
+    if not isinstance(row, dict) or row.keys() not in (FIELDS, FIELDS | {"parent_span_id"}):
         return None
     actual = binding["actual"]
     kind = "api" if row["target"] == actual["target"] else "web"
+    parent = {}
+    if "parent_span_id" in row:
+        value = row["parent_span_id"]
+        if kind != "api" or not _valid_id(value, 16) or value == row["span_id"]:
+            return None
+        parent["parent_span_id"] = value
     status, stamp, elapsed = row["status"], row["observed_at"], row["duration_ms"]
     if not (
         row["target"] in ("web", actual["target"])
@@ -91,6 +97,7 @@ def _pair(line, binding, now):
             operation="http",
             status=result,
             duration_ms=elapsed,
+            **parent,
         ),
     )
 

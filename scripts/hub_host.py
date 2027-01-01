@@ -55,7 +55,7 @@ def seed(runtime):
         raise
 
 
-def images(cleanup):
+def images(cleanup, *, traced_web=False):
     endpoint = command("docker", "context", "inspect", "-f", "{{.Endpoints.docker.Host}}")
     require(endpoint.startswith("unix:///") and not os.getenv("DOCKER_HOST"), "Local Docker required")
     for reference in (PG, REDIS):
@@ -65,7 +65,8 @@ def images(cleanup):
     result = {}
     for name in ("web", "api", "observer", "worker"):
         tag = "relay-host-" + secrets.token_hex(8) + ":" + name
-        result[name] = build(tag, name, None if name == "worker" else PROJECT / name)
+        source = PROJECT.parent / "traced-web" if name == "web" and traced_web else PROJECT / name
+        result[name] = build(tag, name, None if name == "worker" else source)
         cleanup.callback(command, "docker", "image", "rm", tag)
     require(result["worker"] in lock.values(), "Worker digest changed")
     return result

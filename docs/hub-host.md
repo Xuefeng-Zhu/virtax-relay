@@ -12,8 +12,10 @@ directory. The public system trust store is unchanged.
 ```
 
 Use a local Docker Unix socket, OpenSSL and the two C02 data image pins already present on
-that engine. Building the four application images uses the same fixed C02 contexts, base and
-package requirements. The script prints the unique evidence directory and removes only its
+that engine. The host drill uses the four fixed C02 contexts. The controller drill
+substitutes a [trace-enabled Web image](../examples/hub/traced-web/) built locally
+on the same Python base. The W1 repositories and pins stay unchanged.
+The script prints the unique evidence directory and removes only its
 owned containers, volumes, networks and image tags at exit. Checks include TLS hostname validation
 inside the private network. No public DNS name or production certificate is required for this run.
 
@@ -25,8 +27,10 @@ local target and change just the API. The first gate must reject an upgrade. Che
 `summary.json` for `provision_recovery`, `local_releases`, the two order lists and the two sets of
 service versions. The local TLS certificates use a disposable CA with certificate-signing key usage.
 The drill starts the [diagnostics reader](hub.md#run-the-collectors) separately after
-each release. It checks paired Web and API logs and spans, a new route epoch,
-and zero VM captures from routine collection.
+each release. It requires a one-to-one match between sampled Web spans and
+child API spans, a new route epoch and zero VM captures from routine
+collection. Check `local_releases[].gateway_evidence.linked_requests` in
+`summary.json` for the observed count on each version.
 
 ## Managed Development Base
 

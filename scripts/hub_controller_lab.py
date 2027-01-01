@@ -220,7 +220,7 @@ def collect_gateway(db_url, client, actor, target, service_ids, revision_id):
         )
     )
     require(receipt["state"] == "observed" and receipt["batch_size"] > 0, "No gateway evidence")
-    counts = {}
+    counts, spans = {}, {}
     for name in ("web", "api"):
         sid = service_ids[name]
         row = client.get(f"/api/hub/projects/{pid}/services/{sid}/telemetry").json()
@@ -248,11 +248,18 @@ def collect_gateway(db_url, client, actor, target, service_ids, revision_id):
             "Uncorrelated gateway sample",
         )
         counts[name] = {field: row[field] for field in ("logs", "spans", "traces")}
+        spans[name] = [r["detail"] for r in row["samples"] if r["kind"] == "span"]
     require(
         receipt["batch_size"] == sum(v["logs"] + v["spans"] for v in counts.values()),
         "Gateway samples crossed releases",
     )
-    return counts
+    parents = {(s["trace_id"], s["span_id"]) for s in spans["web"]}
+    children = {(s["trace_id"], s.get("parent_span_id")) for s in spans["api"]}
+    require(
+        parents == children and len(parents) == counts["api"]["spans"] == counts["web"]["spans"],
+        "Incomplete Web to API traces",
+    )
+    return dict(**counts, linked_requests=len(parents))
 
 
 def exercise(db_url, built, private, stack):
@@ -272,13 +279,10 @@ def exercise(db_url, built, private, stack):
     svc_ids = {}
     for name in sorted(northwind_services(built)):
         kind = {"pg": "postgres", "redis": "redis"}.get(name, "app")
-        if name == "worker":
-            source = dict(type="image", image="lab/worker@" + built["worker"])
+        if name in ("worker", "web"):
+            source = dict(type="image", image=f"lab/{name}@" + built[name])
         elif kind == "app":
-            source = dict(
-                type="github",
-                repo="Xuefeng-Zhu/relay-lab-northwind-" + ("web" if name == "web" else "api"),
-            )
+            source = dict(type="github", repo="Xuefeng-Zhu/relay-lab-northwind-api")
         else:
             source = dict(type="managed", mode="persistent" if name == "redis" else "strict")
         svc_ids[name] = send(project + "/services", name=name, kind=kind, source=source)["id"]
@@ -456,6 +460,7 @@ def exercise(db_url, built, private, stack):
     )
     return {
         "scope": "isolated local Docker",
+        "web_fixture": "examples/hub/traced-web",
         "provision_recovery": recovery,
         "local_releases": releases,
         "release_checks": "synthetic local-only operator evidence",
@@ -484,7 +489,7 @@ def main():
     with ExitStack() as stack:
         private = Path(stack.enter_context(tempfile.TemporaryDirectory()))
         db_url = stack.enter_context(postgres(private / "pg"))
-        result = exercise(db_url, images(stack), private, stack)
+        result = exercise(db_url, images(stack, traced_web=True), private, stack)
     (out / "summary.json").write_text(json.dumps(result, indent=2))
     print("PASS", flush=True)
 
