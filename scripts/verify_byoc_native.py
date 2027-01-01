@@ -400,7 +400,7 @@ def teardown(ec2, after, tx, first, last):
 
 # Reverse edits are local verification material. Never accept a patch or a
 # filename supplied by a trial bundle. Only the caller's fixed file set is read.
-WORKER_DELTA_SHA256 = "a9b3eb6701a0d12ef8a4e69581ea2e7416f21230067c269bb6bb10dfd256df1e"
+WORKER_DELTA_SHA256 = "ad02e0646ef23ceccf6a7e0cc627681296e65e9a954e12539afceaea061d0d3f"
 
 
 def worker_delta(root):

@@ -64,8 +64,8 @@ def admit(db: Connection, actor: Access, key: str, stream_id: str, v: dict, revi
     run_id: str = v["run_id"]
     db.execute(
         "INSERT INTO runs (id, tenant, provider, task, budget_limit, deadline_at) "
-        "VALUES (%s, %s, %s, %s, %s, clock_timestamp() + interval '15 minutes')",
-        (run_id, actor.tenant, "local-fork", "workstream", v["budget"]),
+        "VALUES (%s, %s, %s, %s, %s, clock_timestamp() + %s * interval '1 minute')",
+        (run_id, actor.tenant, "local-fork", "workstream", v["budget"], v.get('factory', {}).get('minutes', 15),),
     )
     db.execute(
         "INSERT INTO policies (run_id, version, allowed) VALUES (%s, %s, %s)",
@@ -174,6 +174,18 @@ def reserve(db: Connection, rid: str, branch: str, attempt: int, binding_digest:
     )
     event(db, rid, "reserved", f"branch={branch} attempt={attempt} op={op_id}")
     return op_id
+
+
+def verify_reservation(db, rid, branch, attempt, digest):
+    row = db.execute(
+        """SELECT o.params FROM operations o JOIN reservations r
+             ON r.operation_id=o.id AND r.run_id=o.run_id AND r.effect_key=o.request_key
+           WHERE o.run_id=%s AND o.kind='evaluation' AND o.request_key=%s
+             AND o.status='running' AND r.status='held' AND r.version=1""",
+        (rid, f"evaluate:{branch}:{attempt}"),
+    ).fetchone()
+    if not row or row["params"] != {"branch": branch, "attempt": attempt, "digest": digest}:
+        raise Conflict("Reservation no longer matches this assessment")
 
 
 def resolve(db: Connection, rid: str, report: dict, digest: str) -> None:

@@ -20,41 +20,101 @@
     ]
   },
   "server/fleet.py": {
-    "current_sha256": "d1aae302cd6a5adfc2cca4d4f21ae2876db0e666151af84fe6a5485d6027dbaf",
+    "current_sha256": "4a016c2cca7f0562765130bcddeaa2f5ffe2bbe699851a684b34d6d254afbfd0",
     "restore": [
       [
-        219,
-        220,
+        0,
+        1,
+        "\"\"\"Bounded local dispatch over the normal durable operation ledger.\n"
+      ],
+      [
+        2,
+        4,
+        "Only the private single-controller launcher owns this database. A turn covers\none operation (or its reconciliation), never an entire job or approval wait.\n"
+      ],
+      [
+        218,
+        221,
+        "    def __init__(self, worker, slots, tenant_slots, *, cloud=False, native_pool=None):\n"
+      ],
+      [
+        222,
+        226,
+        "        if native_pool is not None:\n"
+      ],
+      [
+        243,
+        244,
+        "        if native_pool is None:\n"
+      ],
+      [
+        245,
+        246,
+        "        self.database = worker.database\n"
+      ],
+      [
+        249,
+        251,
         ""
       ],
       [
-        422,
+        288,
+        292,
+        "            # The launcher holds the data directory lock. A slot dies with its\n            # controller, but the operation and its send marker never do.\n"
+      ],
+      [
+        293,
+        296,
+        "                \"UPDATE fleet_jobs SET slot=NULL WHERE slot IS NOT NULL RETURNING run_id\"\n"
+      ],
+      [
         425,
+        427,
+        "        im.plan(db, self.preemption)\n"
+      ],
+      [
+        433,
+        438,
         "          WHERE ((%s AND cp.pool_id IS NOT NULL AND ({compute.CONTROL} OR lane.node IS NOT NULL))\n"
       ],
       [
-        427,
-        429,
+        440,
+        442,
         "            AND (j.status=ANY(%s::text[]) OR (r.deadline_at<=clock_timestamp() AND j.target IS NULL))\n"
       ],
       [
-        443,
-        450,
+        456,
+        463,
         ""
       ],
       [
-        664,
-        671,
+        660,
+        660,
+        "            # Ownership is session-scoped. If PostgreSQL lost the previous\n            # session after an intent or a response, reclaim just this slot.\n            if not db.execute(\"SELECT pg_try_advisory_lock(204186,%s) AS ok\", (slot,)).fetchone()[\"ok\"]:\n                return False\n"
+      ],
+      [
+        661,
+        668,
         ""
       ],
       [
-        674,
-        677,
-        "                if self.native_pool is not None:\n"
+        669,
+        686,
+        "                stale = db.execute(\n                    \"UPDATE fleet_jobs SET slot=NULL WHERE slot=%s RETURNING run_id\", (slot,)\n                ).fetchone()\n                if stale:\n                    event(\n                        db,\n                        stale[\"run_id\"],\n                        \"restart\",\n                        f\"Reclaimed slot {slot} · reconcile persisted intent\",\n                    )\n"
       ],
       [
-        692,
-        693,
+        687,
+        702,
+        ""
+      ],
+      [
+        704,
+        710,
+        ""
+      ],
+      [
+        727,
+        728,
         "                    if op is not None:\n"
       ]
     ]
@@ -81,6 +141,96 @@
         15,
         16,
         "FINAL = (\"completed\", \"cancelled\", \"expired\")\n"
+      ]
+    ]
+  },
+  "server/pair_pool.py": {
+    "current_sha256": "dd25169707a9086b1ffad5919df658b5f3e2125224a23bf6ff30e3e56fbac3b3",
+    "restore": [
+      [
+        48,
+        49,
+        "    def __init__(self, machines):\n"
+      ],
+      [
+        50,
+        51,
+        ""
+      ],
+      [
+        58,
+        59,
+        "            node = SOURCE\n"
+      ],
+      [
+        64,
+        65,
+        "            node = TARGET\n"
+      ],
+      [
+        71,
+        72,
+        "    def __init__(self, client):\n"
+      ],
+      [
+        73,
+        74,
+        "        self.machine = PinnedMachines(client.machine)\n"
+      ],
+      [
+        80,
+        83,
+        ""
+      ],
+      [
+        86,
+        92,
+        "        self.client = PinnedClient(self.client)\n        self.active = SOURCE\n"
+      ],
+      [
+        94,
+        95,
+        "        self._verify_topology(\"inspect\", {})\n        checks, ver, nodes, pool = cluster_report(self.client.cluster, False)\n"
+      ],
+      [
+        103,
+        106,
+        "            set(workers) == set(NODES) and len({n.at for n in workers.values()}) == 2,\n            \"Expected only two enrolled workers\",\n"
+      ],
+      [
+        123,
+        124,
+        "                for name in NODES\n"
+      ],
+      [
+        128,
+        132,
+        "        members = [n for n in self.client.cluster.nodes().members if n.kind == \"worker\"]\n"
+      ],
+      [
+        133,
+        135,
+        "            len(members) == 2 and {n.name for n in members} == set(NODES), \"Cluster membership changed\"\n"
+      ],
+      [
+        136,
+        137,
+        "        target = next(n for n in members if n.name == TARGET)\n"
+      ],
+      [
+        147,
+        150,
+        "            self.active != TARGET or self.health() != {SOURCE: \"dead\", TARGET: \"alive\"}\n"
+      ],
+      [
+        181,
+        182,
+        "            and vm.on == SOURCE\n"
+      ],
+      [
+        186,
+        187,
+        "        require([m.id for m in self.client.machine.list(on=SOURCE)] == [mid], \"Source not isolated\")\n"
       ]
     ]
   }

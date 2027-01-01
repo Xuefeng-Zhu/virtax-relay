@@ -8,20 +8,30 @@ import hashlib
 import json
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import timezone
 from typing import Literal, Optional
 
 import fastapi
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict
 
+from durable.worker import TRANSIENT_ERRORS
+
 from . import (
     agents,
     app_loop,
     app_routes,
+    brief_api,
+    brief_author,
+    brief_gate,
+    brief_versions,
     catalog_source,
     compute,
     controller,
+    factory_binding,
+    factory_routes,
+    flow_api,
+    flow_gate,
     form_loop,
     form_routes,
     journey_loop,
@@ -34,15 +44,16 @@ from . import (
     review_plan,
     shop_auto,
     shop_gate,
-    flow_api,
-    flow_gate,
-    brief_api, brief_author, brief_gate, brief_versions,
+    virtax_runner,
+    virtax_target,
 )
 from .access import Access
 from .db import policy
 from .execution import snapshot, workstream_plan
 from .jobs import event
+from .task_requirement import validate_requirement
 from .task_view import task_view
+from .task_workflow import TaskWorkflow
 
 ADVISORY_LOCK = 204185
 BASE_PIN = "1c6264b795492e8fdecbc82cb8802fcfbfc08d26"
@@ -271,8 +282,11 @@ def plan(repair):
     return workstream_plan(repair)
 
 
-def _now():
-    return datetime.now(timezone.utc).isoformat()
+def _now(db):
+    # The controller and workers can have different clocks. Stamp events in
+    # the same database that serializes writes to the reviewed version.
+    at = db.execute("SELECT clock_timestamp() AS at").fetchone()["at"]
+    return at.astimezone(timezone.utc).isoformat()
 
 
 def digest(v, *, prior_pins=None):
@@ -314,6 +328,8 @@ def digest(v, *, prior_pins=None):
             brief=v["brief"],
         )
     if brief_versions.is_task(v):
+        if v.get("target") or (v.get("stage") == "selected" and not v.get("target")):
+            payload["proposals"] = virtax_runner.digest_pins(v, payload["proposals"])
         payload.update(excluded=v.get("excluded",[]),design=v.get("design"),decision=v.get("decision"),amendment=v.get("amendment",""),plan_state=v.get("plan_state"))
     if _journey(v):
         payload.update({"journey": v["journey"], "question": v["question"]})
@@ -322,10 +338,19 @@ def digest(v, *, prior_pins=None):
     if "agents" in v:
         payload["agents"] = v["agents"]
         payload["runtime_pin"] = agents.runtime_pin()
+    payload.update(factory_binding.fields(v))
+    if "requirement" in v:
+        payload["requirement"] = v["requirement"]
     if v.get("guidance") is not None:
         payload["guidance"] = v["guidance"]
     blob = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()
+
+
+def _task_label(v):
+    if v.get("requirement"):
+        return v["requirement"].splitlines()[0][:90].rstrip()
+    return factory_binding.label(v)
 
 
 def _fingerprint(action, path, body):
@@ -347,7 +372,8 @@ def _public(db, actor, data):
     observed = line_ledger.observations(db, actor.tenant, active)
     for v in out["versions"]:
         if brief_versions.is_task(v) and v.get("design"):
-            from . import brief_choice as ev, brief_spec
+            from . import brief_choice as ev
+            from . import brief_spec
             if ev.modern(v):
                 v["scope_choices"] = ev.preview(v)
                 try:
@@ -403,7 +429,7 @@ def _public(db, actor, data):
         out["task"].update(
             project=latest["snapshot"]["repo"],
             revision=latest["snapshot"]["revision"],
-            blueprint="github_app",
+            blueprint=(latest["factory"]["name"] if latest.get("factory") else "github_app"),
         )
     if _form(out["versions"][-1]):
         latest = out["versions"][-1]
@@ -438,8 +464,9 @@ class JourneyBody(_Strict):
     journey: Journey | None = None
 
 
-class CreateBody(JourneyBody):
+class CreateBody(factory_binding.Fields, JourneyBody):
     blueprint: Optional[Literal["orders", "orders_live", "github_form", "github_app"]] = None
+    requirement: str | None = None
     source_ref: Optional[str] = None
     field_id: Optional[str] = None
     brief: str | None = None
@@ -471,19 +498,25 @@ class SelectBody(VersionBody):
 
 
 class Service:
+    wire_for = factory_routes.wire_for
+
     def __init__(self, database):
         self.database = database
         self._started = False
+        self.workflow = TaskWorkflow(database)
         self.order_gate = None
         self.form_gate = None
         self.app_gate = None
+        self.github_wires = {}
 
     # ---- migration (explicitly called once at startup) -------------------
     def start(self):
         if self._started:
             return
+        self.workflow.engine.migrate()
         with self.database.connect() as db, db.transaction():
             db.execute("SELECT pg_advisory_xact_lock(%s)", (ADVISORY_LOCK,))
+            factory_routes.init(self, db)
             db.execute(
                 "CREATE TABLE IF NOT EXISTS ws_lines ("
                 "tenant text NOT NULL, id text NOT NULL, data jsonb NOT NULL, "
@@ -495,7 +528,7 @@ class Service:
                 "tenant text NOT NULL, key text NOT NULL, fingerprint text NOT NULL, "
                 "id text NOT NULL, PRIMARY KEY (tenant, key))"
             )
-            # Reconcile orphaned running claims to held, referencing old attempts.
+            # Keep leased work for the scheduler. Legacy claims have no replay contract.
             rows = db.execute("SELECT tenant, id, data FROM ws_lines FOR UPDATE").fetchall()
             for row in rows:
                 data = row["data"]
@@ -503,16 +536,18 @@ class Service:
                 for v in data.get("versions", []):
                     if brief_versions.is_task(v) and v.get("plan_state")=="pending":
                         v.update(stage="held",plan_state="held")
-                        v["events"].append({"kind":"plan_held","at":_now(),"reason":"interrupted"})
+                        v["events"].append({"kind":"plan_held","at":_now(db),"reason":"interrupted"})
                         changed=True
                     if v.get("stage") == "running":
-                        if v.get("engine") == "fleet":
+                        if self.workflow.recoverable(db, row["tenant"], v, startup=True):
+                            continue
+                        if v.get("engine") == "fleet" and v.get("run_id"):
                             self._close(db, v["run_id"], "held", "Interrupted after dispatch")
                         v["stage"] = "held"
                         v["events"].append(
                             {
                                 "kind": "reconciled_held",
-                                "at": _now(),
+                                "at": _now(db),
                                 "run_id": v.get("run_id"),
                                 "reservations": v.get("reservations", []),
                                 "spent": v.get("spent", 0),
@@ -601,14 +636,14 @@ class Service:
             raise controller.Conflict("stale version/digest; only the latest version may be mutated")
         return latest
 
-    @staticmethod
-    def _pool_check(db, actor, v):
+    def _pool_check(self, db, actor, v):
+        factory_binding.guard(self, db, actor, v)
         gen = compute.require_pool(db, actor, v["pool_id"])
         if gen != v["pool_generation"]:
             raise controller.Conflict("pool generation changed; a fresh version is required")
         return gen
 
-    def _new_version(self, number, body, generation, db, actor):
+    def _new_version(self, number, body, generation, db, actor, previous=None):
         v = {
             "number": number,
             "examples": [e.model_dump() for e in body.examples],
@@ -617,6 +652,17 @@ class Service:
             "pool_id": body.pool_id,
             "pool_generation": generation,
         }
+        requirement = body.requirement if body.requirement is not None else (previous or {}).get("requirement")
+        if requirement is not None:
+            if body.blueprint not in (None, "orders") or any(
+                getattr(body, key) is not None or (previous or {}).get(key) is not None
+                for key in ("factory", "github", "target")
+            ):
+                raise fastapi.HTTPException(422, "Task requirements are only supported on local examples.")
+            try:
+                v["requirement"] = validate_requirement(requirement.strip())
+            except ValueError as exc:
+                raise fastapi.HTTPException(422, str(exc)) from exc
         try:
             if body.blueprint == "github_app":
                 if (
@@ -677,6 +723,7 @@ class Service:
                 agents.pin(_gate(self, v), v)
             except ValueError as exc:
                 raise controller.Conflict(str(exc)) from exc
+        factory_binding.bind(self, db, actor, body, v, previous)
         v["digest"] = digest(v)
         v.update(
             {
@@ -685,7 +732,7 @@ class Service:
                 "run_id": None,
                 "report": None,
                 "selection": None,
-                "events": [{"kind": "created" if number == 1 else "revised", "at": _now()}],
+                "events": [{"kind": "created" if number == 1 else "revised", "at": _now(db)}],
                 "budget": 2 + int(body.repair),
                 "spent": 0,
                 "reservations": [],
@@ -718,9 +765,11 @@ class Service:
                 raise controller.Conflict("pool_generation is stale")
             v = self._new_version(1, body, gen, db, actor)
             stream_id = "ws_" + uuid.uuid4().hex
+            factory_binding.claim(db, actor, stream_id, v)
             if brief_versions.is_task(v):
-                if not reviewed:raise fastapi.HTTPException(403,"Confirm source review and public sharing scope.")
-                call = brief_versions.prepare(self,actor,v,stream_id,plan_permit,_now())
+                if not reviewed:
+                    raise fastapi.HTTPException(403, "Confirm source review and public sharing scope.")
+                call = brief_versions.prepare(self,actor,v,stream_id,plan_permit,_now(db))
                 v["digest"]=digest(v)
             data = {
                 "id": stream_id,
@@ -736,6 +785,7 @@ class Service:
                 "version": 1,
                 "versions": [v],
             }
+            data["title"] = _task_label(v) or data["title"]
             db.execute(
                 "INSERT INTO ws_lines (tenant, id, data) VALUES (%s,%s,%s)",
                 (actor.tenant, stream_id, Jsonb(data)),
@@ -777,7 +827,7 @@ class Service:
                 )
 
             review_plan.preserve(latest, body.guidance)
-            new_v = self._new_version(latest["number"] + 1, body, gen, db, actor)
+            new_v = self._new_version(latest["number"] + 1, body, gen, db, actor, latest)
             if (
                 _journey(new_v)
                 and new_v.get("number") != 1
@@ -789,14 +839,16 @@ class Service:
                 raise controller.Conflict("a journey revision must change a meaningful field")
             if brief_versions.is_task(new_v):
                 self._role(actor, {"owner"})
-                brief_versions.revise(latest,new_v,body,_now())
+                brief_versions.revise(latest,new_v,body,_now(db))
                 new_v["digest"]=digest(new_v)
             elif body.decision is not None or body.amendment or body.excluded is not None:
                 raise controller.Conflict("This plan does not support scoped answers.")
             review_plan.reject_unchanged(latest, new_v)
+            self.workflow.supersede(db, actor.tenant, latest)
             if latest["stage"] not in ("selected", "tested"):
                 latest["stage"] = "superseded"
-                latest["events"].append({"kind": "superseded", "at": _now()})
+                latest["events"].append({"kind": "superseded", "at": _now(db)})
+            data["title"] = _task_label(new_v) or data.get("title")
             data["versions"].append(new_v)
             data["version"] = new_v["number"]
             self._save(db, actor, stream_id, data)
@@ -860,7 +912,7 @@ class Service:
             review_plan.authorize(v)
             v["stage"] = "approved"
             v["approved_by"] = self._actor_name(actor)
-            v["events"].append({"kind": "approved", "at": _now()})
+            v["events"].append({"kind": "approved", "at": _now(db)})
             self._save(db, actor, stream_id, data)
             self._record(db, actor, key, action, path, payload, stream_id)
             return _public(db, actor, data)
@@ -883,7 +935,7 @@ class Service:
             if v["stage"] != "approved" or not v.get("approved_by"):
                 raise controller.Conflict("human approval is required before run")
             if _app(v):
-                ready = bool(choose_app(v).environment().get("ready"))
+                ready = virtax_target.ready(v, lambda: bool(choose_app(v).environment().get("ready")))
             elif _form(v):
                 ready = bool(_runtime_form(v).environment().get("ready"))
             elif _orders(v):
@@ -919,23 +971,24 @@ class Service:
             v["spent"] = 0
             v["reservations"] = []
             line_ledger.admit(db, actor, key, stream_id, v, _revision(v))
-            v["events"].append({"kind": "queued", "at": _now(), "run_id": run_id})
+            self.workflow.admit(db, actor.tenant, stream_id, v, _live(v))
+            v["events"].append({"kind": "queued", "at": _now(db), "run_id": run_id})
             self._save(db, actor, stream_id, data)
             self._record(db, actor, key, action, path, payload, stream_id)
             return _public(db, actor, data)
 
-    @staticmethod
-    def _close(db, rid, stage, reason):
+    def _close(self, db, rid, stage, reason):
         # Completion releases local capacity. A held intent stays in manual review,
         # with any unknown evaluation's reservation still held, never refunded.
         ops = db.execute(
             """UPDATE fleet_jobs SET status=%s, stage=%s, reason=%s
-               WHERE run_id=%s AND status IN ('queued','running') RETURNING operation_id""",
+               WHERE run_id=%s AND status IN ('queued','running') RETURNING operation_id,slot""",
             ("held" if stage == "held" else "completed", stage, reason, rid),
         ).fetchone()
         if not ops:
             raise controller.Conflict("Run already settled")
         if stage == "held":
+            self.workflow.hold(db, rid, reason)
             db.execute(
                 """UPDATE operations SET status='review',finished_at=clock_timestamp(),error=%s
                    WHERE run_id=%s AND status IN ('running','queued')""",
@@ -944,9 +997,14 @@ class Service:
         else:
             controller.finish(db, ops["operation_id"], "succeeded", {"stage": stage})
         event(db, rid, stage, reason)
+        # Release in the same fenced transaction as the result. A stale
+        # worker's finally block must never release a successor's placement.
+        if ops["slot"] is not None:
+            db.execute("UPDATE fleet_jobs SET slot=NULL WHERE run_id=%s", (rid,))
+            event(db, rid, "release", f"Slot {ops['slot']}")
 
     def claim(self, db, job):
-        """Called under Fleet placement lock; claim once before any process starts."""
+        """Recheck authority on every turn, including after lease expiry."""
         rid = job["run_id"]
         op = db.execute(
             "SELECT * FROM operations WHERE id=%s FOR UPDATE", (job["operation_id"],)
@@ -962,12 +1020,15 @@ class Service:
             compute.validate_actor(db, actor, lock=True)
             self._role(actor, {"owner", "operator"})
             self._pool_check(db, actor, v)
+            first = op["attempts"] == 0 and op["status"] == v["stage"] == "queued"
+            resume = (
+                op["attempts"] == 1 and op["status"] == v["stage"] == "running"
+                and not _live(v) and self.workflow.recoverable(db, actor.tenant, v)
+            )
             if (
                 job["expired"]
                 or op["kind"] != "evaluate_line"
-                or op["attempts"]
-                or op["status"] != "queued"
-                or v["stage"] != "queued"
+                or not (first or resume)
                 or not v["approved_by"]
                 or digest(v) != v["digest"]
                 or v["tasks"] != plan(v["repair"])
@@ -979,18 +1040,29 @@ class Service:
             self._close(db, rid, "held", "Check current authorization or interrupted claim")
             v["stage"] = "held"
             v["events"].append(
-                {"kind": "held", "at": _now(), "reason": "Grant or claim no longer current"}
+                {"kind": "held", "at": _now(db), "reason": "Grant or claim no longer current"}
             )
             self._save(db, actor, stream_id, data)
             return False
+        if resume:
+            # One logical evaluation and budget. Worker deliveries are tracked separately.
+            event(db, rid, "resume", "Recheck the current grant and reuse completed assessments")
+            return True
+        if not self.workflow.exists(db, actor.tenant, rid):
+            # A pre-migration queued run has no external intent yet.
+            self.workflow.admit(db, actor.tenant, stream_id, v, _live(v))
         db.execute("UPDATE operations SET status='running',attempts=1 WHERE id=%s", (op["id"],))
         v["stage"] = "running"
-        v["events"].append({"kind": "run_claimed", "at": _now(), "run_id": rid})
+        v["events"].append({"kind": "run_claimed", "at": _now(db), "run_id": rid})
         self._save(db, actor, stream_id, data)
         return True
 
-    def advance(self, run_id):
-        """One slot, one bounded process group. Never replay an unresolved claim."""
+    def advance(self, run_id, lease):
+        with self.workflow.engine.maintain(lease) as activity:
+            self._evaluate(run_id, activity)
+
+    def _evaluate(self, run_id, activity):
+        lease = activity.lease
         with self.database.connect() as db, db.transaction():
             ctx = db.execute(
                 """SELECT j.tenant,j.manifest,o.params FROM fleet_jobs j
@@ -1003,15 +1075,26 @@ class Service:
         number, run_digest = version["number"], version["digest"]
         report, error = None, None
         try:
-            if not _runtime(version).environment()["ready"]:
-                raise controller.Conflict("local environment not ready")
+            if not virtax_target.ready(version, lambda: _runtime(version).environment()["ready"]):
+                raise controller.Conflict("execution environment not ready")
             with self.database.connect() as db, db.transaction():
                 compute.validate_actor(db, actor, lock=True)
                 self._pool_check(db, actor, version)
                 line_ledger.current(db, actor, stream_id, version, _revision(version))
+                self.workflow.engine.fence(db, lease)
+                if lease.tenant != actor.tenant or lease.input != {
+                    "stream": stream_id, "version": number, "digest": run_digest,
+                } or lease.name != ("relay.external" if _live(version) else "relay.local"):
+                    raise controller.Conflict("Workflow binding changed")
 
+            # A restart must visit the exact prefix of prior reservations, once and in order.
+            previous = iter(version["reservations"] if lease.attempt > 1 else ())
             def reserve(name, attempt):
-                self._reserve(actor, stream_id, number, run_id, run_digest, name, attempt)
+                prior = next(previous, None)
+                if prior is not None and prior != [name, attempt]:
+                    raise controller.Conflict("Reservation prefix changed")
+                self._reserve(actor, stream_id, number, run_id, run_digest, name, attempt,
+                              lease, reuse=prior is not None)
 
             if _live(version):
                 if actor.tenant != "atlas" or actor.role != "owner":
@@ -1023,6 +1106,7 @@ class Service:
 
                 def audit(kind, detail):
                     if kind not in (
+                        "guest_intent", "guest_verified",
                         "flow_phase", "flow_intent", "flow_result",
                         "shop_phase", "shop_intent", "shop_result",
                         "agent_intent",
@@ -1049,6 +1133,7 @@ class Service:
                         if not v.get("approved_by") or v.get("tasks") != plan(v["repair"]):
                             raise controller.Conflict("version is not approved")
                         self._pool_check(db, actor, v)
+                        self.workflow.engine.fence(db, lease)
                         line_ledger.current(db, actor, stream_id, v, _revision(v))
                         reservations = v.get("reservations") or []
                         expected = {"QA": ["A", 1], "A1": ["A", 1], "B1": ["B", 1], "B2": ["B", 2]}[step]
@@ -1059,8 +1144,14 @@ class Service:
                         def has(k, s):
                             return any(e.get("kind") == k and e.get("step") == s for e in events)
 
+                        if kind in ("guest_intent", "guest_verified"):
+                            virtax_target.record(v, kind, detail)
+                            events.append({"at": _now(db), "kind": kind, **detail})
+                            self._save(db, actor, stream_id, data)
+                            version["events"] = events
+                            return
                         if accept_shop_event(v, kind, detail):
-                            events.append({"at": _now(), "kind": kind, **detail})
+                            events.append({"at": _now(db), "kind": kind, **detail})
                             self._save(db, actor, stream_id, data)
                             version["events"] = events
                             return
@@ -1085,14 +1176,22 @@ class Service:
                                 raise controller.Conflict("agent_intent B1 requires qa_result on A1")
                             if step == "B2" and not has("qa_result", "B1"):
                                 raise controller.Conflict("agent_intent B2 requires qa_result on B1")
-                        v["events"].append({"at": _now(), "kind": kind, **detail})
+                        v["events"].append({"at": _now(db), "kind": kind, **detail})
                         self._save(db, actor, stream_id, data)
 
-                report = _runtime(version).execute(version, reserve, call, audit)
+                if brief_versions.is_task(version):
+                    report = _runtime(version).execute(version, reserve, call, audit, lane=getattr(self, "task_lane", None))
+                else:
+                    report = _runtime(version).execute(version, reserve, call, audit)
             else:
+                reserve.activity = activity.checkpoint
                 report = _runtime(version).execute(version, reserve)
             _runtime(version).validate_report(version, report)
-        except Exception as exc:  # any failure records held, never success
+        except Exception as exc:
+            # Lost PostgreSQL connectivity leaves the attempt for expiry and
+            # takeover. A live operation can already have taken effect.
+            if lease.name == "relay.local" and isinstance(exc, TRANSIENT_ERRORS):
+                raise
             error = type(exc).__name__
             if is_shop_auto(version) or is_flow(version) or brief_versions.is_task(version):
                 # Locate a held stage without logging prompts, credentials or exception bodies.
@@ -1100,9 +1199,9 @@ class Service:
                 frames = traceback.extract_tb(exc.__traceback__)
                 sites = [f"{f.name}:{f.lineno}" for f in frames if "/server/" in f.filename]
                 print("App run held", run_id, error, " > ".join(sites[-5:]), flush=True)
-        self._finalize(actor, stream_id, number, run_id, run_digest, report, error)
+        self._finalize(actor, stream_id, number, run_id, run_digest, report, error, lease)
 
-    def _reserve(self, actor, stream_id, number, run_id, run_digest, name, attempt):
+    def _reserve(self, actor, stream_id, number, run_id, run_digest, name, attempt, lease, *, reuse):
         """Synchronous durable reservation; rechecks role, grant and claim."""
         with self.database.connect() as db, db.transaction():
             db.execute("SELECT pg_advisory_xact_lock(%s)", (ADVISORY_LOCK,))
@@ -1120,19 +1219,25 @@ class Service:
                 or v["tasks"] != plan(v["repair"])
             ):
                 raise controller.Conflict("reviewed plan changed")
+            self.workflow.engine.fence(db, lease)
+            line_ledger.current(db, actor, stream_id, v, _revision(v))
             expected = [[k[0], int(k[1])] for k in plan(v["repair"]) if k[0] in "AB"]
+            if reuse:
+                if v["reservations"] != expected[:v["spent"]]:
+                    raise controller.Conflict("Invalid prior reservations")
+                line_ledger.verify_reservation(db, run_id, name, attempt, run_digest)
+                return
             if v["spent"] >= v["budget"] or v["spent"] >= len(expected):
                 raise controller.Conflict("reservation budget exhausted")
             if expected[v["spent"]] != [name, attempt]:
                 raise controller.Conflict("reservations must be claimed in order")
-            line_ledger.current(db, actor, stream_id, v, _revision(v))
             line_ledger.reserve(db, run_id, name, attempt, run_digest)
             v["reservations"].append([name, attempt])
             v["spent"] += 1
-            v["events"].append({"kind": "reserved", "at": _now(), "branch": name, "attempt": attempt})
+            v["events"].append({"kind": "reserved", "at": _now(db), "branch": name, "attempt": attempt})
             self._save(db, actor, stream_id, data)
 
-    def _finalize(self, actor, stream_id, number, run_id, run_digest, report, error):
+    def _finalize(self, actor, stream_id, number, run_id, run_digest, report, error, lease):
         try:
             with self.database.connect() as db, db.transaction():
                 db.execute("SELECT pg_advisory_xact_lock(%s)", (ADVISORY_LOCK,))
@@ -1168,13 +1273,24 @@ class Service:
                 line_records.record(db, run_id, report)
                 v["report"] = report
                 v["stage"] = "tested" if passed else "blocked"
+                self.workflow.engine.complete(lease, {
+                    "stage": v["stage"], "digest": run_digest,
+                    "candidates": {
+                        b["name"]: b["attempts"][-1]["sha256"]
+                        for b in report["branches"] if b.get("attempts") and b["attempts"][-1]["passed"]
+                    },
+                }, db=db)
                 self._close(db, run_id, v["stage"], "Independent checks complete")
-                v["events"].append({"kind": v["stage"], "at": _now()})
+                v["events"].append({"kind": v["stage"], "at": _now(db)})
                 self._save(db, actor, stream_id, data)
-        except Exception as exc:  # record held; never assume success
-            self._mark_held(actor, stream_id, number, run_id, type(exc).__name__)
+        except Exception as exc:
+            # The commit may have succeeded without sending a reply. A peer
+            # consults the ledger and only resumes an expired running attempt.
+            if lease.name == "relay.local" and isinstance(exc, TRANSIENT_ERRORS):
+                raise
+            self._mark_held(actor, stream_id, number, run_id, type(exc).__name__, lease)
 
-    def _mark_held(self, actor, stream_id, number, run_id, reason):
+    def _mark_held(self, actor, stream_id, number, run_id, reason, lease):
         try:
             with self.database.connect() as db, db.transaction():
                 db.execute("SELECT pg_advisory_xact_lock(%s)", (ADVISORY_LOCK,))
@@ -1183,14 +1299,14 @@ class Service:
                 v = self._find_version(data, number)
                 if v is None or v["stage"] != "running" or v.get("run_id") != run_id:
                     return
+                self.workflow.engine.fence(db, lease)
                 v["stage"] = "held"
                 self._close(db, run_id, "held", reason)
                 v["report"] = None
-                v["events"].append({"kind": "held", "at": _now(), "reason": reason})
+                v["events"].append({"kind": "held", "at": _now(db), "reason": reason})
                 self._save(db, actor, stream_id, data)
         except Exception:
-            # Leave the claim untouched; Service.start reconciles orphaned
-            # running versions to held on the next startup.
+            # A stale worker cannot hold a successor. Lease expiry drives reconciliation.
             pass
 
     def select(self, actor, key, profile, stream_id, body):
@@ -1250,8 +1366,9 @@ class Service:
                 if not live["allowed"] or live["version"] != 1:
                     raise controller.Conflict("Evaluation authorization changed")
                 line_records.select(db, v["run_id"], v["selection"], source)
+                self.workflow.selected(db, actor.tenant, v, self._actor_name(actor))
             v["stage"] = "selected"
-            v["events"].append({"kind": "selected", "at": _now(), "branch": body.branch})
+            v["events"].append({"kind": "selected", "at": _now(db), "branch": body.branch})
             self._save(db, actor, stream_id, data)
             self._record(db, actor, key, action, path, payload, stream_id)
             return _public(db, actor, data)
@@ -1337,6 +1454,7 @@ class Service:
 
 def install(app, database, Actor, Key, wake):
     service = Service(database)
+    factory_routes.install(app, service, Actor, Key)
     app_routes.install(app, database, Actor, Key, service)
     form_routes.install(app, database, Actor, Key, service)
     brief_gate.install(app,service,Actor,Key)

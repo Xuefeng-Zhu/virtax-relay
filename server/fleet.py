@@ -1,7 +1,7 @@
-"""Bounded local dispatch over the normal durable operation ledger.
+"""Bounded dispatch over the normal durable operation ledger.
 
-Only the private single-controller launcher owns this database. A turn covers
-one operation (or its reconciliation), never an entire job or approval wait.
+One controller owns the ledger. Trusted peers may share its workstream slots.
+A turn covers one operation or its reconciliation, never an approval wait.
 """
 
 from pathlib import Path
@@ -216,10 +216,14 @@ def admission(db, actor, manifest, *, cloud=False, provider="emulator"):
 
 
 class Fleet:
-    def __init__(self, worker, slots, tenant_slots, *, cloud=False, native_pool=None):
-        self.workstreams = None  # installed only on an isolated local demo ledger
+    def __init__(self, worker, slots, tenant_slots, *, cloud=False, native_pool=None, replay=None):
+        self.workstreams = replay
+        self.replay_only = replay is not None
         self.native_pool = native_pool
-        if native_pool is not None:
+        if self.replay_only:
+            if not cloud or worker is not None or native_pool is not None:
+                raise ValueError("A task worker cannot operate a provider")
+        elif native_pool is not None:
             if (
                 not cloud
                 or slots != 1
@@ -237,12 +241,14 @@ class Fleet:
         self.cloud = cloud
         self.preemption = True  # The matched FIFO experiment disables interruption.
         self.worker = worker
-        if native_pool is None:
+        if native_pool is None and not self.replay_only:
             worker.residents = Residents(worker.ci_folder)
-        self.database = worker.database
+        self.database = replay.database if self.replay_only else worker.database
         self.slots, self.tenant_slots = slots, tenant_slots
 
     def migrate(self, *, scoped=False):
+        if self.replay_only:
+            raise RuntimeError("Only the controller can initialize a Fleet ledger")
         with self.database.connect() as db, db.transaction():
             db.execute(Path(__file__).with_name("fleet.sql").read_text())
             db.execute(
@@ -280,10 +286,14 @@ class Fleet:
                         "Manual review",
                         "Local resident ended. Cancel and start a new reconciliation.",
                     )
-            # The launcher holds the data directory lock. A slot dies with its
-            # controller, but the operation and its send marker never do.
+            if self.workstreams:
+                self.workstreams.workflow.configure(db, self.slots, self.tenant_slots)
+            # A workstream lease can outlive the controller. The dispatch
+            # path reclaims those slots only after checking database time.
             for row in db.execute(
-                "UPDATE fleet_jobs SET slot=NULL WHERE slot IS NOT NULL RETURNING run_id"
+                """UPDATE fleet_jobs SET slot=NULL WHERE slot IS NOT NULL
+                   AND manifest->>'task' IS DISTINCT FROM 'workstream'
+                   AND pg_try_advisory_xact_lock(204186,slot) RETURNING run_id"""
             ):
                 event(db, row["run_id"], "restart", "Controller restarted · reconcile persisted intent")
 
@@ -413,16 +423,19 @@ class Fleet:
                 return None
         elif self.cloud:
             compute.heartbeat(db)
-        im.plan(db, self.preemption)
+        if not self.replay_only:
+            im.plan(db, self.preemption)
         row = db.execute(
             f"""SELECT j.run_id,lane.node,cp.generation AS pool_epoch,{compute.CONTROL} AS control
           FROM fleet_jobs j JOIN runs r ON r.id=j.run_id AND r.tenant=j.tenant
           LEFT JOIN operations o ON o.id=j.operation_id
           LEFT JOIN intermission i ON i.run_id=j.run_id
           {compute.PLACEMENT}
-          WHERE ((%s AND cp.pool_id IS NOT NULL AND ({compute.CONTROL} OR lane.node IS NOT NULL
+          WHERE {self.workstreams.workflow.eligible if self.workstreams else 'TRUE'}
+            AND {self.workstreams.workflow.local if self.replay_only else 'TRUE'}
+            AND ((%s AND cp.pool_id IS NOT NULL AND ({compute.CONTROL} OR lane.node IS NOT NULL
              OR (r.task='workstream' AND (j.pool_generation<>cp.generation OR cp.status<>'ready'
-                 OR cp.last_seen<statement_timestamp()-interval '45 seconds' OR o.status='running'))))
+                 OR cp.last_seen<statement_timestamp()-interval '45 seconds'))))
              OR (NOT %s AND j.pool_id IS NULL))
             AND j.slot IS NULL AND NOT EXISTS(SELECT 1 FROM fleet_jobs WHERE slot=%s)
             AND (j.status=ANY(%s::text[]) OR (r.task<>'workstream' AND r.deadline_at<=clock_timestamp()
@@ -645,22 +658,32 @@ class Fleet:
         if self.native_pool is not None:
             self.native_pool.refresh(self.database)
         with self.database.connect() as db:
-            # Ownership is session-scoped. If PostgreSQL lost the previous
-            # session after an intent or a response, reclaim just this slot.
-            if not db.execute("SELECT pg_try_advisory_lock(204186,%s) AS ok", (slot,)).fetchone()["ok"]:
-                return False
             with db.transaction():
+                if self.workstreams:
+                    db.execute("SET LOCAL idle_in_transaction_session_timeout='5s'")
+                    db.execute("SET LOCAL lock_timeout='3s'")
+                if not db.execute(
+                    "SELECT pg_try_advisory_xact_lock(204186,%s) AS ok", (slot,)
+                ).fetchone()["ok"]:
+                    return False
                 db.execute("SELECT pg_advisory_xact_lock(204185)")
-                stale = db.execute(
-                    "UPDATE fleet_jobs SET slot=NULL WHERE slot=%s RETURNING run_id", (slot,)
-                ).fetchone()
-                if stale:
-                    event(
-                        db,
-                        stale["run_id"],
-                        "restart",
-                        f"Reclaimed slot {slot} · reconcile persisted intent",
-                    )
+                if self.replay_only:
+                    limits = self.workstreams.workflow.limits(db)
+                    if slot > limits["slots"]:
+                        return False
+                    self.tenant_slots = limits["tenant_slots"]
+                if self.workstreams:
+                    self.workstreams.workflow.reclaim(db, local_only=self.replay_only)
+                if not self.replay_only:
+                    stale = db.execute(
+                        """UPDATE fleet_jobs SET slot=NULL WHERE slot=%s
+                           AND manifest->>'task' IS DISTINCT FROM 'workstream' RETURNING run_id""",
+                        (slot,),
+                    ).fetchone()
+                    if stale:
+                        event(
+                            db, stale["run_id"], "restart", f"Reclaimed slot {slot} · reconcile persisted intent"
+                        )
                 rid = self.claim(db, slot)
                 local_fork = (
                     rid
@@ -669,12 +692,24 @@ class Fleet:
                         "SELECT 1 FROM runs WHERE id=%s AND provider='local-fork'", (rid,)
                     ).fetchone()
                 )
+                if local_fork:
+                    # Claim the durable activity and its placement in the same commit.
+                    lease = self.workstreams.workflow.begin(db, rid, slot)
+                elif rid:
+                    if self.replay_only:
+                        raise Conflict("Expected a replayable local task")
+                    # Only non-leased provider work needs the session lock.
+                    db.execute("SELECT pg_advisory_lock(204186,%s)", (slot,))
             if not rid:
                 return rid is False
+            if local_fork:
+                # No session lock or placement connection lives through the
+                # work. The result transaction releases the slot on success.
+                db.close()
+                self.workstreams.advance(rid, lease)
+                return True
             try:
-                if local_fork:
-                    self.workstreams.advance(rid)
-                elif self.native_pool is not None:
+                if self.native_pool is not None:
                     # A native Worker always takes its provider-wide lock. This
                     # private ledger admits one run and one dispatch at a time.
                     self.native_pool.check_ledger(db, rid)

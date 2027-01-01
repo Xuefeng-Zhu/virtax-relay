@@ -78,7 +78,7 @@ def complete(service, actor, stream_id, v, call):
                 )
                 cur["design"] = design
                 cur["plan_state"] = "ready"
-                events.append({"kind": "plan_result", "at": ws._now(), "meta": meta})
+                events.append({"kind": "plan_result", "at": ws._now(db), "meta": meta})
                 cur["digest"] = ws.digest(cur)
                 brief_spec.validate_spec(cur)
             except Exception as exc:
@@ -86,7 +86,7 @@ def complete(service, actor, stream_id, v, call):
                 reason = exc.reason if isinstance(exc, _Held) else "unknown"
                 del events[mark:]
                 cur.update(stage="held", plan_state="held", design=None)
-                events.append({"kind": "plan_held", "at": ws._now(), "reason": reason})
+                events.append({"kind": "plan_held", "at": ws._now(db), "reason": reason})
             service._save(db, actor, stream_id, data)
     # service.get enforces actor access; never return internal views directly.
     return service.get(actor, stream_id)

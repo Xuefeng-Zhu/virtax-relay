@@ -108,7 +108,13 @@ def test_worker_reverse_edits_verify_both_current_and_trial_bytes(tmp_path):
     original = dict(
         row.split("  ")[::-1] for row in (proof.DEFAULT / "sources.txt").read_text().splitlines()
     )
+    # The two-worker adapter was shipped with the later pair trial.
+    pair = proof.DEFAULT.parent / "byoc-pair" / "sources.txt"
+    original["server/pair_pool.py"] = dict(
+        row.split("  ")[::-1] for row in pair.read_text().splitlines()
+    )["server/pair_pool.py"]
     assert set(changes) == {
+        "server/pair_pool.py",
         "server/controller.py",
         "server/fleet.py",
         "server/fleet.sql",

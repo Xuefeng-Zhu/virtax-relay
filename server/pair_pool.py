@@ -46,8 +46,9 @@ def inventory(client):
 class PinnedMachines:
     """The SDK placement is a hard request. No implicit automatic placement."""
 
-    def __init__(self, machines):
+    def __init__(self, machines, source=SOURCE, target=TARGET):
         self.machines = machines
+        self.source, self.target = source, target
 
     def __getattr__(self, name):
         return getattr(self.machines, name)
@@ -55,37 +56,43 @@ class PinnedMachines:
     def create(self, start, *, labels, **options):
         kind = labels.get("relay-kind")
         if kind == "start" and isinstance(start, virtax.FromOci):
-            node = SOURCE
+            node = self.source
         elif (
             kind == "restore"
             and isinstance(start, virtax.FromPoint)
             and labels.get("relay-point") == start.point
         ):
-            node = TARGET
+            node = self.target
         else:
             raise ReviewRequired("Unexpected allocation")
         return self.machines.create(start, on=node, labels=labels, **options)
 
 
 class PinnedClient:
-    def __init__(self, client):
+    def __init__(self, client, source=SOURCE, target=TARGET):
         self.client = client
-        self.machine = PinnedMachines(client.machine)
+        self.machine = PinnedMachines(client.machine, source, target)
 
     def __getattr__(self, name):
         return getattr(self.client, name)
 
 
 class PairAdapter(native.NativeProvider):
+    source, target = SOURCE, TARGET
+    workers = NODES
+
     def __init__(self):
         super().__init__()
         require(self.endpoint.startswith("cluster:"), "Expected the local two-worker control")
-        self.client = PinnedClient(self.client)
-        self.active = SOURCE
+        self.client = PinnedClient(self.client, self.source, self.target)
+        self.active = self.source
+
+    def _report(self):
+        self._verify_topology("inspect", {})
+        return cluster_report(self.client.cluster, False)
 
     def inspect_pool(self):
-        self._verify_topology("inspect", {})
-        checks, ver, nodes, pool = cluster_report(self.client.cluster, False)
+        checks, ver, nodes, pool = self._report()
         require(
             virtax.__version__ == SDK
             and ver.build == CLUSTER_BUILD
@@ -94,8 +101,9 @@ class PairAdapter(native.NativeProvider):
         )
         workers = {n.name: n for n in nodes.members if n.kind == "worker"}
         require(
-            set(workers) == set(NODES) and len({n.at for n in workers.values()}) == 2,
-            "Expected only two enrolled workers",
+            set(workers) == set(self.workers)
+            and len({n.at for n in workers.values()}) == len(self.workers),
+            "Unexpected worker membership",
         )
         free = sum(v.size - v.used for v in pool.volumes) - pool.reserve
         require(
@@ -113,16 +121,20 @@ class PairAdapter(native.NativeProvider):
                     memory_mib=workers[name].memory_total // (1 << 20),
                     health=workers[name].health,
                 )
-                for name in NODES
+                for name in self.workers
             ],
         )
 
     def health(self):
-        members = [n for n in self.client.cluster.nodes().members if n.kind == "worker"]
+        return self._health(self.client.cluster.nodes())
+
+    def _health(self, nodes):
+        members = [n for n in nodes.members if n.kind == "worker"]
         require(
-            len(members) == 2 and {n.name for n in members} == set(NODES), "Cluster membership changed"
+            len(members) == len(self.workers) and {n.name for n in members} == set(self.workers),
+            "Cluster membership changed",
         )
-        target = next(n for n in members if n.name == TARGET)
+        target = next(n for n in members if n.name == self.target)
         require(
             target.membership == "serving" and target.placement == "included" and not target.held,
             "Target ineligible",
@@ -133,7 +145,9 @@ class PairAdapter(native.NativeProvider):
         if kind not in {"start", "checkpoint", "mutate", "restore", "inspect", "destroy"}:
             raise ReviewRequired("Trial operation not permitted")
         if kind == "restore" and (
-            self.active != TARGET or self.health() != {SOURCE: "dead", TARGET: "alive"}
+            self.active != self.target
+            or self.health()
+            != {name: "dead" if name == self.source else "alive" for name in self.workers}
         ):
             raise ReviewRequired("Restore requires confirmed source loss")
         if kind in {"mutate", "inspect", "checkpoint"} and self._machine(args).on != self.active:
@@ -165,12 +179,12 @@ class PairAdapter(native.NativeProvider):
         require(
             vm.id == mid
             and native._boot(vm) == branch["disk_id"]
-            and vm.on == SOURCE
+            and vm.on == self.source
             and not vm.moving
             and not vm.arriving,
             "Source placement changed",
         )
-        require([m.id for m in self.client.machine.list(on=SOURCE)] == [mid], "Source not isolated")
+        require([m.id for m in self.client.machine.list(on=self.source)] == [mid], "Source not isolated")
 
     def empty(self):
         return inventory(self.client)
