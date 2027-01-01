@@ -84,3 +84,9 @@ decisions and the matching deployed revision. The printed directory contains
 `run.json` and one folder per width. Each folder holds 29 browser states,
 two preview screenshots and `browser.json`. The worker simulates VM, Agent,
 GitHub and external provider results.
+
+The browser records named interactive controls from Chrome's accessibility
+tree at every state. Each confirmation must initially focus Cancel. On desktop
+the test first uses Enter, Tab and Escape, checks that focus returns to the
+trigger and confirms the write count stayed unchanged. It then reopens the
+dialog to submit. These checks do not measure speech output from a screen reader.

@@ -17,7 +17,7 @@ const expected = [
   'approve_plan', 'share_preview', 'accept', 'open_pr', 'check_pr', 'approve_deployment', 'close',
 ]
 const report = { scope: 'Local Q04, controlled workers and synthetic external services',
-  width, height, touch, states: [], writes: [], errors: [], passed: false }
+  width, height, touch, states: [], writes: [], accessibility: [], cancellations: [], errors: [], passed: false }
 const file = name => path.join(out, name)
 const task = 'Verify shipment receipts'
 
@@ -66,6 +66,8 @@ async function advance(...steps) {
 }
 
 async function journey(page) {
+  const ax = await page.context().newCDPSession(page)
+  const controls = new Set(['link', 'button', 'combobox', 'textbox', 'tab', 'checkbox', 'searchbox'])
   const role = (kind, name) => page.getByRole(kind, { name, exact: true })
   const btn = name => role('button', name)
   const link = name => role('link', name)
@@ -87,14 +89,36 @@ async function journey(page) {
     // On phones, compensation receipts and closure evidence fall below the fold.
     const fullPage = touch && !(await page.getByRole('alertdialog').isVisible())
     await page.screenshot({ path: file(name + '.png'), animations: 'disabled', fullPage })
+    const { nodes } = await ax.send('Accessibility.getFullAXTree')
+    const active = nodes.filter(n => !n.ignored && controls.has(n.role.value))
+    assert(active.length > 0, 'No exposed controls at ' + name)
+    assert(active.every(n => n.name?.value?.trim()), 'Unnamed control at ' + name)
+    report.accessibility.push({ state: name, namedControls: active.length })
     report.states.push(name)
   }
   const confirm = async (label, state) => {
-    await open(btn(label))
     const dialog = role('alertdialog', label)
+    const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true })
+    const submit = dialog.getByRole('button', { name: 'Confirm ' + label.toLowerCase(), exact: true })
+    const trigger = btn(label)
+    if (!touch) {
+      const writes = report.writes.length
+      await trigger.focus()
+      await page.keyboard.press('Enter')
+      await cancel.and(page.locator(':focus')).waitFor()
+      await page.keyboard.press('Tab')
+      await submit.and(page.locator(':focus')).waitFor()
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'hidden' })
+      await trigger.and(page.locator(':focus')).waitFor()
+      assert.equal(report.writes.length, writes, 'Cancelled approval issued a write')
+      report.cancellations.push(label)
+    }
+    await open(trigger)
     await dialog.waitFor()
+    await cancel.and(page.locator(':focus')).waitFor()
     if (state) await mark(state)
-    await open(dialog.getByRole('button', { name: 'Confirm ' + label.toLowerCase(), exact: true }))
+    await open(submit)
     await dialog.waitFor({ state: 'hidden' })
   }
   const refresh = async (...steps) => {
@@ -252,7 +276,9 @@ async function journey(page) {
   await seen('No open incidents')
   await seen('Merged')
   await mark('29-overview-result')
+  await ax.detach()
   assert.equal(report.states.length, 29)
+  assert.equal(report.cancellations.length, touch ? 0 : expected.length - 1)
   assert.deepEqual(report.writes, expected)
   assert.deepEqual(report.errors, [])
 }
