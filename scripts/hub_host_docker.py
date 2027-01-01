@@ -362,13 +362,65 @@ class DockerHost(GatewayReader):
     def read_route(self):
         return self._gateway("read")
 
-    def switch(self, old, new):
+    def recovery_host(self):
+        # Local controller profile only. This name is not physical placement evidence.
+        return self.name
+
+    def recovery_formats(self, old, new):
+        """Read live compatibility without changing migrations, rows or queued work."""
+        self.validate(old)
+        self.validate(new)
+        require(self.read_route() == self.target(old), "Unexpected source")
+        if self._gateway("writable") != "open":
+            return {}
+        if self._sql("SELECT id FROM relay_migrations ORDER BY id") != "orders-v1":
+            return {}
+        schema = self._sql(
+            """SELECT column_name,data_type FROM information_schema.columns
+            WHERE table_schema='public' AND table_name='orders' ORDER BY ordinal_position"""
+        )
+        if schema.splitlines() != ["id|integer", "format|integer", "state|text"]:
+            return {}
+        if (
+            self._sql(
+                """SELECT EXISTS(SELECT 1 FROM orders
+            WHERE state IN ('ready','queued') AND format IS DISTINCT FROM 1)"""
+            )
+            != "f"
+        ):
+            return {}
+        # A bounded read of the pending queue. Quarantined dead letters stay untouched.
+        check = """local length = redis.call('LLEN', 'dispatch')
+if length > 256 then return 0 end
+for _,raw in ipairs(redis.call('LRANGE', 'dispatch', 0, -1)) do
+    if string.len(raw) > 128 then return 0 end
+    local ok, msg = pcall(cjson.decode, raw)
+    if not ok or type(msg) ~= 'table' or msg.format ~= 1 or type(msg.order_id) ~= 'number'
+        or msg.order_id < 1 or msg.order_id >= 1000000 or msg.order_id % 1 ~= 0 then return 0 end
+end
+return 1"""
+        if self._exec("redis", "redis-cli", "--raw", "EVAL_RO", check, "0") != "1":
+            return {}
+        return {"migration": ["orders-v1"] * 2, "queue": ["dispatch-v1"] * 2, "data": ["rows-v1"] * 2}
+
+    def hold(self, route):
+        require(self._gateway("hold", route) == "held", "Unconfirmed route hold")
+        owned = self.inventory()
+        writers = [owned[name] for name in ("cron", "worker")]
+        self.docker("stop", "-t", "3", *writers)
+        states = self.docker("inspect", "-f", "{{.State.Running}}", *writers)
+        require(states.splitlines() == ["false", "false"], "Unconfirmed application hold")
+
+    def pause_recovery(self, source):
+        return self._gateway("pause", source)
+
+    def switch(self, old, new, *, deadline=None):
         version = self.docker(
             "inspect", "-f", '{{index .Config.Labels "hub.version"}}', self.inventory()[new]
         )
         require(new == "api-" + version[:16], "Mismatched API target")
         target = self._exec(new, "python", "-c", "import os; print(os.environ['API_VERSION'])")
-        self._gateway("switch", old, new, target)
+        self._gateway("switch", old, new, target, *([deadline] if deadline is not None else []))
 
     def discard(self, alias):
         require(
@@ -486,7 +538,7 @@ with urllib.request.urlopen("http://" + sys.argv[1] + ":8000/orders", timeout=3)
         if service != "api":
             self.docker("restart", "-t", "3", cid)
             return
-        self._gateway("pause", alias)
+        deadline = self._gateway("pause", alias)
         try:
             self.docker("restart", "-t", "1", cid)
             wait(
@@ -502,7 +554,7 @@ with urllib.request.urlopen("http://" + sys.argv[1] + ":8000/orders", timeout=3)
                 5,
             )
         finally:
-            self._gateway("resume")
+            self._gateway("resume", alias, deadline)
 
     def logs(self, service):
         alias = self.alias(service)

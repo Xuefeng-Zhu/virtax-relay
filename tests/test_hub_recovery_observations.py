@@ -135,6 +135,10 @@ def test_recovered_services_and_gateway_replace_the_deployment_binding(hub, stat
         # deployment even when its generation, images and revision still match.
         assert provider.evidence(h.pid) == []
         read.assert_not_called()
+        if state == "intervention":
+            services = h.get(h.path + "/services")["items"]
+            assert len(services) == 6
+            assert all(s["status"] == "degraded" and s["health"] == "unknown" for s in services)
         return
     services = h.get(h.path + "/services")["items"]
     assert len(services) == 6 and all(s["status"] == "ready" for s in services)

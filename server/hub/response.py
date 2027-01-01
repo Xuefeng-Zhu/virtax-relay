@@ -10,8 +10,9 @@ from psycopg.types.json import Jsonb
 from ..hub_host import HostIntent
 from ..hub_recovery import RecoveryCoordinator
 from . import monitor
+from .app_recovery import ApplicationBackend, observe
 from .identity import require
-from .runtime import Journal, check_allocation
+from .runtime import Journal, _manifest, check_allocation
 
 _APPROVED = """exists(select 1 from hub_deployment d
  where d.project_id=e.project_id and d.environment_id=e.id
@@ -30,9 +31,10 @@ _CURRENT = f"""select 1 from hub_environment e
 class Recovery:
     project = staticmethod(monitor.project)
 
-    def __init__(self, database, backend_for, policy, *, inventory=None):
+    def __init__(self, database, backend_for, policy, *, inventory=None, application_runtime=None):
         self.database, self.backend_for, self.policy = database, backend_for, policy
         self.inventory = inventory
+        self.application_runtime = application_runtime
 
     def _authorized(self, op, target):
         current = op["intent"]["revision_id"]
@@ -81,7 +83,28 @@ class Recovery:
 
     def lookup(self, op):
         result = self._stored(op, self._journal(op, lambda: True).state)
-        if result and result.get("allocation"):
+        if result and "actual" in result:
+            if not self.application_runtime or not self._authorized(op, result["revision_id"]):
+                return None
+            scope = (op["project_id"], op["environment_id"], op["generation"])
+            with self.database.connect() as db:
+                manifest = _manifest(db, scope[0], result["revision_id"])
+            runtime = self.application_runtime(scope)
+            if (
+                result["writer_generation"] != scope[2]
+                or runtime.recovery_host() != result["host_id"]
+                or result.get("allocation") != op["intent"].get("allocation")
+                or (
+                    result.get("allocation")
+                    and (
+                        self.inventory is None
+                        or self.inventory(op, runtime.current_machine()) != result["allocation"]
+                    )
+                )
+                or observe(runtime, manifest, scope) != result["actual"]
+            ):
+                return None
+        elif result and result.get("allocation"):
             if self.inventory is None or not self._authorized(op, result["revision_id"]):
                 return None
             backend = self.backend_for((op["project_id"], op["environment_id"]))
@@ -107,6 +130,8 @@ class Recovery:
 
         journal = self._journal(op, check)
         if stored := self._stored(op, journal.state):
+            if "actual" in stored:
+                return require(self.lookup(op))
             return stored
         intervention = self._receipt(op, current, op["generation"])
         if journal.state:  # An earlier attempt has an unknown outcome.
@@ -131,9 +156,11 @@ class Recovery:
 
         policy = self.policy(op)
         action, revision = policy.get("action"), policy.get("revision_id")
+        application = self.application_runtime is not None and action in ("restart", "rollback")
+        check_formats = application or bool(policy.get("formats"))
         eligible = bool(revision) and (
-            (action == "restart" and revision == current and bool(policy.get("formats")))
-            or (action == "rollback" and revision != current and bool(policy.get("formats")))
+            (action == "restart" and revision == current and check_formats)
+            or (action == "rollback" and revision != current and check_formats)
             or (action == "takeover" and revision == current and bool(policy.get("target_host")))
         )
         if not eligible or not self._authorized(op, revision):
@@ -141,7 +168,10 @@ class Recovery:
         target = revision
         check()
 
-        backend = self.backend_for((op["project_id"], op["environment_id"]))
+        if application:
+            backend = ApplicationBackend(self.database, self.application_runtime, op, policy, check)
+        else:
+            backend = self.backend_for((op["project_id"], op["environment_id"]))
         allocation = op["intent"].get("allocation")
         current_host = backend.current_host()
         if allocation:
@@ -183,7 +213,8 @@ class Recovery:
             result = engine.takeover(parent, host, target, backend.evidence())
         else:
             check()
-            result = engine.recover(parent, action, target, policy["formats"])
+            formats = backend.formats() if application else policy.get("formats")
+            result = engine.recover(parent, action, target, formats)
 
         generation = op["generation"] + (action == "takeover")
         if (
@@ -191,11 +222,15 @@ class Recovery:
             or result.get("revision_id") != target
             or result.get("generation") != generation
         ):
+            if application and backend.alert:
+                intervention["alert"] = backend.alert
             return finish(intervention)
         receipt = dict(
             self._receipt(op, target, generation, True),
             host_id=result.get("host_id", journal.state["host_id"]),
         )
+        if application:
+            receipt["actual"] = require(backend.actual)
         if allocation:
             check()
             receipt["allocation"] = self.inventory(

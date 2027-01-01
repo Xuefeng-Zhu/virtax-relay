@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROUTE = Path("/tmp/active")
 PAUSE = Path("/tmp/maintenance")
+HOLD = Path("/tmp/recovery-hold")
 DOMAIN = os.getenv("LAB_DOMAIN")
 TARGET = re.compile(r"api-[0-9a-f]{16}")
 SAMPLES = queue.Queue(maxsize=512)
@@ -58,14 +59,48 @@ def check(alias, version):
         http.close()
 
 
-def switch(expected, target, version):
+def publish(target):
+    temp = ROUTE.with_suffix(".tmp")
+    temp.write_text(json.dumps(dict(target=target, epoch=secrets.token_hex(16))))
+    os.replace(temp, ROUTE)
+
+
+def hold(expected):
+    """Drain admitted API calls and keep the route stopped across restarts."""
+    with lock("route", write=True):
+        if read() != expected or not TARGET.fullmatch(expected):
+            raise ValueError("changed target")
+        HOLD.touch()
+        with lock(expected, write=True):
+            return HOLD.exists()
+
+
+def pause(expected):
+    with lock("route", write=True):
+        if expected != read() or not TARGET.fullmatch(expected) or HOLD.exists():
+            raise ValueError
+        with lock(expected, write=True):
+            deadline = str(time.monotonic() + 3)
+            PAUSE.write_text(deadline)
+            return deadline
+
+
+def switch(expected, target, version, deadline=None):
     check(target, version)
     with lock("route", write=True):
-        if read() != expected:
+        if read() != expected or HOLD.exists():
             raise ValueError("changed target")
-        temp = ROUTE.with_suffix(".tmp")
-        temp.write_text(json.dumps(dict(target=target, epoch=secrets.token_hex(16))))
-        os.replace(temp, ROUTE)
+        if deadline is not None:
+            if (
+                not PAUSE.exists()
+                or PAUSE.read_text() != deadline
+                or time.monotonic() >= float(deadline)
+            ):
+                raise ValueError("expired recovery check")
+        elif PAUSE.exists() and time.monotonic() < float(PAUSE.read_text()):
+            raise ValueError("recovery pending")
+        publish(target)
+        PAUSE.unlink(missing_ok=True)
 
 
 @contextmanager
@@ -73,9 +108,9 @@ def selected():
     while True:
         with lock("route"):
             current, epoch = binding()
-            if not TARGET.fullmatch(current):
+            if not TARGET.fullmatch(current) or HOLD.exists():
                 raise ValueError
-            if not PAUSE.exists() or float(PAUSE.read_text()) < time.monotonic():
+            if not PAUSE.exists() or float(PAUSE.read_text()) <= time.monotonic():
                 lease = lock(current)
                 lease.__enter__()
                 break
@@ -149,6 +184,8 @@ class Proxy(BaseHTTPRequestHandler):
         valid = ("/", "/orders") if public else ("/orders", "/take", "/finish")
         if self.path not in valid:
             return self.send_error(404)
+        if HOLD.exists():
+            return self.send_error(503)
         length = int(self.headers.get("Content-Length", "0"))
         if not 0 <= length <= 8192:
             return self.send_error(413)
@@ -208,17 +245,21 @@ class Proxy(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     action, *args = sys.argv[1:]
     if action == "switch":
-        switch(args[0], args[1], int(args[2]))
+        switch(args[0], args[1], int(args[2]), *args[3:])
     elif action == "read":
         print(read())
+    elif action == "hold":
+        if hold(args[0]):
+            print("held")
+    elif action == "writable":
+        print("held" if HOLD.exists() else "open")
     elif action == "pause":
-        with lock("route", write=True):
-            if args[0] != read() or not TARGET.fullmatch(args[0]):
-                raise ValueError
-            with lock(args[0], write=True):
-                PAUSE.write_text(str(time.monotonic() + 3))
+        print(pause(args[0]))
     elif action == "resume":
         with lock("route", write=True):
+            if args[0] != read() or HOLD.exists() or PAUSE.read_text() != args[1]:
+                raise ValueError
+            publish(args[0])
             PAUSE.unlink(missing_ok=True)
     elif action == "drain":
         if not TARGET.fullmatch(args[0]) or args[0] == read():

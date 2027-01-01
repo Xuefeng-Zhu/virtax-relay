@@ -28,6 +28,7 @@ from server.hub_build import northwind_services, revision
 from server.hub_host import require
 from server.local import ROOT, postgres
 
+from . import hub_app_recovery_lab
 from .hub_host import DockerHost, images, seed
 
 CRASH = 79
@@ -316,7 +317,9 @@ def exercise(db_url, built, private, stack):
     )
 
     def operator(command, body):
-        options = ["--manifest"] if command == "stage-release" else ["--feature", "release", "--receipt"]
+        options = (
+            ["--manifest"] if command == "stage-release" else ["--feature", body["feature"], "--receipt"]
+        )
         raw = json.dumps(body, sort_keys=True).encode()
         with tempfile.NamedTemporaryFile(dir=private) as file:
             file.write(raw)
@@ -458,7 +461,7 @@ def exercise(db_url, built, private, stack):
         runtime.tls()["orders"] == [[1121, "shipped"]] and target.tls()["orders"] == [],
         "Cross-environment order leakage",
     )
-    return {
+    report = {
         "scope": "isolated local Docker",
         "web_fixture": "examples/hub/traced-web",
         "provision_recovery": recovery,
@@ -474,6 +477,16 @@ def exercise(db_url, built, private, stack):
         "pending_reviews": client.get("/api/hub").json()["reviews"],
         "actual": actual,
     }
+    checks = {
+        key: f"synthetic-local-only/42/{key}"
+        for key in ("failover", "sync", "isolation", "latency", "joint_drill", "recovery")
+    }
+    gate = operator(
+        "activate", dict(scope, feature="recovery", revision_id=new, passed=True, checks=checks)
+    )
+    require(gate["enabled"], "Missing trial recovery gate")
+    report["application_recovery"] = hub_app_recovery_lab.run(database, actor, target, svc_ids, rid, new)
+    return report
 
 
 def main():

@@ -521,6 +521,16 @@ def project(db, op, receipt):
         db.execute("UPDATE hub_incident SET recovery=%s WHERE id=%s", (state, iid))
         note(db, pid, iid, "Service recovery · " + state)
         if state == "intervention" and receipt.get("alert"):
+            # Applications may now be held or partially switched. Discard stale
+            # green checks, retaining the placement needed by the next operator.
+            prior = env["observed"]
+            observed = {k: prior[k] for k in ("allocation", "host") if k in prior}
+            for service in db.execute("SELECT id FROM hub_service WHERE project_id=%s", (pid,)):
+                observed[service["id"]] = dict(status="degraded", health="unknown")
+            db.execute(
+                "UPDATE hub_environment SET observed=%s,updated_at=now() WHERE id=%s",
+                (Jsonb(observed), eid),
+            )
             note(
                 db,
                 pid,
