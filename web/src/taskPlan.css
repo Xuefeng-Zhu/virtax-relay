@@ -100,9 +100,9 @@
   font-style: italic;
 }
 .taskDelta:not(:first-child) {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rui-line);
+  margin-top: var(--rs-card-gap);
+  padding-top: var(--rs-card-gap);
+  border-top: var(--rs-card-border);
 }
 .taskDelta b {
   background: var(--rui-peach);
@@ -135,10 +135,23 @@
 }
 .taskChoice {
   align-items: flex-start;
-  padding: 12px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
   cursor: pointer;
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
+}
+.taskChoice:hover {
+  background: var(--rui-soft);
+}
+.taskChoice span,
+.taskChoice strong {
+  font-size: var(--rs-list-title);
+  font-weight: 550;
+}
+.taskChoice small {
+  display: block;
+  font-size: var(--rs-list-meta);
+  font-weight: 400;
 }
 .taskChoice:has(:checked) {
   background: var(--rui-peach);
@@ -225,13 +238,12 @@
 .wi-group .wi-row-title {
   white-space: normal;
   overflow-wrap: anywhere;
-  font-weight: 590;
 }
 .fleet .ovSummary[data-task-focus='true'] {
   background: var(--rui-soft);
   color: var(--rui-ink);
-  border: 1px solid var(--rui-line);
-  padding: 16px 20px;
+  border: var(--rs-card-border);
+  padding: var(--rs-panel-pad);
   border-radius: var(--rui-radius-lg);
 }
 .ovSummary[data-task-focus='true'] :is(p, .ovCapacity b, .ovAttention > .lucide) {

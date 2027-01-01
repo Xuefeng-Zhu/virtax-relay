@@ -124,15 +124,17 @@
 
 .rdGroup ul {
   min-width: 0;
-  margin: 0;
+  margin: 0 0 0 var(--rd-inbox-pad);
   padding: 0;
   list-style: none;
+  border-top: var(--rs-card-border);
 }
 
 .rdGroup li {
   min-width: 0;
   margin: 0;
   padding: 0;
+  border-bottom: var(--rs-card-border);
 }
 
 .rdReviewLink {
@@ -141,9 +143,8 @@
   justify-content: center;
   gap: 4px;
   min-width: 0;
-  min-height: 72px;
-  margin-left: var(--rd-inbox-pad);
-  padding: 12px var(--rd-inbox-pad) 12px 16px;
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
   color: inherit;
   text-decoration: none;
 }
@@ -169,14 +170,14 @@
 
 .rdReviewTitle {
   color: var(--rui-ink);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--rs-list-title);
+  font-weight: 550;
   line-height: 22px;
 }
 
 .rdReviewSubtitle {
   color: var(--rui-muted);
-  font-size: 13px;
+  font-size: var(--rs-list-meta);
   font-weight: 400;
   line-height: 20px;
 }
@@ -374,12 +375,7 @@
 }
 
 .rdTableScroll {
-  display: block;
-  max-width: 100%;
-  min-width: 0;
-  margin-top: 12px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
+  margin-top: var(--rs-card-gap);
 }
 
 .rdPatchSection {
@@ -391,15 +387,16 @@
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
   background: var(--rui-white);
 }
 
 .rdCodeHeader {
   min-width: 0;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--rui-line);
+  min-height: var(--rs-table-head-height);
+  padding: 8px var(--rs-cell-pad);
+  border-bottom: var(--rs-card-border);
   background: var(--rui-soft);
   color: var(--rui-muted);
   font-family: Plex, monospace;
@@ -462,7 +459,7 @@
 
 .rdCodeEmpty {
   margin: 0;
-  padding: 18px 14px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
   color: var(--rui-muted);
   font-size: 14px;
 }
@@ -575,11 +572,11 @@
   display: block;
   max-width: 100%;
   min-width: 0;
-  margin: 14px 0 0;
-  padding: 14px;
+  margin: var(--rs-card-gap) 0 0;
+  padding: var(--rs-cell-pad);
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
   background: var(--rui-white);
   color: var(--rui-ink);
@@ -734,20 +731,6 @@
   justify-content: space-between;
   flex-wrap: wrap;
 }
-.rdTableScroll.ruiTable {
-  border: 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--rui-line);
-}
-.rdTableScroll.ruiTable thead th {
-  background: var(--rui-white);
-  text-transform: none;
-  font-size: 14px;
-  letter-spacing: 0;
-}
-.rdTableScroll.ruiTable tbody td {
-  color: var(--rui-ink);
-}
 .rdTableScroll .ruiCheckMark {
   vertical-align: middle;
 }
@@ -765,18 +748,6 @@
 }
 .rxReviewLinks a:hover {
   text-decoration: underline;
-}
-@media (max-width: 740px) {
-  .rdTableScroll.ruiTable thead th {
-    font-size: 13px;
-  }
-  .rdTableScroll.ruiTable :is(th, td) {
-    padding: 0 6px;
-    font-size: 12px;
-  }
-  .rdTableScroll .ruiCheckMark__failure {
-    font-size: 12px;
-  }
 }
 .rdWrapper .rdModeBadge {
   font-size: 13px;
@@ -797,13 +768,6 @@
   background: var(--rui-soft);
   color: var(--rui-muted);
   font-size: 13px;
-}
-.rdTableScroll.ruiTable tbody :is(th, td) {
-  font-size: 14px;
-  color: var(--rui-ink);
-}
-.rdTableScroll.ruiTable tbody th {
-  background: var(--rui-white);
 }
 .rdHistory > summary {
   font-size: 15px;
@@ -833,10 +797,22 @@
     align-items: center;
     gap: 4px;
   }
+  .rdWrapper .rdTab {
+    padding-inline: 3px;
+  }
+  .rdWrapper .rdTabs {
+    gap: 12px;
+  }
+  .rdChecksHead .rdSectionHeading {
+    font-size: 18px;
+  }
+}
+/* Keep both candidates visible together on narrow screens. */
+@media (max-width: 520px) {
   .rdTableScroll.ruiTable tbody :is(th, td),
   .rdTableScroll.ruiTable thead th {
-    font-size: clamp(10.5px, 3vw, 14px);
-    padding: 0 3px;
+    font-size: clamp(11px, 3.15vw, 13px);
+    padding-inline: clamp(3px, 4vw - 10px, 10px);
     white-space: normal;
     overflow-wrap: normal;
   }
@@ -848,21 +824,7 @@
     gap: 1px;
   }
   .rdTableScroll.ruiTable .ruiCheckMark__failure {
-    font:
-      11px Geist,
-      sans-serif;
-  }
-  .rdCodeHeader {
-    padding: 7px 10px;
-  }
-  .rdWrapper .rdTab {
-    padding-inline: 3px;
-  }
-  .rdWrapper .rdTabs {
-    gap: 12px;
-  }
-  .rdChecksHead .rdSectionHeading {
-    font-size: 18px;
+    font-size: 11px;
   }
 }
 @media (min-width: 1180px) {
@@ -951,8 +913,8 @@
   min-width: 0;
 }
 .rdWrapper .taskRuns > section {
-  padding: var(--rs-panel-pad) 0;
-  border-bottom: 1px solid var(--rui-line);
+  padding: var(--rs-row-pad) 0;
+  border-bottom: var(--rs-card-border);
 }
 .rdWrapper .taskRuns > section:first-child {
   padding-top: 0;

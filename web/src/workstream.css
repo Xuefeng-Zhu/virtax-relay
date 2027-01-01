@@ -78,10 +78,10 @@
 .wsReport,
 .wsTimeline {
   background: var(--ws-surface);
-  border: 1px solid var(--ws-border);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
-  padding: 16px;
-  margin-bottom: 16px;
+  padding: var(--rs-panel-pad);
+  margin-bottom: var(--rs-card-gap);
 }
 
 .wsNav {
@@ -95,46 +95,21 @@
 /* ---------- tables ---------- */
 
 .wsTable {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 10px 0;
-  font-size: 12px;
+  margin: var(--rs-card-gap) 0;
 }
-.wsTable caption {
+.wsTable caption:not(.ruiSrOnly) {
   text-align: left;
-  font-size: 11px;
+  font-size: var(--rs-list-meta);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--ws-muted);
-  padding-bottom: 6px;
-}
-.wsTable th,
-.wsTable td {
-  text-align: left;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--ws-border);
-  vertical-align: top;
-  overflow-wrap: anywhere;
-}
-.wsTable thead th {
-  border-bottom: 1px solid var(--ws-border);
-  color: var(--ws-muted);
-  font-weight: 600;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
+  padding-bottom: 8px;
 }
 .wsTable td {
   font-family: var(--ws-mono);
 }
-.wsTable tbody tr:last-child td {
-  border-bottom: 0;
+.wsTable td[data-result] {
+  font-weight: 600;
 }
-.wsTable td:last-child {
-  font-weight: 700;
-} /* PASS/FAIL result column */
 
 /* ---------- dependency step line ---------- */
 
@@ -149,11 +124,14 @@
 /* ---------- details / disclosures ---------- */
 
 .wsPage details {
-  border: 1px solid var(--ws-border);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
-  padding: 8px 12px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
   margin: 8px 0;
   background: var(--ws-surface);
+}
+.wsPage .wsHistory {
+  border-radius: var(--rui-radius-lg);
 }
 .wsPage summary {
   cursor: pointer;
@@ -179,9 +157,6 @@
 
 /* ---------- diff: mono navy, horizontally scrollable ---------- */
 
-.wsDiff {
-  border-style: dashed;
-}
 .wsDiff pre {
   margin: 8px 0 0;
   padding: 12px;
@@ -212,11 +187,7 @@
   margin-bottom: 12px;
   overflow-wrap: anywhere;
 }
-.wsProof {
-  padding: 12px;
-  border: 1px solid var(--ws-border);
-  border-radius: var(--rui-radius);
-  margin-bottom: 12px;
+.wsPage .wsProof {
   background: var(--rui-soft);
 }
 .wsProof code {
@@ -238,20 +209,25 @@
 /* ---------- timeline / history ---------- */
 
 .wsTimeline ol,
-.wsVersion ol {
+.wsVersion > ol {
   margin: 0;
   padding-left: 20px;
   font-family: var(--ws-mono);
-  font-size: 12px;
+  font-size: var(--rs-list-meta);
   color: var(--ws-muted);
 }
 .wsTimeline li,
-.wsVersion li {
-  margin-bottom: 4px;
+.wsVersion > ol > li {
+  padding-block: var(--rs-row-pad);
   overflow-wrap: anywhere;
 }
-.wsTimeline time {
-  color: var(--ws-navy);
+.wsTimeline li + li,
+.wsVersion > ol > li + li {
+  border-top: var(--rs-card-border);
+}
+.wsTimeline li:last-child,
+.wsVersion > ol > li:last-child {
+  padding-bottom: 0;
 }
 
 .wsVersion summary code {
@@ -265,13 +241,6 @@
   overflow-wrap: anywhere;
 }
 
-.wsPage .wsTable :is(td, th) {
-  position: static;
-  width: auto;
-  height: auto;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 .wsPage .wsAttempt .wsTable {
   display: block;
   overflow-x: auto;
@@ -315,24 +284,12 @@
   border-color: var(--rui-danger-line);
 }
 .wsPage .wsReport {
-  margin-top: 16px;
-}
-.wsPage .wsTable caption {
-  font-size: 11px;
+  margin-top: var(--rs-card-gap);
 }
 .wsPage .wsFields .wsCheck {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-}
-.wsPage .wsTimeline ol {
-  gap: 6px;
-}
-.wsPage .wsTimeline li {
-  font-size: 13px;
-}
-.wsPage .wsTimeline time {
-  color: var(--rui-muted);
 }
 .wsPage .wsProof > summary {
   font-weight: 600;
@@ -534,6 +491,7 @@
   display: block;
   background: var(--rui-soft);
   padding: var(--rs-panel-pad);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
   min-width: 0;
 }
@@ -543,9 +501,9 @@
 .wsFacts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px 8px;
+  gap: var(--rs-row-pad) 8px;
   align-items: center;
-  margin-top: 16px;
+  margin-top: var(--rs-card-gap);
   font-size: 14px;
 }
 .wsFacts > span:first-child,
@@ -613,8 +571,21 @@
   margin: var(--rs-section-gap) 0 0;
 }
 .wsWorkspace .wsSaved a {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--ws-border);
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) 4px;
+  border-bottom: var(--rs-card-border);
+  color: var(--ws-ink);
+}
+.wsSaved a strong {
+  font-size: var(--rs-list-title);
+  font-weight: 550;
+}
+.wsSaved a code {
+  font-size: var(--rs-list-meta);
+  color: var(--ws-muted);
+}
+.wsSaved a:hover {
+  background: var(--rui-soft);
 }
 .wsSaved [data-slot='badge'] {
   margin-left: auto;
@@ -633,22 +604,6 @@
 }
 .wsReadback > section {
   min-width: 0;
-}
-.wsReadback .wsTable :is(th, td) {
-  background: var(--rui-white);
-  padding: 12px 8px;
-  font-size: 14px;
-  letter-spacing: 0;
-  text-transform: none;
-  font-weight: 450;
-}
-.wsReadback .wsTable th {
-  font-family: Geist, sans-serif;
-  font-weight: 540;
-}
-.wsReadback .wsTable th:last-child,
-.wsReadback .wsTable td:last-child {
-  background: var(--rui-soft);
 }
 .wsWorkspace details.wsDesign {
   margin: 14px 0;
@@ -670,7 +625,7 @@
   margin: 16px 0;
 }
 .wsWorkspace .wsTimeline {
-  margin-top: 10px;
+  margin-top: var(--rs-card-gap);
 }
 .wsRecovery {
   justify-content: space-between;
@@ -735,9 +690,6 @@
   }
   .wsRepair .wsCheck {
     font-size: 14px;
-  }
-  .wsWorkspace .wsReadback :is(td, th) {
-    font-size: 13px;
   }
   .wsWorkspace .wsSaved a strong {
     width: 100%;

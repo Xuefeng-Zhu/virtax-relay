@@ -17,29 +17,32 @@
 .ordPlan small,
 .ordReview small {
   display: block;
-  font-size: 12px;
+  font-size: var(--rs-list-meta);
 }
 .ordChoices {
   display: grid;
-  gap: 10px;
+  gap: var(--rs-card-gap);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 21px 0 12px;
+  margin: var(--rs-panel-pad) 0 var(--rs-row-pad);
 }
 .ordChoices label {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  border: 1px solid var(--rui-line);
+  gap: var(--rs-action-gap);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
-  padding: 15px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
   cursor: pointer;
 }
 .ordChoices label strong {
-  font-weight: 600;
+  font-size: var(--rs-list-title);
+  font-weight: 550;
+}
+.ordChoices label:hover {
+  background: var(--rui-soft);
 }
 .ordChoices label:has(:checked) {
   border-color: var(--rui-accent-ink);
-  box-shadow: 0 0 0 1px var(--rui-accent-ink);
   background: var(--rui-peach);
 }
 .fleet .wsFields .ordChoices input[type='radio'] {
@@ -53,8 +56,8 @@
   padding: 0;
 }
 .ordChoices label:focus-within {
-  outline: 2px solid #232c39;
-  outline-offset: 3px;
+  outline: 2px solid var(--rui-accent-ink);
+  outline-offset: 2px;
 }
 .ordExpected,
 .ordPlan li,
@@ -68,10 +71,11 @@
 }
 .ordExpected {
   flex-wrap: wrap;
-  padding: 14px 16px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
+  border: var(--rs-card-border);
   background: var(--rui-soft);
   border-radius: var(--rui-radius);
-  margin: 18px 0 27px;
+  margin: var(--rs-card-gap) 0 var(--rs-section-gap);
 }
 .ordExpected svg,
 .ordGood,
@@ -85,16 +89,16 @@
 .ordPlan ul {
   list-style: none;
   padding: 0;
-  margin: 12px 0 20px;
+  margin: var(--rs-row-pad) 0 var(--rs-panel-pad);
+  border-top: var(--rs-card-border);
 }
 .ordPlan li {
-  align-items: flex-start;
-  padding: 8px 0;
-  border-bottom: 1px solid #eef0f3;
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) 0;
+  border-bottom: var(--rs-card-border);
 }
 .ordPlan li svg {
   flex-shrink: 0;
-  margin-top: 3px;
 }
 .ordFine {
   font-size: 12.5px;
@@ -159,42 +163,21 @@
   padding: 4px 0 13px;
 }
 .ordGrid {
-  border: 1px solid #dfe3e8;
-  border-radius: var(--rui-radius);
+  border: var(--rs-card-border);
+  border-radius: var(--rui-radius-lg);
   overflow: hidden;
 }
 .ordGrid table {
-  width: 100%;
   table-layout: fixed;
-  border-collapse: collapse;
-  text-align: left;
-}
-.ordGrid :is(th, td) {
-  white-space: normal;
-  padding: 12px 17px;
-  overflow-wrap: anywhere;
-  vertical-align: middle;
-  font-size: 13px;
-  line-height: 1.55;
-  height: auto;
-  border-bottom: 1px solid #e6e9ee;
-}
-.ordGrid th {
-  color: #232b37;
-  background: #f7f8fa;
-  font-weight: 500;
 }
 .ordGrid :is(th, td):first-child {
   width: 39%;
 }
-.ordGrid tr:last-child td {
-  border-bottom: 0;
-}
 .ordGrid [data-winner='true'] {
-  background: #effaf5;
+  background: var(--rui-positive-bg);
 }
 .ordGrid th[data-winner='true'] {
-  background: #e5f6ee;
+  color: var(--rui-positive);
 }
 .ordGrid code {
   display: block !important;
@@ -216,17 +199,17 @@
   gap: 4px;
 }
 .ordBad {
-  color: #b03722;
+  color: var(--rui-danger);
 }
 .ordSample {
-  margin-bottom: 24px;
+  margin-bottom: var(--rs-section-gap);
 }
 .ordSample pre {
   margin: 0;
-  padding: 14px;
-  border: 1px solid #dfe4e9;
-  background: #f8fafb;
-  border-radius: var(--rui-radius);
+  padding: var(--rs-cell-pad);
+  border: var(--rs-card-border);
+  background: var(--rui-soft);
+  border-radius: var(--rui-radius-lg);
   font: 12px/1.8 var(--ws-mono);
   overflow: auto;
   tab-size: 2;
@@ -236,10 +219,10 @@
   min-width: fit-content;
 }
 .ordSample pre [data-line='+'] {
-  background: #e7f6ed;
+  background: var(--rui-positive-bg);
 }
 .ordSample pre [data-line='-'] {
-  background: #ffefea;
+  background: var(--rui-danger-bg);
 }
 .ordModal[data-slot='dialog-content'] {
   width: min(900px, calc(100vw - 36px));
@@ -265,8 +248,8 @@
     grid-template-columns: 1fr;
   }
   .ordGrid :is(th, td) {
-    padding: 9px 7px;
-    font-size: 12px;
+    padding-inline: 8px;
+    font-size: 13px;
   }
   .ordGrid :is(th, td):first-child {
     width: 35%;
@@ -300,9 +283,6 @@
   }
 }
 @media (max-width: 510px) {
-  .ordGrid :is(th, td) {
-    padding: 10px 5px;
-  }
   .ordGrid code {
     font-size: 11px !important;
     word-break: normal !important;
@@ -353,7 +333,7 @@
 .fleet .wsWorkspace .ordReview td,
 .fleet .wsWorkspace .ordReview table {
   font-family: inherit;
-  color: #202834;
+  color: var(--rui-ink);
 }
 .ordReview .ordGrid td > strong {
   display: block;
@@ -397,8 +377,8 @@
   font-size: 12px;
 }
 .shipReport {
-  border: 1px solid #dfe3e8;
-  border-radius: var(--rui-radius);
+  border: var(--rs-card-border);
+  border-radius: var(--rui-radius-lg);
   overflow: hidden;
 }
 .shipPage {
@@ -406,13 +386,14 @@
   grid-template-columns: 39% 1fr 1fr;
 }
 .shipPage + .shipPage {
-  border-top: 1px solid #e6e9ee;
+  border-top: var(--rs-card-border);
 }
 .shipPage > * {
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 11px 17px;
+  min-height: var(--rs-table-row-height);
+  padding: 8px var(--rs-cell-pad);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -420,35 +401,35 @@
   font-weight: 590;
 }
 .shipPage > div {
-  background: #fafbfc;
+  background: var(--rui-soft);
 }
 .shipPage > div b {
   white-space: nowrap;
 }
 .shipPage > div small {
-  color: #903b1d;
+  color: var(--rui-muted);
   font-weight: 510;
 }
 .fleet .shipPage button {
-  background: white;
+  background: var(--rui-white);
   border: none;
-  border-left: 1px solid #e6e9ee;
+  border-left: var(--rs-card-border);
   border-radius: 0;
   text-align: left;
-  color: #202936;
+  color: var(--rui-ink);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
 }
 .fleet .shipPage button[data-state='Passed'] {
-  background: #effaf5;
+  background: var(--rui-positive-bg);
 }
 .shipPage button span {
   font: 550 12px var(--ws-mono);
-  color: #5b6370;
+  color: var(--rui-muted);
 }
 .shipPage button b {
-  font-size: 15px;
+  font-size: var(--rs-list-title);
   letter-spacing: -0.02em;
 }
 .shipPage button svg {
@@ -459,14 +440,14 @@
 .fleet .shipPage button:hover,
 .ordReview .ordGrid tr:focus,
 .ordSample:focus {
-  outline: 2px solid #b7431e;
+  outline: 2px solid var(--rui-accent-ink);
   outline-offset: -2px;
 }
 .shipPage button[data-state='Passed'] b {
-  color: #126b4c;
+  color: var(--rui-positive);
 }
 .shipPage button[data-state='Failed'] b {
-  color: #ac351d;
+  color: var(--rui-danger);
 }
 .ordDecision {
   border: 0;
@@ -487,7 +468,7 @@
 }
 .ordGrid td .ordWant {
   font-size: 12px;
-  color: #596679;
+  color: var(--rui-muted);
   display: block;
   margin-top: 4px;
 }
@@ -504,7 +485,7 @@
 }
 .proofGrid {
   display: grid;
-  gap: 16px;
+  gap: var(--rs-card-gap);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .proofGrid .ordSample {
@@ -526,20 +507,22 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 10px;
-  border-bottom: 1px solid #e1e4e9;
-  font-size: 13px;
+  min-height: var(--rs-table-row-height);
+  padding: 8px var(--rs-cell-pad);
+  border-bottom: var(--rs-card-border);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 .proofRows strong {
   margin-left: auto;
 }
 .proofRows [data-relevant='true'] {
-  background: #ecf9f2;
-  color: #136645;
+  background: var(--rui-positive-bg);
+  color: var(--rui-positive);
 }
 .ordSample[data-focus='true'] [data-relevant='true'] {
-  background: #fff2e9;
-  color: #923816;
+  background: var(--rui-peach);
+  color: var(--rui-accent-ink);
 }
 @media (max-width: 830px) {
   .proofGrid {
@@ -569,7 +552,8 @@
   .shipPage > div {
     grid-column: 1/-1;
     display: flex;
-    padding: 6px 10px;
+    min-height: var(--rs-table-head-height);
+    padding: 8px var(--rs-cell-pad);
     justify-content: space-between;
   }
   .fleet .shipPage button {
@@ -602,12 +586,13 @@
   .ordReview .ordGrid td:first-child {
     grid-column: 1/-1;
     width: 100%;
-    background: #f7f9fb;
+    background: var(--rui-soft);
     border-bottom: 0;
   }
   .ordReview .ordGrid :is(td, th) {
-    padding: 11px;
-    font-size: 12px;
+    height: auto;
+    padding: var(--rs-row-pad) var(--rs-cell-pad);
+    font-size: 13px;
     display: block;
   }
   .ordReview .ordGrid .ordWant code,

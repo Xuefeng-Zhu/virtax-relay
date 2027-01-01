@@ -45,8 +45,8 @@
   list-style: none;
 }
 .aoSequence li {
-  border-bottom: 1px solid #eef0f4;
-  min-height: 37px;
+  border-bottom: var(--rs-card-border);
+  min-height: var(--rs-list-height);
 }
 .aoSequence li > span {
   width: 19px;
@@ -54,7 +54,8 @@
   font: 12px var(--ws-mono);
 }
 .aoSequence li strong {
-  font-weight: 500;
+  font-size: var(--rs-list-title);
+  font-weight: 550;
   flex: 1;
 }
 .aoSequence button {
@@ -63,9 +64,10 @@
 }
 .aoContract {
   background: var(--rui-soft);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
-  padding: 14px 16px;
-  margin: 16px 0 20px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
+  margin: var(--rs-card-gap) 0 var(--rs-panel-pad);
 }
 .aoContract code {
   display: block;
@@ -77,9 +79,9 @@
   overflow-wrap: anywhere;
 }
 .aoGate {
-  padding: 16px 18px;
-  margin: 0 0 16px;
-  border: 1px solid var(--rui-line);
+  padding: var(--rs-panel-pad);
+  margin: 0 0 var(--rs-card-gap);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius-lg);
 }
 .aoGate p,
@@ -106,8 +108,13 @@
   grid-template-columns: 18px minmax(0, 1fr) auto;
   gap: 8px;
   align-items: baseline;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--rui-line);
+  min-height: var(--rs-list-height);
+  padding: var(--rs-row-pad) 0;
+  border-bottom: var(--rs-card-border);
+}
+.aoTrail li:not(:has(> svg)) {
+  display: block;
+  color: var(--rui-muted);
 }
 .aoTrail li > svg {
   align-self: start;
@@ -115,13 +122,13 @@
   color: var(--rui-muted);
 }
 .aoTrail li strong {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--rs-list-title);
+  font-weight: 550;
   margin-right: 10px;
 }
 .aoTrail li div {
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: var(--rs-list-meta);
 }
 .aoTrail time,
 .aoTrail small {
@@ -139,12 +146,12 @@
 .aoImpact {
   gap: 0;
   margin: 3px 0 14px;
-  border: 1px solid var(--rui-line);
+  border: var(--rs-card-border);
   border-radius: var(--rui-radius);
-  background: #fafbfc;
+  background: var(--rui-soft);
 }
 .aoImpact > div {
-  padding: 12px 15px;
+  padding: var(--rs-row-pad) var(--rs-cell-pad);
   flex: 1 1 180px;
   min-width: 0;
   font-size: 14px;
@@ -167,7 +174,6 @@
 }
 @media (max-width: 650px) {
   .aoImpact > div {
-    padding: 10px;
     flex-basis: 50%;
   }
   .aoImpact > div:last-child {
