@@ -394,6 +394,12 @@ class BaseHost(DockerHost):
         """Read the complete one- or three-order fixture without writing to either datastore."""
         self._lab_writer()
         rows = self._sql("SELECT id,format,state FROM orders ORDER BY id LIMIT 4").splitlines()
+        if not rows:
+            require(
+                self.cache("EXISTS", "status", "dispatch", "dead") == "0",
+                "Unmatched queue state",
+            )
+            return dict(revision_id=self.release["id"], api_image=self.images["api"], orders=[])
         orders = [1105] if len(rows) == 1 else [1105, 1106, 1107]
         require(rows == [f"{i}|2|incompatible" for i in orders], "Unexpected synthetic orders")
         ids = [str(i) for i in orders]

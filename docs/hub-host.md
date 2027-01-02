@@ -161,6 +161,54 @@ standby. They verify live provisioning, observation and a directional restore.
 They do not test controller restart on a live allocation or promotion of the
 local walkthrough's feature commit into an approved cloud deployment.
 
+#### Automatic investigation of a private release
+
+The [ReleaseLab worker](../scripts/hub_virtax_release.py) connects a dedicated
+Northwind EFI guest to Hub's deployment, capture and investigation drivers.
+It accepts an already provisioned, isolated guest with the synthetic
+`release-lab` profile. Its writer is the production slot of a disposable
+project. Keep the project separate from customer traffic and data.
+
+1. After the owner's first-launch approval, bind the guest spec and the VM,
+   disks and private network to that deployment operation. Register
+   `ReleaseLab(platform, machine_id, spec, owner_id, api_service_id).drivers()`
+   on a dedicated project controller. Hosting checks the approved manifest,
+   actual images, routing, exclusive attachments and physical reservation.
+2. Once the writer is ready, enable investigation and run the instance's
+   `watch(stop)` on a separate collector worker. Supply the controller with
+   a fresh health reader and independent node inventory. The collector only
+   reads the guest. The operator may submit `lab-order` once and then
+   `lab-expand` once to exercise the fixed HTTPS fixture.
+3. A settled format-2 dead letter with conflicting SQL and Redis states
+   contributes one business signal per order. One order starts P2. Three
+   distinct orders reach P1 and end the single-case watch. The normal
+   controller schedules a Point, then an investigation on a separate host.
+   A Point already captured at P2 retains the earlier evidence even when
+   subsequent orders increase the impact.
+4. Before allocating a clone the worker checks the incident pin, launch,
+   generation, project revision and recorded order events. It compares the
+   guest clock, TTLs and business records alongside the original memory
+   challenge and all three disk markers. On a lost reply, the replacement
+   worker inspects the existing clone. A mismatch leaves the operation held.
+
+For the [local integration test](../tests/hub_virtax_release_oci.py), supply a
+verified AMD64 payload directory produced by
+[prepare](../scripts/hub_virtax_payload.py) and its previously recorded spec
+digest. Use a disposable Docker engine with local bind mounts and PostgreSQL
+tools available to the test process.
+
+```sh
+RELAY_HUB_VERIFIED_PAYLOAD="$payload" RELAY_HUB_PAYLOAD_BINDING="$binding" \
+  python3 -m pytest -q -s tests/hub_virtax_release_oci.py
+```
+
+The test posts real orders and checks the six services, Hub ledger, automatic
+detection, scheduling and read-only tools. It starts the controller after P1
+to verify all three orders in the cut. Operator activation evidence, serial
+transport, capacity and the Virtax inventory including the copy are simulated.
+The earlier cross-host run used a single order and manual orchestration.
+Live automatic investigation on this release profile remains unverified.
+
 #### Verify the running release
 
 Before checkpointing, Relay checks the service images and versions, the

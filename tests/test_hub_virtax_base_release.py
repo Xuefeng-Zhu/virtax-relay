@@ -105,6 +105,7 @@ def lab(tmp_path, monkeypatch):
         "SELECT state FROM orders WHERE id=1105": "incompatible",
     }
     cache = {
+        ("EXISTS", "status", "dispatch", "dead"): "0",
         ("LLEN", "dead"): "0",
         ("LLEN", "dispatch"): "0",
         ("HGET", "status", "1105"): "",
@@ -239,6 +240,7 @@ def test_expand_requires_single_mismatch_and_preserves_order_evidence(lab, monke
             ),
         )
 
+    assert host.handle(None, "lab-diagnose", host.binding)["result"]["orders"] == []
     with pytest.raises(HostingError):
         host.handle(None, "lab-expand", host.binding)
     assert not calls and not (host.directory / "lab-expand").exists()

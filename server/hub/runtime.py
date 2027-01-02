@@ -395,6 +395,8 @@ class Hosting:
         require(op["kind"] in ("provision", "deploy"))
         actual = host.deploy(intent, manifest) if upgrade else host.ensure(intent, manifest)
         require(host.runtime.read_route() == actual["target"], 409, "route", "Unconfirmed release route")
+        if allocation:
+            permitted()
         return self.receipt(op, actual, allocation)
 
     @staticmethod
@@ -445,6 +447,13 @@ class Hosting:
             return None
         if rejected:
             actual = dict(actual, rejected=rejected)
+        if allocation:
+            require(
+                self._allocation(op, runtime) == allocation,
+                409,
+                "ownership",
+                "Writer changed during inspection",
+            )
         return self.receipt(
             op,
             dict(actual, revision_id=rev["id"], generation=gen, environment_id=eid, project_id=pid),

@@ -48,7 +48,8 @@ def check_separation(placement, observed):
         )
 
 
-def _allocation(platform, op, mid):
+def private_inventory(platform, op, mid):
+    """Inspect a dedicated EFI guest, including exclusive disk and NIC attachment."""
     p = platform.placement(op, mid, "inspect")
     require(
         isinstance(p, Placement)
@@ -103,7 +104,8 @@ def _allocation(platform, op, mid):
             "network",
             "Base network is not isolated",
         )
-    allocation = dict(
+    require(p.valid_until > time.time(), 409, "placement", "Private reservation expired")
+    return p, dict(
         vm=mid,
         launch_id=op["id"],
         host=p.source_host,
@@ -112,6 +114,10 @@ def _allocation(platform, op, mid):
         disks=disks,
         hardware=Runtime._hardware(machine, nets),
     )
+
+
+def _allocation(platform, op, mid):
+    p, allocation = private_inventory(platform, op, mid)
     with platform.database.connect() as db:
         check_allocation(db, op, allocation, fresh=True)
         observed = environment(db, op["project_id"])["observed"]
