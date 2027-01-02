@@ -130,10 +130,10 @@ browser startup and a full application tunnel.
 ## Local verification
 
 ~~~sh
-.venv-sqlite/bin/python -m pytest tests/test_hub_preview*.py tests/test_hub_workspace_points.py
+.venv/bin/python -m pytest tests/test_hub_preview*.py tests/test_hub_workspace_points.py
 npm --prefix web run build
-.venv-sqlite/bin/python -m scripts.hub_ui_integration
-.venv-sqlite/bin/python -m scripts.hub_ui_q04
+.venv/bin/python -m scripts.hub_ui_integration
+.venv/bin/python -m scripts.hub_ui_q04
 ~~~
 
 The tests use disposable PostgreSQL and loopback HTTP. The browser integration generates a temporary

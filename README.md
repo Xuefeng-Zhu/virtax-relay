@@ -1,54 +1,63 @@
 # Virtax Relay
 
-Relay brings development, deployment and incident response into one project.
-**Virtax Points** let an investigator fork a running application with its memory,
-PostgreSQL and Redis intact, even when those systems disagree. Developers can
-reproduce the failure and test a fix on a separate, clean Development Base.
+Relay lets a team deploy an application, investigate a failure on a copy of the
+running VM and review a fix in the same project. It uses **Virtax Points** to
+preserve memory and writable disks together, including the state of PostgreSQL
+and Redis at the moment they disagree.
 
 ## Start here for the Virtax Holiday Hackathon
 
-**Ship a feature, then fix an incident.** The [Northwind walkthrough](docs/hub-repair.md#follow-one-project-from-development-to-incident-closure)
-adds a shipped-order counter, deploys six services and discovers 16 stuck express
-orders. Follow two commits through review, a repair that changes only the API,
-and a separate approval to requeue the affected orders. The local run checks
-all 18 shipments against the database, queue and simulated carrier.
+[What we built during the event](#built-during-the-hackathon) · [Implementation](server/hub_virtax.py) · [Results and limits](docs/hub-acceptance.md)
 
-**Why fork the VM?** In a separate two-worker Azure trial, PostgreSQL marked order 1105
-incompatible while Redis still had it pending. Relay captured the running guest and
-restored it on the other host. The memory marker, three disk markers and mismatch
-survived. We reproduced the bug on clean data, applied a constrained fix and rebuilt
-it in separate QA and Preview guests. Both shipped the test orders once. The candidate
-stopped for human review.
+### Verify the two-worker Virtax trial
 
-**Check that run in seconds.** From the repository root on macOS or Linux with
-Python 3.12+, run the following command. It needs no packages or cloud account.
+PostgreSQL marked order **1105** incompatible while Redis still showed it as
+pending. Relay captured a Point on one Azure worker and restored it on another.
+The memory marker, three disk markers and mismatch survived. On a separate
+clean base we reproduced the bug and applied a prepared API fix. Independent
+QA and Preview guests each rebuilt the fix and shipped both test orders once.
+The candidate stopped for human review.
+
+Run this from the repository root on macOS or Linux with Python 3.12+.
+It takes seconds and needs no packages, Docker or cloud account.
 
 ```sh
 python3 -I -B -S scripts/verify_hub_trial.py
 ```
 
-The [archived observations](results/hub-handoff/trial.json) link seven guest identities
-across the trial, including the original writer and its investigation fork.
-The [verifier](scripts/verify_hub_trial.py) checks Point lineage, replica observations,
-the failing order and independent build receipts. These records are unsigned. This
-offline check cannot authenticate the cloud provider or rerun the VMs.
+Look for `PASS`, the fork from `worker-1` to `worker-0` and a candidate ready
+for review at **422.687 seconds**. The [verifier](scripts/verify_hub_trial.py)
+checks the [archived observations](results/hub-handoff/trial.json) across
+seven guest identities. The records are unsigned. The offline check cannot
+authenticate the provider or rerun the VMs. [Inspect the trial](docs/hub-repair.md#cross-host-repair-result).
 
-**Watch the local walkthrough.** From a checkout of this branch, start local
-Docker and run the command below with Chrome installed. It opens a disposable
-browser, builds the Northwind project and drives the Relay controls. Expect a
-few minutes of build and test time. See the [requirements and scope](docs/hub-repair.md#run-the-browser-walkthrough)
-before starting.
+### Watch the local Northwind walkthrough
+
+All six services report healthy, but **16 express orders are stuck**. Chrome
+drives the project from a feature request through deployment, [incident review](docs/ui/northwind-incident.png)
+and [repair checks](docs/ui/northwind-repair.png). Fixing the API restores new
+orders. Requeuing the backlog requires separate approval.
+
+Use a desktop with Chrome, Git, uv, Node.js 24, npm, OpenSSL, a running local
+Docker engine with Buildx and internet access. Check the [Docker settings and other prerequisites](docs/hub-repair.md#run-the-browser-walkthrough)
+first. Allow a few minutes. Omit `--watch` for headless Chrome.
 
 ```sh
 ./demo --hub-journey --watch
 ```
+
+Expect `Incident closed. 16 requeued, 18 shipped.` This separate local test
+uses real Git commits, containers, PostgreSQL and Redis with synthetic orders.
+It scripts edits and approvals and simulates GitHub, Virtax and the carrier.
+
+![Northwind in Relay showing the six healthy services and their declared dependencies in the local walkthrough](docs/ui/northwind-services.png)
 
 | What you want to see | Where to start |
 | --- | --- |
 | Run the project UI | [Start the Software Hub](docs/hub.md#start-a-local-control-plane) to create a project. The Hub starts empty. |
 | Reproduce the local flow | [Run the single-project test](docs/hub-repair.md#follow-one-project-from-development-to-incident-closure) with local Git, Docker, PostgreSQL and Redis. The test uses scripted edits and approvals, simulated GitHub requests and controlled VM receipts. |
 | See the native implementation | [Point capture and restore](server/hub_virtax.py), [worker integration](server/hub/virtax.py) and the [incident-to-review drill](scripts/hub_virtax_handoff.py). |
-| Run on your own Virtax hardware | Follow the [isolated lab setup](docs/hub-virtax.md) and [two-worker repair instructions](docs/hub-repair.md#from-a-private-investigation-to-a-repair-candidate). The experiment uses synthetic orders and dedicated resources. |
+| Prepare a native Virtax lab | See the [isolated lab setup](docs/hub-virtax.md) and [two-worker repair procedure](docs/hub-repair.md#from-a-private-investigation-to-a-repair-candidate). The native drill needs dedicated hardware and operator-prepared images and journals. |
 | Check what was measured | [Trial details](docs/hub-repair.md#cross-host-repair-result) and [acceptance matrix](docs/hub-acceptance.md) distinguish local simulations, cloud trials and open production checks. |
 
 The default [snapshot policy](docs/hub-incidents.md#capture-and-preserve) captures on
@@ -58,8 +67,8 @@ on the test workload. Production rollout remains closed.
 
 ## More ways to run Relay
 
-The [Software Hub](docs/hub.md) groups services, development tasks, incidents and
-approvals by project. The standalone workflows below use their own demo entry points.
+The standalone workflows below use their own demo entry points. For the
+hackathon project, use the [Software Hub quickstart](docs/hub.md#start-a-local-control-plane).
 
 **Follow one task from a requirement to a reviewable patch.** Approve the plan, run competing changes against the same revision and compare their results. Relay keeps the failed attempts alongside the selected file. Download a PR draft without giving Relay GitHub write access.
 
@@ -161,7 +170,7 @@ For the original local single-workspace queue, Intermission and CLI examples, us
 - **Intermission · native Virtax on AWS.** A prepared urgent job returned a verified result within 500 ms in **12/12** runs with a Point requested at 84 MiB. Median latency was **404 ms** and the slowest result took **436 ms**. Both jobs finished **60 ms sooner** at the median than with on-demand hibernation at the same marker, including standby preparation. All 48 runs retained the first 96 MiB of background work. [Three batches and both controls](docs/intermission-window.md) · [Previous 42 ms penalty](docs/intermission-paced.md) · [Local Fleet emulator](docs/intermission.md)
 - **Local purchase review.** A $180 invoice stayed in memory while the purchase order changed. A $25 quantity discrepancy became a $6 price discrepancy. Relay blocked the old approval. After reapproval the synthetic receiver committed once, lost the reply and returned the original receipt on lookup. [Inspect both lost-reply cases](docs/invoice-proof.md)
 
-[Evidence index](docs/evidence.md) · [2:55 video guide](docs/demo.md) · [CLI walkthrough](docs/cli.md) · [Architecture](docs/architecture.md)
+[Evidence index](docs/evidence.md) · [Earlier Fleet demo guide](docs/demo.md) · [CLI walkthrough](docs/cli.md) · [Architecture](docs/architecture.md)
 
 **Local Chrome → AWS Virtax.** The [native wizard](docs/byoc-web.md) enrolled one worker and dispatched a bounded coding job. We stopped the SSH forward for **52.35 s**. The browser saw HTTP 503. Restoring transport left the grant stale until the owner clicked **Reconnect**. The same job continued from the original VM and the downloaded file matched the passing 8/8 branch. [Consent](results/byoc-web/screenshots/01-consent.png) · [Expired grant](results/byoc-web/screenshots/06-stale.png) · [Selected result](results/byoc-web/screenshots/09-download.png). Verify offline with `python3 -I -B -S scripts/verify_byoc_web.py`.
 

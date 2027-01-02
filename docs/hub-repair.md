@@ -76,11 +76,17 @@ repair task if linked.
 
 ### Run the browser walkthrough
 
-Run as a non-root user on macOS or Linux with Git, uv, Node.js 24, npm, OpenSSL,
-Google Chrome and Docker with Buildx and a local Unix socket. Use a development
-machine with room for temporary images and an embedded PostgreSQL instance.
-Unset `DOCKER_HOST` and select a local Docker context. First use needs internet
-access for packages, public base images and the pinned PostgreSQL and Redis images.
+Run from the repository root as a non-root user on macOS or Linux.
+
+- Install Git with `git init -b`, [uv](https://docs.astral.sh/uv/), Node.js 24,
+  npm, OpenSSL with `req -addext` and Google Chrome. Use a graphical desktop for
+  `--watch` or omit it for headless Chrome.
+- Start a local Linux Docker engine (amd64 or arm64) with the containerd image
+  store. Unset `DOCKER_HOST` and select a context with a local Unix socket.
+  Check that `docker buildx inspect` shows the `docker` driver.
+- Allow room for temporary images and an embedded PostgreSQL instance.
+  Each run fetches [pinned API wheels](../server/hub_build_local.py) from PyPI.
+  First use also downloads dependencies, base images, PostgreSQL and Redis.
 
 ```sh
 ./demo --hub-journey --watch
@@ -88,8 +94,8 @@ access for packages, public base images and the pinned PostgreSQL and Redis imag
 
 The [browser runner](../scripts/browser-hub-orders.cjs) opens Chrome and drives
 the controls automatically. Let the run finish. During builds the UI can stay
-on the current record for a while. Watch the terminal for progress. Omit
-`--watch` for headless Chrome.
+on the current record for a while. Watch the terminal for `preview.opened`,
+`incident.reproduced` and finally `Incident closed. 16 requeued, 18 shipped.`
 
 The [test](../tests/hub_browser_oci.py) signs in a developer to create the task,
 then opens a fresh session for the project owner. It checks 14 workflow actions,
@@ -113,10 +119,12 @@ as the merge drill, including Docker with Buildx, Git, the pinned Northwind
 images and a temporary PostgreSQL server. Run from the repository root.
 
 ```sh
-RELAY_HUB_TEST_JOURNEY=1 .venv-sqlite/bin/python -B -m pytest -q -s tests/hub_merge_oci.py
+RELAY_HUB_TEST_JOURNEY=1 ./demo --test -s tests/hub_merge_oci.py
 ```
 
-The test prints a JSON record. Follow `journey.events` in sequence. Each event
+The test prints a JSON record. In a source download without Git metadata,
+`head` and `changes` are both `null`. The lab still creates and checks its own
+Git history for Northwind. Follow `journey.events` in sequence. Each event
 names one project. Compare the two deployment IDs, commit hashes, image digests
 and gateway routes. The API reports version 42 on both sides of the repair.
 
@@ -157,7 +165,7 @@ and a Python environment with the test dependencies and temporary PostgreSQL sup
 
 ```sh
 RELAY_HUB_TEST_IMPACT=1 RELAY_HUB_TEST_CUTOVER=1 RELAY_HUB_TEST_GITHUB=0 \
-  .venv-sqlite/bin/python -B -m pytest -q -s tests/hub_merge_oci.py
+  ./demo --test -s tests/hub_merge_oci.py
 ```
 
 The drill runs the local Git merge, OCI builds, route switch, order workload,
@@ -216,8 +224,12 @@ from unresolved orders, which should be 0.
 
 The [handoff drill](../scripts/hub_virtax_handoff.py) runs in the
 [private two-worker lab](hub-virtax.md). It uses a synthetic failure signal,
-a disposable Northwind source and a pinned local Git checkout. Keep the
-existing incident Points out of this exercise. Keep the public console off.
+a disposable Northwind source and a pinned local Git checkout. It expects
+the lab's existing journal, stopped Docker builder, verified EFI template
+and [fixture files](../scripts/hub_virtax_development.py). These private
+inputs are outside the repository. To check the recorded run from a fresh
+checkout, use the [offline verifier](#cross-host-repair-result).
+Keep existing incident Points out of this exercise and the public console off.
 
 1. The monitor captures an additional Point and starts a separate investigation.
    The drill checks the mounted source hashes, process markers, order 1105 in

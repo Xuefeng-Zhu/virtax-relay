@@ -218,6 +218,6 @@ decisions on one controlled copy. The [Azure isolation trial](hub-virtax.md#requ
 captured and restored three separate VM states during real request transitions.
 It exercised private TCP delivery. The carrier recordings and tool decisions were verified separately.
 
-Run `.venv-sqlite/bin/python -m pytest -q tests/test_hub_incidents.py`. The tests cover synthetic
+Run `.venv/bin/python -m pytest -q tests/test_hub_incidents.py`. The tests cover synthetic
 observations and trap outbound socket operations. A complete production trial still needs
 independent receiver audits, a joined replay workflow and verified native capture cadence.

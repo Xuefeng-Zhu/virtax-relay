@@ -39,6 +39,16 @@ def run(*args, cwd=ROOT, stdin=None, env=None, timeout=60, quiet=False):
     )
 
 
+def checkout_info(root=ROOT):
+    """Downloaded sources have no revision. Never report an enclosing repository's HEAD."""
+    if not (root / ".git").exists():
+        return {"head": None, "changes": None}
+    return {
+        "head": run("git", "rev-parse", "HEAD", cwd=root),
+        "changes": run("git", "status", "--porcelain=v1", "-uall", cwd=root).splitlines(),
+    }
+
+
 def source_repo(name, output):
     """Materialize reproducible, independent main branches without a remote or user hooks."""
     dest = output / name
@@ -445,8 +455,7 @@ def main():
     write(
         directory / "revision.json",
         {
-            "head": run("git", "rev-parse", "HEAD"),
-            "changes": run("git", "status", "--porcelain=v1", "-uall").splitlines(),
+            **checkout_info(),
             "sha256": {
                 str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in files
             },

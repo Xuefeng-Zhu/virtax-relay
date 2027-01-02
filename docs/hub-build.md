@@ -5,9 +5,9 @@ containerd image store. The default uses the two [C02 fixtures](hub-w1.md). The 
 read requires access to the two dedicated private lab repositories from the existing `gh` session.
 
 ```sh
-.venv-sqlite/bin/python -m pytest -q tests/test_hub_build.py
-.venv-sqlite/bin/python -m scripts.hub_build
-.venv-sqlite/bin/python -m scripts.hub_build --github
+.venv/bin/python -m pytest -q tests/test_hub_build.py
+.venv/bin/python -m scripts.hub_build
+.venv/bin/python -m scripts.hub_build --github
 ```
 
 ## Source authority
@@ -39,7 +39,7 @@ On an ARM development machine, use a local builder that can run AMD64 binaries a
 `Builder(build_root, platform="linux/amd64")`. For the fixture run use
 
 ```sh
-.venv-sqlite/bin/python -B -m scripts.hub_build --platform linux/amd64
+.venv/bin/python -B -m scripts.hub_build --platform linux/amd64
 ```
 
 The target selects the API binary wheel and the v17 worker reference. The compiler builds Web,
@@ -104,7 +104,7 @@ zero additional registry writes. Each test removes its container and test data.
 ```sh
 docker pull registry@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
 RELAY_HUB_TEST_REGISTRY=1 RELAY_HUB_TEST_CUTOVER=1 RELAY_HUB_TEST_IMPACT=1 \
-  .venv-sqlite/bin/python -B -m pytest -q -s tests/hub_registry_oci.py tests/hub_base_oci.py tests/hub_merge_oci.py
+  .venv/bin/python -B -m pytest -q -s tests/hub_registry_oci.py tests/hub_base_oci.py tests/hub_merge_oci.py
 ```
 
 The optional GitHub read flag applies only to the Base drill. The merge drill
@@ -115,7 +115,7 @@ With the same registry prerequisites and AMD64 execution support, run the
 [guest image test](../tests/hub_guest_oci.py) separately.
 
 ```sh
-.venv-sqlite/bin/python -B -m pytest -q -s tests/hub_guest_oci.py
+.venv/bin/python -B -m pytest -q -s tests/hub_guest_oci.py
 ```
 
 It pulls each image into an independent cache, rejects the opposite target, then

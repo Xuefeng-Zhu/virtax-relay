@@ -4,8 +4,8 @@ Use a local Docker engine with the [C02 image pins](../scripts/hub_orders.py) al
 the repository root, run the following commands. Replace `all` with `postgres` or `redis` for one drill.
 
 ```sh
-.venv-sqlite/bin/python -m pytest -q tests/test_hub_protection*.py
-.venv-sqlite/bin/python -m scripts.hub_protection all
+.venv/bin/python -m pytest -q tests/test_hub_protection*.py
+.venv/bin/python -m scripts.hub_protection all
 ```
 
 Each drill creates a fresh internal Docker network, containers, storage and credentials. No ports are
@@ -69,8 +69,8 @@ forwards stdin and enforces its own lifetime. The second line of each private `r
 that guest's private IPv4 address. The input directory stays outside the repository.
 
 ```sh
-.venv-sqlite/bin/python -m scripts.hub_protection_azure --lab "$LAB_DIR" all
-.venv-sqlite/bin/python -m scripts.hub_protection_azure --lab "$LAB_DIR" --host-loss postgres
+.venv/bin/python -m scripts.hub_protection_azure --lab "$LAB_DIR" all
+.venv/bin/python -m scripts.hub_protection_azure --lab "$LAB_DIR" --host-loss postgres
 ```
 
 The first command uses relay1 for the disposable primary, relay2 for the replica and relay0 for the

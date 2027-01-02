@@ -437,4 +437,4 @@ the shared spec. Compare with the independent receipt before reviewing the raw r
 The output also reports per-run storage deltas, longest gaps, queue and diagnostic times,
 fault recovery, and min/max variation by mode and load. A skipped or missing observation
 remains visible. Run the offline counterexamples with
-`.venv-sqlite/bin/python -m pytest -q tests/test_hub_performance.py`.
+`.venv/bin/python -m pytest -q tests/test_hub_performance.py`.

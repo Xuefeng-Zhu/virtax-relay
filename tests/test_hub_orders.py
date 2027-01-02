@@ -10,6 +10,17 @@ import pytest
 from scripts import hub_orders as lab
 
 
+def test_checkout_info_distinguishes_a_source_download_from_its_parent(tmp_path):
+    root = tmp_path / "api"
+    head = lab.source_repo("api", tmp_path)
+    assert lab.checkout_info(root) == {"head": head, "changes": []}
+    download = root / "download"
+    download.mkdir()
+    (download / "README.md").write_text("source copy")
+    assert lab.checkout_info(download) == {"head": None, "changes": None}
+    assert lab.checkout_info(root)["changes"] == ["?? download/README.md"]
+
+
 def receipts(n):
     payload = json.dumps({"id": n, "key": f"ship-{n}"}, sort_keys=True).encode()
     return [

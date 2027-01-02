@@ -18,8 +18,8 @@ the containerd image store. The first build needs access to the public image reg
 and Python package index. Leave DOCKER_HOST unset. No host ports are published.
 
 ```sh
-.venv-sqlite/bin/python -m pytest -q tests/test_hub_orders.py
-.venv-sqlite/bin/python scripts/hub_orders.py
+.venv/bin/python -m pytest -q tests/test_hub_orders.py
+.venv/bin/python scripts/hub_orders.py
 ```
 
 The tests exercise the observer assertions, including missing dispatch receipts, mismatched
@@ -66,8 +66,8 @@ Build locally first. Pass the fresh directory printed by the first run to the se
 
 ```sh
 npm --prefix web run build
-.venv-sqlite/bin/python -m scripts.hub_ui_baseline
-.venv-sqlite/bin/python -m scripts.hub_ui_baseline --compare output/hub-w1-u00-EXAMPLE
+.venv/bin/python -m scripts.hub_ui_baseline
+.venv/bin/python -m scripts.hub_ui_baseline --compare output/hub-w1-u00-EXAMPLE
 ```
 
 Inspect `run.json`, `baseline.json` and the named PNGs together. Compare the recorded

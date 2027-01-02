@@ -1,5 +1,22 @@
 # Evidence index
 
+## Northwind in the Software Hub
+
+Run `python3 -I -B -S scripts/verify_hub_trial.py` from the repository root with
+Python 3.12+. The [Azure trial](hub-repair.md#cross-host-repair-result) used a
+Virtax Point to preserve the disagreement about order 1105 across two workers.
+The [verifier](../scripts/verify_hub_trial.py) follows the [unsigned record](../results/hub-handoff/trial.json)
+through reproduction and independent QA and Preview builds. The run stopped
+when the candidate was ready for human review.
+
+The [local browser walkthrough](hub-repair.md#run-the-browser-walkthrough)
+shows the [six services](ui/northwind-services.png), [16 affected orders](ui/northwind-incident.png)
+and [candidate checks](ui/northwind-repair.png). It simulates Virtax and GitHub.
+The 18 confirmed shipments include two controls. See the [acceptance matrix](hub-acceptance.md)
+for the scope of each experiment.
+
+## Original Relay archive checks
+
 From the project root run `./relay verify` or `./relay verify --json`. The [runner](../scripts/archive_checks.py) checks the nine sets of saved records below. To isolate one result, run `python3 -I -S scripts/verify_agent_point.py` or substitute the linked verifier. No cloud, model or running controller is needed. The checks compare unsigned records. They cannot certify their origin, billing or the state of a live cluster.
 
 ## Workspace preview

@@ -1,6 +1,16 @@
 --- server/__main__.py
 +++ server/__main__.py
-@@ -20,26 +20,7 @@
+@@ -12,9 +12,6 @@
+ def main():
+     parser = argparse.ArgumentParser(prog="./demo")
+     parser.add_argument("--port", type=int, default=8741)
+-    parser.add_argument("--hub", action="store_true", help="Run the dedicated Software Hub control plane")
+-    parser.add_argument("--attach-cloud-ledger", action="store_true",
+-                        help="Add Hub tables to an explicitly selected existing Cloud database")
+     parser.add_argument(
+         "--native", action="store_true", help="Use an explicitly configured Virtax cluster"
+     )
+@@ -23,37 +20,7 @@
      parser.add_argument(
          "--fleet", action="store_true", help="Queue bounded local tasks with synthetic CI"
      )
@@ -15,6 +25,17 @@
 -        help="Use --cloud with a dedicated shared ledger and separate task workers",
 -    )
      args = parser.parse_args()
+-    if args.attach_cloud_ledger and (not args.hub or not os.environ.get("RELAY_DATABASE_URL")):
+-        parser.error("--attach-cloud-ledger requires --hub and RELAY_DATABASE_URL")
+-    if args.hub:
+-        if any((args.cloud, args.fleet, args.native, args.empty, args.ci, args.task_controller)):
+-            parser.error("--hub is a separate mode")
+-        from .hub.manage import connect
+-
+-        with connect() as url:
+-            app = application(url, "hub", hub_attached=args.attach_cloud_ledger)
+-            uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, proxy_headers=False)
+-        return
 -    shared = os.environ.pop("RELAY_CONTROLLER_DSN", "").strip()
 -    if args.task_controller and (
 -        not args.cloud or not shared or os.environ.get("RELAY_OPERATORS_FILE") is not None
@@ -27,7 +48,7 @@
      if args.fleet and (args.ci or args.native or args.empty):
          parser.error("--fleet is a standalone local emulator mode")
      if args.fleet:
-@@ -62,26 +43,9 @@
+@@ -76,26 +43,9 @@
      home = ROOT / ".local" / ("fleet" if args.fleet else "ci" if args.ci else provider)
      if args.fleet and os.environ.get("RELAY_OPERATORS_FILE") is not None:
          home = ROOT / ".local" / "fleet-scoped"
@@ -55,7 +76,7 @@
 -        elif args.ci:
 +        if args.ci:
              from .receiver import running
-@@ -94,9 +58,7 @@
+@@ -108,9 +58,7 @@
                  provider,
                  preload=not (args.empty or args.fleet),
                  fleet=args.fleet,
@@ -71,15 +92,26 @@
  from .db import DB, public, snapshot
 -from .execution import fleet_snapshot
  from .provider import Emulator
-@@ -60,7 +59,6 @@
+@@ -60,27 +59,15 @@
      adapter=None,
      ci_folder=None,
      fleet=False,
 -    cloud=False,
      fleet_slots=3,
      fleet_tenant_slots=2,
+-    hub_attached=False,
  ):
-@@ -70,8 +68,6 @@
+-    if provider == "hub":
+-        if preload or cloud or fleet or ci_folder is not None or adapter is not None:
+-            raise ValueError("Hub mode has its own execution and authentication boundary")
+-        from .hub.api import create_app
+-
+-        return create_app(DB(url), attached=hub_attached)
+-    if hub_attached:
+-        raise ValueError("Attaching a Cloud ledger requires Hub mode")
+     if ci_folder is not None and provider != "emulator":
+         raise ValueError("The synthetic CI lab requires the emulator")
+     if ci_folder is not None:
          from .receiver import request as read_ci
      database = DB(url)
      operators_file = os.environ.get("RELAY_OPERATORS_FILE")
@@ -88,7 +120,7 @@
      if adapter is None:
          if provider == "virtax":
              from .runner import NativeRunner
-@@ -91,17 +87,7 @@
+@@ -100,17 +87,7 @@
          from .fleet import Fleet
          from .jobs import Action, Manifest
  
@@ -107,7 +139,7 @@
  
      def loop(slot):
          while not stop.is_set():
-@@ -129,9 +115,6 @@
+@@ -138,9 +115,6 @@
                      "fleet"
                  ]:
                      raise RuntimeError("A fleet ledger requires --fleet")
@@ -117,7 +149,7 @@
          if not scheduler and preload and provider == "emulator" and operators_file is None:
              seed(database, worker)
          threads = [
-@@ -157,10 +140,6 @@
+@@ -166,10 +140,6 @@
                  adapter.close()
  
      def identify(request: Request):
@@ -128,7 +160,7 @@
          actor = authenticate(operators_file, request.headers.getlist("authorization"))
          return Access(actor.tenant or "local", actor.role, fleet=True) if scheduler else actor
  
-@@ -192,8 +171,6 @@
+@@ -201,8 +171,6 @@
  
      @app.get("/api/controller")
      def controller():
@@ -137,7 +169,7 @@
          # Compare these identities across an operator-initiated crash trial.
          # No process control is exposed over HTTP.
          with database.connect() as db:
-@@ -267,31 +244,6 @@
+@@ -276,31 +244,6 @@
          return state
  
      if scheduler:
@@ -169,7 +201,7 @@
  
          @app.get("/api/jobs")
          def jobs(actor: Actor):
-@@ -308,14 +260,10 @@
+@@ -317,14 +260,10 @@
                  events = db.execute(
                      "SELECT kind,detail,at FROM fleet_events WHERE run_id=%s ORDER BY seq", (rid,)
                  ).fetchall()
@@ -186,12 +218,12 @@
              accepted = scheduler.post(actor, key, body)
              wake.set()
              return accepted
-@@ -323,3 +271,3 @@
+@@ -332,3 +271,3 @@
          @app.post("/api/jobs/{rid}/actions", status_code=202)
 -        def control(rid: str, body: JobAction, key: Key, actor: Actor):
 +        def control(rid: str, body: Action, key: Key, actor: Actor):
              accepted = scheduler.post(actor, key, body, rid)
-@@ -378,8 +326,6 @@
+@@ -387,8 +326,6 @@
                      index = (
                          (web / "index.html").read_text().replace("<html ", '<html data-fleet="true" ', 1)
                      )
@@ -221,3 +253,11 @@
          ).fetchone()
          if kind == "policy":
              version = policy(db, rid)["version"] + 1
+--- server/db.py
++++ server/db.py
+@@ -21,5 +21,2 @@
+             db.execute("SELECT pg_advisory_xact_lock(204182)")
+-            if db.execute("SELECT to_regclass('hub_ledger') AS marker").fetchone()["marker"]:
+-                if db.execute("SELECT mode FROM hub_ledger").fetchone()["mode"] != "attached":
+-                    raise RuntimeError("This ledger belongs to the Hub controller")
+             db.execute(Path(__file__).with_name("schema.sql").read_text())

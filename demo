@@ -20,6 +20,18 @@ if [ "${1:-}" = "--hub-journey" ]; then
     unix:///*:) ;;
     *) echo 'Choose a local Docker context and unset DOCKER_HOST.' >&2; exit 1 ;;
   esac
+  if ! docker version --format '{{.Server.Version}}' >/dev/null; then
+    echo 'Start the local Docker engine before running the Northwind walkthrough.' >&2
+    exit 1
+  fi
+  if ! docker buildx inspect | grep -Eq '^Driver:[[:space:]]+docker$'; then
+    echo 'Select a local Buildx builder with the docker driver. See docs/hub-repair.md.' >&2
+    exit 1
+  fi
+  if [ "${2:-}" = "--watch" ] && [ "$(uname -s)" = Linux ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    echo 'Chrome needs a graphical session for --watch. Run ./demo --hub-journey for headless Chrome.' >&2
+    exit 1
+  fi
 fi
 
 # Keep controller credentials out of dependency and build subprocesses.

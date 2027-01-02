@@ -6,9 +6,9 @@ ports. The certificate authority and generated database credentials live in a pr
 directory. The public system trust store is unchanged.
 
 ```sh
-.venv-sqlite/bin/python -B -m pytest -q tests/test_hub_host.py
-.venv-sqlite/bin/python -B -m scripts.hub_host --local-docker
-.venv-sqlite/bin/python -B -m scripts.hub_controller_lab
+.venv/bin/python -B -m pytest -q tests/test_hub_host.py
+.venv/bin/python -B -m scripts.hub_host --local-docker
+.venv/bin/python -B -m scripts.hub_controller_lab
 ```
 
 Use a local Docker Unix socket, OpenSSL and the two C02 data image pins already present on

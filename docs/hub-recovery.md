@@ -5,8 +5,8 @@ directory. The simulator reads its original receipts, creates a private output d
 never starts a container or opens a network connection.
 
 ```sh
-.venv-sqlite/bin/python -B -m scripts.hub_recovery --protection "$PROTECTION_OUTPUT"
-.venv-sqlite/bin/python -B -m pytest -q tests/test_hub_recovery.py
+.venv/bin/python -B -m scripts.hub_recovery --protection "$PROTECTION_OUTPUT"
+.venv/bin/python -B -m pytest -q tests/test_hub_recovery.py
 ```
 
 The script models separate controller and destination records with file locks and atomic
@@ -20,8 +20,8 @@ Run the [fencing trial](../scripts/hub_fence_lab.py) with the same local protect
 It uses six disposable containers on three internal networks, with no published ports.
 
 ```sh
-.venv-sqlite/bin/python -B -m scripts.hub_fence_lab --protection "$PROTECTION_OUTPUT"
-.venv-sqlite/bin/python -B -m pytest -q tests/test_hub_data_fence.py tests/test_hub_destinations.py
+.venv/bin/python -B -m scripts.hub_fence_lab --protection "$PROTECTION_OUTPUT"
+.venv/bin/python -B -m pytest -q tests/test_hub_data_fence.py tests/test_hub_destinations.py
 ```
 
 Each writer has its own identity and no database credentials. Only the controller and
@@ -64,8 +64,8 @@ PostgreSQL prerequisites as the [controller lab](hub-host.md). No previous recei
 are required. Run the commands separately if local PostgreSQL slots are limited.
 
 ```sh
-.venv-sqlite/bin/python -B -m scripts.hub_fence_lab --hub-recovery
-.venv-sqlite/bin/python -B -m pytest -q tests/test_hub_fence_worker.py tests/test_hub_fence_live.py tests/test_hub_response.py
+.venv/bin/python -B -m scripts.hub_fence_lab --hub-recovery
+.venv/bin/python -B -m pytest -q tests/test_hub_fence_worker.py tests/test_hub_fence_live.py tests/test_hub_response.py
 ```
 
 The lab registers one synthetic approved service, pinned to the peer image, command
@@ -154,7 +154,7 @@ The [controller tests](../tests/test_hub_response_lanes.py) use real PostgreSQL 
 and worker leases, simulated external effects and an empty development pool.
 
 ```sh
-.venv-sqlite/bin/python -B -m pytest -q tests/test_hub_response_lanes.py tests/test_hub_recovery.py tests/test_hub_recovery_integration.py
+.venv/bin/python -B -m pytest -q tests/test_hub_response_lanes.py tests/test_hub_recovery.py tests/test_hub_recovery_integration.py
 ```
 
 Keep the upload pending while inspecting the operation records. At P0, paging and

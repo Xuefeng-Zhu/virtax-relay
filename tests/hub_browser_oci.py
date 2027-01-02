@@ -46,7 +46,10 @@ def isolated(monkeypatch):
 @contextmanager
 def browser(h, work, *, watch):
     # Both disposable credentials travel only on the private pipe. No Playwright traces.
-    env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG", "USER") if k in os.environ}
+    keys = ("PATH", "HOME", "TMPDIR", "LANG", "USER")
+    if watch:
+        keys += ("DISPLAY", "XAUTHORITY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XDG_SESSION_TYPE")
+    env = {k: os.environ[k] for k in keys if k in os.environ}
     with (
         preview_hub(h, work) as (settings, pin, open_preview),
         subprocess.Popen(

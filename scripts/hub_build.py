@@ -7,7 +7,7 @@ import secrets
 import tempfile
 from pathlib import Path
 
-from scripts.hub_orders import PROJECT, ROOT, run, source_repo
+from scripts.hub_orders import PROJECT, ROOT, checkout_info, source_repo
 from server.hub_build import (
     BuildError,
     authorize_source,
@@ -116,8 +116,7 @@ def exercise(root, github, *, platform=None):
     for job in [*jobs.values(), update]:
         verify_image(builder.layout, job["image"], platform=builder.platform)
     return {
-        "head": run("git", "rev-parse", "HEAD"),
-        "changes": run("git", "status", "--short", "--untracked-files=all").splitlines(),
+        **checkout_info(),
         "source": "private GitHub read" if github else "local fixture",
         "platform": builder.platform,
         "installation": "simulated scope",

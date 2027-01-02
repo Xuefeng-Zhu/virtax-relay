@@ -129,7 +129,7 @@ PostgreSQL, Docker and a disconnected Virtax inventory. It requires the pinned
 PostgreSQL and Redis images on the local daemon. Run from the repository root.
 
 ```sh
-.venv-sqlite/bin/python -B -m pytest -q -s tests/hub_base_oci.py
+.venv/bin/python -B -m pytest -q -s tests/hub_base_oci.py
 ```
 
 The optional `RELAY_HUB_TEST_GITHUB=1` mode reads only the two Northwind lab
@@ -278,7 +278,7 @@ preserves the merge and archive request. Once eligible, the owner can also queue
 build explicitly with the build driver registered and automatic queueing off.
 
 ```sh
-.venv-sqlite/bin/python -m server.hub.operator --project "$PROJECT" --actor "$OWNER" \
+.venv/bin/python -m server.hub.operator --project "$PROJECT" --actor "$OWNER" \
   build-merge --task "$TASK"
 ```
 
@@ -297,9 +297,9 @@ builds against the stored receipt and any compiler artifact before taking furthe
 ## Repeatable offline checks
 
 ```sh
-.venv-sqlite/bin/python -m pytest -q tests/test_hub_github.py tests/test_hub_delivery.py tests/test_github_wire.py
-.venv-sqlite/bin/python -m pytest -q tests/test_hub_tracking.py tests/test_hub_branch_tip.py
-.venv-sqlite/bin/python -m pytest -q tests/test_hub_merge_build.py
+.venv/bin/python -m pytest -q tests/test_hub_github.py tests/test_hub_delivery.py tests/test_github_wire.py
+.venv/bin/python -m pytest -q tests/test_hub_tracking.py tests/test_hub_branch_tip.py
+.venv/bin/python -m pytest -q tests/test_hub_merge_build.py
 ```
 
 The test suite uses a temporary PostgreSQL ledger and HTTPX MockTransport. Cases include lost
@@ -314,13 +314,13 @@ against Worker v17 with duplicate orders. The final check expects one unapproved
 for the merged image and zero deployments. No image is published.
 
 ```sh
-.venv-sqlite/bin/python -B -m pytest -q -s tests/hub_merge_oci.py
+.venv/bin/python -B -m pytest -q -s tests/hub_merge_oci.py
 ```
 
 To exercise approval and live traffic on a disposable local Docker network, run
 
 ```sh
-RELAY_HUB_TEST_CUTOVER=1 .venv-sqlite/bin/python -B -m pytest -q -s tests/hub_merge_oci.py
+RELAY_HUB_TEST_CUTOVER=1 .venv/bin/python -B -m pytest -q -s tests/hub_merge_oci.py
 ```
 
 The extended check launches the faulty API, records one compatible order and one

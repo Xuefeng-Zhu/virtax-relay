@@ -26,7 +26,7 @@ from scripts.hub_controller_lab import inventory
 from scripts.hub_host import seed
 from scripts.hub_host_docker import wait
 from scripts.hub_host_oci import BuiltHost, load
-from scripts.hub_orders import CONTROL, ORDERS, PROJECT, Stack, build, run, source_repo
+from scripts.hub_orders import CONTROL, ORDERS, PROJECT, Stack, build, checkout_info, run, source_repo
 from scripts.hub_repair_lab import (
     check_internal,
     check_receipts,
@@ -564,8 +564,7 @@ def drill(h, api, root, cleanup, invoke=None, *, open_preview=None):
     release = cutover(h, running, review, compiler, cleanup, incident) if running else None
     business = incident.finish(review, release) if incident else None
     return dict(
-        head=run("git", "rev-parse", "HEAD"),
-        changes=run("git", "status", "--porcelain").splitlines(),
+        **checkout_info(),
         scope="local Git and Docker, simulated PR and App",
         registry="localhost TLS" if isinstance(compiler, RegistryBuilder) else "layout",
         api_version=42,

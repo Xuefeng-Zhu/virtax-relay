@@ -1,11 +1,14 @@
 # Northwind EFI Point and fork acceptance
 
-This opt-in adapter targets a dedicated Virtax 0.1.25 Linux lab. A local offline check is safe on
-the development machine. Exit 1 means missing lab receipts. No SDK client is created for this command.
+This opt-in adapter targets a dedicated Virtax 0.1.25 Linux lab. For a fresh
+checkout, start with the [archived two-worker trial](hub-repair.md#cross-host-repair-result).
+To exercise the adapter locally, install the [Hub prerequisites](hub.md#start-a-local-control-plane)
+and run the tests below. The second command checks for lab receipts without
+creating an SDK client. Expect exit 1 on a machine without those receipts.
 
 ```sh
-.venv-sqlite/bin/python -B -m scripts.hub_virtax check
-.venv-sqlite/bin/python -B -m pytest -q tests/test_hub_virtax.py tests/test_hub_resources.py
+./demo --test tests/test_hub_virtax.py tests/test_hub_resources.py
+.venv/bin/python -B -m scripts.hub_virtax check
 ```
 
 The tests exercise actual SDK Create request encoding up to a stub transport, an in-memory
@@ -73,9 +76,9 @@ and private evidence paths. Use one unique trial ID per source. Preserve the dir
 `output/hub-virtax-<trial-id>` between commands.
 
 ```sh
-.venv-sqlite/bin/python -B -m scripts.hub_virtax capture --trial-id "$TRIAL_ID" \
+.venv/bin/python -B -m scripts.hub_virtax capture --trial-id "$TRIAL_ID" \
   --permit "$PERMIT" --allocation "$ALLOCATION" --observation "$OBSERVATION"
-.venv-sqlite/bin/python -B -m scripts.hub_virtax exercise --trial-id "$TRIAL_ID" \
+.venv/bin/python -B -m scripts.hub_virtax exercise --trial-id "$TRIAL_ID" \
   --permit "$PERMIT" --allocation "$ALLOCATION" --observation "$OBSERVATION"
 ```
 

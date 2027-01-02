@@ -5,8 +5,8 @@ Python environment. The harness has no GitHub write client, uses a new temporary
 and makes no network requests.
 
 ```sh
-.venv-sqlite/bin/python -m pytest -q tests/test_hub_delivery.py
-.venv-sqlite/bin/python -m scripts.hub_delivery
+.venv/bin/python -m pytest -q tests/test_hub_delivery.py
+.venv/bin/python -m scripts.hub_delivery
 ```
 
 The printed directory contains `summary.json`. The drill assembles a two-file change in a temporary

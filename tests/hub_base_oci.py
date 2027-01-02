@@ -22,7 +22,7 @@ from scripts.hub_build import PINS
 from scripts.hub_host import seed
 from scripts.hub_host_docker import command
 from scripts.hub_host_oci import BuiltHost, load
-from scripts.hub_orders import PROJECT, build, commit_fixture, source_repo
+from scripts.hub_orders import PROJECT, build, checkout_info, commit_fixture, source_repo
 from server.hub import base, sources
 from server.hub.git_source import LocalSource
 from server.hub.identity import grant
@@ -308,8 +308,7 @@ def exercise(h, root, cleanup, monkeypatch):
                 "commits": PINS | {"broken_api": broken, "updated_api": updated},
                 "failed_build_kept_base": True,
                 "docker_builds": docker_builds,
-                "head": command("git", "rev-parse", "HEAD"),
-                "changes": command("git", "status", "--porcelain").splitlines(),
+                **checkout_info(),
             },
             sort_keys=True,
         )
