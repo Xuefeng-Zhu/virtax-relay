@@ -19,6 +19,7 @@ from hub_merge_oci import hub as hub
 from hub_merge_oci import invoke as invoke
 
 from scripts.hub_ui_baseline import ROOT, loopback
+from server.hub.identity import digest
 
 pytestmark = pytest.mark.skipif(
     os.getenv("RELAY_HUB_TEST_BROWSER") != "1", reason="Opt in with RELAY_HUB_TEST_BROWSER=1"
@@ -120,6 +121,24 @@ def test_browser_orders(hub, api, invoke, tmp_path, monkeypatch, capsys, isolate
     with browser(hub, watch=isolated == "watch") as call, ExitStack() as cleanup:
         result = drill(hub, api, tmp_path.resolve(), cleanup, invoke)
     assert result["business"]["closed"] and result["journey"]["project"] == hub.pid
+    events = result["journey"]["events"]
+    (replay,) = [e for e in events if e["event"] == "incident.reproduced"]
+    (decision,) = [e for e in events if e["event"] == "repair.authorized"]
+    (launched,) = [e for e in events if e["event"] == "launch.deployed"]
+    (base,) = [e for e in events if e["event"] == "base.verified" and e["version"] == 42]
+    fault = result["checks"]["fault"]
+    assert replay["sequence"] < decision["sequence"] and replay["point"] == base["point"]
+    assert replay["observation_digest"] == digest(fault)
+    assert replay["revision"] == launched["revision"]
+    assert fault["commit"] == launched["commit"] == base["commit"]
+    assert fault["image"] == launched["image"] == base["image"]
+    assert fault["docker_id"] == launched["docker_id"]
+    assert fault["container"] != launched["api_container"]
+    for label in ("candidate", "candidate_head", "main", "merged"):
+        assert result["checks"][label]["inputs"] == fault["inputs"]
+        assert result["checks"][label]["case"] == replay["case"]
+    for key in ("incident", "case", "reproduction_id", "observation_digest"):
+        assert replay[key] == decision[key] == result["business"]["reproduction"][key]
     assert writes == [
         "new_task",
         "plan",

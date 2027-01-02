@@ -2,6 +2,7 @@
 
 import json
 import time
+from types import SimpleNamespace
 
 import pytest
 from psycopg.types.json import Jsonb
@@ -12,18 +13,29 @@ from scripts.hub_host_docker import wait
 from scripts.hub_order_impact import OrderCompensation, OrderImpact
 from scripts.hub_orders import ORDERS
 from scripts.hub_repair_lab import check_receipts
-from server.hub import impact, monitor, operations, repair
+from server.hub import impact, lifecycle, monitor, operations, repair, reproduction, sources
 from server.hub.identity import Problem, digest, grant
+from server.hub.jobs import Runner
 from server.hub.orchestrator import Controller
+from server.hub.runtime import _manifest
 from server.hub.worker import Worker
 from server.hub_host import Unhealthy
 
 PLAN = "Reproduce the express order mismatch and restore Worker v17 compatibility"
+# Fixed synthetic inputs. No identifiers, bodies or credentials from the investigation.
+REPLAY = [{"id": i, "shipping": "express"} for i in range(7101, 7117)] + [
+    {"id": 7117, "shipping": "standard"}
+]
+
+
+def regression_case(orders):
+    return digest(dict(api=42, worker=17, orders=orders, submissions=2))
 
 
 class Incident:
-    def __init__(self, h, host, rid, runs, *, journey=None):
+    def __init__(self, h, host, rid, runs, replay, *, journey=None):
         self.h = h
+        self.replay = replay
         self.journey = journey
         self.host = host
         self.rid = rid
@@ -123,10 +135,88 @@ class Incident:
         assert review["target_id"] == self.iid
         return review["id"]
 
+    def reproduce(self, access, evidence, case):
+        """Run the real release artifact once under a Hub reproduction lease."""
+        h = self.h
+        with h.database.connect() as db, db.transaction():
+            args = access, self.iid, h.sid, evidence, case
+            oid = reproduction.queue(db, *args)
+            assert reproduction.queue(db, *args) == oid
+
+        def apply(op, guard):
+            guard()
+            info = op["intent"]
+            assert op["id"] == oid and op["service_id"] == h.sid
+            assert info["digest"] == case and info["base_version"] == 42
+            assert info["incident_id"] == self.iid and info["evidence_digest"] == evidence
+            with h.database.connect() as db, db.transaction():
+                point = lifecycle.point(db, h.pid, info["point_id"])
+                release = _manifest(db, h.pid, self.rid)
+            assert point["manifest"]["synthetic_only"] is True
+            assert point["manifest"]["production_access"] is False
+            assert len({op["environment_id"], point["environment_id"], h.eid}) == 3
+            assert self.host.read_route() == self.host.target(release)
+            image = release["services"]["api"]["image"]
+            assert image == self.host.images["api"]
+            if self.journey:
+                self.journey.check_reproduction(op, point, self.rid)
+            else:
+                assert point["id"] == self.fixture_point
+            self.repo = sources.Registry(h.database)(op)["source"]["repo"]
+            checks = self.replay(guard)
+            guard()
+            if self.journey:
+                self.journey.check_reproduction(op, point, self.rid)
+            assert checks["image"] == image and checks["inputs"] == digest(REPLAY)
+            assert checks["case"] == case
+            assert checks["orders"] == 17 and checks["submissions"] == 34
+            assert checks["rejected"] == 16 and checks["shipped"] == 1 and checks["receipts"] == 2
+            cid = self.host.inventory()[self.host.read_route()]
+            assert checks["container"] != cid
+            assert self.host.docker("inspect", "-f", "{{.Image}}", cid) == checks["docker_id"]
+            return dict(
+                operation_id=oid,
+                digest=op["digest"],
+                generation=op["generation"],
+                external_id=checks["container"],
+                point_id=point["id"],
+                isolated=True,
+                production_access=False,
+                ready=True,
+                report=dict(
+                    source_point=point["id"],
+                    digest=case,
+                    original_reproduced=True,
+                    observed=digest(checks),
+                ),
+            )
+
+        runner = Runner(h.database)
+        lease = runner.claim("local-reproduction", ["reproduce"], oid)
+        assert lease
+        receipt = runner.execute(lease, SimpleNamespace(apply=apply, project=reproduction.project))
+        assert runner.claim("local-reproduction", ["reproduce"], oid) is None
+        observed = receipt["report"]["observed"]
+        assert observed == digest(self.runs["fault"])
+        self.replay_summary = dict(
+            reproduction_id=oid,
+            observation_digest=observed,
+            point=receipt["point_id"],
+            base="local feature merge" if self.journey else "controlled fixture",
+            evidence=evidence,
+            case=case,
+            incident=self.iid,
+            revision=self.rid,
+        )
+        if self.journey:
+            self.journey.reproduction = self.runs["fault"]
+            self.journey.emit("incident.reproduced", **self.replay_summary)
+        return dict(reproduction_id=oid, observation_digest=observed)
+
     def start(self):
         h = self.h
         if not self.journey:
-            prepare(h)
+            self.fixture_point = prepare(h)
         with h.database.connect() as db, db.transaction():
             access = grant(db, h.owner, h.pid, "owner")
             now = monitor._seconds(db)
@@ -214,9 +304,8 @@ class Incident:
                 recovery=recovery["receipt"]["recovery"],
                 capture_mode="controlled inventory with observed Docker order state",
             )
-            self.journey.reproduce()
-            assert self.runs["fault"]["rejected"] == len(self.ids)
-        case = digest(["express", "format=2", "worker=17"])
+        case = regression_case(REPLAY)
+        replay = self.reproduce(access, investigation["diagnostics"]["evidence_digest"], case)
         self.case = dict(incident_id=self.iid, case_digest=case)
         proof = dict(
             incident_id=self.iid,
@@ -225,17 +314,20 @@ class Incident:
             budget=2,
             already_fixed=False,
             reproduced=True,
-            authorized_repo="Xuefeng-Zhu/relay-lab-northwind-api",
+            authorized_repo=self.repo,
             sanitized_case=case,
             plan_digest=digest(PLAN),
             evidence_digest=investigation["diagnostics"]["evidence_digest"],
+            **replay,
         )
         with h.database.connect() as db, db.transaction():
             self.task = repair.authorize(db, access, self.iid, proof)
             assert self.task and repair.authorize(db, access, self.iid, proof) == self.task
         path = h.path + "/tasks/" + self.task
         if self.journey:
-            self.journey.emit("repair.authorized", incident=self.iid, task=self.task, case=case)
+            self.journey.emit(
+                "repair.authorized", incident=self.iid, task=self.task, case=case, **replay
+            )
             self.journey.fork(path, PLAN, "candidate")
             return path
 
@@ -362,6 +454,7 @@ class Incident:
             )
         return dict(
             incident=self.iid,
+            reproduction=self.replay_summary,
             diagnostic_calls=self.decisions,
             task=self.task,
             case=self.case,

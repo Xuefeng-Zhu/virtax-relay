@@ -344,6 +344,9 @@ class Journey:
             assert info["digest"] == self.candidate and info["point_id"] == self.before
             checks = self.trial(label, self.build)
             assert checks["rejected"] == 0 and checks["shipped"] == checks["orders"]
+            if label == "candidate":
+                assert checks["inputs"] == self.reproduction["inputs"]
+                assert checks["case"] == self.reproduction["case"]
             receipt.update(
                 report=dict(
                     digest=self.candidate,
@@ -476,8 +479,18 @@ class Journey:
         self.base(self.initial, 42)
         return self.initial
 
-    def reproduce(self):
-        self.reproduction = self.trial("fault", self.initial)
+    def check_reproduction(self, op, point, revision_id):
+        """In this journey the feature merge is still both main and the recommended Base."""
+        assert op["intent"]["point_id"] == point["id"] == self.base_point
+        assert point["revision_id"] == self.base_manifest["revision_id"] == revision_id
+        assert point["manifest"] == self.base_manifest
+        inputs = self.initial["inputs"]
+        assert self.registry(op)["source"] == inputs["source"]
+        assert self.repo.git("branch", "--show-current") == "main"
+        commit, files = self.repo.snapshot()
+        assert commit == self.api.refs["main"] == self.base_manifest["commit_sha"] == inputs["commit"]
+        assert tree_digest(files) == inputs["tree_sha256"]
+        assert self.base_manifest["disks"]["boot"] == self.initial["image"]["digest"]
 
     def repair(self, path):
         sha = self.deliver(path)

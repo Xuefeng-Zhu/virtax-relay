@@ -229,13 +229,16 @@ def cancel_compensation(db, op):
 
 
 def repair(db, access, iid, proof):
-    # EFI-only controllers can inspect a Base without installing the HTTP request models.
-    from .models import Task
-
-    pid = access.project_id
-    incident = record(db, pid, "incidents", iid, lock=True)
+    incident = record(db, access.project_id, "incidents", iid, lock=True)
     if incident["linked_task"]:
         return incident["linked_task"]
+    if repair_source(db, incident, proof):
+        return start_repair(db, access, incident, proof)
+
+
+def repair_source(db, incident, proof):
+    """Resolve the repair source or record the reason this case is ineligible."""
+    pid, iid = incident["project_id"], incident["id"]
     svc = service(db, pid, incident["service_id"])
     reason = next(
         (
@@ -268,12 +271,20 @@ def repair(db, access, iid, proof):
             db.execute("UPDATE hub_incident SET reason=%s,updated_at=now() WHERE id=%s", (reason, iid))
             note(db, pid, iid, reason)
         return None
+    return svc
+
+
+def start_repair(db, access, incident, proof):
+    # EFI-only controllers can inspect a Base without installing the HTTP request models.
+    from .models import Task
+
+    pid, iid = access.project_id, incident["id"]
     task = create_task(
         db,
         access,
         Task(
             name="Repair " + incident["name"][:80],
-            service_id=svc["id"],
+            service_id=incident["service_id"],
             description=f"Regression case {proof['sanitized_case']} for {iid}",
         ),
     )

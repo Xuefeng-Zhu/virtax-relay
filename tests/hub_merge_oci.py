@@ -329,6 +329,10 @@ def cutover(h, running, review, compiler, cleanup, incident=None):
 def drill(h, api, root, cleanup, invoke=None):
     artifacts = cleanup.enter_context(ExitStack())
     integrated = os.getenv("RELAY_HUB_TEST_JOURNEY") == "1"
+    impact = integrated or os.getenv("RELAY_HUB_TEST_IMPACT") == "1"
+    if impact:
+        from hub_impact_oci import REPLAY, Incident, regression_case
+
     commits = {} if integrated else history(root)
     compiler = Builder(root / "oci-build")
     if os.getenv("RELAY_HUB_TEST_REGISTRY") == "1":
@@ -354,31 +358,48 @@ def drill(h, api, root, cleanup, invoke=None):
                 service, saved.get("fault", image) if service == "cron" else image, *args, **kw
             )
 
-    def trial(label, record):
+    def trial(label, record, *, guard=None):
         sha, files = commits[label]
         assert record["inputs"]["commit"] == sha
         assert record["inputs"]["tree_sha256"] == tree_digest(files)
+        if guard:
+            guard()
+            assert label == "fault" and compiler.inspect(record["key"]) == record
         image = load(compiler.layout, record["image"], artifacts)
+        if guard:
+            guard()
+            assert image == saved["fault"]
         saved[label] = image
         stack = IsolatedOrders("relay-merge-" + secrets.token_hex(10), configs | {"api": image}, root)
         with ExitStack() as stop:
             stop.callback(stack.close)
+            if guard:
+                guard()
             stack.boot(42)
             producer = check_producer(stack.ids["cron"])
             check_internal(stack)
             assert source_sha(stack) == hashlib.sha256(files["api.py"]).hexdigest()
             failed = label in ("fault", "main")
-            express = [] if label.startswith("feature") else ORDERS
+            # Use the sanitized fixture throughout repair. The live incident keeps 1105–1121.
+            regression = impact and not label.startswith("feature")
+            if regression:
+                express, control = REPLAY[:-1], REPLAY[-1]
+            else:
+                express, control = ([] if label.startswith("feature") else ORDERS), CONTROL
             ids = [row["id"] for row in express]
             expected = dict.fromkeys(ids, "incompatible" if failed else "shipped") | {
-                CONTROL["id"]: "shipped"
+                control["id"]: "shipped"
             }
-            orders = express + [CONTROL]
+            orders = express + [control]
+            if guard:
+                guard()
             probe(stack, orders)
             settle(stack, expected)
+            if guard:
+                guard()
             observed = probe(stack, orders, expected)
             check_snapshot(observed, expected)
-            accepted = [CONTROL["id"]] if failed else list(expected)
+            accepted = [control["id"]] if failed else list(expected)
             check_receipts(observed["receipts"], accepted)
             dead_letters(stack, ids if failed else [])
             result[label] = dict(
@@ -392,6 +413,12 @@ def drill(h, api, root, cleanup, invoke=None):
                 rejected=len(expected) - len(accepted),
                 receipts=len(observed["receipts"]),
             )
+            if regression:
+                result[label].update(inputs=digest(orders), case=regression_case(orders))
+            if guard:
+                cid = stack.ids["api"]
+                assert run("docker", "inspect", "-f", "{{.Image}}", cid) == image
+                result[label].update(docker_id=image, container=cid)
             if journey:
                 assert observed["observed"]["shipped_count"] == len(accepted)
                 schema = psql(
@@ -415,7 +442,10 @@ def drill(h, api, root, cleanup, invoke=None):
     else:
         for label in ("fault", "main", "candidate"):
             sha, files = commits[label]
-            trial(label, compiler.build(mapping["api"], sha, files, lambda: scope))
+            record = compiler.build(mapping["api"], sha, files, lambda: scope)
+            if label == "fault":
+                initial = record
+            trial(label, record)
         prior = commits["fault"][1]
         seed_git(api, BASE, prior)
         initial_image = result["fault"]["image"]
@@ -448,11 +478,13 @@ def drill(h, api, root, cleanup, invoke=None):
                 db.execute("UPDATE hub_environment SET revision_id=%s WHERE id=%s", (rid, h.eid))
 
     incident = None
-    if integrated or os.getenv("RELAY_HUB_TEST_IMPACT") == "1":
-        from hub_impact_oci import Incident
-
+    if impact:
         assert running is not None, "An impact drill needs the local release target"
-        incident = Incident(h, running[0], running[-1]["revision_id"], result, journey=journey)
+
+        def replay(guard):
+            return trial("fault", initial, guard=guard)
+
+        incident = Incident(h, running[0], running[-1]["revision_id"], result, replay, journey=journey)
         running = (*running[:4], inventory(running[0]), running[-1])
     if journey:
         job, sha = journey.repair(incident.start())
@@ -477,6 +509,14 @@ def drill(h, api, root, cleanup, invoke=None):
         (record,) = [r for r in found if r["inputs"]["commit"] == sha]
         assert record["image"]["digest"] == release["services"]["api"]["image"]
         trial("merged", record)
+        if incident:
+            labels = ["fault", "main", "candidate", "merged"]
+            if journey:
+                labels.append("candidate_head")
+            for label in labels:
+                assert result[label]["inputs"] == result["fault"]["inputs"] == digest(REPLAY)
+                assert result[label]["case"] == op["intent"]["repair"]["case_digest"]
+                assert result[label]["orders"] == 17 and result[label]["submissions"] == 34
         return report(op, release, guard) | dict(evidence=digest(result))
 
     app = AppSource(sources.Registry(h.database), None, lambda: "offline-jwt")

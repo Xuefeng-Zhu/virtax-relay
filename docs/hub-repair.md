@@ -101,8 +101,12 @@ and gateway routes. The API reports version 42 on both sides of the repair.
    With all six services running, the API reports one shipment.
 3. [Investigate](../tests/hub_impact_oci.py) 16 express orders. The v42 fixture
    emits a format the worker cannot read. PostgreSQL reports incompatible orders
-   while Redis still shows them as pending. Reproduce on clean data, correct
-   the format, retest the counter and accept a second task.
+   while Redis still shows them as pending. A leased job runs the deployed
+   image in a fresh local stack. It submits synthetic orders 7101–7117 twice
+   and verifies 16 rejections and one standard shipment. Check that
+   `incident.reproduced` precedes `repair.authorized` and both name the same
+   job and observation. The repair candidate and merge must pass the same
+   case. Retest the counter and accept a second task.
 4. Build the actual repair merge even if the branch advances. An unauthorized
    approval must fail. Approve the new image, switch only the API and confirm a
    new express shipment succeeds. The 16 original orders still need attention.
@@ -196,8 +200,11 @@ existing incident Points out of this exercise. Keep the public console off.
 3. The [policy](../scripts/hub_repair_policy.py) checks current evidence, the
    repository, the exact build and the reproduced behavior. Its proof carries
    the operation ID and observation digest. Before creating the Task, Relay
-   rechecks the completed audit receipt, Base version, service and source
-   generations, gates and active investigation. A changed input stops this path.
+   rechecks the completed audit receipt, Base manifest and version, service
+   and source generations, gates and active investigation. Unattended edits
+   and Preview require the same audited receipt and the Task's pinned Base
+   manifest. A new recommended Base leaves existing Tasks independent.
+   Older grants without a receipt require manual review.
    The Task description contains only a case digest and the incident ID.
 4. One Task forks the clean Base. The editor applies one allowlisted producer
    change to the checkout. The fixture builder independently derives the same

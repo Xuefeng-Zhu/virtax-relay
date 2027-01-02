@@ -2,7 +2,7 @@
 
 import re
 
-from . import development, investigation, operations, sources
+from . import development, investigation, operations, reproduction, sources
 from .catalog import record, service
 from .identity import Problem, audit, digest, grant, require
 from .lifecycle import epoch
@@ -32,40 +32,42 @@ def authorize(db, access, iid, proof):
     )
     feature_epoch = epoch(db, pid, "investigate")
     epoch(db, pid, "agent")
-    if "reproduction_id" in proof:
-        from .reproduction import verify
-
-        verify(db, access, iid, proof)
-    tid = operations.repair(db, access, iid, proof)
-    if tid:
-        svc = service(db, pid, inc["service_id"])
-        db.execute(
-            """INSERT INTO hub_repair(incident_id,task_id,plan_digest,case_digest,actor_id,
-            actor_version,member_version,service_version,feature_epoch,incident_version,evidence_digest)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-            (
-                iid,
-                tid,
-                proof["plan_digest"],
-                proof["sanitized_case"],
-                access.actor_id,
-                access.actor_version,
-                access.member_version,
-                svc["version"],
-                feature_epoch,
-                inc["incident_version"],
-                evidence["evidence_digest"],
-            ),
-        )
-        audit(
-            db,
-            access.actor_id,
-            pid,
-            "repair.authorized",
+    svc = operations.repair_source(db, inc, proof)
+    if not svc:
+        return None
+    receipt_digest = reproduction.verify(db, access, iid, proof)
+    tid = operations.start_repair(db, access, inc, proof)
+    db.execute(
+        """INSERT INTO hub_repair(incident_id,task_id,plan_digest,case_digest,actor_id,
+        actor_version,member_version,service_version,feature_epoch,incident_version,evidence_digest,
+        reproduction_id,reproduction_digest)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+        (
+            iid,
             tid,
-            incident=iid,
-            case=proof["sanitized_case"],
-        )
+            proof["plan_digest"],
+            proof["sanitized_case"],
+            access.actor_id,
+            access.actor_version,
+            access.member_version,
+            svc["version"],
+            feature_epoch,
+            inc["incident_version"],
+            evidence["evidence_digest"],
+            proof["reproduction_id"],
+            receipt_digest,
+        ),
+    )
+    audit(
+        db,
+        access.actor_id,
+        pid,
+        "repair.authorized",
+        tid,
+        incident=iid,
+        case=proof["sanitized_case"],
+        reproduction=proof["reproduction_id"],
+    )
     return tid
 
 
@@ -92,9 +94,10 @@ def current(db, access, task):
         return
     try:
         investigation.evidence(db, pid, scope["incident_id"], scope["evidence_digest"])
+        reproduction.recheck(db, task, scope)
     except Problem as exc:
         # Withdraw unattended authority without losing a completed QA result.
-        if exc.code not in ("evidence", "isolation"):
+        if exc.code not in ("evidence", "isolation", "reproduction"):
             raise
         return None
     return scope["incident_id"]
