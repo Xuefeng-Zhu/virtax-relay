@@ -7,6 +7,13 @@ and Redis at the moment they disagree.
 
 ## Start here for the Virtax Holiday Hackathon
 
+[Try Northwind in Relay](https://virtax-relay.onrender.com) · [Watch the demo](https://youtu.be/uPLXt1qWlR0)
+
+Start with **Create task**. Review the release, investigate a shipment incident
+and decide when to retry the delayed orders. Each visitor gets a private workflow
+with real approvals stored in PostgreSQL. Agent edits and infrastructure actions
+are replays. The [public demo](docs/render-demo.md) runs without a live Virtax cluster.
+
 [What we built during the event](#built-during-the-hackathon) · [Implementation](server/hub_virtax.py) · [Results and limits](docs/hub-acceptance.md)
 
 ### Verify the two-worker Virtax trial
