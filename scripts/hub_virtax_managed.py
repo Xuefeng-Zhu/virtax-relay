@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from scripts.hub_host_docker import DockerHost
 from scripts.hub_virtax import console, initialize_base_disks, runtime_guest
 from scripts.hub_virtax_allocate import allocate
-from scripts.hub_virtax_base_guest import SEED
+from scripts.hub_virtax_base_guest import BOOT_STAGES, SEED
 from scripts.hub_virtax_payload import prepare
 from server.hub.base_build import ProjectBuilder
 from server.hub.catalog import environment
@@ -39,6 +39,10 @@ class Guest:
             isinstance(row, dict) and row.get("binding") == self.binding and "result" in row,
             "Receipt from another Base",
         )
+        if action == "base-ready" and row["result"] is False:
+            stage = row.get("stage")
+            if isinstance(stage, str) and stage in BOOT_STAGES:
+                require(False, f"Base boot failed during {stage}")
         return row["result"]
 
     def wait(self, guard, timeout=660):
@@ -135,13 +139,13 @@ class Provider:
         check_separation(p, production)
         return p
 
-    def _provision(self, op, placement, payload, guard):
+    def _provision(self, op, placement, payload, guard, *, binding):
         from scripts.hub_virtax_base_disk import stage_image
         from scripts.hub_virtax_base_upload import upload
 
         raw = payload.parent / "base.raw"
         guard()
-        sha = stage_image(self.template, raw, payload)
+        sha = stage_image(self.template, raw, payload, binding=binding)
         guard()
         client = self.platform.client
         boot = upload(client, op, placement, raw, sha, guard)
@@ -164,7 +168,7 @@ class Provider:
             spec = prepare(payload, self.compiler, plan, scope(op), self.assets, permitted)
             journal(intent, "base.efi.prepared", {"spec": spec})
             permitted()
-            mid = self._provision(op, reserved, payload, permitted)
+            mid = self._provision(op, reserved, payload, permitted, binding=digest(spec))
         guard()
         current = self.platform.placement(op, mid, "inspect")
         require(

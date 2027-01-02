@@ -13,11 +13,28 @@ import virtax
 
 from scripts import hub_virtax as cli
 from scripts import hub_virtax_managed as managed
+from scripts import hub_virtax_payload as payload
 from scripts.hub_virtax_base_guest import SEED, BaseHost
 from server.hub_build import BuildError, digest, northwind_services, revision
 from server.hub_build_local import import_oci
 from server.hub_host import HostingError
 from server.provider import Pending, ReviewRequired
+
+
+@pytest.mark.parametrize("scope", [("p", "e", True), ("p", "e", 2), ("p",), ("", "e", 1), "abc"])
+def test_reject_invalid_base_scope_before_import(tmp_path, scope):
+    with pytest.raises(BuildError, match="Wrong Base generation"):
+        payload.prepare(tmp_path / "new", None, {"generation": 1}, scope, tmp_path, lambda: True)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("deny", [0, 1])
+def test_denied_payload_lease_never_imports(tmp_path, deny):
+    permit = iter([True] * deny + [False])
+    target = tmp_path / "new"
+    with pytest.raises(BuildError, match="lease refused"):
+        payload.prepare(target, None, {"generation": 1}, ("p", "e", 1), tmp_path, lambda: next(permit))
+    assert not target.exists() or not list(target.iterdir())
 
 
 def test_cancel_threaded_console_without_a_second_mutation():
@@ -154,6 +171,19 @@ def test_boot_stops_on_lost_lease_or_failed_receipt(guest, monkeypatch):
     with pytest.raises(ReviewRequired, match="Invalid boot receipt"):
         live.wait(lambda: True)
     assert calls == ["base-ready"]
+
+
+@pytest.mark.parametrize("stage", ["image-import", "untrusted", ["inspect"], None])
+def test_boot_reports_only_the_local_stage_name(guest, monkeypatch, stage):
+    live, _, _, _ = guest
+    failure = {"result": False, "binding": live.binding, "stage": stage}
+    monkeypatch.setattr(managed, "console", lambda *_: failure)
+    with pytest.raises(ReviewRequired) as error:
+        live.wait(lambda: True)
+    expected = (
+        "Base boot failed during image-import" if stage == "image-import" else "Invalid boot receipt"
+    )
+    assert str(error.value) == expected
 
 
 def test_seed_lost_receipt_reads_but_never_posts_twice(guest):

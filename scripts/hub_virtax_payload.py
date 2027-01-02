@@ -57,9 +57,19 @@ def prepare(directory, compiler, plan, scope, assets, guard):
     """Stage verified archives. A payload is usable only once its final receipt exists."""
     directory, assets = Path(directory), Path(assets)
     check(
-        scope[2] == plan["generation"] and len(scope) == 3 and all(scope),
+        isinstance(scope, (tuple, list))
+        and len(scope) == 3
+        and all(isinstance(value, str) and value.strip() for value in scope[:2])
+        and type(scope[2]) is int
+        and scope[2] == plan["generation"]
+        and scope[2] > 0,
         "Wrong Base generation",
     )
+
+    def authorize():
+        check(guard() is not False, "Base preparation lease refused")
+
+    authorize()
     directory.mkdir(mode=0o700)
     with tempfile.TemporaryDirectory(dir=directory) as work:
         workspace = Path(work)
@@ -71,16 +81,17 @@ def prepare(directory, compiler, plan, scope, assets, guard):
             ("pg", "postgres"),
             ("redis", "redis"),
         ):
-            guard()
+            authorize()
             with (assets / (file + ".tar")).open("rb") as stream:
                 descriptor = import_oci(workspace, stream, allow_attestations=name in ("pg", "redis"))
             sources[name] = workspace, descriptor
             if name in ("pg", "redis"):
                 ref = PG if name == "pg" else REDIS
                 static[ref] = (assets / (file + ".json")).read_bytes(), blob(workspace, descriptor)
-        guard()
+        authorize()
         configs = resolve_images(compiler, plan, static)
         for name in ("api", "web"):
+            authorize()
             proof = plan["builds"][name]
             record = compiler.inspect(proof["key"])
             check(
@@ -97,14 +108,14 @@ def prepare(directory, compiler, plan, scope, assets, guard):
         configs["observer"] = OBSERVER
         archives = {}
         for name, (layout, descriptor) in sources.items():
-            guard()
+            authorize()
             with (directory / (name + ".tar")).open("x+b") as stream:
                 export_image(
                     stream, layout, descriptor, tag=f"relay-efi-{name}:fixture", config_id=configs[name]
                 )
                 stream.seek(0)
                 archives[name] = hashlib.file_digest(stream, "sha256").hexdigest()
-    guard()
+    authorize()
     receipt = dict(
         scope=list(scope),
         operation=plan["operation_id"],

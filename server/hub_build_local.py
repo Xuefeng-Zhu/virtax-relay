@@ -225,45 +225,48 @@ def store_oci(layout, stream, canary, *, platform):
     return descriptor
 
 
-class Builder:
-    """Own a single-writer OCI layout. The pinned base may be fetched, outputs are never pushed."""
+def _dependencies(name, platform):
+    return WHEELS | {"psycopg-binary/3.3.3": BINARY[platform]} if name == "api" else {}
 
-    def __init__(self, root, *, platform=None):
-        check(
-            platform is None or (isinstance(platform, str) and platform in BINARY), "Platform not pinned"
-        )
+
+class OfflineCompiler:
+    """Admit an existing trusted Builder cache without Docker, network access or writes.
+
+    inspect() verifies a cache entry. Only build() binds it to a currently
+    authorized source tree. A miss requires a separate build on the compiler host.
+    """
+
+    def __init__(self, root, *, platform):
+        check(isinstance(platform, str) and platform in BINARY, "Platform not pinned")
+        self.platform = platform
         self.root = Path(root)
         self.layout = self.root / "oci"
-        self.layout.mkdir(parents=True, exist_ok=True)
-        self.env = {k: os.environ[k] for k in ("PATH", "HOME", "DOCKER_CONTEXT") if k in os.environ}
-        check(not os.environ.get("DOCKER_HOST"), "Local Docker only")
-        endpoint = self.docker("context", "inspect", "-f", "{{.Endpoints.docker.Host}}")
-        check(endpoint.startswith("unix:///"), "Local Docker socket required")
-        self.platform = platform or "linux/" + self.docker("version", "-f", "{{.Server.Arch}}")
-        check(self.platform in BINARY, "Platform not pinned")
-        check(
-            re.search(r"^Driver:\s+docker$", self.docker("buildx", "inspect"), re.M),
-            "Use a local builder",
-        )
-        self.packages = None
-        atomic(self.layout / "oci-layout", {"imageLayoutVersion": "1.0.0"})
-
-    def docker(self, *args):
-        return subprocess.check_output(["docker", *args], env=self.env, text=True, timeout=60).strip()
 
     def inspect(self, key):
         """Verify a published result without starting Docker, downloading inputs or rebuilding."""
         check(isinstance(key, str) and re.fullmatch("[a-f0-9]{64}", key), "Invalid build key")
+        try:
+            return self._read(key)
+        except BuildError:
+            raise
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            raise BuildError("Missing or malformed build cache entry") from None
+
+    def _read(self, key):
         record = json.loads((self.root / f"{key}.json").read_text())
         inputs = record["inputs"]
+        name = inputs["source"]["service"]
         check(
-            record["exit_code"] == 0
+            type(record["exit_code"]) is int
+            and record["exit_code"] == 0
             and record["base"] == BASE
             and inputs["platform"] == self.platform
+            and inputs["source"]["kind"] == "github"
+            and inputs["recipe_sha256"] == sha(recipe(name))
+            and inputs["dependencies"] == _dependencies(name, self.platform)
             and record["key"] == key == build_key(**inputs),
             "Cache input mismatch",
         )
-        name = inputs["source"]["service"]
         index = json.loads((self.layout / "index.json").read_text())
         annotation = {"org.opencontainers.image.ref.name": name + "-" + key}
         refs = [entry for entry in index["manifests"] if entry.get("annotations") == annotation]
@@ -277,23 +280,54 @@ class Builder:
         bound = authorize_source(source, grant_reader())
         name = bound["service"]
         files = dict(files)
-        check(bound["kind"] == "github" and set(files) == FILES[name], "Unsupported build")
-        deps = WHEELS | {"psycopg-binary/3.3.3": BINARY[self.platform]} if name == "api" else {}
+        check(bound["kind"] == "github" and set(files) == FILES.get(name), "Unsupported build")
         inputs = dict(
             source=bound,
             commit=commit,
             tree_sha256=tree_digest(files),
-            dependencies=deps,
+            dependencies=_dependencies(name, self.platform),
             platform=self.platform,
             recipe_sha256=sha(recipe(name)),
         )
         key = build_key(**inputs)
-        stored = self.root / f"{key}.json"
-        if stored.exists():
-            record = self.inspect(key)
-            check(record["inputs"] == inputs, "Cache input mismatch")
-            authorize_source(bound, grant_reader())
-            return record
+        if not (self.root / f"{key}.json").exists():
+            return self._build_missing(key, inputs, files, grant_reader)
+        record = self.inspect(key)
+        check(record["inputs"] == inputs, "Cache input mismatch")
+        authorize_source(bound, grant_reader())
+        return record
+
+    def _build_missing(self, key, inputs, files, grant_reader):
+        raise BuildError("No matching offline build")
+
+
+class Builder(OfflineCompiler):
+    """Own a single-writer OCI layout. The pinned base may be fetched, outputs are never pushed."""
+
+    def __init__(self, root, *, platform=None):
+        check(
+            platform is None or (isinstance(platform, str) and platform in BINARY), "Platform not pinned"
+        )
+        self.env = {k: os.environ[k] for k in ("PATH", "HOME", "DOCKER_CONTEXT") if k in os.environ}
+        check(not os.environ.get("DOCKER_HOST"), "Local Docker only")
+        endpoint = self.docker("context", "inspect", "-f", "{{.Endpoints.docker.Host}}")
+        check(endpoint.startswith("unix:///"), "Local Docker socket required")
+        target = platform or "linux/" + self.docker("version", "-f", "{{.Server.Arch}}")
+        super().__init__(root, platform=target)
+        check(
+            re.search(r"^Driver:\s+docker$", self.docker("buildx", "inspect"), re.M),
+            "Use a local builder",
+        )
+        self.packages = None
+        self.layout.mkdir(parents=True, exist_ok=True)
+        atomic(self.layout / "oci-layout", {"imageLayoutVersion": "1.0.0"})
+
+    def docker(self, *args):
+        return subprocess.check_output(["docker", *args], env=self.env, text=True, timeout=60).strip()
+
+    def _build_missing(self, key, inputs, files, grant_reader):
+        bound, deps = inputs["source"], inputs["dependencies"]
+        name = bound["service"]
         if deps and self.packages is None:
             self.packages = wheels(deps)
         packages = self.packages if deps else {}
@@ -365,5 +399,5 @@ class Builder:
         if not existing:
             index["manifests"].append(ref)
         atomic(file, index)
-        atomic(stored, record)
+        atomic(self.root / f"{key}.json", record)
         return record

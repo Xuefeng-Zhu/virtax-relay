@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tarfile
@@ -20,6 +21,9 @@ from server.hub_host import require
 ROLES = (SERVICES - {"cron"}) | {"observer"}
 DATA = {"pg": ("postgres", "/var/lib/postgresql/data"), "redis": ("redis", "/data")}
 SEED = "northwind-standard-1121"
+BOOT_STAGES = frozenset(
+    {"boot-guard", "disk-mount", "image-import", "credentials", "startup", "inspect"}
+)
 
 
 def _config_id(endpoint, identity):
@@ -284,12 +288,27 @@ def _boot_ready(run, timeout=630):
     return False
 
 
-def _failed_probe(spec):
+def _failed_probe(spec, run=None):
     binding = digest(spec)
+    receipt = {"binding": binding, "result": False}
+    # The serial protocol can disclose only a fixed stage name. Never copy logs
+    # or exceptions, even if the launcher was interrupted while writing the file.
+    if run is not None:
+        try:
+            fd = os.open(run / "northwind-base-stage", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(fd, "rb") as file:
+                info = os.fstat(file.fileno())
+                if stat.S_ISREG(info.st_mode) and info.st_size < 32:
+                    raw = file.read(32)
+                    for stage in BOOT_STAGES:
+                        if raw == (stage + "\n").encode():
+                            receipt["stage"] = stage
+        except OSError:
+            pass
 
     def dispatch(memory, action, arg):
         require(action == "base-ready" and arg == binding, "Invalid startup probe")
-        return {"binding": binding, "result": False}
+        return receipt.copy()
 
     return dispatch
 
@@ -298,6 +317,18 @@ def _serve(dispatch):
     with open("/dev/ttyS0", "r+b", buffering=0) as port:
         tty.setraw(port)
         probe.serve(port, dispatch=dispatch)
+
+
+def _start(root, spec, directory, run):
+    stage = run / "northwind-base-stage"
+    stage.write_text("image-import\n")
+    records = images(root, spec, install=True)
+    stage.write_text("credentials\n")
+    host = BaseHost(directory, spec, records)
+    stage.write_text("startup\n")
+    host.ensure(host.release)
+    stage.write_text("inspect\n")
+    host.observe()
 
 
 def main():
@@ -313,20 +344,18 @@ def main():
     os.umask(0o077)
     start = sys.argv[1] == "start"
     spec = json.loads((root / "base.json").read_bytes())
-    if not start and not _boot_ready(Path("/run")):
-        return _serve(_failed_probe(spec))
+    run = Path("/run")
+    if not start and not _boot_ready(run):
+        return _serve(_failed_probe(spec, run))
     check_disks()
     directory = probe.ROOTS["boot"] / "base"
-    if not start:
-        require(
-            all((directory / file).is_file() for file in ("credentials.json", "server.crt", "ca.crt")),
-            "Missing Base credentials",
-        )
-    host = BaseHost(directory, spec, images(root, spec, install=start))
     if start:
-        host.ensure(host.release)
-        host.observe()
-        return
+        return _start(root, spec, directory, run)
+    require(
+        all((directory / file).is_file() for file in ("credentials.json", "server.crt", "ca.crt")),
+        "Missing Base credentials",
+    )
+    host = BaseHost(directory, spec, images(root, spec))
 
     def dispatch(memory, action, arg):
         check_disks()

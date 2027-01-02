@@ -5,8 +5,10 @@ umask 077
 cd /opt/northwind/base
 [[ $(hostname) == northwind-efi && $EUID == 0 && -f /etc/cloud/cloud-init.disabled ]]
 [[ $(cat /sys/class/block/vda/serial) == boot ]]
-[[ ! -e /var/lib/relay-lab/base && ! -e /run/northwind-base-ready ]]
 trap 'touch /run/northwind-base-failed' EXIT
+printf '%s\n' boot-guard > /run/northwind-base-stage
+[[ ! -e /var/lib/relay-lab/base && ! -e /run/northwind-base-ready ]]
+printf '%s\n' disk-mount > /run/northwind-base-stage
 install -d -m 700 /var/lib/relay-lab/base
 udevadm settle
 for name in postgres redis; do

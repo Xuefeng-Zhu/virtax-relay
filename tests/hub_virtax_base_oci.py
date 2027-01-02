@@ -24,8 +24,8 @@ from scripts.hub_virtax_base_guest import BaseHost, images
 from server.hub import sources
 from server.hub.git_source import LocalSource
 from server.hub.worker import Worker
-from server.hub_build import REPOSITORIES
-from server.hub_build_local import Builder
+from server.hub_build import REPOSITORIES, digest
+from server.hub_build_local import Builder, OfflineCompiler
 
 
 def test_private_efi_stack(hub, tmp_path, monkeypatch):
@@ -98,10 +98,11 @@ def test_private_efi_stack(hub, tmp_path, monkeypatch):
     monkeypatch.setattr(lab.client.machine, "console", lambda mid: closing(Serial(mid)), raising=False)
     with ExitStack() as cleanup:
 
-        def provision(self, op, reserved, payload, guard):
+        def provision(self, op, reserved, payload, guard, *, binding):
             assert not running and reserved.source_id == ""
             guard()
             spec = json.loads((payload / "base.json").read_text())
+            assert digest(spec) == binding
             records = images(payload, spec, install=True, cleanup=cleanup)
             live = BaseHost(paths["boot"], spec, records)
             cleanup.callback(live.close)
@@ -111,7 +112,7 @@ def test_private_efi_stack(hub, tmp_path, monkeypatch):
 
         monkeypatch.setattr(managed.Provider, "_provision", provision)
 
-        def fresh():
+        def fresh(compiler):
             drivers = managed.workspace_drivers(
                 hub.database,
                 lab.client,
@@ -126,7 +127,7 @@ def test_private_efi_stack(hub, tmp_path, monkeypatch):
             )
             return Worker(hub.database, "build", drivers), drivers["base_init"]
 
-        controller, publisher = fresh()
+        controller, publisher = fresh(compiler)
         oid = init(hub, PINS["api"])
         lose_reply(publisher)
         original_apply = publisher.apply
@@ -144,7 +145,7 @@ def test_private_efi_stack(hub, tmp_path, monkeypatch):
         if failures and not (isinstance(failures[0], TimeoutError) and len(lab.cuts) == 1):
             raise failures[0]
         assert result["status"] == "held" and len(lab.cuts) == 1
-        replacement, _ = fresh()
+        replacement, _ = fresh(OfflineCompiler(compiler.root, platform="linux/amd64"))
         receipt = pool.submit(replacement.reconcile, hub.pid, oid).result()
         assert receipt["source_commits"] == {hub.sid: PINS["api"], web: PINS["web"], cron: PINS["api"]}
         assert receipt["point_id"] in lab.cuts and len(lab.cuts) == 1

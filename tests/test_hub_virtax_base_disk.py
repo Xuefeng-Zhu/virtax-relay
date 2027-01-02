@@ -25,11 +25,33 @@ def payload(tmp_path):
     return root
 
 
+def expected_binding(payload):
+    return disk.binding_digest(json.loads((payload / "base.json").read_bytes()))
+
+
+@pytest.mark.parametrize("fault", ["scope", "operation", "archive"])
+def test_replaced_receipt_cannot_reauthorize_itself(tmp_path, payload, fault):
+    expected = expected_binding(payload)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    path = payload / "base.json"
+    data = json.loads(path.read_bytes())
+    if fault == "archive":
+        (payload / "api.tar").write_bytes(b"other")
+        data["archives"]["api"] = hashlib.sha256(b"other").hexdigest()
+    else:
+        data[fault] = "other"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="authorized build"):
+        disk._inputs(payload, scratch, binding=expected)
+    assert not list(scratch.iterdir())
+
+
 def test_fixed_payload_and_permissions(tmp_path, payload):
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     expected = {p.name: p.read_bytes() for p in payload.iterdir()}
-    files = disk._inputs(payload, scratch)
+    files = disk._inputs(payload, scratch, binding=expected_binding(payload))
     for name, original in expected.items():
         path, mode, digest = files[disk.BASE + "/" + name]
         assert path.read_bytes() == (payload / name).read_bytes() == original
@@ -56,11 +78,101 @@ def test_boot_failure_is_bounded_and_bound_to_the_base(tmp_path):
     assert not guest._boot_ready(tmp_path)
     spec = {"scope": ["project", "environment", 1]}
     binding = guest.digest(spec)
-    dispatch = guest._failed_probe(spec)
+    dispatch = guest._failed_probe(spec, tmp_path)
     assert dispatch(None, "base-ready", binding) == {"binding": binding, "result": False}
     for action, arg in (("base-seed", binding), ("base-ready", "other")):
         with pytest.raises(HostingError, match="Invalid startup probe"):
             dispatch(None, action, arg)
+
+
+@pytest.mark.parametrize("fault", ["image-import", "credentials", "startup", "inspect"])
+def test_failure_stage_excludes_private_details(monkeypatch, tmp_path, fault):
+    from scripts import hub_virtax_base_guest as guest
+
+    spec = {"scope": ["private-project", "environment", 1]}
+    binding = guest.digest(spec)
+    stages = []
+
+    def step(name):
+        stages.append(name)
+        assert (tmp_path / "northwind-base-stage").read_text() == name + "\n"
+        if fault == name:
+            raise RuntimeError("private diagnostic")
+
+    def images(root, payload, *, install):
+        assert root == tmp_path and payload == spec and install
+        step("image-import")
+        return {}
+
+    class Host:
+        release = "fixture"
+
+        def __init__(self, directory, payload, records):
+            assert directory == tmp_path and payload == spec and records == {}
+            step("credentials")
+
+        def ensure(self, release):
+            assert release == self.release
+            step("startup")
+
+        def observe(self):
+            step("inspect")
+
+    monkeypatch.setattr(guest, "images", images)
+    monkeypatch.setattr(guest, "BaseHost", Host)
+    with pytest.raises(RuntimeError, match="private diagnostic"):
+        guest._start(tmp_path, spec, tmp_path, tmp_path)
+    assert stages[-1] == fault
+    dispatch = guest._failed_probe(spec, tmp_path)
+    assert dispatch(None, "base-ready", binding) == {
+        "binding": binding,
+        "result": False,
+        "stage": fault,
+    }
+
+
+@pytest.mark.parametrize(
+    "raw", [b"", b"inspect", b"unknown\n", b"startup\nprivate", b"\xff", b"credentials\n" + b"x" * 4096]
+)
+def test_failure_stage_rejects_partial_or_untrusted_bytes(tmp_path, raw):
+    from scripts import hub_virtax_base_guest as guest
+
+    (tmp_path / "northwind-base-stage").write_bytes(raw)
+    binding = guest.digest({})
+    dispatch = guest._failed_probe({}, tmp_path)
+    assert dispatch(None, "base-ready", binding) == {"binding": binding, "result": False}
+
+
+@pytest.mark.parametrize("stage", ["boot-guard", "disk-mount"])
+def test_launcher_stages_are_visible_only_to_bound_probe(tmp_path, stage):
+    from scripts import hub_virtax_base_guest as guest
+    from server.hub_host import HostingError
+
+    launcher = (disk.ROOT / "scripts/hub_virtax_base_start.sh").read_text()
+    assert f" {stage} > /run/northwind-base-stage" in launcher
+    (tmp_path / "northwind-base-stage").write_text(stage + "\n")
+    binding = guest.digest({})
+    dispatch = guest._failed_probe({}, tmp_path)
+    assert dispatch(None, "base-ready", binding)["stage"] == stage
+    for action, arg in (("base-seed", binding), ("base-ready", "other")):
+        with pytest.raises(HostingError, match="Invalid startup probe"):
+            dispatch(None, action, arg)
+
+
+def test_stage_probe_ignores_non_regular_files(tmp_path):
+    from scripts import hub_virtax_base_guest as guest
+
+    path = tmp_path / "northwind-base-stage"
+    other = tmp_path / "other"
+    other.write_text("startup\n")
+    path.symlink_to(other)
+    binding = guest.digest({})
+    for attempt in range(2):
+        if attempt:
+            path.unlink()
+            os.mkfifo(path)
+        dispatch = guest._failed_probe({}, tmp_path)
+        assert dispatch(None, "base-ready", binding) == {"binding": binding, "result": False}
 
 
 @pytest.mark.parametrize("fault", ["missing", "changed", "hardlink", "symlink", "unknown", "duplicate"])
@@ -84,7 +196,7 @@ def test_invalid_payload(tmp_path, payload, fault):
     else:
         receipt.write_text('{"archives":{},' + receipt.read_text()[1:])
     with pytest.raises((ValueError, FileNotFoundError)):
-        disk._inputs(payload, scratch)
+        disk._inputs(payload, scratch, binding=expected_binding(payload))
 
 
 @pytest.mark.parametrize("fault", ["type", "mode", "owner", "link"])
@@ -154,21 +266,22 @@ def test_new_disk_preserves_efi_and_template(monkeypatch, tmp_path, payload):
     target = tmp_path / "final.raw"
     edited = b"D" * (image.END - image.START)
 
-    def stage(work, directory):
+    def stage(work, directory, *, binding):
+        assert binding == expected_binding(payload)
         assert directory == payload and not target.exists()
         partition = work / image.PARTITION
         assert partition.read_bytes() == raw[image.START : image.END]
         partition.write_bytes(edited)
 
     monkeypatch.setattr(disk, "stage_partition", stage)
-    digest = disk.stage_image(src, target, payload)
+    digest = disk.stage_image(src, target, payload, binding=expected_binding(payload))
     assert target.read_bytes() == raw[: image.START] + edited + raw[image.END :]
     assert target.stat().st_nlink == 1 and target.stat().st_mode & 0o777 == 0o600
     assert hashlib.sha256(target.read_bytes()).hexdigest() == digest
     assert src.read_bytes() == raw
     for refused in (src, target, payload / "new.raw"):
         with pytest.raises(ValueError):
-            disk.stage_image(src, refused, payload)
+            disk.stage_image(src, refused, payload, binding=expected_binding(payload))
     assert src.read_bytes() == raw and not list(tmp_path.glob(".base-*"))
 
 
@@ -181,7 +294,8 @@ def test_no_partial_or_overwritten_disk(monkeypatch, tmp_path, payload, fault):
     if fault == "link":
         src.symlink_to(src.rename(tmp_path / "other.raw"))
 
-    def stage(work, directory):
+    def stage(work, directory, *, binding):
+        assert binding == expected_binding(payload)
         assert fault not in ("wrong_pin", "link")
         part = work / image.PARTITION
         part.write_bytes(b"D" * (image.END - image.START))
@@ -197,7 +311,7 @@ def test_no_partial_or_overwritten_disk(monkeypatch, tmp_path, payload, fault):
 
     monkeypatch.setattr(disk, "stage_partition", stage)
     with pytest.raises((ValueError, FileExistsError)):
-        disk.stage_image(src, target, payload)
+        disk.stage_image(src, target, payload, binding=expected_binding(payload))
     assert not list(tmp_path.glob(".base-*"))
     if fault == "race":
         assert target.read_bytes() == b"existing"
@@ -242,7 +356,7 @@ def test_real_ext4_base(tmp_path, payload):
     for name in ("/opt", image.APP, image.APP + "/containers", image.APP + "/" + image.GUEST):
         for field in ("uid", "gid"):
             image._debug(work, f"set_inode_field {name} {field} 0", write=True)
-    disk.stage_partition(work, payload)
+    disk.stage_partition(work, payload, binding=expected_binding(payload))
     assert list(work.iterdir()) == [src]
     assert image._debug(work, f"cat {image.APP}/lan.json") == b"preserved"
     assert image._debug(work, f"cat {image.APP}/{image.GUEST}") == disk.LAUNCHER
@@ -256,4 +370,4 @@ def test_real_ext4_base(tmp_path, payload):
     for name in disk.MODULES:
         assert image._debug(work, f"cat {disk.BASE}/{name}") == (disk.ROOT / name).read_bytes()
     with pytest.raises(ValueError, match="Unexpected EFI tree"):
-        disk.stage_partition(work, payload)
+        disk.stage_partition(work, payload, binding=expected_binding(payload))
