@@ -52,6 +52,42 @@ requeue only. Closing requires a verified empty impact scan for the current inpu
 the original case, new orders and backlog checks on the live revision, and a merged
 repair task if linked.
 
+## Follow one project from development to incident closure
+
+Use the same [local build prerequisites](hub-github.md#build-a-merged-revision)
+as the merge drill, including Docker with Buildx, Git, the pinned Northwind
+images and a temporary PostgreSQL server. Run from the repository root.
+
+```sh
+RELAY_HUB_TEST_JOURNEY=1 .venv-sqlite/bin/python -B -m pytest -q -s tests/hub_merge_oci.py
+```
+
+The test prints a JSON record. Follow `journey.events` in sequence. Each event
+names one project. Compare the two deployment IDs, commit hashes, image digests
+and gateway routes. The API reports version 42 on both sides of the repair.
+
+1. [Develop](../tests/hub_journey_oci.py) a shipped-order counter from v41.
+   Check a standard order in QA and the private TLS preview. An early PR request
+   must fail. Accept the candidate, then verify the delivery tree and local merge.
+2. [Deploy](../tests/hub_merge_oci.py) the feature merge. The harness supplies
+   this first build to the launch planner. The host stays empty until approval.
+   With all six services running, the API reports one shipment.
+3. [Investigate](../tests/hub_impact_oci.py) 16 express orders. The v42 fixture
+   emits a format the worker cannot read. PostgreSQL reports incompatible orders
+   while Redis still shows them as pending. Reproduce on clean data, correct
+   the format, retest the counter and accept a second task.
+4. Build the actual repair merge even if the branch advances. An unauthorized
+   approval must fail. Approve the new image, switch only the API and confirm a
+   new express shipment succeeds. The 16 original orders still need attention.
+5. Approve compensation separately. Reconcile a lost response without repeating
+   the write. Verify 18 shipments, preserve the 16 dead letters and close the incident.
+
+This run uses disposable Git branches, real image builds and local containers.
+Edits and owner decisions are scripted. GitHub REST and VM operations use test
+adapters. The preview check runs inside the lab. The test does not establish public
+reachability, automatic production recovery or a live cloud rollout.
+The [cross-host trial](#cross-host-repair-result) checks Virtax separately.
+
 ## Joint local drill
 
 Run from the repository root with a local Docker daemon, the pinned lab images

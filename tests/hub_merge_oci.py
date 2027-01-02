@@ -1,5 +1,6 @@
 """Opt-in O02 lab. Local Git merge, simulated GitHub, PostgreSQL and real Docker.
 Use pytest tests/hub_merge_oci.py explicitly. No cloud publishing or production changes.
+RELAY_HUB_TEST_JOURNEY=1 starts at feature planning and includes cutover and impact.
 """
 
 import hashlib
@@ -32,6 +33,7 @@ from scripts.hub_repair_lab import (
     check_snapshot,
     dead_letters,
     probe,
+    psql,
     repair,
     settle,
     source_sha,
@@ -49,7 +51,7 @@ from server.hub_host import HostingError
 from server.hub_registry import RegistryBuilder
 
 
-def history(root):
+def repository(root):
     repo = root / "api"
     assert source_repo("api", root) == PINS["api"]
     env = dict(
@@ -85,6 +87,11 @@ def history(root):
     assert hashlib.sha256(cron.read_bytes()).hexdigest() == COMMITTED_CRON
     git("commit", "-qam", "Publish fixture jobs after committing queued orders")
     assert git("rev-parse", "HEAD^") == PINS["api"]
+    return repo, git, snapshot
+
+
+def history(root):
+    repo, git, snapshot = repository(root)
     path = repo / "api.py"
     old = snapshot()
     git("switch", "-q", "-c", "repair")
@@ -119,7 +126,7 @@ def seed_git(api, sha, files, parents=()):
     api.seed(sha, entries, parents)
 
 
-def launch(h, invoke, root, cleanup, compiler, images, baseline, fault_id):
+def launch(h, invoke, root, cleanup, compiler, images, baseline, fault_id, journey=None):
     """Launch the faulty release with a separate operator gate in a disposable project."""
     for name, spec in baseline["services"].items():
         if name == "api":
@@ -149,12 +156,44 @@ def launch(h, invoke, root, cleanup, compiler, images, baseline, fault_id):
     proof = evidence(h, stage)
     invoke(proof)
     assert worker.tick() is None and not host.inventory()
+    if journey:
+        journey.emit(
+            "launch.awaiting_approval",
+            deployment=stage["deployment_id"],
+            commit=journey.commits["fault"][0],
+            image=images["api"],
+            running_containers=0,
+        )
     approve(h, stage)
+    if journey:
+        queued = h.get(h.path + "/deployments/" + stage["deployment_id"])
+        assert queued["status"] == "queued" and not host.inventory()
+        journey.emit("launch.approved", deployment=stage["deployment_id"], status=queued["status"])
     assert worker.tick()["status"] == "completed"
     # The one-off launch evidence is ineligible for a subsequent upgrade.
     assert invoke({key: value for key, value in proof.items() if key != "launch_digest"})["enabled"]
     check_producer(host.inventory()["cron"])
     seed(host)
+    if journey:
+        target = host.read_route()
+        cid = host.inventory()[target]
+        assert host.docker("inspect", "-f", "{{.Image}}", cid) == fault_id
+        response = host.tls()
+        assert response["version"] == 42 and response["shipped_count"] == 1
+        journey.emit(
+            "launch.deployed",
+            api_version=response["version"],
+            deployment=stage["deployment_id"],
+            environment=h.eid,
+            revision=stage["revision_id"],
+            commit=journey.commits["fault"][0],
+            image=images["api"],
+            docker_id=fault_id,
+            api_container=cid,
+            route=target,
+            shipped_count=response["shipped_count"],
+            orders=response["orders"],
+        )
     assert host.tls(ORDERS[0])["created"]
     wait(lambda: [ORDERS[0]["id"], "incompatible"] in host.tls()["orders"])
     wait(lambda: host._exec("redis", "redis-cli", "LLEN", "dead") == "1")
@@ -173,6 +212,16 @@ def cutover(h, running, review, compiler, cleanup, incident=None):
     assert not imports and worker.tick() is None and inventory(host) == before
     approve(h, stage, token=h.dev, status=409)
     assert not imports and worker.tick() is None and host.read_route() == source
+    journey = getattr(incident, "journey", None)
+    if journey:
+        journey.emit(
+            "release.awaiting_approval",
+            deployment=review["id"],
+            active_route=source,
+            commit=merged["commit_sha"],
+            image=merged["artifact"]["image"],
+            developer_status=409,
+        )
     with pytest.raises(HostingError):
         host.allow_api(compiler, merged["artifact"], "0" * 40, cleanup)
     changes = []
@@ -187,6 +236,8 @@ def cutover(h, running, review, compiler, cleanup, incident=None):
     approve(h, stage)
     approve_path = h.path + "/deployments/" + review["id"]
     assert h.get(approve_path)["status"] == "queued" and host.read_route() == source
+    if journey:
+        journey.emit("release.approved", deployment=review["id"], active_route=source, status="queued")
     # A held release is intentionally opaque to API clients. Preserve the
     # underlying exception in this disposable drill for local diagnosis.
     failure = []
@@ -241,6 +292,25 @@ def cutover(h, running, review, compiler, cleanup, incident=None):
         assert not db.execute(
             "SELECT 1 FROM hub_production_write WHERE environment_id=%s", (h.eid,)
         ).fetchone()
+    if journey:
+        response = host.tls()
+        assert response["version"] == 42 and response["shipped_count"] == 2
+        journey.emit(
+            "release.deployed",
+            api_version=response["version"],
+            deployment=review["id"],
+            environment=h.eid,
+            revision=review["revision_id"],
+            commit=loaded["commit"],
+            image=detail["source_ref"],
+            docker_id=loaded["docker_id"],
+            route=target,
+            prior_route=source,
+            unchanged_services=sorted(set(before["containers"]) - {source}),
+            express_id=order["id"],
+            shipped_count=response["shipped_count"],
+            dead_retained=dead,
+        )
     return dict(
         before=before,
         after=after,
@@ -258,7 +328,8 @@ def cutover(h, running, review, compiler, cleanup, incident=None):
 
 def drill(h, api, root, cleanup, invoke=None):
     artifacts = cleanup.enter_context(ExitStack())
-    commits = history(root)
+    integrated = os.getenv("RELAY_HUB_TEST_JOURNEY") == "1"
+    commits = {} if integrated else history(root)
     compiler = Builder(root / "oci-build")
     if os.getenv("RELAY_HUB_TEST_REGISTRY") == "1":
         registry = cleanup.enter_context(private_registry(h.pid))
@@ -274,11 +345,14 @@ def drill(h, api, root, cleanup, invoke=None):
     mapping["api"]["project_id"] = scope["project_id"] = h.pid
     result = {}
     saved = {}
+    journey = None
 
     class IsolatedOrders(Stack):
         def start(self, service, image, *args, **kw):
             # A one-service upgrade must never replace Cron with the API candidate.
-            return super().start(service, saved["fault"] if service == "cron" else image, *args, **kw)
+            return super().start(
+                service, saved.get("fault", image) if service == "cron" else image, *args, **kw
+            )
 
     def trial(label, record):
         sha, files = commits[label]
@@ -294,11 +368,12 @@ def drill(h, api, root, cleanup, invoke=None):
             check_internal(stack)
             assert source_sha(stack) == hashlib.sha256(files["api.py"]).hexdigest()
             failed = label in ("fault", "main")
-            ids = [row["id"] for row in ORDERS]
+            express = [] if label.startswith("feature") else ORDERS
+            ids = [row["id"] for row in express]
             expected = dict.fromkeys(ids, "incompatible" if failed else "shipped") | {
                 CONTROL["id"]: "shipped"
             }
-            orders = ORDERS + [CONTROL]
+            orders = express + [CONTROL]
             probe(stack, orders)
             settle(stack, expected)
             observed = probe(stack, orders, expected)
@@ -317,13 +392,34 @@ def drill(h, api, root, cleanup, invoke=None):
                 rejected=len(expected) - len(accepted),
                 receipts=len(observed["receipts"]),
             )
+            if journey:
+                assert observed["observed"]["shipped_count"] == len(accepted)
+                schema = psql(
+                    stack,
+                    """SELECT column_name,data_type FROM information_schema.columns
+                    WHERE table_schema='public' AND table_name='orders' ORDER BY ordinal_position;""",
+                ).splitlines()
+                assert schema == ["id|integer", "format|integer", "state|text"]
+                result[label]["schema"] = schema
+                result[label]["shipped_count"] = observed["observed"]["shipped_count"]
+                journey.emit("orders.checked", label=label, **result[label])
+            return result[label]
 
-    for label in ("fault", "main", "candidate"):
-        sha, files = commits[label]
-        trial(label, compiler.build(mapping["api"], sha, files, lambda: scope))
-    prior = commits["fault"][1]
-    seed_git(api, BASE, prior)
-    service_images = dict(api=result["fault"]["image"], web=configs["web"], worker=configs["worker"])
+    if integrated:
+        from hub_journey_oci import Journey
+
+        journey = Journey(h, api, repository(root), compiler, configs, commits, trial)
+        initial = journey.develop()
+        initial_image = initial["image"]["digest"]
+        saved["fault"] = load(compiler.layout, initial["image"], artifacts)
+    else:
+        for label in ("fault", "main", "candidate"):
+            sha, files = commits[label]
+            trial(label, compiler.build(mapping["api"], sha, files, lambda: scope))
+        prior = commits["fault"][1]
+        seed_git(api, BASE, prior)
+        initial_image = result["fault"]["image"]
+    service_images = dict(api=initial_image, web=configs["web"], worker=configs["worker"])
     live = revision(northwind_services(service_images, 42))
     running = None
     if invoke:
@@ -336,6 +432,7 @@ def drill(h, api, root, cleanup, invoke=None):
             service_images | {"observer": configs["observer"]},
             live,
             saved["fault"],
+            journey,
         )
 
     def transition():
@@ -351,20 +448,23 @@ def drill(h, api, root, cleanup, invoke=None):
                 db.execute("UPDATE hub_environment SET revision_id=%s WHERE id=%s", (rid, h.eid))
 
     incident = None
-    if os.getenv("RELAY_HUB_TEST_IMPACT") == "1":
+    if integrated or os.getenv("RELAY_HUB_TEST_IMPACT") == "1":
         from hub_impact_oci import Incident
 
         assert running is not None, "An impact drill needs the local release target"
-        incident = Incident(h, running[0], running[-1]["revision_id"], result)
+        incident = Incident(h, running[0], running[-1]["revision_id"], result, journey=journey)
         running = (*running[:4], inventory(running[0]), running[-1])
-    job, sha = merge(
-        h,
-        api,
-        files=commits["candidate"][1],
-        prior=prior,
-        transition=transition,
-        start_repair=incident.start if incident else None,
-    )
+    if journey:
+        job, sha = journey.repair(incident.start())
+    else:
+        job, sha = merge(
+            h,
+            api,
+            files=commits["candidate"][1],
+            prior=prior,
+            transition=transition,
+            start_repair=incident.start if incident else None,
+        )
     assert sha == commits["merged"][0]
     reads = len(api.writes)
 
@@ -398,7 +498,7 @@ def drill(h, api, root, cleanup, invoke=None):
         raise failures[0]
     assert outcome["status"] == "completed"
     assert len(api.writes) == reads and api.token_scopes[-1] == {"contents": "read"}
-    assert len({case["image"] for case in result.values()}) == 4
+    assert len({result[k]["image"] for k in ("fault", "main", "candidate", "merged")}) == 4
     with h.database.connect() as db:
         (review,) = db.execute(
             "SELECT * FROM hub_deployment WHERE project_id=%s AND status='review'", (h.pid,)
@@ -425,9 +525,10 @@ def drill(h, api, root, cleanup, invoke=None):
         checks=result,
         review=review["binding"]["merge"],
         deployments_before_approval=0,
-        deployments_started=int(bool(running)),
+        deployments_started=int(bool(running)) + int(release is not None),
         cutover=release,
         business=business,
+        **({"journey": journey.summary()} if journey else {}),
     )
 
 
@@ -438,7 +539,9 @@ def test_local_merge(hub, api, tmp_path, invoke, capsys):
             api,
             Path(path).resolve(),
             cleanup,
-            invoke if os.getenv("RELAY_HUB_TEST_CUTOVER") == "1" else None,
+            invoke
+            if any(os.getenv("RELAY_HUB_TEST_" + k) == "1" for k in ("CUTOVER", "JOURNEY"))
+            else None,
         )
     with capsys.disabled():
         print(json.dumps(result, sort_keys=True))

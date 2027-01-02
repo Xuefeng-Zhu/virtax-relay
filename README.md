@@ -1,12 +1,19 @@
 # Virtax Relay
 
-Relay uses **Virtax Points** to give developers an isolated copy of a running environment.
-Two patches can start with the same live process. An investigator can see the application,
-PostgreSQL and Redis as they were at capture, even when they disagree.
+Relay brings development, deployment and incident response into one project.
+**Virtax Points** let an investigator fork a running application with its memory,
+PostgreSQL and Redis intact, even when those systems disagree. Developers can
+reproduce the failure and test a fix on a separate, clean Development Base.
 
 ## Start here for the Virtax Holiday Hackathon
 
-**An order is stuck.** In our two-worker Azure trial, PostgreSQL marked order 1105
+**Ship a feature, then fix an incident.** The [Northwind walkthrough](docs/hub-repair.md#follow-one-project-from-development-to-incident-closure)
+adds a shipped-order counter, deploys six services and discovers 16 stuck express
+orders. Follow two commits through review, a repair that changes only the API,
+and a separate approval to requeue the affected orders. The local run checks
+all 18 shipments against the database, queue and simulated carrier.
+
+**Why fork the VM?** In a separate two-worker Azure trial, PostgreSQL marked order 1105
 incompatible while Redis still had it pending. Relay captured the running guest and
 restored it on the other host. The memory marker, three disk markers and mismatch
 survived. We reproduced the bug on clean data, applied a constrained fix and rebuilt
@@ -28,8 +35,8 @@ offline check cannot authenticate the cloud provider or rerun the VMs.
 
 | What you want to see | Where to start |
 | --- | --- |
-| Run the project UI | [Start the Software Hub](docs/hub.md#start-a-local-control-plane) to create a project. The Hub starts empty. The populated review flow in the video uses simulated providers. |
-| Recheck the first part of the video | With Git and Node 24, run `python3 -BS -m scripts.verify_live examples/live-factory/draft.zip`. The [AWS trial](docs/live-factory.md) used one host and a disk-only control. Patch A passed 48/56 checks and B passed 56/56. |
+| Run the project UI | [Start the Software Hub](docs/hub.md#start-a-local-control-plane) to create a project. The Hub starts empty. |
+| Reproduce the local flow | [Run the single-project test](docs/hub-repair.md#follow-one-project-from-development-to-incident-closure) with local Git, Docker, PostgreSQL and Redis. The test uses scripted edits and approvals, simulated GitHub requests and controlled VM receipts. |
 | See the native implementation | [Point capture and restore](server/hub_virtax.py), [worker integration](server/hub/virtax.py) and the [incident-to-review drill](scripts/hub_virtax_handoff.py). |
 | Run on your own Virtax hardware | Follow the [isolated lab setup](docs/hub-virtax.md) and [two-worker repair instructions](docs/hub-repair.md#from-a-private-investigation-to-a-repair-candidate). The experiment uses synthetic orders and dedicated resources. |
 | Check what was measured | [Trial details](docs/hub-repair.md#cross-host-repair-result) and [acceptance matrix](docs/hub-acceptance.md) distinguish local simulations, cloud trials and open production checks. |

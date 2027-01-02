@@ -22,8 +22,9 @@ PLAN = "Reproduce the express order mismatch and restore Worker v17 compatibilit
 
 
 class Incident:
-    def __init__(self, h, host, rid, runs):
+    def __init__(self, h, host, rid, runs, *, journey=None):
         self.h = h
+        self.journey = journey
         self.host = host
         self.rid = rid
         self.runs = runs
@@ -43,6 +44,25 @@ class Incident:
         self.dead = host._exec("redis", "redis-cli", "--json", "LRANGE", "dead", "0", "-1")
         self.failed = {str(i): state for i, state in host.tls()["orders"] if state == "incompatible"}
         assert sorted(self.failed) == self.ids
+        if journey:
+            self.missing = self.reader(
+                dict(
+                    project_id=h.pid,
+                    environment_id=h.eid,
+                    generation=1,
+                    kind="missing_order",
+                    objects=self.ids,
+                )
+            )
+            assert self.missing["complete"] and self.missing["items"] == self.ids
+            journey.emit(
+                "orders.missed",
+                environment=h.eid,
+                revision=self.rid,
+                objects=self.missing["items"],
+                dead=len(json.loads(self.dead)),
+                probe_digest=self.missing["request_digest"],
+            )
 
     def trace(self):
         return self.host._exec("observer", "cat", "/tmp/receipts.jsonl")
@@ -89,7 +109,7 @@ class Incident:
                 at=now,
                 kind="order_probe",
                 expected=True,
-                observed=False,
+                observed=item not in self.missing["items"] if self.journey else False,
                 due_at=now - 1,
                 object_id=item,
             ),
@@ -105,7 +125,8 @@ class Incident:
 
     def start(self):
         h = self.h
-        prepare(h)
+        if not self.journey:
+            prepare(h)
         with h.database.connect() as db, db.transaction():
             access = grant(db, h.owner, h.pid, "owner")
             now = monitor._seconds(db)
@@ -118,6 +139,16 @@ class Incident:
             (self.iid,) = incidents
             self.path = h.path + "/incidents/" + self.iid
             capture = monitor.captures(db, access, now=now)["operation_id"]
+        if self.journey:
+            detail = h.get(self.path)
+            self.journey.emit(
+                "incident.detected",
+                incident=self.iid,
+                capture=capture,
+                signals=len(self.ids) - 1,
+                status=detail["status"],
+                severity=detail["severity"],
+            )
         node = dict(
             id="n1",
             pool="development",
@@ -156,7 +187,8 @@ class Incident:
         assert worker.tick(capture)["status"] == "completed"
         with h.database.connect() as db, db.transaction():
             jobs = monitor.respond(db, access, self.iid, nodes=[node], now=now + 1)
-        assert worker.tick(jobs["recover"])["status"] == "completed"
+        recovery = worker.tick(jobs["recover"])
+        assert recovery["status"] == "completed"
         investigation = worker.tick(jobs["investigate"])["receipt"]
         self.decisions = self.check_tools(investigation["diagnostics"]["evidence_digest"], trace)
         self.refresh()
@@ -168,8 +200,22 @@ class Incident:
         self.refresh()
         self.pending = self.review()
         assert self.pending != self.earlier and h.get(self.path)["compensation_count"] == 16
-        assert all(self.runs[label]["rejected"] == 16 for label in ("fault", "main"))
-        assert self.runs["candidate"]["shipped"] == 17
+        if self.journey:
+            self.journey.emit(
+                "incident.investigated",
+                incident=self.iid,
+                evidence=investigation["diagnostics"]["evidence_digest"],
+                pg=self.failed["1105"],
+                redis=cached[0],
+                disagreements=len(self.ids),
+                compensation_review=self.pending,
+                earlier_review_rejected=self.earlier,
+                recovery_operation=recovery["id"],
+                recovery=recovery["receipt"]["recovery"],
+                capture_mode="controlled inventory with observed Docker order state",
+            )
+            self.journey.reproduce()
+            assert self.runs["fault"]["rejected"] == len(self.ids)
         case = digest(["express", "format=2", "worker=17"])
         self.case = dict(incident_id=self.iid, case_digest=case)
         proof = dict(
@@ -188,6 +234,10 @@ class Incident:
             self.task = repair.authorize(db, access, self.iid, proof)
             assert self.task and repair.authorize(db, access, self.iid, proof) == self.task
         path = h.path + "/tasks/" + self.task
+        if self.journey:
+            self.journey.emit("repair.authorized", incident=self.iid, task=self.task, case=case)
+            self.journey.fork(path, PLAN, "candidate")
+            return path
 
         class Fork(Driver):
             def apply(self, op, guard):
@@ -199,6 +249,8 @@ class Incident:
 
     def finish(self, review, release):
         h, host = self.h, self.host
+        assert all(self.runs[label]["rejected"] == 16 for label in ("fault", "main"))
+        assert self.runs["candidate"]["shipped"] == 17
         assert self.runs["merged"]["shipped"] == 17
         assert review["binding"]["merge"]["task_id"] == self.task
         assert self.review() == self.pending
@@ -238,6 +290,14 @@ class Incident:
         )
         assert worker.tick() is None and not calls
         action(h, self.path, "approve_compensation", review_id=self.pending)
+        if self.journey:
+            self.journey.emit(
+                "compensation.approved",
+                incident=self.iid,
+                review=self.pending,
+                affected=len(self.ids),
+                prior_attempts=len(calls),
+            )
         held = worker.tick()
         assert held["status"] == "held" and len(calls) == 4
         assert h.get(self.path)["compensation_status"] == "unknown"
@@ -245,6 +305,14 @@ class Incident:
         assert worker.tick() is None
         adapter.hidden = False
         assert worker.reconcile(h.pid, held["id"])["reconciled"] and len(calls) == 4
+        if self.journey:
+            self.journey.emit(
+                "compensation.reconciled",
+                incident=self.iid,
+                operation=held["id"],
+                interrupted_after=len(calls),
+                fault="injected lost reply",
+            )
         remaining = worker.tick()
         assert remaining["status"] == "completed" and calls == self.ids and worker.tick() is None
         assert (
@@ -278,6 +346,20 @@ class Incident:
         final = h.get(self.path)
         assert final["status"] == "closed" and final["compensation_status"] == "completed"
         assert not h.get("")["reviews"]
+        if self.journey:
+            response = host.tls()
+            assert response["shipped_count"] == len(expected)
+            self.journey.emit(
+                "incident.closed",
+                incident=self.iid,
+                status=final["status"],
+                compensation=final["compensation_status"],
+                requeued=len(calls),
+                shipped_count=response["shipped_count"],
+                orders=response["orders"],
+                dead_retained=len(json.loads(self.dead)),
+                carrier_attempts=len(rows),
+            )
         return dict(
             incident=self.iid,
             diagnostic_calls=self.decisions,
