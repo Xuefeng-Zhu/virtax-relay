@@ -33,6 +33,16 @@ The [verifier](scripts/verify_hub_trial.py) checks Point lineage, replica observ
 the failing order and independent build receipts. These records are unsigned. This
 offline check cannot authenticate the cloud provider or rerun the VMs.
 
+**Watch the local walkthrough.** From a checkout of this branch, start local
+Docker and run the command below with Chrome installed. It opens a disposable
+browser, builds the Northwind project and drives the Relay controls. Expect a
+few minutes of build and test time. See the [requirements and scope](docs/hub-repair.md#run-the-browser-walkthrough)
+before starting.
+
+```sh
+./demo --hub-journey --watch
+```
+
 | What you want to see | Where to start |
 | --- | --- |
 | Run the project UI | [Start the Software Hub](docs/hub.md#start-a-local-control-plane) to create a project. The Hub starts empty. |

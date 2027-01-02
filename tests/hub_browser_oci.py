@@ -27,6 +27,7 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch):
+    mode = os.getenv("RELAY_HUB_DEMO_MODE")
     assert (ROOT / "web/dist/index.html").is_file(), "Build web/dist before the browser journey"
     for key in list(os.environ):
         if key.startswith(("RELAY_", "VIRTAX_")) or key == "DURABLE_DATABASE_URL":
@@ -37,16 +38,17 @@ def isolated(monkeypatch):
     ).strip()
     assert endpoint.startswith("unix:///"), "Use a local Docker socket"
     assert os.getenv("DOCKER_HOST", endpoint).startswith("unix:///"), "Use a local Docker host"
+    return mode
 
 
 @contextmanager
-def browser(h):
+def browser(h, *, watch):
     # Both disposable credentials travel only on the private pipe. No Playwright traces.
     env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG", "USER") if k in os.environ}
     with (
         loopback(lambda _: h.client.app) as origin,
         subprocess.Popen(
-            ["node", ROOT / "scripts/browser-hub-orders.cjs"],
+            ["node", ROOT / "scripts/browser-hub-orders.cjs", *(["--watch"] if watch else [])],
             cwd=ROOT,
             env=env,
             stdin=subprocess.PIPE,
@@ -81,10 +83,13 @@ def browser(h):
         assert child.returncode == 0
 
 
-def test_browser_orders(hub, api, invoke, tmp_path, monkeypatch, capsys):
+def test_browser_orders(hub, api, invoke, tmp_path, monkeypatch, capsys, isolated):
     post = hub.post
     emit = Journey.emit
     writes = []
+    if isolated:
+        with capsys.disabled():
+            print("Building six services and preparing the development base...", flush=True)
 
     def interact(path, body, token=None, *, key=None, status=200):
         # Keep the lab's negative checks (including developer deployment denial) intact.
@@ -98,6 +103,9 @@ def test_browser_orders(hub, api, invoke, tmp_path, monkeypatch, capsys):
 
     def observe(self, event, **fields):
         emit(self, event, **fields)
+        if isolated:
+            with capsys.disabled():
+                print(f"{len(self.events):02d}  {event}", flush=True)
         if event in (
             "pr.merged",
             "launch.deployed",
@@ -109,7 +117,7 @@ def test_browser_orders(hub, api, invoke, tmp_path, monkeypatch, capsys):
 
     monkeypatch.setattr(hub, "post", interact)
     monkeypatch.setattr(Journey, "emit", observe)
-    with browser(hub) as call, ExitStack() as cleanup:
+    with browser(hub, watch=isolated == "watch") as call, ExitStack() as cleanup:
         result = drill(hub, api, tmp_path.resolve(), cleanup, invoke)
     assert result["business"]["closed"] and result["journey"]["project"] == hub.pid
     assert writes == [
@@ -129,4 +137,8 @@ def test_browser_orders(hub, api, invoke, tmp_path, monkeypatch, capsys):
         "close",
     ]
     with capsys.disabled():
-        print(json.dumps({"browser_actions": writes, **result}, sort_keys=True))
+        if isolated:
+            data = result["business"]
+            print(f"Incident closed. {data['requeued']} requeued, {data['shipped']} shipped.")
+        else:
+            print(json.dumps({"browser_actions": writes, **result}, sort_keys=True))

@@ -54,6 +54,33 @@ repair task if linked.
 
 ## Follow one project from development to incident closure
 
+### Run the browser walkthrough
+
+Run as a non-root user on macOS or Linux with Git, uv, Node.js 24, npm, OpenSSL,
+Google Chrome and Docker with Buildx and a local Unix socket. Use a development
+machine with room for temporary images and an embedded PostgreSQL instance.
+Unset `DOCKER_HOST` and select a local Docker context. First use needs internet
+access for packages, public base images and the pinned PostgreSQL and Redis images.
+
+```sh
+./demo --hub-journey --watch
+```
+
+The [browser runner](../scripts/browser-hub-orders.cjs) opens Chrome and drives
+the controls automatically. Let the run finish. During builds the UI can stay
+on the current record for a while. Watch the terminal for progress. Omit
+`--watch` for headless Chrome.
+
+The [test](../tests/hub_browser_oci.py) signs in a developer to create the task,
+then opens a fresh session for the project owner. It checks the 14 browser writes,
+both running image digests and the final incident status. The browser only talks
+to the temporary loopback Hub. The laboratory uses its own accounts, containers,
+local Git repository and order data. It never needs a GitHub token, a Virtax key
+or a production project. It closes the temporary browser and stops the containers
+when the run completes.
+
+### Inspect the event record
+
 Use the same [local build prerequisites](hub-github.md#build-a-merged-revision)
 as the merge drill, including Docker with Buildx, Git, the pinned Northwind
 images and a temporary PostgreSQL server. Run from the repository root.

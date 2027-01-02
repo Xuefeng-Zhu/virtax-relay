@@ -181,7 +181,8 @@ async function run(browser) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ channel: 'chrome', args: [
+  const watch = process.argv.includes('--watch')
+  const browser = await chromium.launch({ channel: 'chrome', headless: !watch, slowMo: watch ? 180 : 0, args: [
     '--disable-background-networking', '--disable-component-update',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
   ] })

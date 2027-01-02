@@ -9,6 +9,19 @@ if [ -x .venv/bin/python ] && ! .venv/bin/python -I -c 'import sqlite3' 2>/dev/n
 fi
 python="$venv/bin/python"
 
+if [ "${1:-}" = "--hub-journey" ]; then
+  if [ "$#" -gt 2 ] || { [ "$#" = 2 ] && [ "$2" != "--watch" ]; }; then
+    echo 'Usage: ./demo --hub-journey [--watch]' >&2
+    exit 2
+  fi
+  unset VIRTAX_API_KEY VIRTAX_API RELAY_DATABASE_URL RELAY_CONTROLLER_DSN RELAY_WORKER_DSN \
+    RELAY_OPERATORS_FILE DURABLE_DATABASE_URL
+  case "$(docker context inspect --format '{{.Endpoints.docker.Host}}'):${DOCKER_HOST:-}" in
+    unix:///*:) ;;
+    *) echo 'Choose a local Docker context and unset DOCKER_HOST.' >&2; exit 1 ;;
+  esac
+fi
+
 # Keep controller credentials out of dependency and build subprocesses.
 (
   unset VIRTAX_API_KEY RELAY_DATABASE_URL RELAY_CONTROLLER_DSN RELAY_WORKER_DSN DURABLE_DATABASE_URL
@@ -24,6 +37,18 @@ python="$venv/bin/python"
     npm --prefix web run build
   fi
 )
+if [ "${1:-}" = "--hub-journey" ]; then
+  echo 'Northwind local lab. Scripted edits and approvals, simulated GitHub and VM responses.'
+  "$python" -B - <<'PY'
+from scripts.hub_orders import PG, REDIS, run
+for ref in (PG, REDIS):
+    if not run("docker", "image", "ls", "-q", ref):
+        run("docker", "pull", ref, timeout=300)
+PY
+  export RELAY_HUB_TEST_BROWSER=1 RELAY_HUB_DEMO_MODE=summary
+  if [ "${2:-}" = "--watch" ]; then export RELAY_HUB_DEMO_MODE=watch; fi
+  exec "$python" -B -m pytest -q -p no:cacheprovider --tb=short tests/hub_browser_oci.py
+fi
 if [ "${1:-}" = "--test" ]; then
   shift
   unset VIRTAX_API_KEY RELAY_DATABASE_URL
