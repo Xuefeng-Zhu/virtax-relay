@@ -39,8 +39,10 @@ with the following fields. See the [integration tests](../tests/test_hub_capture
 | `baseline`, `current` | Raw arrays in the request format below, each with its own zero-based relative clock. Preserve missing replies as null and retries under their original IDs. |
 
 The single-volume adapter checks the production VM, three disks, worker placement and
-ownership against the ledger. It uses the smaller of the pool and worker headroom.
-Set the byte reserve and conservative per-capture upper bound from the target system.
+ownership against the ledger. It rejects duplicate workers and incomplete totals
+for handed and used bytes. The smaller of pool and writer free space must cover
+the capture bound plus the larger of the operator and SDK reserves. The independent
+segment check still applies. Set a conservative capture bound for this workload.
 Keep the allocation-time reservation in place. A change to the grant, feature epoch,
 writer or deployment during the read invalidates the measurement. Capture pauses
 if headroom is missing, the observer cannot confirm a writable segment, the sample

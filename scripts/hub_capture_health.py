@@ -32,8 +32,29 @@ def request_pressure(window):
     )
 
 
-def _free(total, used):
-    return integer(total, 1) - integer(used)
+def _storage(pool, worker):
+    """Admit only a complete single-volume inventory for this writer."""
+    try:
+        (volume,) = pool.volumes
+        size, reserve = integer(volume.size, 1), integer(pool.reserve)
+        handed, used = integer(volume.handed), integer(volume.used)
+        if reserve > size or not used <= handed <= size:
+            raise ValueError("Invalid pool capacity")
+        free = {}
+        counted_handed = counted_used = 0
+        for share in volume.by:
+            node = name(share.node)
+            limit, held = integer(share.handed), integer(share.used)
+            if node in free or held > limit:
+                raise ValueError("Invalid worker share")
+            free[node] = limit - held
+            counted_handed += limit
+            counted_used += held
+        if worker not in free or (counted_handed, counted_used) != (handed, used):
+            raise ValueError("Incomplete pool inventory")
+    except (AttributeError, TypeError) as exc:
+        raise ValueError("Unknown pool inventory") from exc
+    return min(size - used, free[worker]), reserve
 
 
 class SnapshotHealth:
@@ -70,9 +91,7 @@ class SnapshotHealth:
         observed = self.platform.hosting_inventory(dict(op), allocation["vm"])
         require(observed == allocation, 409, "ownership", "Snapshot writer changed")
         # A pool's free bytes do not establish local availability or a free log segment.
-        (volume,) = self.platform.client.cluster.pool().volumes
-        (share,) = (entry for entry in volume.by if entry.node == allocation["worker"])
-        available = min(_free(volume.size, volume.used), _free(share.handed, share.used))
+        available, sdk_reserve = _storage(self.platform.client.cluster.pool(), allocation["worker"])
         window = self.read_window(pid)
         scope = dict(
             project_id=pid,
@@ -105,7 +124,8 @@ class SnapshotHealth:
             observed_at=min(started, at),
             segment_available=window.get("segment_available") is True,
             available_bytes=available,
-            reserve_bytes=self.reserve,
+            # The writer can run out of segments while peers still have room.
+            reserve_bytes=max(self.reserve, sdk_reserve),
             capture_bound_bytes=self.bound,
             **request_pressure(window),
         )

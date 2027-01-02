@@ -1,6 +1,7 @@
 """Production allocation to pressure decision with a real ledger and controlled SDK inventory."""
 
 from contextlib import closing
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -10,7 +11,7 @@ from test_hub_controller import hub as hub
 from test_hub_launch import invoke as invoke
 from test_hub_production_inventory import setup
 
-from scripts.hub_capture_health import SnapshotHealth, request_pressure
+from scripts.hub_capture_health import SnapshotHealth, _storage, request_pressure
 from server.hub import monitor, pressure
 from server.hub.identity import Problem, grant
 from server.hub.lifecycle import enable
@@ -49,6 +50,50 @@ def test_retries_never_hide_first_attempts_or_an_arrival_shift():
         request_pressure(raw)
 
 
+def inventory(worker, reserve=0):
+    shares = (
+        virtax.PoolHandedTo(node=worker, handed=1000, used=700),
+        virtax.PoolHandedTo(node="peer", handed=1000, used=200),
+    )
+    volume = virtax.PoolVolumeSeen(volume="pool", size=3000, used=900, handed=2000, by=shares)
+    return virtax.PoolAnswer(volumes=(volume,), reserve=reserve)
+
+
+def test_storage_rejects_ambiguous_or_inconsistent_pool_and_worker_counts():
+    pool = inventory("writer", 250)
+    assert _storage(pool, "writer") == (300, 250)
+    assert _storage(pool, "peer") == (800, 250)
+    (volume,) = pool.volumes
+    writer, peer = volume.by
+    with pytest.raises(ValueError):
+        _storage(pool, "absent")
+    for bad in (
+        None,
+        SimpleNamespace(volumes=pool.volumes),
+        replace(pool, volumes=()),
+        replace(pool, volumes=(volume, volume)),
+        replace(pool, reserve=False),
+        replace(pool, reserve=-1),
+        replace(pool, reserve=3001),
+    ):
+        with pytest.raises(ValueError):
+            _storage(bad, "writer")
+    for bad in (
+        replace(volume, used=-1),
+        replace(volume, handed=2000.0),
+        replace(volume, size=1999),
+        replace(volume, by=(writer,)),
+        replace(volume, by=(writer, replace(peer, node="writer"))),
+        replace(volume, by=(replace(writer, used=700.0), peer)),
+        replace(volume, by=(writer, replace(peer, handed=False))),
+        replace(volume, by=(replace(writer, used=1001), peer), used=1201),
+        replace(volume, used=899),
+        replace(volume, handed=2001),
+    ):
+        with pytest.raises(ValueError):
+            _storage(replace(pool, volumes=(bad,)), "writer")
+
+
 def activate(h, invoke):
     lab, _, _, oid, worker = setup(h, invoke)
     allocation = worker.tick(oid)["receipt"]["allocation"]
@@ -64,14 +109,29 @@ def activate(h, invoke):
             **{k: allocation[k] for k in ("host", "worker", "vm")},
         )
         sample = dict(window(), scope=scope, observed_at=monitor._seconds(db), segment_available=True)
-    share = virtax.PoolHandedTo(node=scope["worker"], handed=1000, used=700)
-    volume = virtax.PoolVolumeSeen(volume="pool", size=3000, used=900, handed=2000, by=(share,))
-    lab.client.cluster = SimpleNamespace(pool=lambda: virtax.PoolAnswer(volumes=(volume,), reserve=0))
+    pool = inventory(scope["worker"])
+    lab.client.cluster = SimpleNamespace(pool=lambda: pool)
     platform = Virtax(h.database, lab.client, lab.placement_for, lab.guest)
     reader = SnapshotHealth(
         h.database, h.owner, platform, lambda _: sample, reserve_bytes=100, capture_bound_bytes=100
     )
     return owner, lab, sample, reader
+
+
+def test_writer_must_retain_the_larger_of_sdk_and_operator_reserves(hub, invoke):
+    _, lab, sample, reader = activate(hub, invoke)
+    # The pool has 2100 bytes free. The writer has only 300, and a cut needs 100.
+    for reserve, expected in (
+        (201, ("pause", "low_disk")),
+        (200, ("slow", "limited_headroom")),
+        (99, ("normal", None)),
+    ):
+        lab.client.cluster.pool = lambda: inventory(sample["scope"]["worker"], reserve)
+        health = reader(hub.pid)
+        assert health["reserve_bytes"] == max(100, reserve)
+        assert (
+            pressure.decide(health, env_id=hub.eid, generation=1, now=sample["observed_at"]) == expected
+        )
 
 
 def test_controller_uses_measured_writer_capacity_and_latency(hub, invoke):
