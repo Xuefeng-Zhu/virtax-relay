@@ -59,6 +59,8 @@ def _unique(pairs):
 
 
 def _inputs(payload, scratch, *, binding):
+    from scripts.hub_virtax_base_guest import release_lab
+
     _check(payload.is_dir() and not payload.is_symlink(), "Expected Base directory")
     receipt = _small(payload / "base.json")
     spec = json.loads(receipt.decode(), object_pairs_hook=_unique)
@@ -68,6 +70,7 @@ def _inputs(payload, scratch, *, binding):
     )
     archives = spec.get("archives") if isinstance(spec, dict) else None
     _check(isinstance(archives, dict) and set(archives) == set(ROLES), "Invalid Base archives")
+    release_lab(spec)
     files = {
         UNIT + "/timeout.conf": (b"[Service]\nTimeoutStartSec=600\n", 0o644),
         BASE + "/base.json": (receipt, 0o400),

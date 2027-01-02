@@ -1,9 +1,11 @@
 """Runtime on a dedicated Docker EFI guest. No Hub credentials or network API."""
 
+import copy
 import hashlib
 import json
 import os
 import re
+import secrets
 import stat
 import subprocess
 import sys
@@ -15,15 +17,99 @@ from pathlib import Path
 
 from scripts import hub_virtax_guest as probe
 from scripts.hub_host_docker import BOOT, DockerHost, command, local_endpoint, wait
-from server.hub_build import SERVICES, digest
+from server.hub_build import SERVICES, digest, northwind_services, revision
 from server.hub_host import require
 
 ROLES = (SERVICES - {"cron"}) | {"observer"}
 DATA = {"pg": ("postgres", "/var/lib/postgresql/data"), "redis": ("redis", "/data")}
 SEED = "northwind-standard-1121"
+RELEASE_LAB = "release-lab"
+WORKER_V17 = "northwind/worker@sha256:266062724a2187b1de28e419b095bab693d39e2e15d93fdfc3406f1cb0aaa2d2"
+WORKER_CONFIG = "sha256:a266135b53ac8bdee4f0cfeb015ce7182040bafe40382ef13058b4415548fbb9"
 BOOT_STAGES = frozenset(
     {"boot-guard", "disk-mount", "image-import", "credentials", "startup", "inspect"}
 )
+
+
+def _scope(value):
+    require(
+        isinstance(value, (tuple, list))
+        and len(value) == 3
+        and all(isinstance(x, str) and re.fullmatch(r"[a-zA-Z0-9_.-]{1,128}", x) for x in value[:2])
+        and type(value[2]) is int
+        and value[2] > 0,
+        "Invalid synthetic release scope",
+    )
+    return list(value)
+
+
+def release_spec(base_spec, scope, launch_id, revision_id):
+    """Bind the approved v42 configuration to new disks, identity and credentials.
+
+    The caller supplies a verified build and owns approval and allocation checks.
+    This function never adopts the development VM or changes an image.
+    """
+    require(
+        set(base_spec) == {"operation", "scope", "plan", "release", "configs", "archives"},
+        "Expected a managed Base build",
+    )
+    origin, target = _scope(base_spec["scope"]), _scope(scope)
+    require(
+        origin[0] == target[0]
+        and origin[1] != target[1]
+        and all(
+            isinstance(x, str) and re.fullmatch(r"[a-zA-Z0-9_.-]{1,128}", x)
+            for x in (base_spec["operation"], launch_id)
+        )
+        and launch_id != base_spec["operation"],
+        "Expected a separate synthetic launch",
+    )
+    source = base_spec["release"]
+    refs = {name: source["services"][name]["image"] for name in ("api", "web", "worker")}
+    version = DockerHost.version(source)
+    approved = revision(northwind_services(refs, 42))
+    require(
+        version in (41, 42)
+        and source == revision(northwind_services(refs, version))
+        and refs["worker"] == WORKER_V17
+        and base_spec["configs"]["worker"] == WORKER_CONFIG
+        and approved["id"] == revision_id,
+        "Expected the approved API v42 and Worker v17",
+    )
+    return dict(
+        copy.deepcopy(base_spec),
+        role=RELEASE_LAB,
+        scope=target,
+        operation=launch_id,
+        release=approved,
+        base_scope=origin,
+        base_operation=base_spec["operation"],
+        base_version=version,
+        base_binding=digest(base_spec),
+    )
+
+
+def release_lab(spec):
+    """Recheck the complete role binding both before staging and in the guest."""
+    if "role" not in spec:
+        require(not any(k.startswith("base_") for k in spec), "Missing release role")
+        return False
+    require(spec["role"] == RELEASE_LAB, "Unknown guest role")
+    refs = {name: spec["release"]["services"][name]["image"] for name in ("api", "web", "worker")}
+    original = dict(
+        scope=spec["base_scope"],
+        operation=spec["base_operation"],
+        release=revision(northwind_services(refs, spec["base_version"])),
+        plan=spec["plan"],
+        configs=spec["configs"],
+        archives=spec["archives"],
+    )
+    require(
+        digest(original) == spec["base_binding"]
+        and spec == release_spec(original, spec["scope"], spec["operation"], spec["release"]["id"]),
+        "Invalid release binding",
+    )
+    return True
 
 
 def _config_id(endpoint, identity):
@@ -99,6 +185,8 @@ class BaseHost(DockerHost):
     """Bind the two data paths exclusively to the guest's two non-boot disks."""
 
     def __init__(self, directory, spec, records):
+        self.lab = release_lab(spec)
+        self.binding = digest(spec)
         self.spec = spec
         self.records = records
         self.release = spec["release"]
@@ -234,21 +322,94 @@ class BaseHost(DockerHost):
         )
         return {"seed": point["seed"], "revision_id": point["revision_id"]}
 
+    def _lab_probe(self):
+        """Only the fixed synthetic case can leave the guest, never raw database output."""
+        self.verify_network()
+        require(
+            self.read_route() == self.target(self.release)
+            and not self._sql("SHOW synchronous_standby_names")
+            and self._sql("SELECT count(*) FROM pg_stat_replication") == "0"
+            and self._sql("SELECT pg_is_in_recovery()") == "f",
+            "Unexpected release route or database",
+        )
+        raw = self._sql("SELECT id,format,state FROM orders ORDER BY id LIMIT 2")
+        row = re.fullmatch(r"1105\|([12])\|(ready|queued|incompatible|shipped|failed)", raw)
+        require(not raw or row, "Unrecognized synthetic order")
+        state = row[2] if row else None
+        fmt = int(row[1]) if row else None
+        cached = self.cache("HGET", "status", "1105")
+        dead = self.cache("LLEN", "dead")
+        queued = self.cache("LLEN", "dispatch")
+        require(
+            cached in ("", "pending", "shipped") and dead in ("0", "1") and queued in ("0", "1"),
+            "Unrecognized synthetic queue",
+        )
+        if dead == "1":
+            require(
+                self.cache("LINDEX", "dead", "0") == '{"format": 2, "shipment_id": 1105}',
+                "Unrecognized dead letter",
+            )
+        mismatch = (state, fmt, cached, dead, queued) == ("incompatible", 2, "pending", "1", "0")
+        shipped = (state, fmt, cached, dead, queued) == ("shipped", 1, "shipped", "0", "0")
+        return dict(
+            revision_id=self.release["id"],
+            api_image=self.images["api"],
+            order_id=1105,
+            postgres=state,
+            format=fmt,
+            redis=cached or None,
+            dead=int(dead),
+            dispatch=int(queued),
+            ready=mismatch or shipped,
+            mismatch=mismatch,
+        )
+
+    def _lab_order(self):
+        before = self._lab_probe()
+        require(
+            before["postgres"] is None
+            and self.cache("DBSIZE") == "1"
+            and self.cache("GET", "ticks").isdigit(),
+            "Expected a fresh synthetic writer",
+        )
+        # Persist before POST so retries and incident forks cannot post the same order.
+        probe.persist(self.directory / "lab-order", self.binding, exclusive=True)
+        require(
+            self.tls({"id": 1105, "shipping": "express"}) == {"id": 1105, "created": True},
+            "Unconfirmed synthetic order",
+        )
+        wait(
+            lambda: (
+                self._sql("SELECT state FROM orders WHERE id=1105")
+                in ("shipped", "incompatible", "failed")
+            ),
+            timeout=12,
+        )
+        return self._lab_probe()
+
     def handle(self, memory, action, arg):
+        require(
+            self.binding == digest(self.spec) and tuple(self.spec["scope"]) == self.scope,
+            "Changed guest scope",
+        )
         if action == "attest":
             return probe.attest(memory, arg, query=self._sql)
-        if action == "prepare-base":
+        if not self.lab and action == "prepare-base":
             self.verify_network()
             return probe.prepare_base(arg, query=self._sql, cache=self.cache)
         binding = digest(self.spec)
         require(arg == binding, "Wrong Base binding")
-        if action == "base-inspect":
+        if self.lab and action == "lab-order":
+            result = self._lab_order()
+        elif self.lab and action == "lab-probe":
+            result = self._lab_probe()
+        elif action == "base-inspect":
             result = self.observe()
         elif action == "base-route":
             result = self.read_route()
-        elif action == "base-seed":
+        elif not self.lab and action == "base-seed":
             result = self.seed()
-        elif action == "base-data":
+        elif not self.lab and action == "base-data":
             result = self.read_seed()
         elif action == "base-ready":
             result = True
@@ -320,6 +481,7 @@ def _serve(dispatch):
 
 
 def _start(root, spec, directory, run):
+    lab = release_lab(spec)
     stage = run / "northwind-base-stage"
     stage.write_text("image-import\n")
     records = images(root, spec, install=True)
@@ -329,6 +491,9 @@ def _start(root, spec, directory, run):
     host.ensure(host.release)
     stage.write_text("inspect\n")
     host.observe()
+    if lab:
+        markers = {name: secrets.token_hex(32) for name in probe.ROOTS}
+        probe.prepare_base(markers, query=host._sql, cache=host.cache)
 
 
 def main():
