@@ -1,10 +1,14 @@
-import time
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 
+from server.db import DB
 from server.local import postgres
-from server.showcase import create_app
+from server.showcase import BASE, COOKIE, create_app
+
+PROJECT = "/projects/northwind"
+HEADERS = {"X-Relay-Demo": "1"}
 
 
 @pytest.fixture
@@ -13,60 +17,106 @@ def url(tmp_path):
         yield dsn
 
 
-def test_visitor_journey(url):
-    app = create_app(url)
-    headers = {"x-relay-demo": "1"}
-    base = "https://testserver"
-    with TestClient(app, base_url=base) as client:
+def visit(url):
+    return TestClient(create_app(url), base_url="https://testserver", headers=HEADERS)
 
-        def read():
-            res = client.get("/demo/state")
-            assert res.status_code == 200
-            return res.json()
 
-        def advance(name):
-            result = client.post("/demo/" + name, headers=headers)
-            assert result.status_code == 200, result.text
+def get(c, path=""):
+    r = c.get(BASE + path)
+    assert r.status_code == 200, r.text
+    return r.json()
 
-        def until(key, status="waiting"):
-            for _ in range(100):
-                state = read()
-                if state["steps"].get(key, {}).get("status") == status:
-                    return state
-                time.sleep(0.05)
-            pytest.fail(str(state))
 
-        assert read()["status"] == "new"
-        original = client.cookies.get("relay_visit")
-        assert client.get("/api/hub").status_code == 404
-        assert client.post("/demo/create").status_code == 403
-        assert (
-            client.post("/demo/create", headers={**headers, "sec-fetch-site": "cross-site"}).status_code
-            == 403
+def post(c, path, data, key=None, status=200):
+    r = c.post(BASE + path, json=data, headers={"Idempotency-Key": key or uuid4().hex})
+    assert r.status_code == status, r.text
+    return r.json().get("id")
+
+
+def decide(c, path, action, **kw):
+    item = get(c, path)
+    data = dict(version=item["version"], action=action, **kw)
+    if action in ("accept", "approve_deployment", "approve_compensation"):
+        data["review_id"] = next(r["id"] for r in get(c)["reviews"] if r["target_id"] == item["id"])
+    if action in ("accept", "open_pr", "share_preview"):
+        data["candidate_id"] = item["candidate_id"]
+    if action == "approve_deployment":
+        data["environment_id"] = "prod"
+    assert post(c, path + "/actions", data) == item["id"]
+    return get(c, path)
+
+
+def test_isolation_and_approval(url):
+    with visit(url) as c, visit(url) as other:
+        assert get(c)["projects"][0]["name"] == "Northwind Orders"
+        token = c.cookies.get(COOKIE)
+        assert c.get(BASE, headers={"sec-fetch-site": "cross-site"}).status_code == 403
+        assert c.get("/api/control").status_code == 404
+        assert c.get("/demo/state").status_code == 404
+        assert get(other)["reviews"] == []
+        tasks = PROJECT + "/tasks"
+        data = dict(name="Shipped", description="Count", service_id="api")
+        tid = post(c, tasks, data, "same")
+        assert tid == post(c, tasks, data, "same")
+        post(c, tasks, {**data, "name": "Changed"}, "same", 409)
+        path = tasks + "/" + tid
+        assert other.get(BASE + path).status_code == 404
+        post(c, path + "/actions", dict(action="accept", version=1), status=409)
+        decide(c, path, "steer", message="Empty list")
+        item = decide(c, path, "approve_plan")
+        assert "Empty list" in item["plan"]
+        post(
+            c,
+            path + "/actions",
+            dict(action="accept", version=item["version"], review_id="wrong"),
+            status=409,
         )
-        assert client.post("/demo/fork", headers=headers).status_code == 404
-        assert client.post("/demo/deploy", headers=headers).status_code == 409
-        advance("create")
-        assert until("deploy")["steps"]["prepare"]["result"]["checks"] == 7
-        assert client.post("/demo/retry", headers=headers).status_code == 409
-        with TestClient(create_app(url), base_url=base) as other:
-            assert other.get("/demo/state").json()["status"] == "new"
-            assert other.cookies.get("relay_visit") != original
-            assert other.post("/demo/deploy", headers=headers).status_code == 409
-        advance("deploy")
-        advance("deploy")
-        assert until("investigate")["steps"]["monitor"]["result"]["stuck"] == 16
-        advance("investigate")
-        fork = until("release")["steps"]["fork"]["result"]
-        assert fork["marker"] == client.get("/demo/evidence").json()["marker"]
-    with TestClient(create_app(url), base_url=base) as client:
-        client.cookies.set("relay_visit", original, domain="testserver.local", path="/demo")
-        advance("release")
-        until("retry")
-        advance("retry")
-        final = until("recover", "succeeded")
-        assert final["steps"]["recover"]["result"] == {"requeued": 16, "shipped": 18}
-        assert final["status"] == "succeeded"
-        advance("reset")
-        assert read()["status"] == "new"
-        assert client.cookies.get("relay_visit") != original
+        assert get(other)["reviews"] == []
+        assert get(other, tasks)["items"] == []
+        run = item["run_id"]
+    with visit(url) as c:
+        c.cookies.set(COOKIE, token, domain="testserver.local", path=BASE)
+        for index in range(2):
+            decide(c, path, "accept")
+            decide(c, path, "open_pr")
+            dep = decide(c, path, "check_pr")["next_deployment"]
+            decide(c, PROJECT + "/deployments/" + dep, "approve_deployment")
+            incident = PROJECT + "/incidents/shipments"
+            info = get(c, incident)
+            if index == 0:
+                assert not info["actions"]
+                assert c.get("/demo/evidence").json()["marker"] in str(info["evidence"])
+                path = tasks + "/" + info["linked_task"]
+        with DB(url).connect() as conn:
+            assert (
+                conn.execute("select status from dw_runs where id=%s", (run,)).fetchone()["status"]
+                == "succeeded"
+            )
+        assert decide(c, incident, "approve_compensation")["compensation_count"] == 16
+        assert decide(c, incident, "close")["status"] == "closed"
+        post(c, "/reset", {})
+        assert c.get(BASE + tasks).status_code == 409
+        get(c)
+        assert get(c, tasks)["items"] == []
+        assert c.cookies.get(COOKIE) != token
+        with DB(url).connect() as conn:
+            assert not conn.execute("select 1 from dw_runs where id=%s", (run,)).fetchone()
+
+
+def test_project_and_compute(url):
+    with visit(url) as c:
+        get(c)
+        pid = post(c, "/projects", dict(name="Shop", workspace_id="atlas"))
+        p = "/projects/" + pid
+        post(c, p + "/services", dict(name="Store", kind="postgres", source={"type": "managed"}))
+        assert get(c, p + "/services")["items"][0]["status"] == "pending"
+        review = get(c)["reviews"][0]
+        decide(c, p + "/deployments/" + review["target_id"], "approve_deployment")
+        assert get(c, p + "/services")["items"][0]["health"] == "healthy"
+        grant = dict(pool_id="cluster", generation=0, action="link", nodes=["cluster-0"])
+        post(c, "/compute", grant)
+        post(c, "/compute", grant, status=409)
+        assert get(c, "/compute")["pools"][0]["capacity"] == 2
+        assert get(c, "/compute")["simulated"]
+        post(c, "/compute", dict(operator_enabled=True))
+        assert get(c, "/compute")["operator_enabled"]

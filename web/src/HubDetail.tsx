@@ -105,6 +105,8 @@ function RecordPanel({ project, record, section, path, changed, environment, ref
     <Head title={name} note={reason || description}><Status value={status} />
       <Refresh name="Record" onClick={refresh} />
     </Head>
+    {record.next_deployment && <Button asChild><a href={query(link(project.id, 'deployments', record.next_deployment), {env:'prod'})}>View deployment</a></Button>}
+    {record.next_incident && <Button asChild><a href={link(project.id, 'incidents', record.next_incident)}>View shipment incident</a></Button>}
     {section === 'tasks' && record.source_blocked && <p className="hubNote">
       <a href={link(project.id, 'settings')}>Review repository access in project settings</a>
     </p>}

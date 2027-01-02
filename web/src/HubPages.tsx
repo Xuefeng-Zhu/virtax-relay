@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ArrowUpRight, ChevronRight, FolderGit2, Plus } from 'lucide-react'
 import { Button } from './components/ui/button'
 import { Badge } from './components/ui/badge'
@@ -8,10 +8,12 @@ import { NativeSelect } from './components/ui/native-select'
 import { Modal } from './RelayDialog'
 import { EmptyState } from './ui'
 import {
-  api, label, link, query, reviewLink, useCreate, useHub, useRead, version, type Item, type Project, type Review,
+  guestMode, api, label, link, query, reviewLink, useCreate, useHub, useRead, version, type Item, type Project, type Review,
 } from './hubApi'
 import { HubDetail } from './HubDetail'
 import { Facts, Head, Read, Refresh, Rows, Status, Submit } from './HubShared'
+
+const GuestCompute = lazy(() => import('../showcase/Compute'))
 
 const reviewTypes = { task: 'Task review', deployment: 'Deployment approval', compensation: 'Compensation' }
 
@@ -105,7 +107,7 @@ export function HubWorkspace() {
   switch (route.page) {
     case 'tasks': return <Inbox tasks />
     case 'approvals': return <Inbox tasks={false} />
-    case 'compute': return <>
+    case 'compute': return guestMode() ? <Suspense fallback={null}><GuestCompute /></Suspense> : <>
       <Head title="Compute" />
       <EmptyState title="No compute address available" description="This workspace has no connected compute console." />
     </>
@@ -165,9 +167,14 @@ function Summary({ project, section, global }: { project: Project; section: Summ
 
 export function HubOverview({ project }: { project: Project }) {
   const { reviews } = useHub()
+  const [creating, toggle] = useState(false)
   const pending = reviews.filter((r) => r.project_id === project.id)
   return <>
     <Head title={project.name} note="Overview">
+      {guestMode() && project.id === 'northwind' && <>
+        <Button variant="default" onClick={() => toggle(true)}><Plus />New API task</Button>
+        {creating && <NewTask project={project} service="api" close={() => toggle(false)} />}
+      </>}
       <Button asChild><a href={query('#/approvals', { project: project.id })}>Reviews <Badge>{pending.length}</Badge></a></Button>
     </Head>
     <div className="hubOverview">
@@ -181,6 +188,7 @@ export function HubOverview({ project }: { project: Project }) {
 
 export function NewTask({ project, service, close }: { project: Project; service: string; close: () => void }) {
   const action = useCreate(api(project, 'tasks'))
+  const sample = guestMode() && project.id === 'northwind' && service === 'api'
   return <Modal title="New task" close={close}>
     <form className="hubForm" onSubmit={(e) => {
       e.preventDefault()
@@ -188,8 +196,9 @@ export function NewTask({ project, service, close }: { project: Project; service
       void action.submit({ name: fields.get('name'), description: fields.get('description'), service_id: service },
         (id) => { location.hash = link(project.id, 'tasks', id) })
     }}>
-      <label>Task name<Input name="name" required maxLength={100} /></label>
-      <label>Description<Textarea name="description" required maxLength={2000} /></label>
+      <label>Task name<Input name="name" defaultValue={sample ? "Add a shipped-order counter" : ""} required maxLength={100} /></label>
+      <label>Description<Textarea name="description" defaultValue={sample ? "Return shipped_count from GET /orders and cover an empty order list." : ""} required maxLength={2000} /></label>
+      {guestMode() && <p>Use sample text. Your plan is editable. The candidate and checks replay a fixed Northwind example.</p>}
       <p>Planning starts from the Development Base. Leave out production data and credentials.</p>
       <Submit {...action} text="Create task" />
     </form>

@@ -147,6 +147,8 @@ export interface Detail extends Item {
   recovery?: string
   evidence?: string[]
   linked_task?: string
+  next_incident?: string
+  next_deployment?: string
   compensation_count?: number
   compensation_status?: string
   resolved?: boolean
@@ -216,6 +218,10 @@ export function api(project: Project, collection: Collection, environment?: stri
   return query('/projects/' + project.id + '/' + collection, { environment_id: environment })
 }
 
+export function guestMode() {
+  return typeof document !== 'undefined' && document.documentElement.dataset.showcase === 'true'
+}
+
 class Failure extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
@@ -223,13 +229,13 @@ type Write = { key: string; data: unknown }
 async function reply(token: string, path: string, signal: AbortSignal, write?: Write) {
   const response = await fetch('/api/hub' + path, {
     headers: {
-      Authorization: 'Bearer ' + token,
+      ...(guestMode() ? { 'X-Relay-Demo': '1' } : { Authorization: 'Bearer ' + token }),
       ...(write && { 'Content-Type': 'application/json', 'Idempotency-Key': write.key }),
     },
     method: write ? 'POST' : 'GET',
     body: write ? JSON.stringify(write.data) : undefined,
     signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-    cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+    cache: 'no-store', credentials: guestMode() ? 'same-origin' : 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
   })
   const body = await response.json()
   if (!response.ok) throw new Failure(body.error?.message || 'Request failed.', response.status)

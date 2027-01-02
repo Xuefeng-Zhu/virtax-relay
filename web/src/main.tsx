@@ -566,11 +566,14 @@ function App() {
     </>
   )
 }
+const GuestLanding = lazy(() => import('../showcase/Landing'))
 const Hub = lazy(() => import('./Hub'))
 createRoot(document.getElementById('root')!).render(
   <TooltipProvider>
     <Toaster />
-    {document.documentElement.dataset.hub === 'true' ? (
+    {document.documentElement.dataset.showcase === 'true' && location.pathname === '/' ? (
+      <Suspense fallback={<Loading>Opening Relay</Loading>}><GuestLanding /></Suspense>
+    ) : document.documentElement.dataset.hub === 'true' ? (
       <Suspense fallback={<Loading>Opening Relay</Loading>}><Hub /></Suspense>
     ) : document.documentElement.dataset.liveLine === 'true' ? (
       <LiveFactory />

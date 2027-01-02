@@ -4,7 +4,7 @@ import { Button } from './components/ui/button'
 import { Textarea } from './components/ui/textarea'
 import { Submit } from './HubShared'
 import {
-  accessLost, errorMessage, previewTicket, useCreate, useHub, version, type Candidate, type Detail, type Project,
+  guestMode, accessLost, errorMessage, previewTicket, useCreate, useHub, version, type Candidate, type Detail, type Project,
 } from './hubApi'
 
 function Launch({ project, id, digest, title }: {
@@ -106,17 +106,25 @@ export function HubPreview({ project, record, candidate }: {
   const closed = archived || record.status === 'merged' || record.status === 'abandoned'
   const paused = ['suspended', 'suspending', 'syncing', 'resuming'].includes(record.status)
   return <>
+    {guestMode() && candidate && !paused && <section className="hubTimeline" aria-label="Sample preview">
+      <h3>Northwind Orders · Preview</h3>
+      <p className="hubNote">GET /orders · 200 OK · replay</p>
+      <pre>{candidate.diff?.includes('enqueue') ? '7101   Shipped    1 dispatch\n7102   Shipped    1 dispatch' :
+        JSON.stringify({ orders: [[1121, 'shipped'], [1122, 'pending']], shipped_count: 1 }, null, 2)}</pre>
+    </section>}
     {closed ? <p className="hubNote">{archived
       ? 'Archived build. Available copies appear in the Agent pane.'
       : 'Task closed. Waiting for the environment archive.'}</p> :
     <div className="hubTools">
-      {record.live_preview && !paused &&
+      {guestMode() && candidate && !paused && <Button asChild><a href={'/app#/p/' + project.id + '/tasks/' + record.id + '?candidate=' + candidate.id}
+        target="_blank" rel="noopener noreferrer">Open build <ExternalLink /></a></Button>}
+      {!guestMode() && record.live_preview && !paused &&
         <Launch project={project} id={record.id} title="Live development" />}
-      {candidate?.preview &&
+      {!guestMode() && candidate?.preview &&
         <Launch key={candidate.id} project={project} id={candidate.id} digest={candidate.digest}
           title={'Review ' + version(candidate.version)} />}
     </div>}
-    {!closed && candidate?.preview && <p className="hubNote">
+    {!guestMode() && !closed && candidate?.preview && <p className="hubNote">
       Project reviewers share this build and can see each other’s data changes.
     </p>}
     {!closed && candidate?.shared && !candidate.preview && <p role="status">Preview gateway unavailable.</p>}

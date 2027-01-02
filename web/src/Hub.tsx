@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, Layers, LogOut } from 'lucide-react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
@@ -7,12 +7,14 @@ import { Loading } from './components/ui/skeleton'
 import { ErrorState, EmptyState } from './ui'
 import { RelayRail } from './RelayRail'
 import {
-  accessLost, errorMessage, label, link, query, request, reviewLink, route, sections,
+  guestMode, accessLost, errorMessage, label, link, query, request, reviewLink, route, sections,
   returnFocus, SessionContext, useHub, type Directory, type Project, type Route, type Session,
 } from './hubApi'
 import { HubOverview, HubRecords, HubWorkspace } from './HubPages'
 import { HubRuntime, HubSettings } from './HubServices'
 import './hub.css'
+
+const GuestBar = lazy(() => import('../showcase/GuestBar'))
 
 const pages = [
   { key: 'projects', label: 'Projects' },
@@ -44,9 +46,10 @@ function Login({ error, login }: { error: string; login: (token: string) => void
 }
 
 export default function Hub() {
-  const [token, login] = useState('')
+  const [token, login] = useState(guestMode() ? 'guest' : '')
   const [error, setError] = useState('')
   const signOut = useCallback((message = '') => {
+    if (guestMode()) { location.assign('/'); return }
     returnFocus.href = ''
     login('')
     setError(message)
@@ -193,8 +196,9 @@ function WorkspaceShell({ change }: { change: (id: string) => void }) {
             {directory.workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
         </label>}
-        footer={<Button aria-label="Sign out" onClick={() => signOut()}><LogOut /><span>Sign out</span></Button>} />
+        footer={guestMode() ? null : <Button aria-label="Sign out" onClick={() => signOut()}><LogOut /><span>Sign out</span></Button>} />
       <main ref={main} className="flWrap" tabIndex={-1}>
+        {guestMode() && <Suspense fallback={null}><GuestBar /></Suspense>}
         {!online && <p role="alert">Offline. Reconnect to refresh and make changes.</p>}
         {!pid ? <HubWorkspace /> : !project ?
           <ErrorState page title="Project unavailable" description="Check project access with your workspace owner."
