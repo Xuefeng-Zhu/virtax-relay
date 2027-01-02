@@ -205,6 +205,8 @@ def test_initialize_efi_only_on_fresh_owned_allocation(hub, monkeypatch, tmp_pat
         ("unexpected_peer", 1),
         ("expired", 1),
         ("production", 1),
+        ("production_worker", 1),
+        ("refused_lease", 1),
         ("lost_ensure", 2),
         ("wrong_image", 2),
         ("lost_seed", 3),
@@ -213,7 +215,7 @@ def test_initialize_efi_only_on_fresh_owned_allocation(hub, monkeypatch, tmp_pat
         ("reboot", 3),
     ],
 )
-def test_incomplete_allocation_never_captures_or_replays(hub, fault, actions):
+def test_incomplete_allocation_never_captures_or_replays(hub, monkeypatch, fault, actions):
     oid, worker, provider = setup(hub, fault)
     if fault == "production":
         with hub.database.connect() as db, db.transaction():
@@ -222,6 +224,21 @@ def test_incomplete_allocation_never_captures_or_replays(hub, fault, actions):
                 WHERE project_id=%s AND kind='production'""",
                 (hub.pid,),
             )
+    if fault == "production_worker":
+        with hub.database.connect() as db, db.transaction():
+            db.execute(
+                """UPDATE hub_environment SET observed=
+                '{"allocation":{"host":"another-name","worker":" PRIMARY. "}}'
+                WHERE project_id=%s AND kind='production'""",
+                (hub.pid,),
+            )
+    if fault == "refused_lease":
+        start = ManagedBase.start
+
+        def refuse_after_allocation(self, op, release, guard):
+            return start(self, op, release, lambda: False if provider.mutations else guard())
+
+        monkeypatch.setattr(ManagedBase, "start", refuse_after_allocation)
     first, _ = worker()
     assert first.tick(oid)["status"] == "held"
     assert provider.mutations == ["allocate", "ensure", "seed"][:actions]

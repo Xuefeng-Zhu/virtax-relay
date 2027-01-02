@@ -120,34 +120,36 @@ def markers():
     return {name: (root / "relay-marker").read_text() for name, root in ROOTS.items()}
 
 
-def prepare_base(values):
+def prepare_base(values, *, query=None, cache=None):
     """Initialize a clean Docker guest without seeding any production fixture."""
     check(isinstance(values, dict) and values.keys() == ROOTS.keys())
     check(all(isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v) for v in values.values()))
     check(len(set(values.values())) == len(ROOTS))
     paths = {role: root / "relay-marker" for role, root in ROOTS.items()}
     check(not any(os.path.lexists(p) for p in paths.values()))
-    check(not sql("SHOW synchronous_standby_names"))
-    check(sql("SELECT count(*) FROM pg_stat_replication") == "0")
-    check(sql("SELECT pg_is_in_recovery()") == "f")
-    check(sql("SELECT count(*) FROM orders") == "0")
-    check(redis("PING") == "PONG")
-    replication = set(redis("INFO", "replication").splitlines())
+    query = query or sql
+    cache = cache or redis
+    check(not query("SHOW synchronous_standby_names"))
+    check(query("SELECT count(*) FROM pg_stat_replication") == "0")
+    check(query("SELECT pg_is_in_recovery()") == "f")
+    check(query("SELECT count(*) FROM orders") == "0")
+    check(cache("PING") == "PONG")
+    replication = set(cache("INFO", "replication").splitlines())
     check({"role:master", "connected_slaves:0"} <= replication)
     # Only the running cron's counter is allowed in the initial Redis database.
-    check(redis("DBSIZE") == "1" and redis("GET", "ticks").isdigit())
+    check(cache("DBSIZE") == "1" and cache("GET", "ticks").isdigit())
     for role, path in paths.items():
         persist(path, values[role], exclusive=True)
     check(markers() == values)
     return {"ok": True}
 
 
-def attest(memory, challenge):
+def attest(memory, challenge, *, query=None):
     check(re.fullmatch("[0-9a-f]{64}", challenge))
     return {
         "memory": hashlib.sha256(memory + bytes.fromhex(challenge)).hexdigest(),
         "markers": markers(),
-        "sync": bool(sql("SHOW synchronous_standby_names")),
+        "sync": bool((query or sql)("SHOW synchronous_standby_names")),
     }
 
 
@@ -357,9 +359,10 @@ def handle(memory, action, arg):
     return {"ok": True}
 
 
-def serve(serial):
+def serve(serial, *, dispatch=None):
     # This value never goes into a file, a request, a message or an environment variable.
     memory = secrets.token_bytes(32)
+    dispatch = dispatch or handle
     while line := serial.readline(1024):
         if not line.startswith(PREFIX):
             continue
@@ -370,7 +373,7 @@ def serve(serial):
         except (ValueError, KeyError, TypeError):
             continue
         try:
-            evidence = handle(memory, req["action"], req["arg"])
+            evidence = dispatch(memory, req["action"], req["arg"])
         except Exception:
             # A known failure (even a final fsync) must not look like a lost reply.
             evidence = {"ok": False} if req.get("action") == "prepare-base" else None

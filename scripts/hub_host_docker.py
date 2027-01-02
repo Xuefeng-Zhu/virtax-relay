@@ -61,7 +61,7 @@ def wait(probe, timeout=20):
     raise Unhealthy("Northwind readiness timed out")
 
 
-def certificate(directory, domain):
+def certificate(directory, domain, *, days=1):
     """Ephemeral test CA. Never add it to any trust store."""
 
     def openssl(*args):
@@ -81,7 +81,7 @@ def certificate(directory, domain):
         "rsa:2048",
         "-nodes",
         "-days",
-        "1",
+        str(days),
         "-subj",
         "/CN=Relay disposable CA",
         "-keyout",
@@ -116,7 +116,7 @@ def certificate(directory, domain):
         "ca.key",
         "-CAcreateserial",
         "-days",
-        "1",
+        str(days),
         "-extfile",
         "extensions",
         "-out",
@@ -198,7 +198,7 @@ class GatewayReader:
 class DockerHost(GatewayReader):
     """The runtime directory is private and local to one generation. Serialize calls via the manager."""
 
-    def __init__(self, scope, directory, images):
+    def __init__(self, scope, directory, images, *, certificate_days=1):
         self.endpoint = local_endpoint()
         self._pin_gateway()
         self.scope = scope
@@ -221,7 +221,7 @@ class DockerHost(GatewayReader):
         self.domain = self.name + ".northwind.test"
         self.creds = {"secret://orders-pg/1": data["pg"], "secret://orders-redis/1": data["redis"]}
         if not (directory / "server.crt").exists():
-            certificate(directory, self.domain)
+            certificate(directory, self.domain, days=certificate_days)
 
     def inventory(self):
         output = self.docker(
@@ -244,6 +244,14 @@ class DockerHost(GatewayReader):
         ).splitlines()
 
     def _private(self):
+        self._network()
+        for service in ("pg", "redis"):
+            name = self.name + "-" + service
+            if name not in self.volumes():
+                self.docker("volume", "create", "--label", self.label, name)
+            require(name in self.volumes(), "Foreign data volume")
+
+    def _network(self):
         if not self.networks():
             self.docker("network", "create", "--internal", "--label", self.label, self.name)
         require(
@@ -254,11 +262,6 @@ class DockerHost(GatewayReader):
             == "true " + self.name,
             "Wrong network",
         )
-        for service in ("pg", "redis"):
-            name = self.name + "-" + service
-            if name not in self.volumes():
-                self.docker("volume", "create", "--label", self.label, name)
-            require(name in self.volumes(), "Foreign data volume")
 
     def _exec(self, alias, *args, data=None):
         return self.docker("exec", "-i", self.inventory()[alias], *args, data=data)
@@ -325,10 +328,11 @@ class DockerHost(GatewayReader):
         alias = self.target(rev) if service == "api" else service
         env = {k: self.creds.get(v, v.split("/")[-1]) for k, v in spec["config_refs"].items()}
         paths = {"pg": "/var/lib/postgresql/data", "redis": "/data"}
-        flags = (
-            ("--volume", self.name + "-" + service + ":" + paths[service]) if service in paths else ()
-        )
+        flags = self._data_mount(service, paths[service]) if service in paths else ()
         self._start(alias, spec["image"], spec["command"], env, flags=flags, version=digest(spec))
+
+    def _data_mount(self, service, destination):
+        return "--volume", self.name + "-" + service + ":" + destination
 
     def _gateway(self, action, *args):
         cid = self.inventory()["gateway"]

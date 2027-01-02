@@ -186,22 +186,41 @@ def verify_image(layout, descriptor, canary=None, *, platform=None):
             check(canary not in data, "Credential marker in OCI layer")
 
 
-def store_oci(layout, stream, canary, *, platform):
-    """Import only verified content blobs. Never unpack paths supplied by an archive."""
+def import_oci(layout, stream, *, allow_attestations=False):
+    """Copy only content-addressed blobs into a private layout. Caller validates the image."""
     folder = layout / "blobs" / "sha256"
     folder.mkdir(parents=True, exist_ok=True)
     with tarfile.open(fileobj=stream) as archive:
-        index = json.load(archive.extractfile("index.json"))
+        member = archive.getmember("index.json")
+        check(member.isfile() and member.size <= (1 << 20), "Invalid OCI index")
+        index = json.load(archive.extractfile(member))
         for item in archive:
             if not item.isfile() or not re.fullmatch("blobs/sha256/[0-9a-f]{64}", item.name):
                 continue
+            check(item.size <= (512 << 20), "OCI blob too large")
             data = archive.extractfile(item).read()
             check(sha(data) == item.name.split("/")[-1], "Invalid OCI content")
             target = folder / sha(data)
             if not target.exists():
                 target.write_bytes(data)
-    check(len(index["manifests"]) == 1, "Expected one target platform")
-    descriptor = {k: index["manifests"][0][k] for k in ("digest", "size", "mediaType")}
+    rows = index["manifests"]
+    if allow_attestations and len(rows) > 1:
+        key = "io.containerd.manifest.subject"
+        images = [item for item in rows if key not in item.get("annotations", {})]
+        check(
+            len(images) == 1
+            and all(
+                item is images[0] or item["annotations"][key] == images[0]["digest"] for item in rows
+            ),
+            "Unexpected companion manifest",
+        )
+        rows = images
+    check(len(rows) == 1, "Expected one target platform")
+    return {k: rows[0][k] for k in ("digest", "size", "mediaType")}
+
+
+def store_oci(layout, stream, canary, *, platform):
+    descriptor = import_oci(layout, stream)
     verify_image(layout, descriptor, canary, platform=platform)
     return descriptor
 

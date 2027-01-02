@@ -32,6 +32,22 @@ def ownership(op):
     }
 
 
+def check_separation(placement, observed):
+    """Enforce separation on both physical hosts and the cluster's worker names."""
+    for field, value in (("host", placement.source_host), ("worker", placement.source_worker)):
+        require(
+            capacity._host(value)
+            and capacity._host(value)
+            not in {
+                capacity._host(observed.get(field)),
+                capacity._host(observed.get("allocation", {}).get(field)),
+            },
+            409,
+            "placement",
+            "Production host or worker cannot run a Development Base",
+        )
+
+
 def _allocation(platform, op, mid):
     p = platform.placement(op, mid, "inspect")
     require(
@@ -99,16 +115,7 @@ def _allocation(platform, op, mid):
     with platform.database.connect() as db:
         check_allocation(db, op, allocation, fresh=True)
         observed = environment(db, op["project_id"])["observed"]
-        require(
-            capacity._host(p.source_host)
-            not in {
-                capacity._host(observed.get("host")),
-                capacity._host(observed.get("allocation", {}).get("host")),
-            },
-            409,
-            "placement",
-            "Production host cannot run a Development Base",
-        )
+        check_separation(p, observed)
     require(p.valid_until > time.time(), 409, "placement", "Base reservation expired")
     return allocation
 
@@ -123,7 +130,13 @@ class ManagedBase:
 
     def start(self, op, release, guard):
         require(callable(guard))
-        return self._run(op, release, guard)
+
+        def active():
+            current = guard()
+            require(current is not False, 409, "lease", "Base lease refused")
+            return current
+
+        return self._run(op, release, active)
 
     def lookup(self, op, release):
         return self._run(op, release, None)

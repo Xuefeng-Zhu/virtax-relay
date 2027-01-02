@@ -1,0 +1,237 @@
+"""Base worker boundary tests. No cloud or Docker calls."""
+
+import io
+import json
+import tarfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from types import SimpleNamespace
+
+import pytest
+import virtax
+
+from scripts import hub_virtax as cli
+from scripts import hub_virtax_managed as managed
+from scripts.hub_virtax_base_guest import SEED, BaseHost
+from server.hub_build import BuildError, digest, northwind_services, revision
+from server.hub_build_local import import_oci
+from server.hub_host import HostingError
+from server.provider import Pending, ReviewRequired
+
+
+def test_cancel_threaded_console_without_a_second_mutation():
+    closed = threading.Event()
+    client = SimpleNamespace(
+        machine=SimpleNamespace(console=lambda mid: closing(SimpleNamespace(close=closed.set)))
+    )
+
+    def block():
+        with cli._serial(client, "m", 0.05):
+            assert closed.wait(2)
+
+    with ThreadPoolExecutor(max_workers=1) as worker, pytest.raises(TimeoutError):
+        worker.submit(block).result(timeout=3)
+
+
+def test_worker_reads_one_frame_from_the_right_guest():
+    requests = []
+
+    class Port:
+        def send(self, chunk):
+            raw = json.loads(chunk.bytes.strip()[len(cli.PREFIX) :])
+            requests.append(raw["action"])
+            self.nonce = raw["nonce"]
+
+        def close(self):
+            pass
+
+        def __iter__(self):
+            raw = cli.PREFIX + json.dumps(dict(nonce=self.nonce, data={"ok": True})).encode()
+            yield virtax.Chunk(bytes=b"boot\n" + raw[:17])
+            yield virtax.Chunk(bytes=raw[17:] + b"\n")
+
+    client = SimpleNamespace(machine=SimpleNamespace(console=lambda mid: closing(Port())))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        assert pool.submit(cli.console, client, "mid", "base-ready", "binding").result() == {"ok": True}
+    assert requests == ["base-ready"]
+
+
+@pytest.mark.parametrize("fault", ["other", "missing", "second", "default", "none"])
+def test_import_only_accepts_attestations_of_the_selected_manifest(tmp_path, fault):
+    image = dict(digest="sha256:" + "1" * 64, mediaType="manifest", size=1)
+    subject = "io.containerd.manifest.subject"
+    extra = image | dict(digest="sha256:" + "2" * 64, annotations={subject: image["digest"]})
+    if fault == "other":
+        extra["annotations"][subject] = extra["digest"]
+    if fault == "missing":
+        extra.pop("annotations")
+    raw = json.dumps(
+        {"manifests": [image, extra] + ([dict(image)] if fault == "second" else [])}
+    ).encode()
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as archive:
+        row = tarfile.TarInfo("index.json")
+        row.size = len(raw)
+        archive.addfile(row, io.BytesIO(raw))
+    buf.seek(0)
+    if fault == "none":
+        assert import_oci(tmp_path, buf, allow_attestations=True) == image
+    else:
+        with pytest.raises(BuildError):
+            import_oci(tmp_path, buf, allow_attestations=fault != "default")
+
+
+@pytest.fixture
+def guest(monkeypatch):
+    refs = {n: "sha256:" + digest(n) for n in ("api", "web", "worker")}
+    release = revision(northwind_services(refs))
+    spec = dict(release=release, scope=["p", "e", 1], configs={"pg": digest("pg")})
+    live = managed.Guest("sdk", "mid", spec)
+    seen = []
+    result = dict(
+        ready=True,
+        tls=True,
+        domain="relay-h-" + "a" * 16 + ".northwind.test",
+        target=live.target(release),
+        migrations=["orders-v1"],
+        configs=dict(spec["configs"]),
+        gateway=dict(epoch="b" * 32, inventory=digest("snapshot"), container_id=digest("gateway")),
+        services={
+            k: dict(
+                ready=True, container_id=digest(k), image=v["image"], version=digest(v), started="now"
+            )
+            for k, v in release["services"].items()
+        },
+    )
+
+    def console(client, machine, action, binding):
+        assert (client, machine, binding) == ("sdk", "mid", live.binding)
+        seen.append(action)
+        if action == "base-seed":
+            raise Pending()
+        if action == "base-data":
+            return dict(binding=binding, result=dict(seed=SEED, revision_id=release["id"]))
+        return dict(binding=binding, result=result)
+
+    monkeypatch.setattr(managed, "console", console)
+    return live, release, result, seen
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["target", "tls", "ready", "domain", "migrations", "configs", "image", "id", "extra", "none"],
+)
+def test_reject_partial_or_inconsistent_observations(guest, fault):
+    live, release, actual, calls = guest
+    if fault == "none":
+        assert live.inspect(release) == actual
+        return
+    if fault in ("tls", "ready"):
+        actual[fault] = False
+    elif fault == "image":
+        actual["services"]["pg"]["image"] = "other"
+    elif fault == "id":
+        actual["services"]["web"]["container_id"] = actual["services"]["api"]["container_id"]
+    else:
+        actual[fault] = "changed"
+    with pytest.raises(ReviewRequired):
+        live.inspect(release)
+    assert calls == ["base-inspect"]
+
+
+def test_boot_stops_on_lost_lease_or_failed_receipt(guest, monkeypatch):
+    live, _, _, calls = guest
+    with pytest.raises(ReviewRequired, match="Boot lease refused"):
+        live.wait(lambda: False)
+    assert not calls
+
+    def failed(action):
+        calls.append(action)
+        return False
+
+    monkeypatch.setattr(live, "call", failed)
+    with pytest.raises(ReviewRequired, match="Invalid boot receipt"):
+        live.wait(lambda: True)
+    assert calls == ["base-ready"]
+
+
+def test_seed_lost_receipt_reads_but_never_posts_twice(guest):
+    live, release, _, calls = guest
+    with pytest.raises(ReviewRequired):
+        managed.Provider.seed(live, release, lambda: False)
+    assert calls == []
+    managed.Provider.seed(live, release, lambda: True)
+    assert calls == ["base-seed", "base-data"]
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "args",
+        "env",
+        "duplicate",
+        "image",
+        "mount",
+        "port",
+        "peer",
+        "privileged",
+        "hub.scope",
+        "hub.version",
+        "Memory",
+        "NanoCpus",
+        "PidsLimit",
+        "none",
+    ],
+)
+def test_verify_private_container(fault):
+    live = object.__new__(BaseHost)
+    live.name = "test"
+    live.scope = ("p", "e", 1)
+    live.images = {"observer": "expected"}
+    live.records = {
+        "expected": {
+            "Id": "sha256:expected",
+            "Config": {"Env": ["KEY=data"], "Cmd": ["python", "app.py"]},
+        }
+    }
+    row = dict(
+        Config=dict(
+            Env=["KEY=data"],
+            User="",
+            WorkingDir="",
+            Labels={"hub.scope": digest(live.scope), "hub.version": "expected"},
+        ),
+        Image="sha256:expected",
+        Path="python",
+        Args=["app.py"],
+        State={"Running": True},
+        NetworkSettings={"Networks": {"test": {}}},
+        Mounts=[],
+        HostConfig=dict(
+            PortBindings={}, Privileged=False, Memory=512 << 20, NanoCpus=1_000_000_000, PidsLimit=256
+        ),
+    )
+    if fault == "none":
+        live._check_container(row, "observer")
+        return
+    if fault == "args":
+        row["Args"] = ["other.py"]
+    elif fault in ("env", "duplicate"):
+        row["Config"]["Env"].append("OTHER=value" if fault == "env" else "KEY=data")
+    elif fault == "image":
+        row["Image"] = "other"
+    elif fault == "mount":
+        row["Mounts"] = [{"Source": "shared"}]
+    elif fault == "port":
+        row["HostConfig"]["PortBindings"] = {"port": "one"}
+    elif fault == "peer":
+        row["NetworkSettings"]["Networks"]["outside"] = {}
+    elif fault == "privileged":
+        row["HostConfig"]["Privileged"] = True
+    elif fault.startswith("hub."):
+        row["Config"]["Labels"][fault] = "stale"
+    else:
+        row["HostConfig"][fault] = 0
+    with pytest.raises(HostingError):
+        live._check_container(row, "observer")

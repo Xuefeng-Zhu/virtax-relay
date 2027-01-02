@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import sys
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -25,16 +26,39 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS = {"capture": ["V01"], "exercise": ["V01", "V02", "V03", "V04"], "cleanup": []}
 
 
+@contextmanager
+def _serial(client, machine, seconds):
+    """Cancel only this RPC from a worker thread. SIGALRM belongs to the main thread."""
+    if threading.current_thread() is threading.main_thread():
+        with deadline(seconds), client.machine.console(machine) as conn:
+            yield conn
+        return
+
+    with client.machine.console(machine) as conn:
+        expired = threading.Event()
+
+        def cancel():
+            expired.set()
+            conn.close()
+
+        timer = threading.Timer(seconds, cancel)
+        timer.start()
+        try:
+            yield conn
+        finally:
+            timer.cancel()
+            timer.join()
+            if expired.is_set():
+                raise TimeoutError("Guest console deadline exceeded") from None
+
+
 def console(client, machine, action, arg):
     """No shell or arbitrary commands. A failed write is never automatically retried."""
     nonce = secrets.token_hex(16)
     request = {"nonce": nonce, "action": action, "arg": arg}
     # The opt-in EFI builders can export the cached base and import the new image.
     slow = action in ("refund-build", "refund-install", "case-build", "case-exercise")
-    with (
-        deadline(90 if slow else 30),
-        client.machine.console(machine) as conn,
-    ):
+    with _serial(client, machine, 90 if slow else 30) as conn:
         conn.send(virtax.Chunk(bytes=b"\n" + PREFIX + json.dumps(request).encode() + b"\n"))
         buffer = bytearray()
         total = 0

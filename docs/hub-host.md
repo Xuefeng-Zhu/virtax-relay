@@ -76,6 +76,45 @@ The data checks ran against local PostgreSQL and Redis containers with temporary
 directories for markers. The lifecycle tests use a simulated Virtax inventory.
 This step provides no evidence of live guest placement or application TLS.
 
+#### Run the managed EFI Base locally
+
+The [worker](../scripts/hub_virtax_managed.py) packages six AMD64 archives.
+Web and API come from the recorded commits, Cron shares the API image, and
+Worker, Observer, PostgreSQL and Redis come from pinned inputs. The gateway
+uses the Web image. Use Docker with Buildx, AMD64 support and the containerd
+image store, plus the local PostgreSQL and Python test prerequisites. The first
+command that collects images contacts the registry. It publishes nothing.
+
+```sh
+mkdir -p output
+work=$(mktemp -d "$PWD/output/efi-check-XXXXXXXX")
+python3 -m scripts.hub_virtax_payload --collect "$work/inputs"
+RELAY_HUB_EFI_ASSETS="$work/inputs" python3 -m pytest -q -s tests/hub_virtax_base_oci.py
+```
+
+The drill runs a controller thread, local Docker, private TLS and a temporary
+PostgreSQL ledger. It drops the replies to order creation and Point capture,
+restarts the worker and checks for a single shipped order and a single Point.
+It substitutes the serial connection, VM allocation and Point inventory.
+The separate Linux ext4 tests exercise the disk edits without booting a guest.
+
+For an isolated Virtax trial, supply `workspace_drivers` with an AMD64 compiler,
+the collected inputs, a private scratch directory and the pinned 8 GiB
+Northwind Docker EFI template. The non-root Linux worker needs e2fsprogs and
+space for the copied root partition, archives and output image. It checks the
+template, stages a fresh copy and verifies the uploaded disk by reading it back.
+The guest uses a private 30-day lab certificate. Certificate lifetime alone
+does not establish seven-day recovery.
+
+The scheduler must reserve a nonproduction worker and host for the operation.
+For `placement(op, "", "allocate")` return a current reservation with an empty
+source ID, a unique trial ID, one private NIC named `lan` and all required fences.
+Keep the reservation stable through startup. For inspection bind the observed
+machine ID to that same worker, host, NIC and expiry. Relay checks the lease
+and rejects collisions with the production worker or host. A failed boot or
+ambiguous allocation stays held for inspection. The full path from that
+reservation to a live Point still needs a joined trial.
+
 #### Verify the running release
 
 Before checkpointing, Relay checks the service images and versions, the

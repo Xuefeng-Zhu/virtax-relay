@@ -1,0 +1,339 @@
+"""Runtime on a dedicated Docker EFI guest. No Hub credentials or network API."""
+
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import tty
+from pathlib import Path
+
+from scripts import hub_virtax_guest as probe
+from scripts.hub_host_docker import BOOT, DockerHost, command, local_endpoint, wait
+from server.hub_build import SERVICES, digest
+from server.hub_host import require
+
+ROLES = (SERVICES - {"cron"}) | {"observer"}
+DATA = {"pg": ("postgres", "/var/lib/postgresql/data"), "redis": ("redis", "/data")}
+SEED = "northwind-standard-1121"
+
+
+def _config_id(endpoint, identity):
+    """The containerd store returns a new manifest digest for a classic Docker import."""
+    with tempfile.TemporaryFile() as tmp:
+        subprocess.run(
+            ["docker", "--host", endpoint, "image", "save", identity],
+            stdout=tmp,
+            check=True,
+            timeout=150,
+        )
+        tmp.seek(0)
+        with tarfile.open(fileobj=tmp) as archive:
+
+            def read(key):
+                member = archive.getmember("blobs/sha256/" + key[7:])
+                require(member.isfile() and 0 < member.size < 1 << 20, "Invalid import metadata")
+                raw = archive.extractfile(member).read()
+                require("sha256:" + hashlib.sha256(raw).hexdigest() == key, "Imported blob changed")
+                return json.loads(raw)
+
+            config = read(identity)["config"]["digest"]
+            read(config)
+            return config
+
+
+def images(root, spec, *, install=False, cleanup=None):
+    """Map approved release references to exact Docker engine IDs. No tag reaches docker run."""
+    endpoint = local_endpoint()
+    engine = ("docker", "--host", endpoint, "image")
+    require(set(spec["archives"]) == ROLES, "Missing image archive")
+    require(set(spec["configs"]) == SERVICES | {"observer"}, "Missing config identity")
+    require(spec["configs"]["cron"] == spec["configs"]["api"], "Unexpected Cron image")
+    refs = {key: item["image"] for key, item in spec["release"]["services"].items()}
+    refs["observer"] = spec["configs"]["observer"]
+    require(refs["api"] == refs["cron"] and len(set(refs.values())) == len(ROLES), "Wrong image set")
+    result = {}
+    for role in sorted(ROLES):
+        tag = f"relay-efi-{role}:fixture"
+        if install:
+            with (root / (role + ".tar")).open("rb") as source:
+                require(
+                    hashlib.file_digest(source, "sha256").hexdigest() == spec["archives"][role],
+                    "Changed EFI image archive",
+                )
+                source.seek(0)
+                require(not command(*engine, "ls", "-q", tag), "Already imported")
+                subprocess.run([*engine, "load", "-q"], stdin=source, check=True, timeout=180)
+            if cleanup is not None:
+                cleanup.callback(command, *engine, "rm", "--no-prune", tag)
+        (item,) = json.loads(command(*engine, "inspect", tag))
+        identity = item["Id"]
+        require(
+            item["Os"] == "linux"
+            and item["Architecture"] == "amd64"
+            and re.fullmatch(r"sha256:[0-9a-f]{64}", identity),
+            "Wrong guest image platform",
+        )
+        wanted = spec["configs"][role]
+        require(identity == wanted or _config_id(endpoint, identity) == wanted, "Wrong imported config")
+        result[refs[role]] = item
+    return result
+
+
+def _environment(entries):
+    pairs = [pair.split("=", 1) for pair in entries or ()]
+    result = dict(pairs)
+    require(len(result) == len(pairs), "Duplicate environment key")
+    return result
+
+
+class BaseHost(DockerHost):
+    """Bind the two data paths exclusively to the guest's two non-boot disks."""
+
+    def __init__(self, directory, spec, records):
+        self.spec = spec
+        self.records = records
+        self.release = spec["release"]
+        images = {k: self.release["services"][k]["image"] for k in ("api", "web", "worker")}
+        images["observer"] = spec["configs"]["observer"]
+        super().__init__(tuple(spec["scope"]), directory, images, certificate_days=30)
+        self.validate(self.release)
+
+    def _image_ref(self, image):
+        return self.records[image]["Id"]
+
+    def _private(self):
+        self._network()
+
+    def _data_mount(self, service, destination):
+        role, dest = DATA[service]
+        require(dest == destination, "Unrecognized data path")
+        return "--mount", f"type=bind,src={probe.ROOTS[role] / 'data'},dst={dest}"
+
+    def cache(self, *args):
+        return self._exec("redis", "redis-cli", "--raw", *args)
+
+    def _check_container(self, row, name):
+        cfg, host = row["Config"], row["HostConfig"]
+        args = []
+        if name == "gateway":
+            ref = self.images["web"]
+            version = self._gateway_version
+            args = ["python", "-B", "-u", "-c", BOOT + self._gateway_source, "run"]
+            extra = {"LAB_DOMAIN": self.domain}
+        elif name == "observer":
+            ref, extra = self.images[name], {}
+            version = ref
+        else:
+            spec = self.release["services"][name]
+            version = digest(spec)
+            ref, args = spec["image"], spec["command"]
+            extra = {k: self.creds.get(v, v.split("/")[-1]) for k, v in spec["config_refs"].items()}
+        image = self.records[ref]
+        defaults = image["Config"]
+        argv = (defaults.get("Entrypoint") or []) + (args or defaults.get("Cmd") or [])
+        require(
+            row["State"]["Running"] is True
+            and row["Image"] == image["Id"]
+            and cfg["Labels"].get("hub.version") == version
+            and cfg["Labels"].get("hub.scope") == digest(self.scope)
+            and host["Memory"] == 512 << 20
+            and host["NanoCpus"] == 1_000_000_000
+            and host["PidsLimit"] == 256
+            and [row["Path"], *row["Args"]] == argv
+            and (cfg.get("Entrypoint") or []) == (defaults.get("Entrypoint") or [])
+            and cfg["User"] == defaults.get("User", "")
+            and cfg["WorkingDir"] == (defaults.get("WorkingDir") or "")
+            and _environment(cfg["Env"]) == _environment(defaults.get("Env")) | extra
+            and list(row["NetworkSettings"]["Networks"]) == [self.name]
+            and not host["PortBindings"]
+            and not host["Privileged"]
+            and not host.get("CapAdd")
+            and not host.get("Devices")
+            and not host.get("PidMode")
+            and not host.get("VolumesFrom"),
+            "Container configuration changed",
+        )
+        mounts = row["Mounts"]
+        if name in DATA:
+            role, dest = DATA[name]
+            require(
+                len(mounts) == 1
+                and mounts[0]["Type"] == "bind"
+                and mounts[0]["Source"] == str(probe.ROOTS[role] / "data")
+                and mounts[0]["Destination"] == dest
+                and mounts[0]["RW"] is True,
+                "Wrong data disk",
+            )
+        else:
+            require(not mounts, "Unexpected application mount")
+
+    def verify_network(self):
+        ids = self.inventory()
+        target = self.target(self.release)
+        expected = (SERVICES - {"api"}) | {"observer", "gateway", target}
+        require(ids.keys() == expected, "Unexpected container inventory")
+        (net,) = json.loads(self.docker("network", "inspect", self.name))
+        require(
+            net["Internal"] is True and set(net["Containers"]) == set(ids.values()),
+            "Foreign participant or external network",
+        )
+        rows = json.loads(self.docker("inspect", *ids.values()))
+        for (alias, cid), row in zip(ids.items(), rows, strict=True):
+            require(row["Id"] == cid, "Docker identity changed")
+            self._check_container(row, "api" if alias == target else alias)
+        return ids
+
+    def observe(self):
+        ids = self.verify_network()
+        actual = self.inspect(self.release)
+        require(
+            self.inventory() == ids
+            and self.cache("PING") == "PONG"
+            and not self._sql("SHOW synchronous_standby_names")
+            and self._sql("SELECT count(*) FROM pg_stat_replication") == "0",
+            "Base data services changed",
+        )
+        return dict(
+            ready=actual["ready"],
+            target=actual["target"],
+            tls=actual["tls"],
+            domain=actual["domain"],
+            migrations=actual["migrations"],
+            gateway=actual["gateway"],
+            services=actual["services"],
+            configs=self.spec["configs"],
+        )
+
+    def seed(self):
+        require(self._sql("SELECT count(*) FROM orders") == "0", "Existing order")
+        require(self.cache("DBSIZE") == "1" and self.cache("GET", "ticks").isdigit(), "Unexpected data")
+        result = self.tls({"id": 1121, "shipping": "standard"})
+        require(result == {"id": 1121, "created": True}, "Unexpected seed receipt")
+        wait(lambda: self.tls()["orders"] == [[1121, "shipped"]])
+        return self.read_seed()
+
+    def read_seed(self):
+        self.verify_network()
+        point = self.development_point(self.release)
+        require(
+            self.tls()["orders"] == [[1121, "shipped"]]
+            and self._sql("SELECT id,format,state FROM orders") == "1121|1|shipped"
+            and self.cache("GET", "ticks").isdigit()
+            and self.cache("EXISTS", "dead", "dispatch") == "0"
+            and self.cache("DBSIZE") == "2",
+            "Unexpected business data",
+        )
+        return {"seed": point["seed"], "revision_id": point["revision_id"]}
+
+    def handle(self, memory, action, arg):
+        if action == "attest":
+            return probe.attest(memory, arg, query=self._sql)
+        if action == "prepare-base":
+            self.verify_network()
+            return probe.prepare_base(arg, query=self._sql, cache=self.cache)
+        binding = digest(self.spec)
+        require(arg == binding, "Wrong Base binding")
+        if action == "base-inspect":
+            result = self.observe()
+        elif action == "base-route":
+            result = self.read_route()
+        elif action == "base-seed":
+            result = self.seed()
+        elif action == "base-data":
+            result = self.read_seed()
+        elif action == "base-ready":
+            result = True
+        else:
+            raise ValueError("Unknown Base command")
+        return {"binding": binding, "result": result}
+
+
+def check_disks():
+    require(
+        len({path.stat().st_dev for path in probe.ROOTS.values()}) == 3
+        and probe.ROOTS["boot"].stat().st_dev == Path("/").stat().st_dev
+        and len(Path("/proc/swaps").read_text().splitlines()) == 1,
+        "Expected three independent guest disks",
+    )
+    for role, _ in DATA.values():
+        path = probe.ROOTS[role]
+        dev = command("findmnt", "-n", "-o", "SOURCE", str(path))
+        require(
+            dev in ("/dev/vdb", "/dev/vdc")
+            and Path("/sys/class/block", dev[5:], "serial").read_text().strip() == role
+            and (path / "data").stat().st_dev == path.stat().st_dev,
+            "Guest disk role changed",
+        )
+
+
+def _boot_ready(run, timeout=630):
+    # Allow Docker to start before the 600-second container unit. A missing
+    # result (for example, systemd killed the launcher) also fails closed.
+    deadline = time.monotonic() + timeout
+    while not (run / "northwind-base-failed").exists():
+        if (run / "northwind-base-ready").exists():
+            return True
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(0.5)
+    return False
+
+
+def _failed_probe(spec):
+    binding = digest(spec)
+
+    def dispatch(memory, action, arg):
+        require(action == "base-ready" and arg == binding, "Invalid startup probe")
+        return {"binding": binding, "result": False}
+
+    return dispatch
+
+
+def _serve(dispatch):
+    with open("/dev/ttyS0", "r+b", buffering=0) as port:
+        tty.setraw(port)
+        probe.serve(port, dispatch=dispatch)
+
+
+def main():
+    root = Path("/opt/northwind/base")
+    require(
+        os.geteuid() == 0
+        and Path.cwd() == root
+        and os.uname().machine == "x86_64"
+        and os.uname().nodename == "northwind-efi"
+        and sys.argv[1:] in (["start"], ["serve"]),
+        "Only for a dedicated Northwind EFI Base",
+    )
+    os.umask(0o077)
+    start = sys.argv[1] == "start"
+    spec = json.loads((root / "base.json").read_bytes())
+    if not start and not _boot_ready(Path("/run")):
+        return _serve(_failed_probe(spec))
+    check_disks()
+    directory = probe.ROOTS["boot"] / "base"
+    if not start:
+        require(
+            all((directory / file).is_file() for file in ("credentials.json", "server.crt", "ca.crt")),
+            "Missing Base credentials",
+        )
+    host = BaseHost(directory, spec, images(root, spec, install=start))
+    if start:
+        host.ensure(host.release)
+        host.observe()
+        return
+
+    def dispatch(memory, action, arg):
+        check_disks()
+        return host.handle(memory, action, arg)
+
+    _serve(dispatch)
+
+
+if __name__ == "__main__":
+    main()
