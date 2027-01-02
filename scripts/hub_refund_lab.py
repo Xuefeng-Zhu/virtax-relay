@@ -4,18 +4,14 @@ import argparse
 import contextlib
 import difflib
 import hashlib
-import io
 import json
 import os
 import re
 import secrets
-import subprocess
-import tarfile
 import tempfile
 import traceback
 from pathlib import Path
 
-from scripts.hub_build import PINS
 from scripts.hub_orders import PG, PROJECT, REDIS, ROOT, Stack, commit_fixture, run
 from scripts.hub_refund_model import fragments, generate
 from scripts.hub_refund_point import Point
@@ -229,50 +225,6 @@ def verify(evidence):
     _verify_runs(evidence, 2)
     require(digest(evidence.get("dev_after")) == digest(CLEAN), "dev not clean")
     require(evidence.get("statuses") == ["passed", "failed"], "candidate statuses wrong")
-
-
-def load_base(build, tag):
-    from server.hub_build import build_key
-    from server.hub_build import tree_digest as source_tree
-    from server.hub_build_local import blob, verify_image
-
-    key = json.loads((build / "summary.json").read_text())["builds"]["api"]
-    require(isinstance(key, str) and re.fullmatch(r"[0-9a-f]{64}", key), "bad build key")
-    report = json.loads((build / f"{key}.json").read_text())
-    inputs = report["inputs"]
-    files = {p.name: p.read_bytes() for p in (PROJECT / "api").iterdir() if p.is_file()}
-    require(
-        report["key"] == key == build_key(**inputs)
-        and inputs["commit"] == PINS["api"]
-        and inputs["source"]["service"] == "api"
-        and inputs["tree_sha256"] == source_tree(files),
-        "Use an unmodified local Northwind API build",
-    )
-    desc = report["image"]
-    layout = build / "oci"
-    verify_image(layout, desc)
-    manifest = json.loads(blob(layout, desc))
-    names = {"org.opencontainers.image.ref.name": tag, "io.containerd.image.name": tag}
-    entry = {**desc, "annotations": {**desc.get("annotations", {}), **names}}
-    files = {
-        "oci-layout": b'{"imageLayoutVersion":"1.0.0"}',
-        "index.json": json.dumps({"schemaVersion": 2, "manifests": [entry]}).encode(),
-    }
-    for item in [desc, manifest["config"], *manifest["layers"]]:
-        files["blobs/sha256/" + item["digest"].split(":")[1]] = blob(layout, item)
-    stream = io.BytesIO()
-    with tarfile.open(fileobj=stream, mode="w") as archive:
-        for name, data in files.items():
-            info = tarfile.TarInfo(name)
-            info.size = len(data)
-            archive.addfile(info, io.BytesIO(data))
-    subprocess.run(["docker", "image", "load"], input=stream.getvalue(), check=True, capture_output=True)
-    require(
-        run("docker", "image", "inspect", "--format", "{{.Id}}", tag)
-        in (desc["digest"], manifest["config"]["digest"]),
-        "Unexpected imported image",
-    )
-    return desc["digest"]
 
 
 class Lab:
@@ -705,8 +657,9 @@ def main(argv=None):
     try:
         with contextlib.ExitStack() as cleanup:
             lab = Lab(cleanup, output)
-            report["api_base"] = load_base(build, lab.base)
-            lab.tag(lab.base)
+            from scripts.hub_host_oci import load_lab_api
+
+            _, report["api_base"] = load_lab_api(build, lab.base, cleanup)
             report["prefix"] = lab.prefix
             report["inputs"] = {
                 str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()

@@ -153,12 +153,12 @@ class Registry:
             "Registry write unconfirmed",
         )
 
-    def publish(self, source, layout, image, guard):
+    def publish(self, source, layout, image, guard, *, platform=None):
         repo = self.repository(source)
         manifest = repo + "manifests/" + _descriptor(image, 4 << 20)
         raw = blob(layout, image)
         parts = _parts(image, raw)
-        verify_image(layout, image)
+        verify_image(layout, image, platform=platform)
         guard()
         if self._exists(manifest, image, image["mediaType"]):
             return
@@ -186,7 +186,7 @@ class Registry:
         )
         return raw
 
-    def pull(self, source, image, layout):
+    def pull(self, source, image, layout, *, platform=None):
         """Independently read every byte. Make the manifest visible last."""
         repo = self.repository(source)
         digest = _descriptor(image, 4 << 20)
@@ -205,7 +205,7 @@ class Registry:
         for part in parts:
             store(part, self._read(repo + "blobs/" + part["digest"], part))
         store(image, raw)
-        verify_image(layout, image)
+        verify_image(layout, image, platform=platform)
 
 
 class RegistryBuilder:
@@ -231,12 +231,15 @@ class RegistryBuilder:
         check(
             record["exit_code"] == 0
             and record["key"] == build_key(**inputs)
+            and inputs["platform"] == self.platform
             and inputs["source"] == source
             and inputs["commit"] == commit
             and inputs["tree_sha256"] == tree_digest(files),
             "Wrong registry build inputs",
         )
-        self.registry.publish(source, self.builder.layout, record["image"], guard)
+        self.registry.publish(
+            source, self.builder.layout, record["image"], guard, platform=self.platform
+        )
         guard()
         restored = self.inspect(record["key"])
         check(restored == record, "Build changed during publication")
@@ -246,7 +249,8 @@ class RegistryBuilder:
     def inspect(self, key):
         record = self.builder.inspect(key)
         source, image = record["inputs"]["source"], record["image"]
-        self.registry.pull(source, image, self.layout)
+        check(record["inputs"]["platform"] == self.platform, "Wrong registry build platform")
+        self.registry.pull(source, image, self.layout, platform=self.platform)
         index = self.layout / "index.json"
         data = (
             json.loads(index.read_bytes()) if index.exists() else {"schemaVersion": 2, "manifests": []}

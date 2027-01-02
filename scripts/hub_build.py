@@ -18,7 +18,7 @@ from server.hub_build import (
     revision,
     source_for,
 )
-from server.hub_build_local import Builder, atomic, fetch_github, verify_image
+from server.hub_build_local import BINARY, Builder, atomic, fetch_github, verify_image
 
 PINS = {
     "api": "a1150f310c640956a6189bb86a686d41d36118c6",
@@ -42,14 +42,14 @@ def lab_sources():
     return mapping, grant
 
 
-def exercise(root, github):
+def exercise(root, github, *, platform=None):
     os.environ["RELAY_BUILD_BROKER_CANARY"] = "credential-probe-" + secrets.token_hex(20)
     sources, grant = lab_sources()
 
     def scope():
         return dict(grant)
 
-    builder = Builder(root)
+    builder = Builder(root, platform=platform)
     worker = json.loads((PROJECT / "worker/v17.json").read_text())[builder.platform.split("/")[1]][
         "manifest"
     ]
@@ -114,11 +114,12 @@ def exercise(root, github):
     index = json.loads((builder.layout / "index.json").read_text())
     check(len(index["manifests"]) == 3, "Unexpected image count")
     for job in [*jobs.values(), update]:
-        verify_image(builder.layout, job["image"])
+        verify_image(builder.layout, job["image"], platform=builder.platform)
     return {
         "head": run("git", "rev-parse", "HEAD"),
         "changes": run("git", "status", "--short", "--untracked-files=all").splitlines(),
         "source": "private GitHub read" if github else "local fixture",
+        "platform": builder.platform,
         "installation": "simulated scope",
         "commits": PINS,
         "external_registry": "unverified",
@@ -138,11 +139,14 @@ def exercise(root, github):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--github", action="store_true", help="Read the private C02 repos via gh")
+    parser.add_argument(
+        "--platform", choices=sorted(BINARY), help="Guest platform (default: Docker host)"
+    )
     args = parser.parse_args()
     (ROOT / "output").mkdir(exist_ok=True)
     root = Path(tempfile.mkdtemp(prefix="hub-build-", dir=ROOT / "output"))
     print(root, flush=True)
-    atomic(root / "summary.json", exercise(root, args.github))
+    atomic(root / "summary.json", exercise(root, args.github, platform=args.platform))
     print("PASS B01–B03 local OCI")
 
 

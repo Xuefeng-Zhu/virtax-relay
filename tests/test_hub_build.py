@@ -14,7 +14,28 @@ from server.hub_build import (
     revision,
     tree_digest,
 )
-from server.hub_build_local import blob, context, sha
+from server.hub_build_local import Builder, blob, context, sha
+
+
+@pytest.mark.parametrize("target", [None, "linux/arm64", "linux/amd64"])
+def test_local_builder_targets_guest_and_defaults_to_host(tmp_path, monkeypatch, target):
+    monkeypatch.delenv("DOCKER_HOST", raising=False)
+    calls = []
+
+    def docker(self, command, *args):
+        calls.append(command)
+        return {"context": "unix:///test", "version": "arm64", "buildx": "Driver: docker"}[command]
+
+    monkeypatch.setattr(Builder, "docker", docker)
+    assert Builder(tmp_path, platform=target).platform == (target or "linux/arm64")
+    assert ("version" in calls) == (target is None)
+
+
+@pytest.mark.parametrize("target", ["", "linux/386", "windows/amd64", ["linux/arm64"]])
+def test_unsupported_target_rejected_before_build(tmp_path, target):
+    with pytest.raises(BuildError, match="Platform not pinned"):
+        Builder(tmp_path / "unused", platform=target)
+    assert not list(tmp_path.iterdir())
 
 
 def services():

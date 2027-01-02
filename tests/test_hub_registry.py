@@ -1,14 +1,19 @@
 """Offline checks for the operator's registry boundary and independent image cache."""
 
+import io
 import json
 from email.message import Message
 from types import SimpleNamespace
 
 import pytest
 
+from scripts import hub_host_oci
 from scripts.hub_build import PINS, lab_sources
+from scripts.hub_host_oci import _archive
+from scripts.hub_orders import PROJECT
 from server.hub_build import BuildError, build_key, tree_digest
 from server.hub_build_local import sha, verify_image
+from server.hub_host import HostingError
 from server.hub_registry import Registry, RegistryBuilder, _upload_path
 
 ORIGIN = "https://images.invalid:5443"
@@ -67,12 +72,13 @@ def build(tmp_path, monkeypatch):
     root = tmp_path / "compiler"
     folder = root / "blobs" / "sha256"
     folder.mkdir(parents=True)
+    (root / "oci-layout").write_text('{"imageLayoutVersion":"1.0.0"}')
 
     def store(data):
         (folder / sha(data)).write_bytes(data)
         return {"size": len(data), "digest": "sha256:" + sha(data)}
 
-    config = store(b'{"config":{"User":"65534"}}')
+    config = store(b'{"os":"linux","architecture":"arm64","config":{"User":"65534"}}')
     layer = store(b"layer")
     image = store(
         json.dumps(dict(mediaType=MEDIA, schemaVersion=2, config=config, layers=[layer])).encode()
@@ -149,7 +155,7 @@ def build(tmp_path, monkeypatch):
     return case
 
 
-@pytest.mark.parametrize("fault", ["cross_project", "tree", "image", "source"])
+@pytest.mark.parametrize("fault", ["cross_project", "tree", "image", "source", "platform", "config"])
 def test_only_bound_builds_can_upload(build, fault):
     if fault == "cross_project":
         build.source = build.source | {"project_id": "other"}
@@ -159,9 +165,51 @@ def test_only_bound_builds_can_upload(build, fault):
         build.record["image"]["digest"] = "sha256:invalid"
     if fault == "source":
         build.grant["generation"] += 1
+    if fault in ("platform", "config"):
+        build.builder.platform = "linux/amd64"
+    if fault == "config":
+        # A consistent new cache key cannot turn the ARM config into an x86 image.
+        build.record["inputs"]["platform"] = "linux/amd64"
+        build.record["key"] = build_key(**build.record["inputs"])
     with pytest.raises(BuildError):
         build.run()
     assert not build.sent
+
+
+def test_guest_archive_checks_target_before_writing_a_byte(build):
+    stream = io.BytesIO()
+    args = stream, build.builder.builder.layout, build.record["image"], "lab:fixture"
+    with pytest.raises(BuildError, match="platform mismatch"):
+        _archive(*args, platform="linux/amd64")
+    assert not stream.getvalue()
+    _archive(*args, platform="linux/arm64")
+    assert stream.getvalue()
+
+
+@pytest.mark.parametrize("prefix", ["hub-repair", "relay-refund"])
+def test_repair_drills_reject_wrong_target_before_import(build, tmp_path, monkeypatch, prefix):
+    monkeypatch.setattr(hub_host_oci, "local_endpoint", lambda: "unix:///fixture")
+    monkeypatch.setattr(hub_host_oci, "command", lambda *args: "amd64")
+    files = {p.name: p.read_bytes() for p in (PROJECT / "api").iterdir() if p.is_file()}
+    inputs = build.record["inputs"] | {"tree_sha256": tree_digest(files)}
+    key = build_key(**inputs)
+    (tmp_path / "summary.json").write_text(json.dumps({"builds": {"api": key}}))
+    (tmp_path / f"{key}.json").write_text(json.dumps(build.record | {"key": key, "inputs": inputs}))
+    with pytest.raises(HostingError, match="native Northwind"):
+        hub_host_oci.load_lab_api(tmp_path, f"localhost/{prefix}-abcdef:api", None)
+
+
+def test_separate_pull_checks_guest_platform_before_indexing(build, tmp_path):
+    assert build.run() == build.record
+    consumer = RegistryBuilder(build.builder.builder, build.builder.registry, tmp_path / "fresh")
+    consumer.platform = "linux/amd64"
+    with pytest.raises(BuildError, match="platform"):
+        consumer.inspect(build.record["key"])
+    build.record["inputs"]["platform"] = "linux/amd64"
+    build.record["key"] = build_key(**build.record["inputs"])
+    with pytest.raises(BuildError, match="OCI platform mismatch"):
+        consumer.inspect(build.record["key"])
+    assert not (consumer.layout / "index.json").exists()
 
 
 @pytest.mark.parametrize("fault", ["revoke", "unknown", "corrupt", "redirect"])

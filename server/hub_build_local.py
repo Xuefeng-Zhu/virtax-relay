@@ -163,11 +163,19 @@ def blob(layout, descriptor):
     return data
 
 
-def verify_image(layout, descriptor, canary=None):
+def verify_image(layout, descriptor, canary=None, *, platform=None):
     image = json.loads(blob(layout, descriptor))
     check(image["schemaVersion"] == 2 and image["layers"], "Invalid OCI manifest")
     config = blob(layout, image["config"])
-    check(json.loads(config)["config"]["User"] == "65534", "Expected unprivileged user")
+    metadata = json.loads(config)
+    check(isinstance(metadata, dict), "Invalid OCI config")
+    actual = metadata.get("os"), metadata.get("architecture")
+    check(
+        actual in (("linux", "amd64"), ("linux", "arm64"))
+        and (platform is None or "/".join(actual) == platform),
+        "OCI platform mismatch",
+    )
+    check(metadata["config"]["User"] == "65534", "Expected unprivileged user")
     if canary:
         check(canary not in config, "Credential marker in OCI configuration")
     for part in image["layers"]:
@@ -178,7 +186,7 @@ def verify_image(layout, descriptor, canary=None):
             check(canary not in data, "Credential marker in OCI layer")
 
 
-def store_oci(layout, stream, canary):
+def store_oci(layout, stream, canary, *, platform):
     """Import only verified content blobs. Never unpack paths supplied by an archive."""
     folder = layout / "blobs" / "sha256"
     folder.mkdir(parents=True, exist_ok=True)
@@ -194,14 +202,17 @@ def store_oci(layout, stream, canary):
                 target.write_bytes(data)
     check(len(index["manifests"]) == 1, "Expected one target platform")
     descriptor = {k: index["manifests"][0][k] for k in ("digest", "size", "mediaType")}
-    verify_image(layout, descriptor, canary)
+    verify_image(layout, descriptor, canary, platform=platform)
     return descriptor
 
 
 class Builder:
     """Own a single-writer OCI layout. The pinned base may be fetched, outputs are never pushed."""
 
-    def __init__(self, root):
+    def __init__(self, root, *, platform=None):
+        check(
+            platform is None or (isinstance(platform, str) and platform in BINARY), "Platform not pinned"
+        )
         self.root = Path(root)
         self.layout = self.root / "oci"
         self.layout.mkdir(parents=True, exist_ok=True)
@@ -209,7 +220,7 @@ class Builder:
         check(not os.environ.get("DOCKER_HOST"), "Local Docker only")
         endpoint = self.docker("context", "inspect", "-f", "{{.Endpoints.docker.Host}}")
         check(endpoint.startswith("unix:///"), "Local Docker socket required")
-        self.platform = "linux/" + self.docker("version", "-f", "{{.Server.Arch}}")
+        self.platform = platform or "linux/" + self.docker("version", "-f", "{{.Server.Arch}}")
         check(self.platform in BINARY, "Platform not pinned")
         check(
             re.search(r"^Driver:\s+docker$", self.docker("buildx", "inspect"), re.M),
@@ -229,6 +240,7 @@ class Builder:
         check(
             record["exit_code"] == 0
             and record["base"] == BASE
+            and inputs["platform"] == self.platform
             and record["key"] == key == build_key(**inputs),
             "Cache input mismatch",
         )
@@ -239,7 +251,7 @@ class Builder:
         check(
             refs == [record["image"] | {"annotations": annotation}], "Missing or ambiguous cached image"
         )
-        verify_image(self.layout, record["image"])
+        verify_image(self.layout, record["image"], platform=self.platform)
         return record
 
     def build(self, source, commit, files, grant_reader):
@@ -319,7 +331,7 @@ class Builder:
                     ["docker", "image", "save", tag], stdout=saved, env=self.env, check=True, timeout=120
                 )
                 saved.seek(0)
-                record["image"] = store_oci(self.layout, saved, canary)
+                record["image"] = store_oci(self.layout, saved, canary, platform=self.platform)
         finally:
             self.docker("image", "rm", tag)
         authorize_source(bound, grant_reader())

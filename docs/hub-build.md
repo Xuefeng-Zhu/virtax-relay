@@ -32,6 +32,25 @@ reviewed directory. It owns a dedicated single-writer local OCI image layout. Th
 revision, SHA-256 file map digest, authorized source, target architecture, trusted recipe, base image
 and exact wheel digests. A change to an uncommitted API file is distinguished from its base commit.
 
+### Build for the Virtax guest
+
+The default target follows the Docker server. The Virtax guest image boots x86-64 EFI.
+On an ARM development machine, use a local builder that can run AMD64 binaries and select
+`Builder(build_root, platform="linux/amd64")`. For the fixture run use
+
+```sh
+.venv-sqlite/bin/python -B -m scripts.hub_build --platform linux/amd64
+```
+
+The target selects the API binary wheel and the v17 worker reference. The compiler builds Web,
+API and its patch. Check `summary.json` for the target and the three build keys. The worker
+reference alone does not install the worker in a guest. Local repair and refund drills use the
+native Docker target and require a separate native build when the architectures differ.
+
+The compiler, registry adapter and Docker importer compare the OS and architecture inside
+the hashed image configuration with the expected target. An image for the wrong target
+cannot be reused from the build cache or admitted to the runtime index.
+
 The broker fetches public wheels separately and checks their pinned hashes. The build context
 contains only application Python files, allowlisted wheels and a generated recipe. The application
 Dockerfile and Git credentials stay outside. Build steps run with networking disabled, using the
@@ -91,6 +110,18 @@ RELAY_HUB_TEST_REGISTRY=1 RELAY_HUB_TEST_CUTOVER=1 RELAY_HUB_TEST_IMPACT=1 \
 The optional GitHub read flag applies only to the Base drill. The merge drill
 uses local Git and simulated App and PR responses. A private local registry
 does not test an external provider's authorization or retention policies.
+
+With the same registry prerequisites and AMD64 execution support, run the
+[guest image test](../tests/hub_guest_oci.py) separately.
+
+```sh
+.venv-sqlite/bin/python -B -m pytest -q -s tests/hub_guest_oci.py
+```
+
+It pulls each image into an independent cache, rejects the opposite target, then
+executes Python offline on a read-only root filesystem as UID 65534. Both API
+images load the PostgreSQL binary driver and Redis client. This checks container
+execution on the local engine. Booting and provisioning a Virtax guest remain separate checks.
 
 ## Version identity
 

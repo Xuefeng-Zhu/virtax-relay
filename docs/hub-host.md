@@ -37,6 +37,10 @@ the subsequent recovery results separate.
 
 ## Managed Development Base
 
+Select the [guest architecture](hub-build.md#build-for-the-virtax-guest) before building
+the release. The local Docker drills use the server's architecture. The x86-64 Virtax
+guest requires Linux AMD64 images, including when the compiler runs on ARM.
+
 Use [ManagedBase](../server/hub/managed_base.py) as the runtime for
 [ProjectBuilder](hub-github.md#connect-an-isolated-base-builder). Supply a
 trusted Virtax platform, provider and expected development seed ID. The

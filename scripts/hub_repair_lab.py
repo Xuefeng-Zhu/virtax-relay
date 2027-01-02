@@ -5,13 +5,11 @@ import ast
 import contextlib
 import difflib
 import hashlib
-import io
 import json
 import os
 import secrets
 import socketserver
 import subprocess
-import tarfile
 import tempfile
 import threading
 import time
@@ -124,32 +122,6 @@ def source_sha(stack):
 
 def image_id(tag):
     return run("docker", "image", "inspect", "--format", "{{.Id}}", tag)
-
-
-def load_api(build_dir, tag):
-    from server.hub_build_local import blob, verify_image
-
-    summary = json.loads((build_dir / "summary.json").read_text())
-    descriptor = json.loads((build_dir / f"{summary['builds']['api']}.json").read_text())["image"]
-    layout = build_dir / "oci"
-    verify_image(layout, descriptor)
-    manifest = json.loads(blob(layout, descriptor))
-    names = ("org.opencontainers.image.ref.name", "io.containerd.image.name")
-    annotations = {**descriptor.get("annotations", {}), **{name: tag for name in names}}
-    index = {"schemaVersion": 2, "manifests": [{**descriptor, "annotations": annotations}]}
-    files = {
-        "oci-layout": json.dumps({"imageLayoutVersion": "1.0.0"}).encode(),
-        "index.json": json.dumps(index).encode(),
-    }
-    for item in [descriptor, manifest["config"], *manifest["layers"]]:
-        files["blobs/" + item["digest"].replace(":", "/")] = blob(layout, item)
-    archive = io.BytesIO()
-    with tarfile.open(fileobj=archive, mode="w") as tar:
-        for name, data in files.items():
-            info = tarfile.TarInfo(name)
-            info.size = len(data)
-            tar.addfile(info, io.BytesIO(data))
-    run("docker", "image", "load", "--quiet", stdin=archive.getvalue(), timeout=180)
 
 
 class SwapStack(Stack):
@@ -313,6 +285,8 @@ def compensate(dsn, stack, missed):
 
 
 def drill(build_dir):
+    from scripts.hub_host_oci import load_lab_api
+
     require(not os.environ.get("DOCKER_HOST"), "DOCKER_HOST must be unset")
     host = run("docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
     require(host.startswith("unix://"), "local unix Docker context required")
@@ -333,9 +307,8 @@ def drill(build_dir):
 
         cleanup.callback(remove_tags)
         api_tag = f"localhost/{name}:api"
-        load_api(build_dir, api_tag)
-        tags.append(api_tag)
-        images = {"api": image_id(api_tag)}
+        identity, _ = load_lab_api(build_dir, api_tag, cleanup)
+        images = {"api": identity}
         for service in ("worker", "observer", "web"):
             tag = f"localhost/{name}:{service}"
             context = None if service == "worker" else PROJECT / service
