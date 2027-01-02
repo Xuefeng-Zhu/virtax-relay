@@ -15,3 +15,5 @@ output/
 .ruff_cache/
 .venv-sqlite/
 /relay-worker.tar.gz
+
+/web/showcase-dist/

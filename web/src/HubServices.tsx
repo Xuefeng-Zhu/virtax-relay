@@ -394,7 +394,7 @@ function ServiceBrowser({ project, env }: { project: Project; env: Item }) {
   }}</Read>
 }
 
-function ServiceMap({ items, href, active }: { items: Item[]; href: ServiceLink; active?: string }) {
+export function ServiceMap({ items, href, active }: { items: Item[]; href: ServiceLink; active?: string }) {
   const edges = items.flatMap((item, from) => (item.dependencies ?? []).flatMap(({ service_id, kind }) => {
     const to = items.findIndex((i) => i.id === service_id)
     return to < 0 || from === to || !['declared', 'observed'].includes(kind) ? [] : [{ from, to, kind }]

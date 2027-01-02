@@ -1,0 +1,31 @@
+# Public, isolated demo only. Do not connect a production ledger or supply cloud credentials.
+services:
+  - type: web
+    name: virtax-relay
+    runtime: python
+    region: oregon
+    branch: codex/relay-software-hub
+    plan: 0.5c-512mb
+    numInstances: 1
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    buildCommand: >-
+      python -m pip install -r requirements-showcase.txt &&
+      python -I -B -S scripts/verify_hub_trial.py &&
+      cd web && npm ci --include=dev --ignore-scripts &&
+      node node_modules/vite/bin/vite.js build --config vite.showcase.ts
+    startCommand: python -m uvicorn server.showcase:create_app --factory --host 0.0.0.0 --port $PORT --no-access-log
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: NODE_VERSION
+        value: "24"
+      - key: SHOWCASE_DATABASE_URL
+        fromDatabase:
+          name: relay-demo-ledger
+          property: connectionString
+databases:
+  - name: relay-demo-ledger
+    plan: free
+    region: oregon
+    ipAllowList: []
