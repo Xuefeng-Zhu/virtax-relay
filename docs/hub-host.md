@@ -112,8 +112,54 @@ source ID, a unique trial ID, one private NIC named `lan` and all required fence
 Keep the reservation stable through startup. For inspection bind the observed
 machine ID to that same worker, host, NIC and expiry. Relay checks the lease
 and rejects collisions with the production worker or host. A failed boot or
-ambiguous allocation stays held for inspection. The full path from that
-reservation to a live Point still needs a joined trial.
+ambiguous allocation stays held for inspection.
+
+#### Private EFI launch and incident fork
+
+On January 2, 2027 UTC we staged six AMD64 archives on a clean EFI template
+and checked an 8 GiB boot disk after upload to an isolated Virtax pool.
+The v41 Development Base ran Web, API, Worker, Cron, PostgreSQL and Redis.
+We checked private TLS, the orders migration, order 1121 shipped, three disk
+markers and a volatile memory marker. The VM reached readiness in 64.925 s
+after the allocation step began. A live Point became readable in 18.020 s.
+Restoring in the 8370C to 8573C direction failed at MSR 0x48.
+
+For the [v42 release fixture](../scripts/hub_virtax_base_guest.py) we used
+fresh data disks and the same archive inputs. A single private HTTPS express
+order produced a format-2 payload. PostgreSQL showed order 1105 as incompatible,
+Redis still had it pending, and the worker left one dead letter. We repeated
+the launch with the workers in the opposite roles.
+
+| Step on the successful path | Elapsed |
+| --- | ---: |
+| Upload to the shared pool and read back the boot disk | 161.748 s |
+| Allocate the source and wait for the guest on the 8573C | 65.114 s |
+| Capture a live Point with boot, PostgreSQL and Redis disks | 16.920 s |
+| Fork to the 8370C and check isolation and guest identity | 10.945 s |
+
+The last interval excludes the subsequent service probes. Both machines passed
+the TLS, route and six-service checks and reported the same order mismatch.
+The controller checked the same memory and disk markers on the two guests.
+The separate [repair trial](hub-repair.md#cross-host-repair-result) used a
+different workload and measured through diagnosis.
+
+The 40 GiB pool still had free space, but the source worker had only 62 free
+segments against a reserve of 80. A final checkpoint blocked shutdown. After
+checking guest identity and that the only active VM was disposable, we forced
+that test guest to stop. The original three stopped guests, two retained Points,
+14 disks, private network and zero ports matched the starting inventory.
+
+The managed Base worker now checks the selected worker and its single-volume
+pool before staging and again before upload. The lab budget is 13 GiB for an
+8 GiB boot disk, two 1 GiB data disks, 2 GiB of memory and 1 GiB of margin.
+The pool must also retain the SDK's reserve after that budget. These samples
+reject the constrained placement above. They cannot reserve capacity against
+concurrent workloads. Keep admission and CPU direction checks separate.
+
+These runs used private operator scripts, synthetic orders and no synchronous
+standby. They verify live provisioning, observation and a directional restore.
+They do not test controller restart on a live allocation or promotion of the
+local walkthrough's feature commit into an approved cloud deployment.
 
 #### Verify the running release
 

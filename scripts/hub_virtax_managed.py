@@ -8,8 +8,9 @@ from types import SimpleNamespace
 
 from scripts.hub_host_docker import DockerHost
 from scripts.hub_virtax import console, initialize_base_disks, runtime_guest
-from scripts.hub_virtax_allocate import allocate
+from scripts.hub_virtax_allocate import DATA_BYTES, allocate
 from scripts.hub_virtax_base_guest import BOOT_STAGES, SEED
+from scripts.hub_virtax_boot import SIZE as BOOT_BYTES
 from scripts.hub_virtax_payload import prepare
 from server.hub.base_build import ProjectBuilder
 from server.hub.catalog import environment
@@ -18,11 +19,35 @@ from server.hub.runtime import Journal, _deployed
 from server.hub.virtax import Virtax
 from server.hub_build import digest, northwind_services
 from server.hub_virtax import FENCES, Placement, require
-from server.provider import Pending
+from server.provider import Pending, ReviewRequired
+
+BASE_MEMORY = 2 << 30
+# Budget a full checkpoint and 1 GiB of slack alongside all three Northwind disks.
+BASE_STORAGE = BOOT_BYTES + 2 * DATA_BYTES + BASE_MEMORY + (1 << 30)
 
 
 def scope(op):
     return op["project_id"], op["environment_id"], op["generation"]
+
+
+def _check_base_space(pool, worker):
+    """Admission for the single-volume EFI lab. A sample does not reserve capacity."""
+    try:
+        (volume,) = pool.volumes
+        (share,) = (row for row in volume.by if row.node == worker)
+        reserve, size, used = pool.reserve, volume.size, volume.used
+        handed, local_used = share.handed, share.used
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ReviewRequired("Unknown Base storage capacity") from exc
+    require(
+        all(type(n) is int for n in (reserve, size, used, handed, local_used))
+        and 0 <= reserve <= size
+        and 0 <= local_used <= used <= size
+        and local_used <= handed <= size,
+        "Invalid Base storage capacity",
+    )
+    require(handed - local_used >= BASE_STORAGE, "Insufficient Base worker storage")
+    require(size - used - BASE_STORAGE >= reserve, "Base would consume pool reserve")
 
 
 class Guest:
@@ -145,11 +170,13 @@ class Provider:
 
         raw = payload.parent / "base.raw"
         guard()
+        client = self.platform.client
+        _check_base_space(client.cluster.pool(), placement.source_worker)
         sha = stage_image(self.template, raw, payload, binding=binding)
         guard()
-        client = self.platform.client
+        _check_base_space(client.cluster.pool(), placement.source_worker)
         boot = upload(client, op, placement, raw, sha, guard)
-        return allocate(client, op, placement, boot, guard)
+        return allocate(client, op, placement, boot, guard, memory=BASE_MEMORY)
 
     def allocate(self, op, release, guard):
         journal = Journal(self.platform.database, op, "base-efi/" + op["id"], guard)

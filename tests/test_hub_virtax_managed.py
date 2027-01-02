@@ -8,12 +8,15 @@ import tarfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 import virtax
 
 from scripts import hub_virtax as cli
+from scripts import hub_virtax_base_disk as base_disk
+from scripts import hub_virtax_base_upload as base_upload
 from scripts import hub_virtax_managed as managed
 from scripts import hub_virtax_payload as payload
 from scripts.hub_virtax_base_guest import SEED, BaseHost
@@ -35,6 +38,71 @@ def test_minimal_efi_operator_needs_no_web_models():
         check=True,
         timeout=15,
     )
+
+
+def lab_pool(local=7 << 30, peer=10 << 30):
+    shares = tuple(
+        virtax.PoolHandedTo(node=node, handed=20 << 30, used=used)
+        for node, used in (("worker-1", peer), ("worker-0", local))
+    )
+    volume = virtax.PoolVolumeSeen(
+        volume="lab", size=40 << 30, used=local + peer, handed=40 << 30, by=shares
+    )
+    return virtax.PoolAnswer(volumes=(volume,), reserve=10 << 30)
+
+
+@pytest.mark.parametrize(
+    "samples,expected",
+    [
+        # Room on the peer does not help the selected worker.
+        ([lab_pool(local=13_757_317_120, peer=0)], "worker storage"),
+        ([lab_pool(local=(7 << 30) + 1, peer=0)], "worker storage"),
+        ([lab_pool(peer=(10 << 30) + 1)], "pool reserve"),
+        ([None], "Unknown"),
+        ([lab_pool(), lab_pool(peer=11 << 30)], "pool reserve"),
+        ([lab_pool(), lab_pool()], None),  # Exactly 13 GiB local and 10 GiB reserve after.
+    ],
+)
+def test_provision_checks_space_before_staging_and_upload(tmp_path, monkeypatch, samples, expected):
+    calls = []
+    client = SimpleNamespace(cluster=SimpleNamespace(pool=iter(samples).__next__))
+    provider = managed.Provider(SimpleNamespace(client=client), None, tmp_path, tmp_path, tmp_path)
+    placement = SimpleNamespace(source_worker="worker-0")
+    monkeypatch.setattr(base_disk, "stage_image", lambda *a, **kw: calls.append("stage") or "sha")
+    monkeypatch.setattr(base_upload, "upload", lambda *a: calls.append("upload") or "boot")
+
+    def allocate(*args, memory):
+        assert memory == 2 << 30
+        calls.append("allocate")
+        return "machine"
+
+    monkeypatch.setattr(managed, "allocate", allocate)
+
+    def provision():
+        return provider._provision({}, placement, tmp_path / "payload", lambda: True, binding="bound")
+
+    if expected:
+        with pytest.raises(ReviewRequired, match=expected):
+            provision()
+        assert calls == (["stage"] if len(samples) == 2 else [])
+    else:
+        assert provision() == "machine"
+        assert calls == ["stage", "upload", "allocate"]
+
+
+def test_base_space_requires_unambiguous_worker_and_valid_byte_counts():
+    pool = lab_pool()
+    (volume,) = pool.volumes
+    for sample in (
+        replace(pool, reserve=False),
+        replace(pool, volumes=(volume, volume)),
+        replace(pool, volumes=(replace(volume, by=volume.by[:1]),)),
+        replace(pool, volumes=(replace(volume, by=volume.by * 2),)),
+        replace(pool, volumes=(replace(volume, used=-1),)),
+        lab_pool(local=-1),
+    ):
+        with pytest.raises(ReviewRequired, match="Base storage capacity"):
+            managed._check_base_space(sample, "worker-0")
 
 
 @pytest.mark.parametrize("scope", [("p", "e", True), ("p", "e", 2), ("p",), ("", "e", 1), "abc"])
