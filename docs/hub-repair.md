@@ -2,6 +2,26 @@
 
 ## Automatic impact review
 
+For the disposable Docker project, run the [order monitor](../scripts/hub_order_monitor.py)
+on a collector thread alongside the controller. Pass the approved local host,
+the project owner's actor ID, the API service ID and a stop event.
+
+```python
+from scripts.hub_order_monitor import OrderMonitor
+
+collector = OrderMonitor(database, actor_id, service_id, host)
+collector.watch(stop)
+```
+
+The monitor discovers incompatible orders in PostgreSQL without receiving a
+list of expected failures. It checks the running images, route, container
+identities, generation and project permissions around each batch. Redis and
+the simulated carrier must corroborate the missing shipments. A changing order
+set or an active release write defers the scan. Invalid evidence or a revoked
+grant stops the worker. Restart only after resolving the cause. Concurrent
+scans share one event per order and writer generation. The application fix
+cannot charge the same backlog to a new release on that writer.
+
 An operator can register a read-only impact reader and a separate business writer.
 Existing manual reviews still work without a reader. For example, for one disposable
 Northwind project with an already provisioned Docker host, wire the controller as follows.
@@ -99,9 +119,13 @@ and gateway routes. The API reports version 42 on both sides of the repair.
 2. [Deploy](../tests/hub_merge_oci.py) the feature merge. The harness supplies
    this first build to the launch planner. The host stays empty until approval.
    With all six services running, the API reports one shipment.
-3. [Investigate](../tests/hub_impact_oci.py) 16 express orders. The v42 fixture
-   emits a format the worker cannot read. PostgreSQL reports incompatible orders
-   while Redis still shows them as pending. A leased job runs the deployed
+3. [Investigate](../tests/hub_impact_oci.py) the express orders. The v42 fixture
+   emits a format the worker cannot read. The controller schedules capture,
+   recovery and investigation. It records intervention because this is the
+   first approved deployment, with no prior release available for rollback.
+   The investigation preserves 15 incompatible orders that Redis still shows
+   as pending. A 16th failure invalidates the first compensation review
+   without changing the captured evidence. A leased job runs the deployed
    image in a fresh local stack. It submits synthetic orders 7101–7117 twice
    and verifies 16 rejections and one standard shipment. Check that
    `incident.reproduced` precedes `repair.authorized` and both name the same

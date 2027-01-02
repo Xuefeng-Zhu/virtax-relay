@@ -122,11 +122,35 @@ def test_browser_orders(hub, api, invoke, tmp_path, monkeypatch, capsys, isolate
         result = drill(hub, api, tmp_path.resolve(), cleanup, invoke)
     assert result["business"]["closed"] and result["journey"]["project"] == hub.pid
     events = result["journey"]["events"]
+    (missed,) = [e for e in events if e["event"] == "orders.missed"]
+    (detected,) = [e for e in events if e["event"] == "incident.detected"]
+    (investigated,) = [e for e in events if e["event"] == "incident.investigated"]
+    (compensation,) = [e for e in events if e["event"] == "compensation.approved"]
     (replay,) = [e for e in events if e["event"] == "incident.reproduced"]
     (decision,) = [e for e in events if e["event"] == "repair.authorized"]
     (launched,) = [e for e in events if e["event"] == "launch.deployed"]
     (base,) = [e for e in events if e["event"] == "base.verified" and e["version"] == 42]
     fault = result["checks"]["fault"]
+    assert launched["sequence"] < missed["sequence"] < detected["sequence"]
+    assert detected["sequence"] < investigated["sequence"] < replay["sequence"]
+    assert (
+        missed["revision"] == launched["revision"] and missed["environment"] == launched["environment"]
+    )
+    assert missed["dead"] == len(missed["objects"]) == detected["signals"] == 15
+    assert detected["severity"] == "P1" and detected["point"] == investigated["point"]
+    assert (
+        detected["incident"]
+        == investigated["incident"]
+        == replay["incident"]
+        == compensation["incident"]
+    )
+    assert investigated["evidence"] == replay["evidence"]
+    assert investigated["recovery"] == "intervention" and investigated["recovery_operation"]
+    assert investigated["captured_disagreements"] == 15 and investigated["added"] == 1
+    assert investigated["disagreements"] == compensation["affected"] == 16
+    assert investigated["probe_digest"] != missed["probe_digest"]
+    assert investigated["compensation_review"] == compensation["review"]
+    assert investigated["earlier_review_rejected"] != compensation["review"]
     assert replay["sequence"] < decision["sequence"] and replay["point"] == base["point"]
     assert replay["observation_digest"] == digest(fault)
     assert replay["revision"] == launched["revision"]

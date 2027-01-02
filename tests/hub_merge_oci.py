@@ -485,9 +485,17 @@ def drill(h, api, root, cleanup, invoke=None):
             return trial("fault", initial, guard=guard)
 
         incident = Incident(h, running[0], running[-1]["revision_id"], result, replay, journey=journey)
+
+    def start_repair():
+        nonlocal running
+        path = incident.start()
+        # The final order arrives after the first impact assessment. Freeze the cutover
+        # comparison only once all original orders are present, before any repair edits.
         running = (*running[:4], inventory(running[0]), running[-1])
+        return path
+
     if journey:
-        job, sha = journey.repair(incident.start())
+        job, sha = journey.repair(start_repair())
     else:
         job, sha = merge(
             h,
@@ -495,7 +503,7 @@ def drill(h, api, root, cleanup, invoke=None):
             files=commits["candidate"][1],
             prior=prior,
             transition=transition,
-            start_repair=incident.start if incident else None,
+            start_repair=start_repair if incident else None,
         )
     assert sha == commits["merged"][0]
     reads = len(api.writes)

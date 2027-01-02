@@ -1,7 +1,10 @@
 """Optional local O03 continuation of the merge experiment. VM receipts are test doubles."""
 
 import json
-import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, contextmanager
+from queue import Queue
+from threading import Event
 from types import SimpleNamespace
 
 import pytest
@@ -11,12 +14,16 @@ from test_hub_workflow import Driver, action, prepare
 
 from scripts.hub_host_docker import wait
 from scripts.hub_order_impact import OrderCompensation, OrderImpact
+from scripts.hub_order_monitor import OrderMonitor
 from scripts.hub_orders import ORDERS
+from scripts.hub_recovery import FORMATS
 from scripts.hub_repair_lab import check_receipts
 from server.hub import impact, lifecycle, monitor, operations, repair, reproduction, sources
+from server.hub.app_recovery import RUNTIME_FAILURES
 from server.hub.identity import Problem, digest, grant
 from server.hub.jobs import Runner
 from server.hub.orchestrator import Controller
+from server.hub.response import Recovery
 from server.hub.runtime import _manifest
 from server.hub.worker import Worker
 from server.hub_host import Unhealthy
@@ -32,6 +39,17 @@ def regression_case(orders):
     return digest(dict(api=42, worker=17, orders=orders, submissions=2))
 
 
+class Inventory(Probe):
+    """Only the VM inventory is controlled. Use the capture worker's actual clock."""
+
+    def apply(self, op, guard):
+        assert op["kind"] in ("capture", "investigate")
+        if op["kind"] == "capture":
+            with self.h.database.connect() as db:
+                self.now = db.execute("SELECT clock_timestamp() AS at").fetchone()["at"].timestamp()
+        return super().apply(op, guard)
+
+
 class Incident:
     def __init__(self, h, host, rid, runs, replay, *, journey=None):
         self.h = h
@@ -41,11 +59,27 @@ class Incident:
         self.rid = rid
         self.runs = runs
         self.reader = OrderImpact(host)
-        for order in ORDERS[1:]:
-            assert host.tls(order)["created"]
+        self.collector = OrderMonitor(h.database, h.owner, h.sid, host)
         self.ids = [str(o["id"]) for o in ORDERS]
+
+    @contextmanager
+    def watching(self):
+        """Collect continuously, independent of the two bursts of fixture traffic."""
+        updates = Queue()
+        stop = Event()
+        with ThreadPoolExecutor(max_workers=1, thread_name_prefix="order-monitor") as pool:
+            job = pool.submit(self.collector.watch, stop, on_change=updates.put)
+            job.add_done_callback(lambda _: updates.put(None))
+            try:
+                yield updates
+            finally:
+                stop.set()
+                job.result(timeout=75)
+
+    def expect_discovery(self, updates, expected):
+        host = self.host
         try:
-            wait(lambda: host._exec("redis", "redis-cli", "LLEN", "dead") == str(len(self.ids)))
+            wait(lambda: host._exec("redis", "redis-cli", "LLEN", "dead") == str(len(expected)))
         except Unhealthy as exc:
             states = host._sql("SELECT state,count(*) FROM orders GROUP BY state ORDER BY state")
             counts = {k: host._exec("redis", "redis-cli", "LLEN", k) for k in ("dispatch", "dead")}
@@ -54,81 +88,145 @@ class Incident:
             )
             raise AssertionError(f"Orders failed to settle: {states}, {counts}, {services}") from exc
         self.dead = host._exec("redis", "redis-cli", "--json", "LRANGE", "dead", "0", "-1")
-        self.failed = {str(i): state for i, state in host.tls()["orders"] if state == "incompatible"}
-        assert sorted(self.failed) == self.ids
-        if journey:
-            self.missing = self.reader(
-                dict(
-                    project_id=h.pid,
-                    environment_id=h.eid,
-                    generation=1,
-                    kind="missing_order",
-                    objects=self.ids,
-                )
-            )
-            assert self.missing["complete"] and self.missing["items"] == self.ids
-            journey.emit(
-                "orders.missed",
-                environment=h.eid,
-                revision=self.rid,
-                objects=self.missing["items"],
-                dead=len(json.loads(self.dead)),
-                probe_digest=self.missing["request_digest"],
-            )
+        failed = {str(i): state for i, state in host.tls()["orders"] if state == "incompatible"}
+        # The collector never receives fixture IDs or counts. It may observe the first burst
+        # in multiple batches before all the orders have settled.
+        sample = updates.get(timeout=75)
+        while sample and len(sample["items"]) < len(expected):
+            assert set(sample["items"]) < set(expected)
+            prior = sample
+            sample = updates.get(timeout=75)
+            assert sample and sample["incident"] == prior["incident"]
+            assert set(prior["items"]) < set(sample["items"])
+            sample["added"] += prior["added"]
+        assert sample and sample["items"] == sorted(failed) == expected
+        assert sample["revision"] == self.rid and sample["generation"] == host.scope[2]
+        return sample, failed
 
     def trace(self):
         return self.host._exec("observer", "cat", "/tmp/receipts.jsonl")
 
-    def check_tools(self, fingerprint, trace):
-        h = self.h
-        controller = Controller(h.database, h.owner, h.pid, {}, worker_id="case", telemetry=None)
-        try:
-            read = controller.investigation(self.iid, fingerprint)
-            assert read("queue") == {"pending": 16, "disagreements": 16}
-            assert read("order", order_id=1105) == {"postgres": "incompatible", "redis": "pending"}
-            decisions = {}
-            for phase in ("before", "waiting", "after"):
-                for origin in ("inherited", "new", "retry", "cron"):
-                    outcomes = []
-                    for order_id, fmt in ((1105, 2), (1121, 1)):
-                        outcome = read(
-                            "replay",
-                            request=dict(operation="ship", order_id=order_id, format=fmt),
-                            phase=phase,
-                            origin=origin,
-                            allow_mock=True,
-                        )
-                        outcomes.append(outcome.get("reason", outcome["mode"]))
-                    expected = ["mock" if phase == "before" else "unmatched", "ambiguous"]
-                    assert outcomes == (["isolation"] * 2 if origin == "inherited" else expected)
-                    decisions[f"{phase}/{origin}"] = outcomes
-            assert self.trace() == trace
-            return decisions
-        finally:
-            controller.close()
+    def check_tools(self, controller, fingerprint, trace):
+        read = controller.investigation(self.iid, fingerprint)
+        assert read("queue") == {"pending": 15, "disagreements": 15}
+        assert read("order", order_id=1105) == {"postgres": "incompatible", "redis": "pending"}
+        decisions = {}
+        for phase in ("before", "waiting", "after"):
+            for origin in ("inherited", "new", "retry", "cron"):
+                outcomes = []
+                for order_id, fmt in ((1105, 2), (1121, 1)):
+                    outcome = read(
+                        "replay",
+                        request=dict(operation="ship", order_id=order_id, format=fmt),
+                        phase=phase,
+                        origin=origin,
+                        allow_mock=True,
+                    )
+                    outcomes.append(outcome.get("reason", outcome["mode"]))
+                expected = ["mock" if phase == "before" else "unmatched", "ambiguous"]
+                assert outcomes == (["isolation"] * 2 if origin == "inherited" else expected)
+                decisions[f"{phase}/{origin}"] = outcomes
+        assert self.trace() == trace
+        return decisions
 
-    def signal(self, db, item, now):
+    def rollback(self, op):
+        """Only a previously deployed and approved API can be a rollback target."""
         h = self.h
-        return operations.observe(
-            db,
+        assert op["intent"]["incident_id"] == self.iid and op["intent"]["revision_id"] == self.rid
+        assert (op["project_id"], op["environment_id"], op["generation"]) == self.host.scope
+        with h.database.connect() as db:
+            previous = db.execute(
+                """SELECT p.revision_id FROM hub_deployment d JOIN hub_deployment p
+                   ON p.project_id=d.project_id AND p.environment_id=d.environment_id
+                   AND p.revision_id=d.from_version AND p.updated_at<d.updated_at
+                   WHERE d.project_id=%s AND d.environment_id=%s AND d.revision_id=%s
+                   AND d.status='deployed' AND p.status='deployed'
+                   AND d.approval <> 'null'::jsonb AND p.approval <> 'null'::jsonb
+                   ORDER BY d.updated_at DESC LIMIT 1""",
+                (h.pid, h.eid, self.rid),
+            ).fetchone()
+            if not previous:
+                return {}
+            current = _manifest(db, h.pid, self.rid)
+            target = _manifest(db, h.pid, previous["revision_id"])
+        old, new = current["services"], target["services"]
+        if {name for name in old.keys() | new.keys() if old.get(name) != new.get(name)} != {"api"}:
+            return {}
+        try:
+            if self.host.recovery_formats(current, target) != FORMATS:
+                return {}
+        except RUNTIME_FAILURES:
+            return {}
+        return dict(action="rollback", revision_id=previous["revision_id"], formats=FORMATS)
+
+    def controller(self, inventory=None):
+        h = self.h
+
+        def health(pid):
+            assert pid == h.pid
+            with h.database.connect() as db:
+                return dict(
+                    environment_id=h.eid,
+                    generation=self.host.scope[2],
+                    observed_at=monitor._seconds(db),
+                    segment_available=True,
+                    available_bytes=12 << 30,
+                    reserve_bytes=1 << 30,
+                    capture_bound_bytes=4 << 30,
+                )
+
+        drivers = {}
+        if inventory:
+            drivers = dict(
+                capture=inventory,
+                investigate=inventory,
+                recover=Recovery(
+                    h.database, None, self.rollback, application_runtime=lambda _: self.host
+                ),
+            )
+        return Controller(
+            h.database,
+            h.owner,
             h.pid,
-            dict(
-                project_id=h.pid,
-                environment_id=h.eid,
-                service_id=h.sid,
-                deployment_id=self.rid,
-                id="missed-" + item,
-                at=now,
-                kind="order_probe",
-                expected=True,
-                observed=item not in self.missing["items"] if self.journey else False,
-                due_at=now - 1,
-                object_id=item,
+            drivers,
+            worker_id="local-orders",
+            telemetry=SimpleNamespace(
+                signals=lambda _: (),
+                nodes=lambda _: [inventory.node] if inventory else [],
+                overloaded=lambda _: False,
             ),
+            health_reader=health,
+            impact_reader=self.reader,
         )
 
-    def refresh(self):
-        return impact.refresh(self.h.database, self.h.owner, self.h.pid, self.iid, self.reader)
+    def await_impact(self, controller, ids, *, response=False):
+        """Wait for the real controller cadence, including a fresh assessment after cutover."""
+        h = self.h
+        fingerprint = digest([self.iid, "reconcile_order", ids]) if ids else None
+
+        def ready():
+            controller.tick()
+            assert controller.wait_idle(timeout=75) and not controller.errors, list(controller.errors)
+            with h.database.connect() as db:
+                row = db.execute(
+                    """SELECT i.* FROM hub_incident i JOIN hub_impact a ON a.incident_id=i.id
+                    WHERE i.project_id=%s AND i.id=%s AND a.verified""",
+                    (h.pid, self.iid),
+                ).fetchone()
+                if not row or not impact.current(db, row, closing=not ids, fingerprint=fingerprint):
+                    return False
+                if not response:
+                    return True
+                jobs = db.execute(
+                    """SELECT id,kind,status,receipt FROM hub_operation WHERE project_id=%s
+                    AND intent->>'incident_id'=%s AND kind IN ('capture','recover','investigate')""",
+                    (h.pid, self.iid),
+                ).fetchall()
+                assert len(jobs) <= 3 and all(j["status"] in ("queued", "completed") for j in jobs)
+                complete = {j["kind"]: j for j in jobs if j["status"] == "completed"}
+                return complete if len(complete) == 3 else False
+
+        return wait(ready, timeout=90)
 
     def review(self):
         (review,) = [r for r in self.h.get("")["reviews"] if r["kind"] == "compensation"]
@@ -213,6 +311,102 @@ class Incident:
             self.journey.emit("incident.reproduced", **self.replay_summary)
         return dict(reproduction_id=oid, observation_digest=observed)
 
+    def investigate(self, updates, node):
+        h = self.h
+        # Launch submitted the first express order. Leave one unsubmitted until review.
+        for order in ORDERS[1:-1]:
+            assert self.host.tls(order)["created"]
+        first, failed = self.expect_discovery(updates, self.ids[:-1])
+        assert first["added"] == 15
+        captured = first["items"]
+        self.iid = first["incident"]
+        self.path = h.path + "/incidents/" + self.iid
+        detail = h.get(self.path)
+        assert detail["severity"] == "P1"
+        if self.journey:
+            self.journey.emit(
+                "orders.missed",
+                environment=h.eid,
+                revision=first["revision"],
+                generation=first["generation"],
+                objects=captured,
+                dead=len(json.loads(self.dead)),
+                probe_digest=first["request_digest"],
+            )
+        cached = json.loads(
+            self.host._exec("redis", "redis-cli", "--json", "HMGET", "status", *captured)
+        )
+        assert cached == ["pending"] * len(captured)
+        trace = self.trace()
+        attempts = [json.loads(line) for line in trace.splitlines()]
+        check_receipts(attempts, [1121])
+        assert self.host._sql("SELECT state FROM orders WHERE id=1121") == "shipped"
+        assert self.host._exec("redis", "redis-cli", "HGET", "status", "1121") == "shipped"
+        states = dict(
+            postgres=failed | {"1121": "shipped"},
+            redis=dict(zip(captured, cached, strict=True)) | {"1121": "shipped"},
+            pending=captured,
+            recordings=[
+                dict(
+                    request=dict(operation="ship", order_id=r["id"], format=1),
+                    response=dict(status=r["code"], state="accepted" if r["code"] == 200 else "failed"),
+                )
+                for r in attempts
+            ],
+        )
+        inventory = Inventory(h, None, node, order_states=states)
+        with closing(self.controller(inventory)) as controller:
+            jobs = self.await_impact(controller, captured, response=True)
+            recovery = jobs["recover"]
+            # First launch has no previously approved production revision to roll back to.
+            assert recovery["receipt"]["recovery"] == "intervention"
+            assert recovery["receipt"]["revision_id"] == self.rid
+            assert recovery["receipt"]["external_id"] == "recovery/" + recovery["id"]
+            investigation = jobs["investigate"]["receipt"]
+            assert investigation["point_id"] == jobs["capture"]["receipt"]["point_id"]
+            evidence = investigation["diagnostics"]["evidence_digest"]
+            if self.journey:
+                self.journey.emit(
+                    "incident.detected",
+                    incident=self.iid,
+                    capture=jobs["capture"]["id"],
+                    point=investigation["point_id"],
+                    signals=first["added"],
+                    status=detail["status"],
+                    severity=detail["severity"],
+                )
+            assert h.get(self.path)["compensation_count"] == 15
+            self.earlier = self.review()
+            assert self.host.tls(ORDERS[-1])["created"]
+            updated, _ = self.expect_discovery(updates, self.ids)
+            assert updated["incident"] == self.iid and updated["added"] == 1
+            assert updated["request_digest"] != first["request_digest"]
+            action(h, self.path, "approve_compensation", 409, review_id=self.earlier)
+            self.await_impact(controller, updated["items"])
+            # The investigation still sees the captured 15 records, even after scope expansion.
+            self.decisions = self.check_tools(controller, evidence, trace)
+        self.pending = self.review()
+        assert self.pending != self.earlier and h.get(self.path)["compensation_count"] == 16
+        if self.journey:
+            self.journey.emit(
+                "incident.investigated",
+                incident=self.iid,
+                evidence=evidence,
+                point=investigation["point_id"],
+                pg=failed["1105"],
+                redis=cached[0],
+                captured_disagreements=len(captured),
+                disagreements=len(updated["items"]),
+                added=updated["added"],
+                probe_digest=updated["request_digest"],
+                compensation_review=self.pending,
+                earlier_review_rejected=self.earlier,
+                recovery_operation=recovery["id"],
+                recovery=recovery["receipt"]["recovery"],
+                capture_mode="controlled inventory with observed Docker order state",
+            )
+        return evidence
+
     def start(self):
         h = self.h
         if not self.journey:
@@ -225,20 +419,6 @@ class Incident:
                 "UPDATE hub_environment SET observed=observed || %s WHERE id=%s",
                 (Jsonb({"host": "prod"}), h.eid),
             )
-            incidents = {self.signal(db, i, now) for i in self.ids[:-1]}
-            (self.iid,) = incidents
-            self.path = h.path + "/incidents/" + self.iid
-            capture = monitor.captures(db, access, now=now)["operation_id"]
-        if self.journey:
-            detail = h.get(self.path)
-            self.journey.emit(
-                "incident.detected",
-                incident=self.iid,
-                capture=capture,
-                signals=len(self.ids) - 1,
-                status=detail["status"],
-                severity=detail["severity"],
-            )
         node = dict(
             id="n1",
             pool="development",
@@ -249,63 +429,10 @@ class Incident:
             valid_until=now + 600,
             free=1,
         )
-        cached = json.loads(
-            self.host._exec("redis", "redis-cli", "--json", "HMGET", "status", *self.ids)
-        )
-        assert cached == ["pending"] * len(self.ids)
-        trace = self.trace()
-        attempts = [json.loads(line) for line in trace.splitlines()]
-        check_receipts(attempts, [1121])
-        assert self.host._sql("SELECT state FROM orders WHERE id=1121") == "shipped"
-        assert self.host._exec("redis", "redis-cli", "HGET", "status", "1121") == "shipped"
-        states = dict(
-            postgres=self.failed | {"1121": "shipped"},
-            redis=dict(zip(self.ids, cached, strict=True)) | {"1121": "shipped"},
-            pending=self.ids,
-            recordings=[
-                dict(
-                    request=dict(operation="ship", order_id=r["id"], format=1),
-                    response=dict(status=r["code"], state="accepted" if r["code"] == 200 else "failed"),
-                )
-                for r in attempts
-            ],
-        )
-        probe = Probe(h, time.time(), node, order_states=states)
-        worker = Worker(
-            h.database, "lab-inventory", {k: probe for k in ("capture", "recover", "investigate")}
-        )
-        assert worker.tick(capture)["status"] == "completed"
-        with h.database.connect() as db, db.transaction():
-            jobs = monitor.respond(db, access, self.iid, nodes=[node], now=now + 1)
-        recovery = worker.tick(jobs["recover"])
-        assert recovery["status"] == "completed"
-        investigation = worker.tick(jobs["investigate"])["receipt"]
-        self.decisions = self.check_tools(investigation["diagnostics"]["evidence_digest"], trace)
-        self.refresh()
-        assert h.get(self.path)["compensation_count"] == 15
-        self.earlier = self.review()
-        with h.database.connect() as db, db.transaction():
-            assert self.signal(db, self.ids[-1], now + 2) == self.iid
-        action(h, self.path, "approve_compensation", 409, review_id=self.earlier)
-        self.refresh()
-        self.pending = self.review()
-        assert self.pending != self.earlier and h.get(self.path)["compensation_count"] == 16
-        if self.journey:
-            self.journey.emit(
-                "incident.investigated",
-                incident=self.iid,
-                evidence=investigation["diagnostics"]["evidence_digest"],
-                pg=self.failed["1105"],
-                redis=cached[0],
-                disagreements=len(self.ids),
-                compensation_review=self.pending,
-                earlier_review_rejected=self.earlier,
-                recovery_operation=recovery["id"],
-                recovery=recovery["receipt"]["recovery"],
-                capture_mode="controlled inventory with observed Docker order state",
-            )
+        with self.watching() as updates:
+            evidence = self.investigate(updates, node)
         case = regression_case(REPLAY)
-        replay = self.reproduce(access, investigation["diagnostics"]["evidence_digest"], case)
+        replay = self.reproduce(access, evidence, case)
         self.case = dict(incident_id=self.iid, case_digest=case)
         proof = dict(
             incident_id=self.iid,
@@ -317,7 +444,7 @@ class Incident:
             authorized_repo=self.repo,
             sanitized_case=case,
             plan_digest=digest(PLAN),
-            evidence_digest=investigation["diagnostics"]["evidence_digest"],
+            evidence_digest=evidence,
             **replay,
         )
         with h.database.connect() as db, db.transaction():
@@ -347,7 +474,8 @@ class Incident:
         assert review["binding"]["merge"]["task_id"] == self.task
         assert self.review() == self.pending
         assert "approve_compensation" not in h.get(self.path)["actions"]
-        self.refresh()
+        with closing(self.controller()) as controller:
+            self.await_impact(controller, self.ids)
         assert self.review() == self.pending
         action(h, self.path, "approve_compensation", 409, review_id=self.earlier)
         action(h, self.path, "close", 409)
@@ -431,7 +559,8 @@ class Incident:
             for line in host._exec("observer", "cat", "/tmp/receipts.jsonl").splitlines()
         ]
         check_receipts(rows, expected)
-        self.refresh()
+        with closing(self.controller()) as controller:
+            self.await_impact(controller, [])
         with h.database.connect() as db, db.transaction():
             operations.resolve(db, h.pid, self.iid, checks)
         action(h, self.path, "close")
