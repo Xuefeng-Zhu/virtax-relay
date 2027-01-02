@@ -13,7 +13,6 @@ from .compensation import next_effect, reconcile_batch
 from .development import note
 from .identity import Problem, digest, grant, require
 from .jobs import enqueue
-from .models import Task
 
 
 def observe(db, pid, signal, *, nodes=(), now=None):
@@ -230,6 +229,9 @@ def cancel_compensation(db, op):
 
 
 def repair(db, access, iid, proof):
+    # EFI-only controllers can inspect a Base without installing the HTTP request models.
+    from .models import Task
+
     pid = access.project_id
     incident = record(db, pid, "incidents", iid, lock=True)
     if incident["linked_task"]:

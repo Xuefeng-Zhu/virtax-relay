@@ -2,6 +2,8 @@
 
 import io
 import json
+import subprocess
+import sys
 import tarfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -19,6 +21,20 @@ from server.hub_build import BuildError, digest, northwind_services, revision
 from server.hub_build_local import import_oci
 from server.hub_host import HostingError
 from server.provider import Pending, ReviewRequired
+
+
+def test_minimal_efi_operator_needs_no_web_models():
+    subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-c",
+            "import sys; sys.modules['pydantic'] = None; "
+            "from scripts import hub_virtax_managed, hub_virtax_base_upload",
+        ],
+        check=True,
+        timeout=15,
+    )
 
 
 @pytest.mark.parametrize("scope", [("p", "e", True), ("p", "e", 2), ("p",), ("", "e", 1), "abc"])
