@@ -161,11 +161,67 @@ standby. They verify live provisioning, observation and a directional restore.
 They do not test controller restart on a live allocation or promotion of the
 local walkthrough's feature commit into an approved cloud deployment.
 
+#### Launch through the private controller
+
+The [first-launch driver](../scripts/hub_virtax_launch.py) provisions a fresh
+Northwind v42 writer for a private synthetic project. Start with the owner's
+approved, queued first deployment of the API service. Pin the operation ID
+and the digest of the same project's verified Base build independently.
+Supply the AMD64 payload directory, the EFI template and a private scratch
+directory on the controller. This driver excludes upgrades and customer data.
+
+Reserve three hosts in separate zones of one region. Pin the identity, boot
+and CPU of `ctl-0`, `worker-0` and `worker-1`, and the direction of a
+successful restore on those boots. The
+[reservation reader](../scripts/hub_virtax_reservation.py) needs both an
+independent, current operator permit and samples from `read_hosts(root)`.
+Refresh the samples more frequently than the ten-second age limit. Preserve
+their observation times. Check the permit on each call to `read_evidence`.
+
+With those inputs supplied by the operator, bind a dedicated worker to
+exactly that operation.
+
+```python
+from scripts.hub_virtax import runtime_guest
+from scripts.hub_virtax_launch import ReleaseLauncher
+from scripts.hub_virtax_reservation import AzureReservation
+from server.hub.virtax import Virtax
+from server.hub.worker import Worker
+
+reservation = AzureReservation(client, queued_launch, placement, hosts, read_evidence)
+platform = Virtax(database, client, reservation, runtime_guest(client))
+operation_id = queued_launch["id"]
+launcher = ReleaseLauncher(
+    platform, project_id, owner_id, api_service_id, operation_id,
+    binding=base_digest, payload=payload, template=template, scratch=scratch,
+)
+worker = Worker(database, worker_id, {"deploy": launcher})
+result = worker.tick(operation_id)
+```
+
+The 2 GiB guest needs 6 GiB of available host memory at dispatch. The
+source needs 13 GiB of worker storage before upload and 5 GiB after it.
+The pool must retain its SDK reserve. Capture and fork also require 6 GiB
+above the SDK reserve in both the pool and the worker's share. A writer
+can fit while a later capture cannot. Use `reservation.nodes` for node
+telemetry and keep the separate writable-storage health probe.
+
+For a held operation, call `worker.reconcile(project_id, operation_id)`.
+It can recover a lost final receipt by inspecting the recorded deployment.
+If only a partial allocation exists, keep it held for operator review.
+Do not replay the launch. After completion and explicit enablement of
+investigation, obtain the lab with `launcher.open()`, register its drivers
+and continue at step 2 below.
+
+The [controller test](../tests/test_hub_virtax_launch_placement.py) exercises
+the PostgreSQL ledger and SDK encoding with controlled Azure evidence, guest
+responses and transport. Live controller provisioning remains unverified.
+
 #### Automatic investigation of a private release
 
 The [ReleaseLab worker](../scripts/hub_virtax_release.py) connects a dedicated
 Northwind EFI guest to Hub's deployment, capture and investigation drivers.
-It accepts an already provisioned, isolated guest with the synthetic
+It also accepts an already provisioned, isolated guest with the synthetic
 `release-lab` profile. Its writer is the production slot of a disposable
 project. Keep the project separate from customer traffic and data.
 

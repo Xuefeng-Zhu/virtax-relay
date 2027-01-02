@@ -30,7 +30,7 @@ def scope(op):
     return op["project_id"], op["environment_id"], op["generation"]
 
 
-def _check_base_space(pool, worker):
+def _check_base_space(pool, worker, *, uploaded=False):
     """Admission for the single-volume EFI lab. A sample does not reserve capacity."""
     try:
         (volume,) = pool.volumes
@@ -46,8 +46,9 @@ def _check_base_space(pool, worker):
         and local_used <= handed <= size,
         "Invalid Base storage capacity",
     )
-    require(handed - local_used >= BASE_STORAGE, "Insufficient Base worker storage")
-    require(size - used - BASE_STORAGE >= reserve, "Base would consume pool reserve")
+    budget = BASE_STORAGE - (BOOT_BYTES if uploaded else 0)
+    require(handed - local_used >= budget, "Insufficient Base worker storage")
+    require(size - used - budget >= reserve, "Base would consume pool reserve")
 
 
 class Guest:

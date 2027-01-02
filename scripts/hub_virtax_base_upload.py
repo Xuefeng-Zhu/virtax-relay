@@ -11,7 +11,7 @@ from pathlib import Path
 
 import virtax
 
-from scripts.hub_virtax_allocate import NEEDS
+from scripts.hub_virtax_allocate import NEEDS, efi_input
 from scripts.hub_virtax_boot import BLOCK, IMAGE, SIZE, WRITE
 from server.hub.managed_base import ownership
 from server.hub_virtax import FENCES, Placement, _host_id, check_target, require
@@ -47,14 +47,14 @@ def _verify(source, expected):
     return blocks
 
 
-def upload(client, op, placement, raw, expected_sha256, guard):
+def upload(client, op, placement, raw, expected_sha256, guard, *, launch=None):
     """Upload a trusted local raw path once under the Base controller's exclusive lease.
 
     The caller must hold any ambiguous operation. Neither a failed write nor a
     cleanup is replayed. Only a verified, detached boot disk is returned.
     """
     require(
-        op.get("kind") in ("base_init", "base")
+        efi_input(op, launch)
         and op.get("status") == "running"
         and all(
             isinstance(op.get(k), str) and op[k].strip() for k in ("id", "project_id", "environment_id")

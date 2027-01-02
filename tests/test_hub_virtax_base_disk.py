@@ -29,6 +29,36 @@ def expected_binding(payload):
     return disk.binding_digest(json.loads((payload / "base.json").read_bytes()))
 
 
+def launch_inputs(payload):
+    from test_hub_virtax_base_release import APPROVED, SCOPE, base
+
+    from scripts.hub_virtax_base_guest import release_spec
+
+    spec = dict(base(), archives=json.loads((payload / "base.json").read_bytes())["archives"])
+    (payload / "base.json").write_text(json.dumps(spec))
+    return release_spec(spec, SCOPE, "op_approved", APPROVED["id"])
+
+
+def test_launch_rebinds_only_the_private_image_receipt(tmp_path, payload):
+    launch = launch_inputs(payload)
+    original = {file.name: file.read_bytes() for file in payload.iterdir()}
+    staged = disk._inputs(payload, tmp_path, binding=expected_binding(payload), launch=launch)
+    assert json.loads(staged[disk.BASE + "/base.json"][0].read_bytes()) == launch
+    for name in disk.ROLES:
+        path, mode, fingerprint = staged[disk.BASE + "/" + name + ".tar"]
+        assert path.read_bytes() == original[name + ".tar"]
+        assert mode == 0o400 and fingerprint == launch["archives"][name]
+    assert original == {file.name: file.read_bytes() for file in payload.iterdir()}
+
+
+def test_staging_rejects_a_release_for_another_approved_base(tmp_path, payload):
+    launch = launch_inputs(payload)
+    source = payload / "base.json"
+    source.write_text(json.dumps(dict(json.loads(source.read_bytes()), operation="different-base")))
+    with pytest.raises(ValueError, match="Wrong Base"):
+        disk._inputs(payload, tmp_path, binding=expected_binding(payload), launch=launch)
+
+
 @pytest.mark.parametrize("fault", ["scope", "operation", "archive"])
 def test_replaced_receipt_cannot_reauthorize_itself(tmp_path, payload, fault):
     expected = expected_binding(payload)
@@ -266,7 +296,8 @@ def test_new_disk_preserves_efi_and_template(monkeypatch, tmp_path, payload):
     target = tmp_path / "final.raw"
     edited = b"D" * (image.END - image.START)
 
-    def stage(work, directory, *, binding):
+    def stage(work, directory, *, binding, launch=None):
+        assert launch is None
         assert binding == expected_binding(payload)
         assert directory == payload and not target.exists()
         partition = work / image.PARTITION
@@ -294,7 +325,8 @@ def test_no_partial_or_overwritten_disk(monkeypatch, tmp_path, payload, fault):
     if fault == "link":
         src.symlink_to(src.rename(tmp_path / "other.raw"))
 
-    def stage(work, directory, *, binding):
+    def stage(work, directory, *, binding, launch=None):
+        assert launch is None
         assert binding == expected_binding(payload)
         assert fault not in ("wrong_pin", "link")
         part = work / image.PARTITION
@@ -324,7 +356,9 @@ def test_no_partial_or_overwritten_disk(monkeypatch, tmp_path, payload, fault):
     or not all(Path("/usr/sbin", tool).is_file() for tool in ("e2fsck", "debugfs", "mke2fs")),
     reason="Needs unprivileged Linux ext4 tools",
 )
-def test_real_ext4_base(tmp_path, payload):
+@pytest.mark.parametrize("release", [False, True])
+def test_real_ext4_base(tmp_path, payload, release):
+    launch = launch_inputs(payload) if release else None
     tree = tmp_path / "seed" / "opt" / "northwind"
     tree.mkdir(parents=True)
     (tmp_path / "seed" / "etc/systemd/system").mkdir(parents=True)
@@ -356,7 +390,7 @@ def test_real_ext4_base(tmp_path, payload):
     for name in ("/opt", image.APP, image.APP + "/containers", image.APP + "/" + image.GUEST):
         for field in ("uid", "gid"):
             image._debug(work, f"set_inode_field {name} {field} 0", write=True)
-    disk.stage_partition(work, payload, binding=expected_binding(payload))
+    disk.stage_partition(work, payload, binding=expected_binding(payload), launch=launch)
     assert list(work.iterdir()) == [src]
     assert image._debug(work, f"cat {image.APP}/lan.json") == b"preserved"
     assert image._debug(work, f"cat {image.APP}/{image.GUEST}") == disk.LAUNCHER
@@ -366,7 +400,11 @@ def test_real_ext4_base(tmp_path, payload):
         == (disk.ROOT / "scripts/hub_virtax_base_start.sh").read_bytes()
     )
     for path in payload.iterdir():
-        assert image._debug(work, f"cat {disk.BASE}/{path.name}") == path.read_bytes()
+        actual = image._debug(work, f"cat {disk.BASE}/{path.name}")
+        if release and path.name == "base.json":
+            assert json.loads(actual) == launch and actual != path.read_bytes()
+        else:
+            assert actual == path.read_bytes()
     for name in disk.MODULES:
         assert image._debug(work, f"cat {disk.BASE}/{name}") == (disk.ROOT / name).read_bytes()
     with pytest.raises(ValueError, match="Unexpected EFI tree"):

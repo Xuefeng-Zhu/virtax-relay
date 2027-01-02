@@ -58,7 +58,7 @@ def _unique(pairs):
     return result
 
 
-def _inputs(payload, scratch, *, binding):
+def _inputs(payload, scratch, *, binding, launch=None):
     from scripts.hub_virtax_base_guest import release_lab
 
     _check(payload.is_dir() and not payload.is_symlink(), "Expected Base directory")
@@ -70,7 +70,15 @@ def _inputs(payload, scratch, *, binding):
     )
     archives = spec.get("archives") if isinstance(spec, dict) else None
     _check(isinstance(archives, dict) and set(archives) == set(ROLES), "Invalid Base archives")
-    release_lab(spec)
+    is_release = release_lab(spec)
+    if launch is not None:
+        _check(
+            not is_release and release_lab(launch) and launch["base_binding"] == binding,
+            "Wrong Base for this release",
+        )
+        # Only the private staged copy receives the new launch identity. Keep
+        # the archive hashes and the original build receipt unchanged.
+        receipt = json.dumps(launch, sort_keys=True, allow_nan=False).encode()
     files = {
         UNIT + "/timeout.conf": (b"[Service]\nTimeoutStartSec=600\n", 0o644),
         BASE + "/base.json": (receipt, 0o400),
@@ -166,7 +174,7 @@ def _offline(partition, before):
         _check(backing.read_bytes().rstrip(b"\n") != name, "Partition has a loop attachment")
 
 
-def stage_partition(work, payload, *, binding):
+def stage_partition(work, payload, *, binding, launch=None):
     """Patch only a fresh, unmounted root.ext4 copy in the caller's private scratch directory."""
     work = Path(work).absolute()
     info = work.lstat()
@@ -185,7 +193,7 @@ def stage_partition(work, payload, *, binding):
             "Invalid temporary partition",
         )
         with tempfile.TemporaryDirectory(prefix="inputs-", dir=work) as scratch:
-            staged = _inputs(Path(payload), Path(scratch), binding=binding)
+            staged = _inputs(Path(payload), Path(scratch), binding=binding, launch=launch)
             _offline(partition, before)
             _install(work, staged)
         subprocess.run(
@@ -230,7 +238,7 @@ def _assemble(raw, partition, output):
     return result.hexdigest()
 
 
-def stage_image(template, output_path, payload, *, binding):
+def stage_image(template, output_path, payload, *, binding, launch=None):
     """Publish one new raw file without replacing any path. Return its full SHA-256 hex digest."""
     source, target = Path(template), Path(output_path)
     _check(not target.parent.is_symlink() and not os.path.lexists(target), "Expected new output path")
@@ -243,7 +251,7 @@ def stage_image(template, output_path, payload, *, binding):
         _check(original.st_size == image.SIZE, "Expected pinned EFI template size")
         partition = work / image.PARTITION
         image._copy(raw, partition)
-        stage_partition(work, payload, binding=binding)
+        stage_partition(work, payload, binding=binding, launch=launch)
         candidate = work / "boot.raw"
         digest = _assemble(raw, partition, candidate)
         _check(os.path.samestat(original, source.lstat()), "Template was replaced")

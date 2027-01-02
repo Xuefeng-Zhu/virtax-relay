@@ -1,4 +1,4 @@
-"""Allocate one private EFI Development Base from an already verified boot disk."""
+"""Allocate a private EFI Base or approved synthetic launch from a verified boot disk."""
 
 import time
 
@@ -12,14 +12,37 @@ NEEDS = virtax.Needs(architecture="x86-64", interrupt_controller=None)
 DATA_BYTES = 1 << 30
 
 
-def allocate(client, op, placement, boot_id, guard, *, cpus=2, memory=2 << 30):
+def efi_input(op, launch):
+    """Keep ordinary deploy and upgrade operations out of the private EFI lab."""
+    if launch is None:
+        return op.get("kind") in ("base_init", "base")
+    from scripts.hub_virtax_base_guest import release_lab
+    from server.hub.identity import digest
+
+    binding = op.get("intent", {}).get("binding", {})
+    return (
+        op.get("kind") == "deploy"
+        and isinstance(launch, dict)
+        and release_lab(launch)
+        and launch["operation"] == op["id"]
+        and launch["scope"] == [op["project_id"], op["environment_id"], op["generation"]]
+        and binding.get("launch")
+        and binding["from_version"] is None
+        and binding["environment_id"] == op["environment_id"]
+        and binding["generation"] == op["generation"]
+        and binding["revision_digest"] == digest(launch["release"])
+        and binding["revision_id"] == "rev_" + digest([op["project_id"], binding["revision_digest"]])
+    )
+
+
+def allocate(client, op, placement, boot_id, guard, *, cpus=2, memory=2 << 30, launch=None):
     """Call once under ManagedBase's journal. Bind source_id to the returned ID for inspection.
 
     The caller reserves a nonproduction worker and stages the boot volume. An ambiguous
     write propagates to the journal owner. Never retry, adopt or delete a partial set here.
     """
     require(
-        op.get("kind") in ("base_init", "base")
+        efi_input(op, launch)
         and op.get("status") == "running"
         and all(
             isinstance(op.get(k), str) and op[k].strip() for k in ("id", "project_id", "environment_id")
