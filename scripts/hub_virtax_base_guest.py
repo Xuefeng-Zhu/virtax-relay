@@ -322,8 +322,7 @@ class BaseHost(DockerHost):
         )
         return {"seed": point["seed"], "revision_id": point["revision_id"]}
 
-    def _lab_probe(self):
-        """Only the fixed synthetic case can leave the guest, never raw database output."""
+    def _lab_writer(self):
         self.verify_network()
         require(
             self.read_route() == self.target(self.release)
@@ -332,6 +331,10 @@ class BaseHost(DockerHost):
             and self._sql("SELECT pg_is_in_recovery()") == "f",
             "Unexpected release route or database",
         )
+
+    def _lab_probe(self):
+        """Only the fixed synthetic case can leave the guest, never raw database output."""
+        self._lab_writer()
         raw = self._sql("SELECT id,format,state FROM orders ORDER BY id LIMIT 2")
         row = re.fullmatch(r"1105\|([12])\|(ready|queued|incompatible|shipped|failed)", raw)
         require(not raw or row, "Unrecognized synthetic order")
@@ -387,6 +390,67 @@ class BaseHost(DockerHost):
         )
         return self._lab_probe()
 
+    def _lab_diagnose(self):
+        """Read the complete one- or three-order fixture without writing to either datastore."""
+        self._lab_writer()
+        rows = self._sql("SELECT id,format,state FROM orders ORDER BY id LIMIT 4").splitlines()
+        orders = [1105] if len(rows) == 1 else [1105, 1106, 1107]
+        require(rows == [f"{i}|2|incompatible" for i in orders], "Unexpected synthetic orders")
+        ids = [str(i) for i in orders]
+        require(
+            {"role:master", "connected_slaves:0"} <= set(self.cache("INFO", "replication").splitlines())
+            and self.cache("LLEN", "dispatch") == "0"
+            and self.cache("HLEN", "status") == str(len(ids))
+            and self.cache("LLEN", "dead") == str(len(ids)),
+            "Unexpected synthetic queue",
+        )
+        states = json.loads(self._exec("redis", "redis-cli", "--json", "HMGET", "status", *ids))
+        dead = json.loads(self._exec("redis", "redis-cli", "--json", "LRANGE", "dead", "0", "2"))
+        require(
+            states == ["pending"] * len(ids)
+            and dead == [json.dumps({"format": 2, "shipment_id": i}) for i in orders],
+            "Unexpected synthetic payloads",
+        )
+        ttl = {}
+        for key in ("status", "dead"):
+            raw = self.cache("PTTL", key)
+            require(
+                re.fullmatch(r"-1|0|[1-9][0-9]{0,18}", raw) and int(raw) < 1 << 63,
+                "Missing or invalid synthetic TTL",
+            )
+            ttl[key] = int(raw)
+        return dict(
+            revision_id=self.release["id"],
+            api_image=self.images["api"],
+            orders=orders,
+            clock_ms=time.time_ns() // 1_000_000,
+            ttl_ms=ttl,
+            postgres={i: "incompatible" for i in ids},
+            redis=dict(zip(ids, states, strict=True)),
+            pending=orders,
+        )
+
+    def _lab_expand(self):
+        """Explicitly grow the synthetic incident, with one dispatch budget for both POSTs."""
+        require(
+            self._lab_diagnose()["orders"] == [1105]
+            and (self.directory / "lab-order").read_text() == self.binding,
+            "Expected the initial failed lab order",
+        )
+        probe.persist(self.directory / "lab-expand", self.binding, exclusive=True)
+        for order in (1106, 1107):
+            require(
+                self.tls({"id": order, "shipping": "express"}) == {"id": order, "created": True},
+                "Unconfirmed synthetic order",
+            )
+        wait(
+            lambda: self._sql("SELECT count(*) FROM orders WHERE state='incompatible'") == "3",
+            timeout=12,
+        )
+        result = self._lab_diagnose()
+        require(len(result["orders"]) == 3, "Unconfirmed synthetic batch")
+        return result
+
     def handle(self, memory, action, arg):
         require(
             self.binding == digest(self.spec) and tuple(self.spec["scope"]) == self.scope,
@@ -403,6 +467,10 @@ class BaseHost(DockerHost):
             result = self._lab_order()
         elif self.lab and action == "lab-probe":
             result = self._lab_probe()
+        elif self.lab and action == "lab-expand":
+            result = self._lab_expand()
+        elif self.lab and action == "lab-diagnose":
+            result = self._lab_diagnose()
         elif action == "base-inspect":
             result = self.observe()
         elif action == "base-route":

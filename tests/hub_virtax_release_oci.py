@@ -51,4 +51,12 @@ def test_clean_launch_to_incident(tmp_path, monkeypatch):
             call("lab-order")
         assert call("lab-probe") == fault
         assert host.handle(memory, "attest", secrets.token_hex(32))["markers"] == markers
-        print(json.dumps(fault))
+        assert call("lab-diagnose")["orders"] == [1105]
+        batch = call("lab-expand")
+        assert batch["orders"] == batch["pending"] == [1105, 1106, 1107]
+        assert batch["ttl_ms"] == {"status": -1, "dead": -1}
+        with pytest.raises(HostingError):
+            call("lab-expand")
+        again = call("lab-diagnose")
+        assert again == dict(batch, clock_ms=again["clock_ms"])
+        print(json.dumps(batch))
