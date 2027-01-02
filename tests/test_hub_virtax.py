@@ -14,8 +14,9 @@ from virtax._sync.machine import Machines
 
 from scripts import hub_virtax as cli
 from scripts import hub_virtax_guest as guest
+from server import native
 from server.hub_virtax import DISKS, FENCES, HubVirtax, Intent, Placement
-from server.provider import ReviewRequired
+from server.provider import Pending, ReviewRequired
 
 
 class Inventory:
@@ -320,6 +321,47 @@ def test_unconfirmed_copy_after_crash_is_reconciled_by_label_without_second_crea
         lab.api.retire(intent(), "point")
     assert lab.api.reconcile(intent("a"))["status"] == "released"
     assert len(lab.client.disk.items) == 6 and not lab.requests
+
+
+@pytest.mark.parametrize(
+    "waiting,cold,hint",
+    [
+        ("private-detail: this host does not take the machine's MSR 0x48; retrying", False, True),
+        ("private-detail: MSR 0x480", False, False),
+        ("private-detail: MSR 0x48", True, False),
+        (None, False, False),
+    ],
+)
+def test_restore_timeout_keeps_only_known_hint_and_never_reissues(monkeypatch, waiting, cold, hint):
+    lab = Lab()
+    lab.prepare()
+
+    def starting(*args, **kwargs):
+        vm = lab.create(*args, **kwargs)
+        vm.phase = "stopped"
+        vm.waiting = waiting
+        initial = copy.copy(vm)
+        initial.waiting = None
+        # Permit one poll, then time out on the second observation.
+        ticks = iter([0, 1, 91])
+        clock.setattr(native, "time", Obj(monotonic=ticks.__next__, sleep=lambda _: None))
+        return initial
+
+    lab.client.machine.create = starting
+    with monkeypatch.context() as clock, pytest.raises(Pending) as pending:
+        lab.api.fork(intent("a"), "point", lab.expires, cold=cold)
+    assert ("MSR 0x48" in str(pending.value)) is hint
+    assert "private-detail" not in str(pending.value) + json.dumps(lab.events)
+    lab.api.state = lab.events[-1][2]
+    row = lab.api.state["environments"]["a"]
+    assert row["status"] == "allocating"
+    assert row.get("restore_hint") == ("msr-0x48" if hint else None)
+    assert (lab.events[-1][1] == "restore-waiting") is hint
+    with pytest.raises(ReviewRequired, match="registered"):
+        lab.fork("a")
+    assert len(lab.requests) == 1
+    assert lab.api.reconcile(intent("a"))["status"] == "released"
+    assert list(lab.client.machine.items) == ["src"]
 
 
 def test_missing_receipt_and_empty_inventory_do_not_authorize_reissue_or_point_release():

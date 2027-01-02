@@ -461,7 +461,31 @@ class HubVirtax:
 
         m = self._allocate(intent, row, "machine", "machine", create, preflight=preflight)
         row["machine_id"] = m.id
-        _observe(m, self.client.machine.get, _running, timeout=90)
+        last = m
+
+        def restored(vm):
+            nonlocal last
+            last = vm
+            return _running(vm)
+
+        try:
+            _observe(m, self.client.machine.get, restored, timeout=90)
+        except Pending as exc:
+            # Virtax 0.1.25 can retry a restore on the worker. Its free-text
+            # reason is a hint only. Do not log the raw message or reissue.
+            waiting = getattr(last, "waiting", None)
+            if (
+                not cold
+                and last.id == m.id
+                and last.phase == "stopped"
+                and last.wanted == "running"
+                and isinstance(waiting, str)
+                and re.search(r"\bMSR 0x48\b", waiting)
+            ):
+                row["restore_hint"] = "msr-0x48"
+                self.journal(intent, "restore-waiting", self.state)
+                raise Pending("Point restore pending. Worker reported MSR 0x48.") from exc
+            raise
         self._check_clone(p, row)
         return p, retained, row, m
 
