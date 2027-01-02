@@ -51,7 +51,8 @@ const services = [
   ['web', 'Web', 'app', ['api']], ['api', 'API', 'app', ['pg', 'redis']],
   ['worker', 'Worker', 'app', ['pg']], ['pg', 'PostgreSQL', 'postgres'], ['redis', 'Redis', 'redis'],
 ].map(([id, name, kind, deps]) => ({
-  id, name, kind, status: 'running', health: 'healthy', version: 42, updated_at: '2027-01-01 09:00 UTC',
+  id, name, kind, status: 'running', health: 'healthy', version: id === 'worker' ? 'af32'.repeat(16) : 42,
+  updated_at: '2027-01-01 09:00 UTC',
   dependencies: (deps || []).map((service_id) => ({ service_id, kind: service_id === 'api' ? 'observed' : 'declared' })),
   source: kind === 'app' ? { type: 'github', repo: 'northwind/' + id, branch: 'main' } : { type: 'managed' },
   build_status: 'ready', config: { health_path: '/health' },
@@ -298,6 +299,14 @@ async function main() {
     await page.getByText(/northwind\/prod\/api\/event/).waitFor()
     assert(!(await page.locator('body').innerText()).includes('HIDDEN_WRONG_VERSION'))
     await shot('map')
+    const worker = at('region', 'Service map').getByRole('link', { name: /^Worker/ })
+    assert(await worker.evaluate((node) => {
+      const status = document.createRange()
+      status.selectNodeContents(node.querySelector('[data-slot=badge]'))
+      const revision = node.querySelector('code')
+      return status.getClientRects().length === 1 && revision.scrollWidth > revision.clientWidth &&
+        node.scrollWidth <= node.clientWidth
+    }), 'Long revisions must truncate without wrapping the service status')
     await link('List').click()
     await link('Expand service').click()
     await task().click()
