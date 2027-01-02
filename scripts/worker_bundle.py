@@ -23,7 +23,7 @@ server/invoice.py server/jobs.py server/local.py server/native.py server/native_
 server/provider.py server/publish.py server/receiver.py server/recovery.py server/schema.sql
 server/workload.py server/execution.py owner-link web/package.json web/package-lock.json
 """.split()
-PIN = "068dec4648cd757529ba6c40ded1dda59e7850f625f79958646381984ffb7ea3"
+PIN = "550f2d39b4a8dfe54fcce44ee8557201a4c1818f506bd817034aa1ba89c7af88"
 
 
 def read_source(name):

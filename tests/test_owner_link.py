@@ -205,7 +205,7 @@ def test_bundle_matches_worker_trial_and_excludes_local_files(checkout, tmp_path
     original = {n: h for h, n in (row.split("  ", 1) for row in TRIAL.read_text().splitlines())}
     current = {n: hashlib.sha256((checkout / n).read_bytes()).hexdigest() for n in [*original, *EXTRA]}
     assert {n for n in original if original[n] != current[n]} == {
-        "server/controller.py", "server/fleet.py", "server/fleet.sql", "server/jobs.py",
+        "server/controller.py", "server/db.py", "server/fleet.py", "server/fleet.sql", "server/jobs.py",
     }
     expected = "".join(f"{digest}  {name}\n" for name, digest in current.items())
     names = [row.split("  ", 1)[1] for row in expected.splitlines()] + ["SHA256SUMS"]
