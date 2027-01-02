@@ -1,0 +1,132 @@
+"""RELAY_HUB_TEST_BROWSER=1 python -m pytest -q tests/hub_browser_oci.py
+
+Build web/dist first. Requires Chrome and the local Git/Docker journey prerequisites.
+Real browser, Hub, PostgreSQL and containers. Scripted edits, GitHub and VM receipts.
+"""
+
+import json
+import os
+import selectors
+import subprocess
+from contextlib import ExitStack, contextmanager
+
+import pytest
+from hub_journey_oci import Journey
+from hub_merge_oci import api as api
+from hub_merge_oci import database as database
+from hub_merge_oci import drill
+from hub_merge_oci import hub as hub
+from hub_merge_oci import invoke as invoke
+
+from scripts.hub_ui_baseline import ROOT, loopback
+
+pytestmark = pytest.mark.skipif(
+    os.getenv("RELAY_HUB_TEST_BROWSER") != "1", reason="Opt in with RELAY_HUB_TEST_BROWSER=1"
+)
+
+
+@pytest.fixture(autouse=True)
+def isolated(monkeypatch):
+    assert (ROOT / "web/dist/index.html").is_file(), "Build web/dist before the browser journey"
+    for key in list(os.environ):
+        if key.startswith(("RELAY_", "VIRTAX_")) or key == "DURABLE_DATABASE_URL":
+            monkeypatch.delenv(key)
+    monkeypatch.setenv("RELAY_HUB_TEST_JOURNEY", "1")
+    endpoint = subprocess.check_output(
+        ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], text=True
+    ).strip()
+    assert endpoint.startswith("unix:///"), "Use a local Docker socket"
+    assert os.getenv("DOCKER_HOST", endpoint).startswith("unix:///"), "Use a local Docker host"
+
+
+@contextmanager
+def browser(h):
+    # Both disposable credentials travel only on the private pipe. No Playwright traces.
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG", "USER") if k in os.environ}
+    with (
+        loopback(lambda _: h.client.app) as origin,
+        subprocess.Popen(
+            ["node", ROOT / "scripts/browser-hub-orders.cjs"],
+            cwd=ROOT,
+            env=env,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ) as child,
+        selectors.DefaultSelector() as replies,
+    ):
+        replies.register(child.stdout, selectors.EVENT_READ)
+
+        def call(step, **payload):
+            child.stdin.write(json.dumps(dict(step=step, **payload)) + "\n")
+            child.stdin.flush()
+            if not replies.select(60):
+                raise TimeoutError(f"Browser did not complete {step}")
+            line = child.stdout.readline()
+            if not line or not (reply := json.loads(line))["ok"]:
+                raise RuntimeError(f"Browser failed at {step}")
+            return reply.get("result")
+
+        try:
+            call("start", origin=origin, pid=h.pid, owner=h.token, developer=h.dev)
+            yield call
+            call("end")
+        finally:
+            child.stdin.close()
+            try:
+                child.wait(timeout=12)
+            except subprocess.TimeoutExpired:
+                child.kill()
+        assert child.returncode == 0
+
+
+def test_browser_orders(hub, api, invoke, tmp_path, monkeypatch, capsys):
+    post = hub.post
+    emit = Journey.emit
+    writes = []
+
+    def interact(path, body, token=None, *, key=None, status=200):
+        # Keep the lab's negative checks (including developer deployment denial) intact.
+        if status != 200 or not (path == hub.path + "/tasks" or path.endswith("/actions")):
+            return post(path, body, token, key=key, status=status)
+        assert key is None and token == (hub.dev if path.endswith("/tasks") else None)
+        action = body.get("action", "new_task")
+        result = call(action, path="/api/hub" + path, body=body)
+        writes.append(action)
+        return result
+
+    def observe(self, event, **fields):
+        emit(self, event, **fields)
+        if event in (
+            "pr.merged",
+            "launch.deployed",
+            "repair.authorized",
+            "release.deployed",
+            "incident.closed",
+        ):
+            call(event, image=fields.get("image"))
+
+    monkeypatch.setattr(hub, "post", interact)
+    monkeypatch.setattr(Journey, "emit", observe)
+    with browser(hub) as call, ExitStack() as cleanup:
+        result = drill(hub, api, tmp_path.resolve(), cleanup, invoke)
+    assert result["business"]["closed"] and result["journey"]["project"] == hub.pid
+    assert writes == [
+        "new_task",
+        "plan",
+        "approve_plan",
+        "share_preview",
+        "accept",
+        "open_pr",
+        "check_pr",
+        "approve_deployment",
+        "accept",
+        "open_pr",
+        "check_pr",
+        "approve_deployment",
+        "approve_compensation",
+        "close",
+    ]
+    with capsys.disabled():
+        print(json.dumps({"browser_actions": writes, **result}, sort_keys=True))
