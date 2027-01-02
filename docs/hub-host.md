@@ -49,6 +49,35 @@ Apply `ownership(op)` to the VM, private network and each writable disk in
 addition to the placement and disk role labels. Allocation and seeding use
 the current lease. Attach and inspection must be read-only.
 
+#### Initialize fresh Northwind disks
+
+The original lab `seed` action also injects order 1105. Keep it for the incident
+fixture. For clean Docker EFI guests, install the updated [serial probe](../scripts/hub_virtax_guest.py)
+on a fresh copy with `scripts.hub_virtax_refund_image.prepare(probe_only=True)`.
+Wait for the private containers and Cron to start in `allocate`. Bind the platform
+reader to `runtime_guest(client)` and configure the optional initializer on the worker.
+
+```python
+from scripts.hub_virtax import initialize_base_disks
+from server.hub.managed_base import ManagedBase
+
+runtime = ManagedBase(platform, provider, seed_id=seed_id, initialize_disks=initialize_base_disks)
+```
+
+Relay verifies the allocation and lease before it sends a single `prepare-base`
+request. The guest checks the three mounts, running containers, empty orders,
+Cron counter and replication state. It creates each marker exclusively and flushes it
+to disk. The controller reads the three expected values back with a fresh memory
+challenge before starting the release. A lost reply triggers only a read. Partial
+writes leave the operation held for review. Lookup never repeats initialization.
+Providers that already supply disk markers should omit this option.
+
+The data checks ran against local PostgreSQL and Redis containers with temporary
+directories for markers. The lifecycle tests use a simulated Virtax inventory.
+This step provides no evidence of live guest placement or application TLS.
+
+#### Verify the running release
+
 Before checkpointing, Relay checks the service images and versions, the
 placement reservation, exclusive disk and network attachments, memory and
 disk identity, private routing, seed and absence of production or controller

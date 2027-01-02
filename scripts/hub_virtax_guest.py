@@ -104,8 +104,8 @@ def hardware(*, data_only=False):
         )
 
 
-def persist(path, value):
-    with path.open("w") as out:
+def persist(path, value, *, exclusive=False):
+    with path.open("x" if exclusive else "w") as out:
         out.write(value)
         out.flush()
         os.fsync(out.fileno())
@@ -118,6 +118,28 @@ def persist(path, value):
 
 def markers():
     return {name: (root / "relay-marker").read_text() for name, root in ROOTS.items()}
+
+
+def prepare_base(values):
+    """Initialize a clean Docker guest without seeding any production fixture."""
+    check(isinstance(values, dict) and values.keys() == ROOTS.keys())
+    check(all(isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v) for v in values.values()))
+    check(len(set(values.values())) == len(ROOTS))
+    paths = {role: root / "relay-marker" for role, root in ROOTS.items()}
+    check(not any(os.path.lexists(p) for p in paths.values()))
+    check(not sql("SHOW synchronous_standby_names"))
+    check(sql("SELECT count(*) FROM pg_stat_replication") == "0")
+    check(sql("SELECT pg_is_in_recovery()") == "f")
+    check(sql("SELECT count(*) FROM orders") == "0")
+    check(redis("PING") == "PONG")
+    replication = set(redis("INFO", "replication").splitlines())
+    check({"role:master", "connected_slaves:0"} <= replication)
+    # Only the running cron's counter is allowed in the initial Redis database.
+    check(redis("DBSIZE") == "1" and redis("GET", "ticks").isdigit())
+    for role, path in paths.items():
+        persist(path, values[role], exclusive=True)
+    check(markers() == values)
+    return {"ok": True}
 
 
 def attest(memory, challenge):
@@ -249,6 +271,8 @@ def handle(memory, action, arg):
         hardware(data_only=True)
         return attest(memory, arg)
     hardware()
+    if not SYSTEMD and action == "prepare-base":
+        return prepare_base(arg)
     if not SYSTEMD and action in ("case-build", "case-exercise"):
         from hub_virtax_case_guest import handle as exercise
 
@@ -348,7 +372,8 @@ def serve(serial):
         try:
             evidence = handle(memory, req["action"], req["arg"])
         except Exception:
-            evidence = None
+            # A known failure (even a final fsync) must not look like a lost reply.
+            evidence = {"ok": False} if req.get("action") == "prepare-base" else None
         response = json.dumps({"nonce": nonce, "data": evidence}).encode()
         serial.write(PREFIX + response + b"\n")
 

@@ -194,9 +194,10 @@ def prepare(*, probe_only=False, repair=False):
             "Expected a single-link 8 GiB EFI template",
         )
         _require(not (repair and probe_only), "Ambiguous guest payload")
-        files = _sources(CASE_SOURCES) if repair else _files()
         if probe_only:
-            files = {GUEST: files[GUEST]}
+            files = _sources((GUEST,))
+        else:
+            files = _sources(CASE_SOURCES) if repair else _files()
         with tempfile.TemporaryDirectory(prefix=".refund-image-", dir=".") as work:
             root = Path(work).resolve()
             path = root / PARTITION

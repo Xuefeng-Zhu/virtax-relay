@@ -120,7 +120,7 @@ class Provider:
         )
 
 
-def setup(h, fault):
+def setup(h, fault, *, initialize_disks=None):
     configure(h)
     lab, compiler = Inventory(), Compiler()
     provider = Provider(lab, fault)
@@ -130,10 +130,68 @@ def setup(h, fault):
 
     def worker():
         platform = Virtax(h.database, lab.client, lab.placement_for, lab.guest)
-        runtime = ManagedBase(platform, provider, seed_id="northwind")
+        runtime = ManagedBase(platform, provider, seed_id="northwind", initialize_disks=initialize_disks)
         return dispatch(h, lab, read, compiler, runtime, lambda *_: TIP)
 
     return init(h), worker, provider
+
+
+@pytest.mark.parametrize(
+    "fault", ["wrong_disk", "partial", "changed", "expired_after", "failed", "lost", "ok"]
+)
+def test_initialize_efi_only_on_fresh_owned_allocation(hub, monkeypatch, tmp_path, fault):
+    from scripts import hub_virtax as cli
+    from scripts import hub_virtax_guest as guest
+
+    attempts = []
+    oid, worker, provider = setup(hub, fault, initialize_disks=cli.initialize_base_disks)
+    lab = provider.lab
+    observed = lab.guest
+    roots = {name: tmp_path / name for name in guest.ROOTS}
+    for path in roots.values():
+        path.mkdir()
+    monkeypatch.setattr(guest, "ROOTS", roots)
+
+    def console(client, machine, action, values):
+        assert client is lab.client and machine == lab.source.id
+        assert action == "prepare-base" and provider.mutations == ["allocate"]
+        attempts.append(dict(values))
+        for name, value in values.items():
+            if name != "redis" or fault != "partial":
+                guest.persist(roots[name] / "relay-marker", value, exclusive=True)
+        if fault in ("lost", "partial"):
+            raise TimeoutError
+        if fault == "expired_after":
+            lab.placement = replace(lab.placement, valid_until=0)
+        return {"ok": fault != "failed"}
+
+    def observe(machine, action, arg):
+        evidence = observed(machine, action, arg)
+        if action == "read" and machine == lab.source.id:
+            markers = {
+                role: (path / "relay-marker").read_text()
+                for role, path in roots.items()
+                if (path / "relay-marker").exists()
+            }
+            if fault == "changed":
+                markers["redis"] = "0" * 64
+            evidence["markers"] = markers
+        return evidence
+
+    monkeypatch.setattr(cli, "console", console)
+    monkeypatch.setattr(lab, "guest", observe)
+    first, publisher = worker()
+    lose_reply(publisher)
+    assert first.tick(oid)["status"] == "held"
+    assert len(attempts) == int(fault != "wrong_disk")
+    replacement, _ = worker()
+    receipt = replacement.reconcile(hub.pid, oid)
+    if fault in ("lost", "ok"):
+        assert receipt["point_id"] in lab.cuts and len(lab.cuts) == 1
+        assert provider.mutations == ["allocate", "ensure", "seed"]
+    else:
+        assert receipt is None and not lab.cuts and provider.mutations == ["allocate"]
+    assert len(attempts) == int(fault != "wrong_disk")
 
 
 @pytest.mark.parametrize(

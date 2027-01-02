@@ -58,9 +58,12 @@ def test_staged_inputs_match_the_three_guest_builds():
 def test_prepare_whole_disk_offsets_and_unchanged_template(monkeypatch, tmp_path, probe_only):
     part = b"A" * BLOCK + bytes(1 << 20) + b"B" * BLOCK
     raw = disk(monkeypatch, tmp_path, part)
+    if probe_only:
+        monkeypatch.setattr(image, "_files", lambda: pytest.fail("probe imported refund fixtures"))
+    probe = (Path(image.__file__).parent / image.GUEST).read_bytes()
 
     def stage(root, files):
-        assert files == ({image.GUEST: FILES[image.GUEST]} if probe_only else FILES)
+        assert files == ({image.GUEST: probe} if probe_only else FILES)
         assert root.parent == tmp_path and root.stat().st_mode & 0o077 == 0
         path = root / image.PARTITION
         assert path.read_bytes() == part
@@ -206,7 +209,8 @@ def test_stage_checks_all_receipts(monkeypatch, tmp_path, damage):
     not all(Path("/usr/sbin", executable).is_file() for executable in ("debugfs", "e2fsck", "mke2fs")),
     reason="Linux ext4 tools are required for the real offline filesystem check",
 )
-def test_real_ext4_unmounted_round_trip(monkeypatch, tmp_path):
+@pytest.mark.parametrize("probe_only", [False, True])
+def test_real_ext4_unmounted_round_trip(monkeypatch, tmp_path, probe_only):
     tree = tmp_path / "seed" / "opt" / "northwind"
     tree.mkdir(parents=True)
     guest = tree / image.GUEST
@@ -235,10 +239,12 @@ def test_real_ext4_unmounted_round_trip(monkeypatch, tmp_path):
         image._debug(tmp_path, f"set_inode_field {image.APP}/{image.GUEST} {field} 0", write=True)
     raw = disk(monkeypatch, tmp_path, src.read_bytes())
     patched = bytearray(raw)
-    for offset, old, encoded in json.loads(image.prepare()):
+    for offset, old, encoded in json.loads(image.prepare(probe_only=probe_only)):
         assert hashlib.sha256(patched[offset : offset + BLOCK]).hexdigest() == old
         patched[offset : offset + BLOCK] = base64.b64decode(encoded, validate=True)
     src.write_bytes(patched[image.START : image.END])
-    for name, data in (FILES | {"lan.json": b"preserved"}).items():
+    probe = (Path(image.__file__).parent / image.GUEST).read_bytes()
+    expected = {image.GUEST: probe} if probe_only else FILES
+    for name, data in (expected | {"lan.json": b"preserved"}).items():
         assert image._debug(tmp_path, f"cat {image.APP}/{name}") == data
     assert Path("ubuntu.raw").read_bytes() == raw

@@ -13,7 +13,7 @@ import time
 
 from ..hub_build import revision
 from ..hub_host import HostIntent, HostManager
-from ..hub_virtax import FENCES, Placement, devices
+from ..hub_virtax import DISKS, FENCES, Placement, devices
 from ..native import _ready, _running
 from . import capacity, sources
 from .catalog import environment
@@ -114,8 +114,10 @@ def _allocation(platform, op, mid):
 
 
 class ManagedBase:
-    def __init__(self, platform, provider, *, seed_id):
+    def __init__(self, platform, provider, *, seed_id, initialize_disks=None):
         require(isinstance(seed_id, str) and seed_id)
+        require(initialize_disks is None or callable(initialize_disks))
+        self.initialize_disks = initialize_disks
         self.platform, self.provider, self.seed_id = platform, provider, seed_id
         self.registry = sources.Registry(platform.database)
 
@@ -169,9 +171,6 @@ class ManagedBase:
             mid = self.provider.allocate(op, release, guard)
             guard()
             state["allocation"] = _allocation(self.platform, op, mid)
-            state["challenge"] = secrets.token_hex(32)
-            state["identity"] = self._identity(mid, state["challenge"])
-            journal(intent, "base.allocated", state)
         else:
             # There cannot be a sealed Point before the final verification.
             if state.get("verified") is not True:
@@ -192,6 +191,25 @@ class ManagedBase:
                 self.registry(op)
             return True
 
+        if guard:
+            state["challenge"] = secrets.token_hex(32)
+            expected = None
+            if self.initialize_disks is not None:
+                # Only a newly allocated, exclusively owned VM may receive fresh markers.
+                expected = {role: secrets.token_hex(32) for role in DISKS}
+                journal(intent, "base.preparing", state)
+                permitted()
+                self.initialize_disks(self.platform.client, mid, dict(expected))
+                permitted()
+            state["identity"] = self._identity(mid, state["challenge"])
+            if expected is not None:
+                require(
+                    state["identity"]["markers"] == expected,
+                    409,
+                    "identity",
+                    "Base disk initialization was not confirmed",
+                )
+            journal(intent, "base.allocated", state)
         permitted()
         runtime = self.provider.attach(op, release, mid)
         require(runtime.machine_id == mid and runtime.scope == (pid, eid, gen))

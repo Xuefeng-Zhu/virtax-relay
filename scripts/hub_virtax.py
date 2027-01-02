@@ -58,6 +58,16 @@ def console(client, machine, action, arg):
     raise Pending("No guest receipt")
 
 
+def initialize_base_disks(client, machine, markers):
+    """Single dispatch. ManagedBase independently checks every marker via attest."""
+    try:
+        reply = console(client, machine, "prepare-base", markers)
+    except (TimeoutError, Pending):
+        # The write may have completed. Never resend it or fall back to fault seeding.
+        return
+    require(reply == {"ok": True}, "Unexpected Base initialization receipt")
+
+
 def runtime_guest(client):
     """Bind Hub's runtime to a new Northwind guest, independently of W1 business checks."""
 
