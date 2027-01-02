@@ -72,10 +72,8 @@ def sample(mode, report):
     return app
 
 
-@contextmanager
-def preview_lab(work, database, meta):
-    from server.app import application
-
+def preview_certificate(work):
+    """Generate a disposable wildcard certificate and its Chrome public-key pin."""
     cert, key = (str(work / name) for name in ("guest.pem", "guest.key"))
     subprocess.run(
         [
@@ -102,6 +100,14 @@ def preview_lab(work, database, meta):
     public = subprocess.check_output(["openssl", "x509", "-in", cert, "-pubkey", "-noout"])
     spki = subprocess.check_output(["openssl", "pkey", "-pubin", "-outform", "der"], input=public)
     pin = base64.b64encode(hashlib.sha256(spki).digest()).decode()
+    return cert, key, pin
+
+
+@contextmanager
+def preview_lab(work, database, meta):
+    from server.app import application
+
+    cert, key, pin = preview_certificate(work)
     report = meta["guest_fixture_requests"] = []
     leases = {}
     with ExitStack() as stack:

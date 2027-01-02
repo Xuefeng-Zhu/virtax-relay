@@ -326,7 +326,7 @@ def cutover(h, running, review, compiler, cleanup, incident=None):
     )
 
 
-def drill(h, api, root, cleanup, invoke=None):
+def drill(h, api, root, cleanup, invoke=None, *, open_preview=None):
     artifacts = cleanup.enter_context(ExitStack())
     integrated = os.getenv("RELAY_HUB_TEST_JOURNEY") == "1"
     impact = integrated or os.getenv("RELAY_HUB_TEST_IMPACT") == "1"
@@ -435,7 +435,9 @@ def drill(h, api, root, cleanup, invoke=None):
     if integrated:
         from hub_journey_oci import Journey
 
-        journey = Journey(h, api, repository(root), compiler, configs, commits, trial)
+        journey = Journey(
+            h, api, repository(root), compiler, configs, commits, trial, open_preview=open_preview
+        )
         initial = journey.develop()
         initial_image = initial["image"]["digest"]
         saved["fault"] = load(compiler.layout, initial["image"], artifacts)

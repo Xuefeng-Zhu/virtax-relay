@@ -11,6 +11,7 @@ import subprocess
 from contextlib import ExitStack, contextmanager
 
 import pytest
+from hub_browser_preview import preview_hub
 from hub_journey_oci import Journey
 from hub_merge_oci import api as api
 from hub_merge_oci import database as database
@@ -18,7 +19,7 @@ from hub_merge_oci import drill
 from hub_merge_oci import hub as hub
 from hub_merge_oci import invoke as invoke
 
-from scripts.hub_ui_baseline import ROOT, loopback
+from scripts.hub_ui_baseline import ROOT
 from server.hub.identity import digest
 
 pytestmark = pytest.mark.skipif(
@@ -43,13 +44,13 @@ def isolated(monkeypatch):
 
 
 @contextmanager
-def browser(h, *, watch):
+def browser(h, work, *, watch):
     # Both disposable credentials travel only on the private pipe. No Playwright traces.
     env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG", "USER") if k in os.environ}
     with (
-        loopback(lambda _: h.client.app) as origin,
+        preview_hub(h, work) as (settings, pin, open_preview),
         subprocess.Popen(
-            ["node", ROOT / "scripts/browser-hub-orders.cjs", *(["--watch"] if watch else [])],
+            ["node", ROOT / "scripts/browser-hub-orders.cjs", pin, *(["--watch"] if watch else [])],
             cwd=ROOT,
             env=env,
             stdin=subprocess.PIPE,
@@ -72,8 +73,15 @@ def browser(h, *, watch):
             return reply.get("result")
 
         try:
-            call("start", origin=origin, pid=h.pid, owner=h.token, developer=h.dev)
-            yield call
+            call(
+                "start",
+                origin=settings.control_origin,
+                domain=settings.preview_domain,
+                pid=h.pid,
+                owner=h.token,
+                developer=h.dev,
+            )
+            yield call, lambda *args: open_preview(call, *args)
             call("end")
         finally:
             child.stdin.close()
@@ -118,10 +126,23 @@ def test_browser_orders(hub, api, invoke, tmp_path, monkeypatch, capsys, isolate
 
     monkeypatch.setattr(hub, "post", interact)
     monkeypatch.setattr(Journey, "emit", observe)
-    with browser(hub, watch=isolated == "watch") as call, ExitStack() as cleanup:
-        result = drill(hub, api, tmp_path.resolve(), cleanup, invoke)
+    with (
+        browser(hub, tmp_path, watch=isolated == "watch") as (call, open_preview),
+        ExitStack() as cleanup,
+    ):
+        result = drill(hub, api, tmp_path.resolve(), cleanup, invoke, open_preview=open_preview)
     assert result["business"]["closed"] and result["journey"]["project"] == hub.pid
     events = result["journey"]["events"]
+    opened = [e for e in events if e["event"] == "preview.opened"]
+    checked = [e for e in events if e["event"] == "preview.checked"]
+    accepted = [e for e in events if e["event"] == "task.accepted"]
+    assert len({e["environment"] for e in opened}) == len({e["candidate"] for e in opened}) == 2
+    for probe, window, decision in zip(checked, opened, accepted, strict=True):
+        assert probe["sequence"] < window["sequence"] < decision["sequence"]
+        assert probe["commit"] == window["commit"] == decision["commit"]
+        assert probe["task"] == window["task"] == decision["task"]
+        for key in ("environment", "orders", "shipped_count"):
+            assert probe[key] == window[key]
     (missed,) = [e for e in events if e["event"] == "orders.missed"]
     (detected,) = [e for e in events if e["event"] == "incident.detected"]
     (investigated,) = [e for e in events if e["event"] == "incident.investigated"]

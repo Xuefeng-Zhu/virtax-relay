@@ -1,4 +1,4 @@
-// Parent: tests/hub_browser_oci.py. No browser requests outside the disposable Hub.
+// Parent: tests/hub_browser_oci.py. Only the disposable Hub and its exact HTTPS preview origins.
 const assert = require('node:assert/strict')
 const { isDeepStrictEqual } = require('node:util')
 const { createInterface } = require('node:readline')
@@ -11,15 +11,16 @@ const labels = {
   close: 'Close incident',
 }
 
-async function run(browser) {
+async function run(browser, watch) {
   const input = createInterface({ input: process.stdin })[Symbol.asyncIterator]()
   const read = async () => JSON.parse((await input.next()).value)
   const reply = result => process.stdout.write(JSON.stringify({ ok: true, result }) + '\n')
-  const { origin, pid, developer, owner } = await read()
+  const { origin, pid, developer, owner, domain } = await read()
   assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/)
+  assert.match(domain, /^relaypreview\.test:\d+$/)
   assert.match(pid, /^project_[0-9a-f]{32}$/)
   const prefix = '/api/hub/projects/' + pid + '/'
-  let expected, failed = false, repair = false
+  let expected, preview, failed = false, repair = false
 
   async function login(token) {
     const p = await browser.newPage({
@@ -38,6 +39,15 @@ async function run(browser) {
           isDeepStrictEqual(req.postDataJSON(), expected.body)) {
         expected = null
         return route.continue()
+      }
+      if (preview && !expected && !req.headers().authorization) {
+        if (!preview.redeemed && req.method() === 'POST' && req.url() === preview.target + '/__relay/redeem' &&
+            /^ticket=[-_a-zA-Z0-9]{43}$/.test(req.postData())) {
+          preview.redeemed = true
+          return route.continue()
+        }
+        if (preview.redeemed && req.method() === 'GET' &&
+            [preview.target + '/', preview.target + '/orders'].includes(req.url())) return route.continue()
       }
       failed = true
       return route.abort()
@@ -76,7 +86,48 @@ async function run(browser) {
     assert.equal(await qa.getByRole('listitem').count(), 7)
   }
 
-  async function act({ step, body, image }) {
+  async function viewPreview({ target, candidate, digest, version }) {
+    const host = new URL(target)
+    assert.equal(host.origin, target)
+    assert.equal(host.protocol, 'https:')
+    assert.match(host.host.slice(0, 48), /^[a-f0-9]{48}$/)
+    assert.equal(host.host.slice(48), '.' + domain)
+    assert.match(candidate, /^[a-z0-9_]+$/)
+    assert.match(digest, /^[a-f0-9]{64}$/)
+    await review(repair ? 'Repair missing order' : 'Shipped order count')
+    if (repair) await checks()
+    await button('Preview').click()
+    assert.equal(await page.getByLabel('Candidate', { exact: true }).inputValue(), candidate)
+    expected = { path: prefix + 'preview/fixed/' + candidate + '/ticket', body: { digest } }
+    preview = { target, redeemed: false }
+    const [guest] = await Promise.all([
+      page.context().waitForEvent('page', { timeout: 10000 }),
+      button('Review v' + version).click(),
+    ])
+    try {
+      guest.setDefaultTimeout(12000)
+      await guest.getByRole('heading', { name: 'Northwind Orders', exact: true }).waitFor()
+      assert(!expected && preview.redeemed)
+      assert.equal(guest.url(), target + '/')
+      assert.equal(await guest.evaluate(() => window.opener), null)
+      assert.equal(await guest.evaluate(() => document.cookie), '')
+      await guest.getByText('API v42', { exact: true }).waitFor()
+      assert.deepEqual(await guest.getByRole('cell').allTextContents(), ['1121', 'shipped'])
+      if (watch) await guest.waitForTimeout(1600)
+      const response = await guest.goto(target + '/orders')
+      assert.equal(response.status(), 200)
+      assert.equal(response.url(), target + '/orders')
+      const { version: api_version, shipped_count, orders } = await response.json()
+      if (watch) await guest.waitForTimeout(1600)
+      return { api_version, shipped_count, orders }
+    } finally {
+      await guest.close()
+      preview = null
+    }
+  }
+
+  async function act(command) {
+    const { step, body, image } = command
     switch (step) {
       case 'new_task':
         await tab('Services')
@@ -95,10 +146,8 @@ async function run(browser) {
         await button('Share preview').waitFor()
         await checks()
         break
-      case 'accept':
-        await review(repair ? 'Repair missing order' : 'Shipped order count')
-        if (repair) await checks()
-        break
+      case 'view_preview':
+        return viewPreview(command)
       case 'pr.merged':
         await refresh()
         return text('Merged').waitFor()
@@ -173,20 +222,23 @@ async function run(browser) {
       }
       reply(result)
     } else {
-      await act(command)
+      const result = await act(command)
       assert(!failed)
-      reply()
+      reply(result)
     }
   }
 }
 
 async function main() {
+  const pin = process.argv[2]
+  assert.match(pin, /^[a-zA-Z0-9+/]{43}=$/)
   const watch = process.argv.includes('--watch')
   const browser = await chromium.launch({ channel: 'chrome', headless: !watch, slowMo: watch ? 180 : 0, args: [
     '--disable-background-networking', '--disable-component-update',
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    '--host-resolver-rules=MAP *.relaypreview.test 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    '--ignore-certificate-errors-spki-list=' + pin,
   ] })
-  try { await run(browser) } finally { await browser.close() }
+  try { await run(browser, watch) } finally { await browser.close() }
 }
 
 // Suppress Playwright exception payloads; the parent knows the failed step.

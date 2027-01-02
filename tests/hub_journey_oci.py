@@ -130,8 +130,9 @@ class LocalGit:
 class Journey:
     project = staticmethod(development.project)
 
-    def __init__(self, h, api, repository, compiler, configs, commits, trial):
+    def __init__(self, h, api, repository, compiler, configs, commits, trial, *, open_preview=None):
         self.h, self.api = h, api
+        self.open_preview = open_preview
         self.repo = LocalGit(api, repository)
         self.compiler, self.configs = compiler, configs
         self.events, self.commits, self.trial = [], commits, trial
@@ -368,6 +369,7 @@ class Journey:
         else:
             assert op["kind"] == "preview" and info["digest"] == self.candidate
             host, _ = self.runtime(self.preview, eid, self.build, 42)
+            self.preview_target = host, receipt["external_id"]
             observed = host.tls()
             assert observed["shipped_count"] == 1
             receipt.update(
@@ -402,8 +404,24 @@ class Journey:
         if not is_repair:
             action(h, path, "share_preview")
         with ExitStack() as self.preview:
-            assert self.run(path, "preview")["status"] == "review"
+            ready = self.run(path, "preview")
+            assert ready["status"] == "review"
             action(h, path, "open_pr", 409)
+            if self.open_preview:
+                cid = ready["candidate_id"]
+                candidate = next(c for c in ready["candidates"] if c["id"] == cid)
+                assert candidate["shared"] and candidate["digest"] == self.candidate
+                host, vm_id = self.preview_target
+                assert host.images["api"] == self.build["image"]["digest"]
+                observed = self.open_preview(candidate, host, vm_id)
+                self.emit(
+                    "preview.opened",
+                    task=self.task,
+                    candidate=cid,
+                    commit=self.commits[label][0],
+                    environment=host.scope[1],
+                    **observed,
+                )
             review = next(r for r in h.get("")["reviews"] if r["target_id"] == self.task)
             action(h, path, "accept", review_id=review["id"])
             assert h.get(path)["status"] == "accepted"

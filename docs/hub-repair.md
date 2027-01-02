@@ -92,9 +92,16 @@ on the current record for a while. Watch the terminal for progress. Omit
 `--watch` for headless Chrome.
 
 The [test](../tests/hub_browser_oci.py) signs in a developer to create the task,
-then opens a fresh session for the project owner. It checks the 14 browser writes,
-both running image digests and the final incident status. The browser only talks
-to the temporary loopback Hub. The laboratory uses its own accounts, containers,
+then opens a fresh session for the project owner. It checks 14 workflow actions,
+both running image digests and the final incident status. Before each acceptance,
+Chrome opens the fixed candidate through the member ticket exchange on a separate
+loopback HTTPS origin. The test checks the actual Northwind Web table and
+`GET /orders` response for order 1121, the shipping count, both access records
+and rejection of a nonmember. A read-only test tunnel connects those two routes
+to the private containers. This adds two `preview.opened` events to the browser
+run. The CLI-only drill checks the preview directly.
+
+The laboratory uses its own accounts, containers,
 local Git repository and order data. It never needs a GitHub token, a Virtax key
 or a production project. It closes the temporary browser and stops the containers
 when the run completes.
