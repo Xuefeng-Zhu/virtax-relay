@@ -201,6 +201,11 @@ def _execute(db, args, payload):
     project = db.execute("SELECT id FROM hub_project WHERE id=%s FOR UPDATE", (args.project,)).fetchone()
     _require(project is not None, "project not found")
     access = grant(db, args.actor, args.project, "owner")
+    if args.command in ("incident-pins", "release-incident-pins"):
+        from .retention import incident_pins
+
+        approved = args.sha256 if args.command == "release-incident-pins" else None
+        return incident_pins(db, access, args.incident, release_digest=approved)
     if args.command == "ingest-telemetry":
         from .telemetry import ingest
 
@@ -290,6 +295,10 @@ def _parser():
     parser.add_argument("--actor", required=True)
     parser.add_argument("--attach-cloud-ledger", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("incident-pins").add_argument("--incident", required=True)
+    release = commands.add_parser("release-incident-pins")
+    release.add_argument("--incident", required=True)
+    release.add_argument("--sha256", required=True)
     init = commands.add_parser("init-base")
     init.add_argument("--service", required=True)
     init.add_argument("--commit", required=True)

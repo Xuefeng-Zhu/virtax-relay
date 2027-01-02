@@ -75,6 +75,36 @@ The ledger still reports all 8,640 completed slots, then one real gap in the sim
 schedule as the window advances. This uses a controlled clock and no external storage.
 The hardware coverage and latency checks remain separate.
 
+## Release an incident's snapshot holds
+
+Closing an incident keeps the evidence pinned. A queued incident capture that has
+not started is denied if its incident has already closed. Resolve any outstanding
+capture or investigation work before releasing the holds.
+
+Use the [offline operator](hub.md) with the project owner's identity. Stop the
+bundled local controller first if it owns the embedded database. In the project
+directory, with the Relay Python environment active, review the incident ID,
+status, version and exact list of Point IDs and roles.
+
+```sh
+python -m server.hub.operator --project "$PROJECT" --actor "$OWNER" \
+  incident-pins --incident "$INCIDENT"
+```
+
+Only for a resolved, closed incident whose evidence may be released, set
+`REVIEWED_SHA256` to the digest of the reviewed list and run the following command.
+
+```sh
+python -m server.hub.operator --project "$PROJECT" --actor "$OWNER" \
+  release-incident-pins --incident "$INCIDENT" --sha256 "$REVIEWED_SHA256"
+```
+
+A change to the reviewed incident or pin set invalidates the request. Retrying
+the same approved command returns the recorded result. The audit log retains
+the reviewed inventory. Only that incident's `before` and `additional` holds are
+lifted. The normal expiry and collection passes still check all other references.
+Neither command contacts a storage provider or removes a disk.
+
 ## Detection, escalation and placement
 
 `ingest(previous, signal, policy=...)` accepts an event ID, project, environment, service and deployment

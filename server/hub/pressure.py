@@ -159,9 +159,11 @@ def release_unsent(db, op):
     if iid:
         require(
             db.execute(
-                """UPDATE hub_outbox SET status='queued' WHERE project_id=%s AND incident_id=%s
-            AND action='capture' AND operation_id=%s AND status='dispatched'
-            AND receipt IS NULL RETURNING request_key""",
+                """UPDATE hub_outbox b SET status=CASE WHEN i.status='closed' THEN 'superseded' ELSE 'queued' END
+            FROM hub_incident i WHERE b.project_id=%s AND b.incident_id=%s
+            AND i.project_id=b.project_id AND i.id=b.incident_id
+            AND b.action='capture' AND b.operation_id=%s AND b.status='dispatched'
+            AND b.receipt IS NULL RETURNING b.request_key""",
                 (pid, iid, oid),
             ).fetchone()
         )

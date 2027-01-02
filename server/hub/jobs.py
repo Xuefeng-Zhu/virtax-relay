@@ -171,6 +171,17 @@ def check(db, op):
     )
     if op["kind"] == "capture" and op["status"] == "queued":
         require(pressure.rolling_allowed(db, op), 409, "disabled", "Scheduled snapshots changed")
+        if iid := op["intent"].get("incident_id"):
+            require(
+                db.execute(
+                    """SELECT 1 FROM hub_incident WHERE project_id=%s AND id=%s
+                    AND environment_id=%s AND status<>'closed' FOR SHARE""",
+                    (pid, iid, env["id"]),
+                ).fetchone(),
+                409,
+                "closed",
+                "Incident is no longer active",
+            )
     if op["kind"] == "investigate":
         info = op["intent"]
         reservation = require(

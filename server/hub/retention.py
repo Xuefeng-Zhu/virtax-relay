@@ -1,11 +1,11 @@
-"""Durable two-phase task archives. Point deletion is separate from releasing compute."""
+"""Durable task archives, incident evidence holds and independent Point collection."""
 
 from psycopg.types.json import Jsonb
 
 from ..db import uid
 from .catalog import environment, record
 from .development import note
-from .identity import audit, grant, require
+from .identity import audit, digest, grant, once, require
 from .jobs import enqueue
 from .lifecycle import archive, fork, point, release_expired, retained
 
@@ -172,6 +172,56 @@ def project(db, op, receipt):
 def pin(db, pid, snap, owner, kind):
     point(db, pid, snap)
     db.execute("INSERT INTO hub_point_pin VALUES (%s,%s,%s) ON CONFLICT DO NOTHING", (snap, owner, kind))
+
+
+def incident_pins(db, access, iid, *, release_digest=None):
+    """Review or release only the named incident's holds. Storage expiry is a separate pass."""
+    pid, actor = access.project_id, access.actor_id
+    require(grant(db, actor, pid, "owner") == access)
+    # Serialize with the monitor, which reads open incidents under the production lock.
+    env = environment(db, pid, lock=True)
+    row = record(db, pid, "incidents", iid, lock=True)
+    require(row["environment_id"] == env["id"])
+    pins = db.execute(
+        """SELECT r.point_id,r.kind FROM hub_point_pin r JOIN hub_point p ON p.id=r.point_id
+        WHERE r.owner_id=%s AND r.kind IN ('before','additional')
+        AND p.project_id=%s AND p.environment_id=%s ORDER BY r.point_id,r.kind FOR UPDATE OF r""",
+        (iid, pid, env["id"]),
+    ).fetchall()
+    review = dict(
+        project_id=pid,
+        environment_id=env["id"],
+        incident_id=iid,
+        version=row["version"],
+        status=row["status"],
+        pins=pins,
+    )
+    if release_digest is None:
+        return dict(review, sha256=digest(review))
+    require(row["status"] == "closed" and row["resolved"], 409, "open", "Close the incident first")
+
+    def release():
+        require(pins and digest(review) == release_digest, 409, "changed", "Review incident pins again")
+        require(
+            not db.execute(
+                """SELECT 1 FROM hub_operation WHERE project_id=%s AND kind IN ('capture','investigate')
+                AND intent->>'incident_id'=%s AND status IN ('queued','running','held')""",
+                (pid, iid),
+            ).fetchone(),
+            409,
+            "pending",
+            "Reconcile incident operations first",
+        )
+        removed = db.execute(
+            """DELETE FROM hub_point_pin WHERE owner_id=%s AND kind IN ('before','additional')
+            AND point_id=ANY(%s)""",
+            (iid, [p["point_id"] for p in pins]),
+        ).rowcount
+        require(removed == len(pins))
+        audit(db, actor, pid, "incident.release_pins", iid, sha256=release_digest, **review)
+        return dict(incident_id=iid, released=removed, sha256=release_digest)
+
+    return once(db, actor, "release-pins:" + release_digest, [pid, iid, release_digest], release)
 
 
 def referenced(db, snap):
